@@ -10,7 +10,10 @@ This public bootstrap does not contain production source or all business metric 
 - `secret-history`: version/digest-pinned Gitleaks on reachable checked-out history; logs redacted. This cannot prevent already-published secrets, and cannot prove that arbitrary private business data is absent.
 - `release-readiness`: manual release validation, not deployment; intentionally blocks release while production reconciliation and executable evidence gates are missing. No production credentials or deploy job.
 
-Require all four PR checks in branch protection. Never merge code with failed or missing mandatory checks. Main may not be protected yet: configure a ruleset in GitHub Settings and verify it independently. Require PRs, up-to-date branch, named status checks, no force push/deletion/bypass. Enable secret scanning/push protection, Dependabot, and restricted Actions permissions. Before first merge, review workflow changes. Configure mandatory local pre-push secret scanning and human publication review; the tracked hook is opt-in and not a server-side gate.
+- `workflow-lint`: pinned actionlint validates workflow syntax and expressions.
+- Private inventory reconciler: compares exact metric ID sets and contract completeness; synthetic negative tests run within quality-matrix. Actual production files never enter public CI.
+
+Require all five PR checks in branch protection. Never merge code with failed or missing mandatory checks. Main may not be protected yet: configure a ruleset in GitHub Settings and verify it independently. Require PRs, up-to-date branch, named status checks, no force push/deletion/bypass. Enable secret scanning/push protection, Dependabot, and restricted Actions permissions. Before first merge, review workflow changes. Configure mandatory local pre-push secret scanning and human publication review; the tracked hook is opt-in and not a server-side gate.
 
 ## Release evidence — fail closed
 

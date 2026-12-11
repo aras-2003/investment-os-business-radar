@@ -32,6 +32,8 @@ jobs:
           persist-credentials: false
       - run: python3 scripts/check_quality.py
       - run: python3 -m unittest discover -s tests -p 'test_quality.py' -v
+      - run: python3 -m unittest discover -s tests -p 'test_metric_inventory.py' -v
+      - run: python3 -m unittest discover -s tests -p 'test_release_guard.py' -v
   sql-static:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
@@ -65,3 +67,22 @@ jobs:
           tar -xzf gitleaks.tar.gz gitleaks
       - name: Scan checked-out history (redacted)
         run: '"$RUNNER_TEMP/gitleaks" git --redact=100 --no-banner --log-opts="--all" .'
+
+  workflow-lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Download pinned actionlint and verify SHA256
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
+            -o actionlint.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  actionlint.tar.gz" | sha256sum --check
+          tar -xzf actionlint.tar.gz actionlint
+      - name: Validate workflow syntax and expressions
+        run: '"$RUNNER_TEMP/actionlint" -color'
