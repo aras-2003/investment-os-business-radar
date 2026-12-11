@@ -24,7 +24,6 @@ class SummaryTests(unittest.TestCase):
         del self.results["QUALITY"]
         self.assertTrue(render(self.results)[1])
 
-
     def test_evidence_records_pr_candidate_and_tested_merge_commit(self):
         candidate = "a" * 40
         checkout = "b" * 40

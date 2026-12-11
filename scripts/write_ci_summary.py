@@ -66,7 +66,9 @@ def evidence(results, checkout_sha):
     gates = {}
     for key, _, _ in GATES:
         result = results.get(key, "missing")
-        gates[key] = result if result in {"success", "failure", "cancelled", "skipped"} else "missing"
+        gates[key] = (
+            result if result in {"success", "failure", "cancelled", "skipped"} else "missing"
+        )
     passed = valid and all(result == "success" for result in gates.values())
     return {
         "schema_version": 1,
