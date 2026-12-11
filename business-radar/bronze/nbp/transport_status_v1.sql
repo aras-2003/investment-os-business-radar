@@ -19,20 +19,20 @@ LANGUAGE sql
 IMMUTABLE
 SECURITY INVOKER
 SET search_path = pg_catalog
-AS $$
+AS $
     SELECT CASE
-               WHEN (NOT p_html_received OR NOT p_api_received) AND p_elapsed_seconds < 600
-                   THEN 'PENDING_HTTP'
-               WHEN p_html_status IS DISTINCT FROM 200
-                   OR p_api_status IS DISTINCT FROM 200
-                   OR COALESCE(p_html_timeout, FALSE)
-                   OR COALESCE(p_api_timeout, FALSE)
-                   OR p_html_error
-                   OR p_api_error
-                   THEN 'SOURCE_UNAVAILABLE'
-               ELSE 'READY'
+             WHEN (NOT p_html_received OR NOT p_api_received)AND p_elapsed_seconds < 600
+               THEN 'PENDING_HTTP'
+             WHEN p_html_status IS DISTINCT FROM 200
+               OR p_api_status IS DISTINCT FROM 200
+               OR COALESCE(p_html_timeout, FALSE)
+               OR COALESCE(p_api_timeout, FALSE)
+               OR p_html_error
+               OR p_api_error
+               THEN 'SOURCE_UNAVAILABLE'
+             ELSE 'READY'
            END
-$$;
+$;
 
 REVOKE ALL ON FUNCTION investment_os_internal.br_bronze_nbp_transport_status_v1(
     boolean, boolean, numeric, integer, integer, boolean, boolean, boolean, boolean

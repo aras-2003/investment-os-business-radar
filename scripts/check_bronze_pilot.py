@@ -20,8 +20,17 @@ def validate(sql, registry):
         return ["Missing unique pilot contract"]
     contract = matches[0]
     required = {
-        "purpose", "algorithm", "version", "input_contract", "output_contract",
-        "scope", "trigger", "lineage", "idempotency", "resource_budget", "test",
+        "purpose",
+        "algorithm",
+        "version",
+        "input_contract",
+        "output_contract",
+        "scope",
+        "trigger",
+        "lineage",
+        "idempotency",
+        "resource_budget",
+        "test",
     }
     if (
         any(not contract.get(key) for key in required)
@@ -35,15 +44,20 @@ def validate(sql, registry):
     parsed = json.loads(parse_sql_json(sql))
     statements = [item["stmt"] for item in parsed["stmts"]]
     if [next(iter(stmt)) for stmt in statements] != [
-        "CreateSchemaStmt", "CreateFunctionStmt", "GrantStmt"
+        "CreateSchemaStmt",
+        "CreateFunctionStmt",
+        "GrantStmt",
     ]:
         return errors + ["Unexpected pilot DDL scope"]
+    if statements[0]["CreateSchemaStmt"].get("schemaname") != IDENTITY[0]:
+        errors.append("Unexpected pilot schema")
+    if statements[2]["GrantStmt"].get("is_grant", False):
+        errors.append("Pilot ACL must revoke privileges, not grant them")
     function = statements[1]["CreateFunctionStmt"]
     if strings(function["funcname"]) != IDENTITY or function.get("replace", False):
         errors.append("Unexpected or replacing function identity")
     options = {
-        item["DefElem"]["defname"]: item["DefElem"].get("arg", {})
-        for item in function["options"]
+        item["DefElem"]["defname"]: item["DefElem"].get("arg", {}) for item in function["options"]
     }
     if options.get("volatility", {}).get("String", {}).get("sval") != "immutable":
         errors.append("Expected IMMUTABLE function")
