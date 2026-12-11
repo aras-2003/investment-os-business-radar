@@ -7,16 +7,20 @@ import json
 import re
 import subprocess
 import zipfile
-from pathlib import Path
 
 from scripts.write_ci_summary import GATES
 
 SHA = re.compile(r"[0-9a-f]{40}")
-DIGEST = re.compile(r"[0-9a-f]{64}")
 RUN_ID = re.compile(r"[1-9][0-9]*")
 JOBS = {
-    "bootstrap-policy", "quality-matrix", "sql-static", "secret-history",
-    "workflow-lint", "readability", "postgres-integration", "quality-summary",
+    "bootstrap-policy",
+    "quality-matrix",
+    "sql-static",
+    "secret-history",
+    "workflow-lint",
+    "readability",
+    "postgres-integration",
+    "quality-summary",
 }
 LEDGER = "architecture/migrations.json"
 MAX_BYTES = 8 * 1024 * 1024
@@ -102,9 +106,7 @@ def validate_run(run, jobs, artifacts, repo, commit, run_id):
     rows = artifacts.get("artifacts", [])
     if artifacts.get("total_count") != len(rows):
         raise ValueError("Incomplete artifact inventory")
-    matches = [
-        row for row in rows if row.get("name") == f"quality-evidence-{run_id}-{attempt}"
-    ]
+    matches = [row for row in rows if row.get("name") == f"quality-evidence-{run_id}-{attempt}"]
     if len(matches) != 1:
         raise ValueError("Missing or ambiguous CI evidence artifact")
     artifact = matches[0]
@@ -141,9 +143,8 @@ def validate_archive(raw, artifact, commit, run_id, attempt, expected_bundle):
         report.get("schema_version") != 2
         or report.get("scope") != "public_bootstrap_synthetic"
         or report.get("identity_valid") is not True
-        or report.get("commits") != dict.fromkeys(
-            ("candidate_sha", "workflow_sha", "checkout_sha"), commit
-        )
+        or report.get("commits")
+        != dict.fromkeys(("candidate_sha", "workflow_sha", "checkout_sha"), commit)
         or report.get("run_id") != run_id
         or report.get("run_attempt") != str(attempt)
         or report.get("event") != "push"

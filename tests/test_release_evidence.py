@@ -103,7 +103,9 @@ class ReleaseEvidenceTests(unittest.TestCase):
 
     def test_modified_migration_bytes(self):
         with self.assertRaises(ValueError):
-            make_bundle(COMMIT, lambda commit, path: b"changed" if path == PATH else source(commit, path))
+            make_bundle(
+                COMMIT, lambda commit, path: b"changed" if path == PATH else source(commit, path)
+            )
 
     def test_wrong_run_event_branch_sha_or_repo(self):
         for field, value in (
