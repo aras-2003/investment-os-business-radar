@@ -86,3 +86,18 @@ one set of actual prerequisite job results. Evidence records PR candidate SHA an
 tested merge/checkout SHA separately, plus run ID and attempt. The artifact has
 seven-day retention and contains only sanitized aggregate engineering evidence;
 it does not certify production, actual financial metrics or private parity.
+
+## Evidence-bound TEST bundle v2
+
+A passing quality-summary produces a deterministic ZIP of the committed TEST-only
+migration ledger and its registered SQL bytes. Each SQL SHA256 must match the
+ledger. The report binds that bundle digest to the tested checkout and run attempt.
+The artifact is a synthetic candidate, not an authorized production package.
+The release-readiness manual workflow requires a successful exact-main push CI
+run ID. It reads run/attempt/jobs/artifact metadata directly from GitHub using
+read-only Actions access, requires all eight named jobs, checks the downloaded
+archive SHA256 against GitHub metadata, validates the report and rebuilds the
+bundle from exact checked-out main to compare bytes. Expired, missing, stale,
+PR-only or mismatching evidence fails closed. It never trusts a manual PASS field.
+Only public sanitized code and reports are bundled. The final production gate
+remains unconditionally blocked. No deployment job or production secret exists.

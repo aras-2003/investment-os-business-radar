@@ -1,9 +1,15 @@
 name: Release readiness (no deployment)
 on:
   workflow_dispatch:
+    inputs:
+      ci_run_id:
+        description: Successful exact-main push CI run ID
+        required: true
+        type: string
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: release-readiness-main
@@ -37,5 +43,14 @@ jobs:
             --event "$REQUEST_EVENT" --ref "$REQUEST_REF" \
             --expected "$REQUEST_SHA" --actual "$(git rev-parse HEAD)" \
             --main-head "$main_head"
+      - name: Verify authoritative CI run and immutable TEST bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REQUEST_SHA: ${{ github.sha }}
+          CI_RUN_ID: ${{ inputs.ci_run_id }}
+        run: |
+          python3 -m scripts.release_evidence \
+            --repository "$REPO" --commit "$REQUEST_SHA" --run-id "$CI_RUN_ID"
       - name: Evaluate production evidence (fail closed)
         run: python3 scripts/check_quality.py --release

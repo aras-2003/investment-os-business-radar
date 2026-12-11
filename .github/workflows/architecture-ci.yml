@@ -162,7 +162,7 @@ jobs:
       - name: Publish readable quality summary
         env:
           QUALITY_REPORT_DIR: ${{ runner.temp }}/quality-evidence
-        run: python3 scripts/write_ci_summary.py
+        run: python3 -m scripts.write_ci_summary
       - name: Retain sanitized quality evidence
         if: always()
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f

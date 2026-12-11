@@ -71,7 +71,7 @@ def evidence(results, checkout_sha):
         )
     passed = valid and all(result == "success" for result in gates.values())
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "scope": "public_bootstrap_synthetic",
         "identity_valid": valid,
         "commits": identities if valid else {},
@@ -81,6 +81,7 @@ def evidence(results, checkout_sha):
         "prerequisite_jobs": gates,
         "bootstrap_decision": "PASS" if passed else "FAIL",
         "production_release": "BLOCKED",
+        "test_bundle_sha256": None,
     }
 
 
@@ -94,6 +95,19 @@ def main():
         report += f"\n**Evidence identity: {'PASS' if payload['identity_valid'] else 'FAIL'}**\n"
         directory = Path(destination)
         directory.mkdir(parents=True, exist_ok=True)
+        if not failed:
+            # Import lazily to keep the report's pure functions usable in unit tests.
+            from scripts.release_evidence import digest, make_bundle
+
+            try:
+                bundle = make_bundle(checkout_sha)
+                (directory / "test-candidate.zip").write_bytes(bundle)
+                payload["test_bundle_sha256"] = digest(bundle)
+                report += f"\n**TEST bundle SHA-256: {digest(bundle)}**\n"
+            except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
+                failed = True
+                payload["bootstrap_decision"] = "FAIL"
+                report += "\n**TEST bundle generation: FAIL**\n"
         (directory / "quality-report.md").write_text(report, encoding="utf-8")
         (directory / "quality-report.json").write_text(
             json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8"
