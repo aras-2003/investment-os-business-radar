@@ -1,14 +1,22 @@
 """Parser-based bootstrap SQL checks. Not a full PostgreSQL semantic or PL/pgSQL audit."""
+
 import json
-import re
 import subprocess
 from pathlib import Path
 
 from pglast import prettify
-from pglast.parser import parse_sql_json, parse_plpgsql_json
+from pglast.parser import parse_plpgsql_json, parse_sql_json
 
 ROOT = Path(__file__).resolve().parents[1]
-CLOCKS = {"now", "clock_timestamp", "statement_timestamp", "transaction_timestamp", "random", "nextval", "setval"}
+CLOCKS = {
+    "now",
+    "clock_timestamp",
+    "statement_timestamp",
+    "transaction_timestamp",
+    "random",
+    "nextval",
+    "setval",
+}
 WRITES = {"InsertStmt", "UpdateStmt", "DeleteStmt", "MergeStmt", "TruncateStmt"}
 LIMITS = {"atomic": 100, "domain": 200, "orchestration": 150}
 
@@ -29,8 +37,11 @@ def strings(values):
 
 def function_checks(node, kind="atomic"):
     errors = []
-    opts = {item["DefElem"]["defname"]: item["DefElem"].get("arg", {})
-            for item in node.get("options", []) if "DefElem" in item}
+    opts = {
+        item["DefElem"]["defname"]: item["DefElem"].get("arg", {})
+        for item in node.get("options", [])
+        if "DefElem" in item
+    }
     language = opts.get("language", {}).get("String", {}).get("sval", "")
     if opts.get("security", {}).get("Boolean", {}).get("boolval", False):
         errors.append("SECURITY DEFINER needs dedicated reviewed exception")
@@ -64,8 +75,11 @@ def analyze(sql, kind="atomic"):
         if key == "CreateFunctionStmt":
             errors.extend(function_checks(node, kind))
             opts = node.get("options", [])
-            if any(x.get("DefElem", {}).get("defname") == "language" and
-                   x["DefElem"].get("arg", {}).get("String", {}).get("sval") == "plpgsql" for x in opts):
+            if any(
+                x.get("DefElem", {}).get("defname") == "language"
+                and x["DefElem"].get("arg", {}).get("String", {}).get("sval") == "plpgsql"
+                for x in opts
+            ):
                 parse_plpgsql_json(sql)
     return errors
 

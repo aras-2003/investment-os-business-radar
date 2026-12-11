@@ -1,11 +1,14 @@
 """Deterministic SQL-source measurements; no production DB access or identifiers in logs."""
+
 import hashlib
 import json
 import subprocess
 from collections import Counter
 from pathlib import Path
+
 from pglast import prettify
 from pglast.parser import parse_sql_json
+
 from scripts.check_sql import strings, walk
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,10 +27,16 @@ def measure(body):
     formatted = prettify(body, safety_belt=True)
     nodes = list(walk(tree))
     counts = Counter(k for k, _ in nodes)
-    calls = {tuple(strings(v.get("funcname", []))) for k, v in nodes
-             if k == "FuncCall" and isinstance(v, dict)}
-    relations = {(v.get("schemaname", ""), v.get("relname", "")) for k, v in nodes
-                 if k == "RangeVar" and isinstance(v, dict)}
+    calls = {
+        tuple(strings(v.get("funcname", [])))
+        for k, v in nodes
+        if k == "FuncCall" and isinstance(v, dict)
+    }
+    relations = {
+        (v.get("schemaname", ""), v.get("relname", ""))
+        for k, v in nodes
+        if k == "RangeVar" and isinstance(v, dict)
+    }
     raw_lines = body.splitlines()
     result = {
         "chars": len(body),
@@ -50,8 +59,11 @@ def summarize(artifacts):
         for key, node in walk(tree):
             if key != "CreateFunctionStmt":
                 continue
-            opts = {item["DefElem"]["defname"]: item["DefElem"].get("arg", {})
-                    for item in node.get("options", []) if "DefElem" in item}
+            opts = {
+                item["DefElem"]["defname"]: item["DefElem"].get("arg", {})
+                for item in node.get("options", [])
+                if "DefElem" in item
+            }
             language = opts.get("language", {}).get("String", {}).get("sval", "")
             body = strings(opts.get("as", {}).get("List", {}).get("items", []))
             if language != "sql" or len(body) != 1:
@@ -60,16 +72,18 @@ def summarize(artifacts):
             measurements.append(measure(body[0]))
     hashes = Counter(m["normalized_body_hash"] for m in measurements)
     totals = {k: sum(m[k] for m in measurements) for k in COUNTS}
-    totals.update({
-        "sql_definitions_measured": len(measurements),
-        "unsupported_definitions": unsupported,
-        "max_body_chars": max((m["chars"] for m in measurements), default=0),
-        "max_raw_line_chars": max((m["max_raw_line_chars"] for m in measurements), default=0),
-        "max_formatted_loc": max((m["formatted_loc"] for m in measurements), default=0),
-        "bodies_over_10000_chars": sum(m["chars"] > 10000 for m in measurements),
-        "lines_over_1000_chars": sum(m["max_raw_line_chars"] > 1000 for m in measurements),
-        "duplicate_normalized_body_groups": sum(n > 1 for n in hashes.values()),
-    })
+    totals.update(
+        {
+            "sql_definitions_measured": len(measurements),
+            "unsupported_definitions": unsupported,
+            "max_body_chars": max((m["chars"] for m in measurements), default=0),
+            "max_raw_line_chars": max((m["max_raw_line_chars"] for m in measurements), default=0),
+            "max_formatted_loc": max((m["formatted_loc"] for m in measurements), default=0),
+            "bodies_over_10000_chars": sum(m["chars"] > 10000 for m in measurements),
+            "lines_over_1000_chars": sum(m["max_raw_line_chars"] > 1000 for m in measurements),
+            "duplicate_normalized_body_groups": sum(n > 1 for n in hashes.values()),
+        }
+    )
     return totals
 
 
@@ -82,7 +96,9 @@ def main():
         print("FAIL: SQL metric extraction failed (redacted)")
         return 1
     print(json.dumps(result, sort_keys=True))
-    print("UNVERIFIED: actual production functions, runtime calls, semantic layer mapping and PL/pgSQL")
+    print(
+        "UNVERIFIED: actual production functions, runtime calls, semantic layer mapping and PL/pgSQL"
+    )
     return int(bool(result["unsupported_definitions"]))
 
 

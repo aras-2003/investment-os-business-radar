@@ -8,7 +8,9 @@ class ReadabilityTests(unittest.TestCase):
         self.assertEqual(check_text("example.sql", b"SELECT 1;\n"), [])
 
     def test_minified(self):
-        self.assertIn("SQL line exceeds 120 characters", check_text("example.sql", b"x" * 121 + b"\n"))
+        self.assertIn(
+            "SQL line exceeds 120 characters", check_text("example.sql", b"x" * 121 + b"\n")
+        )
 
     def test_tab(self):
         self.assertIn("Tabs in source", check_text("example.sql", b"\tSELECT 1;\n"))

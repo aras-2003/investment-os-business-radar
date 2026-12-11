@@ -1,4 +1,5 @@
 """Bootstrap policy and tracked-path checks, not a SQL/runtime audit."""
+
 import json
 import subprocess
 from pathlib import Path, PurePosixPath
@@ -17,7 +18,10 @@ def validate(policy, registry):
         errors.append("AR01-AR18 must be present")
     if policy.get("max_loc") != {"atomic": 100, "domain": 200, "orchestration": 150}:
         errors.append("Unexpected LOC policy")
-    if policy.get("max_procedural_nesting") != 3 or policy.get("new_unapproved_violations_allowed") != 0:
+    if (
+        policy.get("max_procedural_nesting") != 3
+        or policy.get("new_unapproved_violations_allowed") != 0
+    ):
         errors.append("Unexpected nesting/violation policy")
     nodes = registry.get("processes")
     if not isinstance(nodes, list):
@@ -29,7 +33,9 @@ def validate(policy, registry):
         if not isinstance(node, dict) or not FIELDS <= node.keys():
             errors.append("Incomplete process record")
             continue
-        if any(not isinstance(node[k], str) or not node[k].strip() for k in FIELDS - {"depends_on"}):
+        if any(
+            not isinstance(node[k], str) or not node[k].strip() for k in FIELDS - {"depends_on"}
+        ):
             errors.append("Invalid process field")
             continue
         if node["layer"] not in LAYERS or not isinstance(node["depends_on"], list):
@@ -80,7 +86,9 @@ def main():
     registry = json.loads((ROOT / "architecture/processes.json").read_text())
     errors = validate(policy, registry)
     tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
-    errors.extend("Forbidden tracked path (redacted)" for name in tracked if name and forbidden_path(name))
+    errors.extend(
+        "Forbidden tracked path (redacted)" for name in tracked if name and forbidden_path(name)
+    )
     for error in errors:
         print("FAIL:", error)
     if errors:

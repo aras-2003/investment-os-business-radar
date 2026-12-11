@@ -2,9 +2,12 @@ import copy
 import json
 import unittest
 from pathlib import Path
-from scripts.check_quality import validate, allowed_bootstrap_path
 
-MATRIX = json.loads((Path(__file__).resolve().parents[1] / "architecture/quality-matrix.json").read_text())
+from scripts.check_quality import allowed_bootstrap_path, validate
+
+MATRIX = json.loads(
+    (Path(__file__).resolve().parents[1] / "architecture/quality-matrix.json").read_text()
+)
 
 
 class QualityTests(unittest.TestCase):

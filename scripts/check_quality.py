@@ -1,4 +1,5 @@
 """Validate declared requirements; refuse unreconciled production source/release."""
+
 import argparse
 import json
 import subprocess
@@ -8,19 +9,44 @@ ROOT = Path(__file__).resolve().parents[1]
 AR_IDS = {f"AR{i:02d}" for i in range(1, 19)}
 DR_IDS = {f"DR{i:02d}" for i in range(1, 11)}
 REQUIRED_METRIC_CHECKS = {
-    "formula", "input_contract", "source_qualification", "freshness",
-    "coverage", "lineage", "point_in_time", "missing_data", "regression",
-    "determinism", "scope", "performance",
+    "formula",
+    "input_contract",
+    "source_qualification",
+    "freshness",
+    "coverage",
+    "lineage",
+    "point_in_time",
+    "missing_data",
+    "regression",
+    "determinism",
+    "scope",
+    "performance",
 }
 RELEASE_GATES = {
-    "reconciled_source_inventory", "production_schema_parity",
-    "sql_and_process_contracts", "metric_inventory_and_algorithm_versions",
-    "business_regression", "isolated_integration", "deterministic_replay",
-    "idempotency_and_incremental", "point_in_time_and_lineage", "acl_rls",
-    "performance_budget", "rollback", "protected_main", "owner_release_approval",
+    "reconciled_source_inventory",
+    "production_schema_parity",
+    "sql_and_process_contracts",
+    "metric_inventory_and_algorithm_versions",
+    "business_regression",
+    "isolated_integration",
+    "deterministic_replay",
+    "idempotency_and_incremental",
+    "point_in_time_and_lineage",
+    "acl_rls",
+    "performance_budget",
+    "rollback",
+    "protected_main",
+    "owner_release_approval",
 }
 BOOTSTRAP_PREFIXES = ("architecture/", "scripts/", "tests/", ".github/", ".githooks/")
-BOOTSTRAP_FILES = {"README.md", "AGENTS.md", ".gitignore", "requirements-ci.txt", ".editorconfig", "pyproject.toml"}
+BOOTSTRAP_FILES = {
+    "README.md",
+    "AGENTS.md",
+    ".gitignore",
+    "requirements-ci.txt",
+    ".editorconfig",
+    "pyproject.toml",
+}
 
 
 def validate(matrix):
@@ -51,7 +77,9 @@ def validate(matrix):
 
 def allowed_bootstrap_path(name):
     if name.lower().endswith((".sql", ".ts", ".js", ".sh", ".py", ".ipynb")):
-        return name.startswith(("tests/", "scripts/", ".githooks/")) and not name.lower().endswith((".ts", ".js", ".ipynb"))
+        return name.startswith(("tests/", "scripts/", ".githooks/")) and not name.lower().endswith(
+            (".ts", ".js", ".ipynb")
+        )
     return name in BOOTSTRAP_FILES or name.startswith(BOOTSTRAP_PREFIXES)
 
 
@@ -62,8 +90,11 @@ def main():
     matrix = json.loads((ROOT / "architecture/quality-matrix.json").read_text())
     errors = validate(matrix)
     tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
-    errors.extend("Unreconciled application source path (redacted)" for name in tracked
-                  if name and not allowed_bootstrap_path(name))
+    errors.extend(
+        "Unreconciled application source path (redacted)"
+        for name in tracked
+        if name and not allowed_bootstrap_path(name)
+    )
     if args.release:
         errors.append("RELEASE BLOCKED: executable production evidence gates not implemented")
     for error in errors:

@@ -1,4 +1,5 @@
 import unittest
+
 from scripts.audit_sql_metrics import measure, summarize
 
 
@@ -8,7 +9,9 @@ def function(name, body):
 
 class SQLMetricTests(unittest.TestCase):
     def test_ast_metrics(self):
-        r = measure("SELECT abs(a.x), CASE WHEN a.x > 0 THEN 1 ELSE 0 END FROM a JOIN b ON a.id=b.id")
+        r = measure(
+            "SELECT abs(a.x), CASE WHEN a.x > 0 THEN 1 ELSE 0 END FROM a JOIN b ON a.id=b.id"
+        )
         self.assertEqual(r["select_nodes"], 1)
         self.assertEqual(r["join_nodes"], 1)
         self.assertEqual(r["case_nodes"], 1)
@@ -26,7 +29,9 @@ class SQLMetricTests(unittest.TestCase):
         self.assertGreater(r["formatted_loc"], 1)
 
     def test_unsupported_is_visible(self):
-        r = summarize(["CREATE FUNCTION f() RETURNS integer LANGUAGE plpgsql AS $$ BEGIN RETURN 1; END $$;"])
+        r = summarize(
+            ["CREATE FUNCTION f() RETURNS integer LANGUAGE plpgsql AS $$ BEGIN RETURN 1; END $$;"]
+        )
         self.assertEqual(r["unsupported_definitions"], 1)
         self.assertEqual(r["sql_definitions_measured"], 0)
 

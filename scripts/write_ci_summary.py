@@ -29,15 +29,17 @@ def render(results):
         status = "PASS" if result == "success" else "FAIL / UNVERIFIED"
         failed |= result != "success"
         rows.append(f"| {title} | {status} | {scope} |")
-    rows.extend([
-        "",
-        f"**Bootstrap decision: {'FAIL' if failed else 'PASS'}**",
-        "",
-        "**Production release: BLOCKED.** Source, actual metrics, real dependencies,",
-        "PL/pgSQL, performance budgets and production parity are not reconciled.",
-        "A green synthetic run does not certify the production system.",
-        "",
-    ])
+    rows.extend(
+        [
+            "",
+            f"**Bootstrap decision: {'FAIL' if failed else 'PASS'}**",
+            "",
+            "**Production release: BLOCKED.** Source, actual metrics, real dependencies,",
+            "PL/pgSQL, performance budgets and production parity are not reconciled.",
+            "A green synthetic run does not certify the production system.",
+            "",
+        ]
+    )
     return "\n".join(rows), failed
 
 

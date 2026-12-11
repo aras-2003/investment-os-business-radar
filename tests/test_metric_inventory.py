@@ -1,19 +1,32 @@
 import copy
 import unittest
-from scripts.check_metric_inventory import reconcile, is_complete
+
+from scripts.check_metric_inventory import is_complete, reconcile
 
 
 def contract(code):
     return {
-        "id": code, "layer": "silver", "kind": "calculation",
-        "version": "1", "purpose": "Synthetic ratio", "algorithm": "x / y",
-        "inputs": ["x", "y"], "output": "ratio", "unit": "dimensionless",
-        "period": "date", "scope": "entity", "freshness_rule": "synthetic",
-        "qualification_rule": "synthetic", "missing_rule": "null",
-        "point_in_time_rule": "no future inputs", "lineage_rule": "input IDs",
+        "id": code,
+        "layer": "silver",
+        "kind": "calculation",
+        "version": "1",
+        "purpose": "Synthetic ratio",
+        "algorithm": "x / y",
+        "inputs": ["x", "y"],
+        "output": "ratio",
+        "unit": "dimensionless",
+        "period": "date",
+        "scope": "entity",
+        "freshness_rule": "synthetic",
+        "qualification_rule": "synthetic",
+        "missing_rule": "null",
+        "point_in_time_rule": "no future inputs",
+        "lineage_rule": "input IDs",
         "implementation_ref": "synthetic_handler",
-        "tests": {k: "synthetic_test_" + k
-                  for k in ("positive", "negative", "missing", "pit", "lineage", "replay")},
+        "tests": {
+            k: "synthetic_test_" + k
+            for k in ("positive", "negative", "missing", "pit", "lineage", "replay")
+        },
     }
 
 
