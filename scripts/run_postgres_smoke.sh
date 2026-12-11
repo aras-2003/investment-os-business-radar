@@ -70,3 +70,10 @@ echo "PASS: Bronze pilot exact artifact deployment and parity rehearsal"
 
 # Test bounded catalog drift using actual DDL on the same disposable database.
 bash scripts/run_schema_drift_smoke.sh "$name" "$tmp"
+
+# Second narrowly admitted Bronze atom; prior migration remains unchanged.
+docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 --single-transaction -U postgres -d postgres \
+    < business-radar/bronze/nbp/dispatch_status_v1.sql
+docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
+    < tests/fixtures/nbp_dispatch_parity.sql
+echo "PASS: NBP dispatch atom migration and parity rehearsal"
