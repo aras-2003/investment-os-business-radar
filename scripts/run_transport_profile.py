@@ -72,9 +72,7 @@ def attempt(
     body = (FIXTURES / "transport_profile_attempt.sql").read_text()
     end = "ROLLBACK;" if rollback else "COMMIT;"
     failure = "transport_timeout" if fail_second else "transport_mode" if fail_log else None
-    return execute(
-        container, "BEGIN;\n" + prefix + body + "\n" + end, expected_failure=failure
-    )
+    return execute(container, "BEGIN;\n" + prefix + body + "\n" + end, expected_failure=failure)
 
 
 def counts(container, attempts, requests):
