@@ -84,3 +84,6 @@ docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 --single-transaction -U postgr
 docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
     < tests/fixtures/nbp_capture_hash_parity.sql
 echo "PASS: NBP capture fingerprint migration and parity rehearsal"
+
+# Qualify transactional behavior offline; no application or transport admission.
+python3 scripts/run_transport_profile.py --container "$name"
