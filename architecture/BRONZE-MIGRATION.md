@@ -54,3 +54,26 @@ Acceptance: 128 synthetic combinations against procedural oracle, six null
 cases and one negative count, immutable/strict/invoker ACL test. Preserve actual
 legacy selection of due occurrence, Warsaw date, lock, count and atomic log
 reservation in later integration. No worker cutover or production release.
+
+## BR-B-NBP-03A — response fingerprint
+
+Extract the legacy MD5 of each decoded HTTP response text. Do not normalize,
+trim, parse, persist or fetch content in this atom. Preserve null versus empty
+and HTML/API lineage separately. MD5 is legacy equality evidence, not proof of
+authenticity or collision-resistant integrity. Test twelve independently computed
+UTF8 vectors (including null, whitespace, Unicode, and 64 KiB text) in 144 paired
+cases, ACL, and prior atom regression. The existing worker is not connected.
+
+## BR-B-NBP-03B — request adapter and retention boundary (not admitted)
+
+The existing pg_net worker queues two GET requests with 15-second timeouts and
+records their IDs within a transaction. The extension sends only after commit;
+responses are transient. Preserve the existing authorized targets, locks,
+quota, smoke ordering and transaction boundary. Do not add independent retry or
+new scheduler. No new persistent payload storage until rights, size and replay
+needs are assessed. The current pure profile cannot execute HTTP or writes.
+A separate reviewed SDLC qualification is required for a bounded side-effect
+profile: exact dependency and ACL, synthetic transport stub, duplicate prevention,
+rollback before commit, failure between requests, log reservation and recovery.
+No live fetch or profile expansion in 03A. Full NBP-03 remains open until 03B
+is qualified and integrated. No progression to NBP-04 on a partial PASS.

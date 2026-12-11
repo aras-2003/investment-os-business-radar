@@ -14,6 +14,8 @@ IDENTITY = ["investment_os_internal", "br_bronze_nbp_transport_status_v1"]
 
 DISPATCH = "business-radar/bronze/nbp/dispatch_status_v1.sql"
 DISPATCH_IDENTITY = ["investment_os_internal", "br_bronze_nbp_dispatch_status_v1"]
+CAPTURE = "business-radar/bronze/nbp/capture_hash_v1.sql"
+CAPTURE_IDENTITY = ["investment_os_internal", "br_bronze_nbp_capture_hash_v1"]
 
 
 def validate(sql, registry, *, pilot=PILOT, identity=IDENTITY, process_id="B.NBP.TRANSPORT.001"):
@@ -71,8 +73,12 @@ def validate(sql, registry, *, pilot=PILOT, identity=IDENTITY, process_id="B.NBP
     for key, value in walk(json.loads(parse_sql_json(body))):
         if key == "RangeVar":
             errors.append("Transport atom must not read relations")
-        if key == "FuncCall" and strings(value.get("funcname", [])):
-            errors.append("Transport atom must not invoke external functions")
+        if key == "FuncCall":
+            name = strings(value.get("funcname", []))
+            if not (
+                pilot == CAPTURE and identity == CAPTURE_IDENTITY and name == ["pg_catalog", "md5"]
+            ):
+                errors.append("Bronze atom must not invoke an unqualified function")
     return errors
 
 
@@ -88,6 +94,15 @@ def main():
             pilot=DISPATCH,
             identity=DISPATCH_IDENTITY,
             process_id="B.NBP.DISPATCH.002",
+        )
+    )
+    errors.extend(
+        validate(
+            (ROOT / CAPTURE).read_text(),
+            json.loads((ROOT / "architecture/processes.json").read_text()),
+            pilot=CAPTURE,
+            identity=CAPTURE_IDENTITY,
+            process_id="B.NBP.CAPTURE.003",
         )
     )
     for error in errors:
