@@ -36,3 +36,7 @@ parity/ACL tests. The eight mandatory gates and production block are unchanged.
 BR-B-NBP-03A admits one pure fingerprint atom. The only additional function call
 allowed is explicitly qualified pg_catalog.md5 in that exact source and identity.
 No network or write profile is admitted; mandatory gates and release block remain.
+
+The owner approved TEST qualification of bounded_transport_v1. See
+[TRANSPORT-PROFILE.md](TRANSPORT-PROFILE.md). The offline qualification does not
+admit an application profile or weaken the pure SQL contract gate.
