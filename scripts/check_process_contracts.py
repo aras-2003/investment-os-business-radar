@@ -11,7 +11,12 @@ ROOT = Path(__file__).resolve().parents[1]
 LIMITS = {"atomic": 100, "domain": 200, "orchestration": 150}
 LAYERS = {"bronze": "B", "silver": "S", "gold": "G"}
 TEXT_FIELDS = {
-    "purpose", "algorithm", "scope", "trigger", "lineage", "idempotency",
+    "purpose",
+    "algorithm",
+    "scope",
+    "trigger",
+    "lineage",
+    "idempotency",
     "transaction_boundary",
 }
 
@@ -177,7 +182,7 @@ def validate_migrations(ledger, registry, contents):
 
 def validate_append_only(previous, current):
     old, new = previous.get("migrations"), current.get("migrations")
-    if not isinstance(old, list) or not isinstance(new, list) or new[:len(old)] != old:
+    if not isinstance(old, list) or not isinstance(new, list) or new[: len(old)] != old:
         return ["Historical migration entries cannot be edited or removed"]
     return []
 
@@ -203,13 +208,17 @@ def main():
         else:
             baseline = subprocess.run(
                 ["git", "show", f"{args.base_sha}:architecture/migrations.json"],
-                cwd=ROOT, capture_output=True, check=False,
+                cwd=ROOT,
+                capture_output=True,
+                check=False,
             )
             if baseline.returncode == 0:
                 errors.extend(validate_append_only(json.loads(baseline.stdout), ledger))
             elif subprocess.run(
                 ["git", "cat-file", "-e", f"{args.base_sha}^{{commit}}"],
-                cwd=ROOT, capture_output=True, check=False,
+                cwd=ROOT,
+                capture_output=True,
+                check=False,
             ).returncode:
                 errors.append("Migration baseline unavailable")
             else:
