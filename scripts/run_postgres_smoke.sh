@@ -77,3 +77,10 @@ docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 --single-transaction -U postgr
 docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
     < tests/fixtures/nbp_dispatch_parity.sql
 echo "PASS: NBP dispatch atom migration and parity rehearsal"
+
+# Third atom: compatible response fingerprint only; no HTTP calls.
+docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 --single-transaction -U postgres -d postgres \
+    < business-radar/bronze/nbp/capture_hash_v1.sql
+docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
+    < tests/fixtures/nbp_capture_hash_parity.sql
+echo "PASS: NBP capture fingerprint migration and parity rehearsal"

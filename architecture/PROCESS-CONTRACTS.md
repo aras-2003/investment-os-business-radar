@@ -32,3 +32,7 @@ tracked and hash-checked. This does not extend the qualified runtime profile.
 BR-B-NBP-02 admits one more exact source under the same pure SQL profile, with
 separate contract, append-only digest, parser scope checks and actual PostgreSQL
 parity/ACL tests. The eight mandatory gates and production block are unchanged.
+
+BR-B-NBP-03A admits one pure fingerprint atom. The only additional function call
+allowed is explicitly qualified pg_catalog.md5 in that exact source and identity.
+No network or write profile is admitted; mandatory gates and release block remain.

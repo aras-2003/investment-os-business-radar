@@ -115,6 +115,53 @@
         "transaction_boundary": "No writes; caller must preserve advisory lock and atomic quota/log reservation.",
         "test_profile": "pure_sql_atom_v1"
       }
+    },
+    {
+      "id": "BR-B-NBP-03A",
+      "process_id": "B.NBP.CAPTURE.003",
+      "version": "1.0.0",
+      "path": "business-radar/bronze/nbp/capture_hash_v1.sql",
+      "sha256": "e7e6d1463e88849f8284143b2179da21ec4e604854b5bd9ea971065bd937d32e",
+      "depends_on": [
+        "BR-B-NBP-02"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; after commit remove exact unconnected signature via reviewed corrective migration on main. No production authorization.",
+      "test": "tests/fixtures/nbp_capture_hash_parity.sql",
+      "contract": {
+        "id": "B.NBP.CAPTURE.003",
+        "layer": "bronze",
+        "type": "CALCULATE",
+        "class": "atomic",
+        "purpose": "Produce the legacy fingerprint of exactly one decoded response body.",
+        "algorithm": "For UTF8 database text, return pg_catalog.md5(content) without trimming, normalization or parsing. NULL remains NULL; empty text hashes as empty bytes. MD5 is retained solely for compatibility, not authenticity or collision resistance.",
+        "version": "1.0.0",
+        "depends_on": [],
+        "source": "business-radar/bronze/nbp/capture_hash_v1.sql",
+        "implementation": "investment_os_internal.br_bronze_nbp_capture_hash_v1",
+        "input_contract": {
+          "content": "Nullable decoded PostgreSQL text, identical to the existing HTTP response content; UTF8 database encoding."
+        },
+        "output_contract": {
+          "type": "text",
+          "format": "32 lowercase hex characters, or NULL for missing content"
+        },
+        "scope": "One decoded response; caller retains HTML/API identity independently.",
+        "trigger": "Existing paired worker capture after response retrieval; pilot not connected.",
+        "side_effects": [],
+        "lineage": "Caller keeps original request ID, response role, HTTP status, slot and fingerprint; this atom does not retain payload bytes.",
+        "idempotency": "Immutable strict function; same text in UTF8 yields identical legacy fingerprint.",
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 0,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/nbp_capture_hash_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "No writes; caller must preserve transaction and retention policy.",
+        "test_profile": "pure_sql_atom_v1"
+      }
     }
   ]
 }
