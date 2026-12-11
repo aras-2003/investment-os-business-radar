@@ -1,0 +1,15 @@
+# Agent engineering contract
+
+This public repository is intended to become the technical source of truth for Business Radar. It currently contains only a sanitized bootstrap. Do not treat it as a complete production baseline.
+
+## Mandatory development rules
+- Read architecture/standards.json and the public architecture guide before coding. Reconcile the current branch, active pull requests, and the actual deployment baseline. Coordinate overlapping changes; do not overwrite another agent's work.
+- Exactly three logical data layers: Bronze (authorized captures/evidence), Silver (typed qualified facts and elementary metrics), Gold (consolidated business states and scores). Control plane is cross-cutting; reports are consumers.
+- One processing unit, one explicit purpose, deterministic algorithm, typed inputs/outputs, version, scope, trigger, dependencies, lineage, failure behavior, tests and resource budget. Atomic logical execution; set-based physical batches. No network I/O in calculation functions. No direct raw-provider bypass from Gold.
+- Follow AR01–AR18. Format before measuring LOC. Limits: atomic 100, domain 200, orchestration 150; max procedural nesting 3. No minification, artificial splitting, or unapproved exceptions. Existing debt must be baselined, not hidden or silently rewritten.
+- Never alter existing strict methodology, weights, data authorization, historical archives, or runtime schedules as a side effect of refactoring. New code must comply; existing code evolves with tested parity.
+- Work on a separate branch, submit a pull request, and attach real test evidence. Do not claim that a check passed if it was not run. No direct production DDL or deployment without the owner's explicit release authorization and validated rollback.
+- Public repository: never commit private data, production dumps, provider payloads, access tokens, passwords, private endpoints, account details, live configuration, or sensitive identifiers. Use synthetic fixtures; review SQL literals, migration history, logs and artifacts before publishing. Public Git history cannot be made private again by merely deleting a file.
+- Run the local bootstrap checks before publishing: python3 scripts/check_architecture.py and python3 -m unittest discover -s tests -v. These checks are intentionally limited; a green bootstrap check is not full architecture certification.
+
+The business mandate and operational decisions remain in the private project documentation. Keep technical decisions traceable without exporting private content.

@@ -1,0 +1,28 @@
+name: Architecture bootstrap CI
+on:
+  push:
+    branches: [main, "architecture/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: architecture-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bootstrap-policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate architecture bootstrap
+        run: python3 scripts/check_architecture.py
+      - name: Test bootstrap checks
+        run: python3 -m unittest discover -s tests -v

@@ -1,0 +1,35 @@
+{
+  "version": "1.0.0",
+  "layers": [
+    "bronze",
+    "silver",
+    "gold"
+  ],
+  "max_loc": {
+    "atomic": 100,
+    "domain": 200,
+    "orchestration": 150
+  },
+  "max_procedural_nesting": 3,
+  "requirements": {
+    "AR01": "Single responsibility",
+    "AR02": "Atomic logical processing",
+    "AR03": "Deterministic processing",
+    "AR04": "Typed explicit contract",
+    "AR05": "Explicit dependencies",
+    "AR06": "Idempotency",
+    "AR07": "Incremental scope",
+    "AR08": "Layer isolation",
+    "AR09": "Canonical algorithm per version",
+    "AR10": "Version control",
+    "AR11": "Full lineage",
+    "AR12": "Automated tests",
+    "AR13": "Resource efficiency",
+    "AR14": "Fault isolation",
+    "AR15": "AI-independent core",
+    "AR16": "Composability",
+    "AR17": "Explicit side effects",
+    "AR18": "Point-in-time reproducibility"
+  },
+  "new_unapproved_violations_allowed": 0
+}
