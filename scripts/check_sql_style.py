@@ -27,7 +27,7 @@ def canonical_body(body):
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error", RuntimeWarning)
-            formatted = prettify(body, safety_belt=True, preserve_comments=True)
+            formatted = prettify(body, safety_belt=True, preserve_comments=True, compact_lists_margin=100)
     finally:
         logger.disabled = previous
     return normalize_body(formatted)

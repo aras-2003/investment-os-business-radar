@@ -51,7 +51,7 @@ def function_checks(node, kind="atomic"):
         return errors
     if language != "sql" or len(body) != 1:
         return errors + ["Unsupported SQL function body or language"]
-    formatted = prettify(body[0], safety_belt=True)
+    formatted = prettify(body[0], safety_belt=True, compact_lists_margin=100)
     loc = sum(bool(line.strip()) for line in formatted.splitlines())
     if loc > LIMITS[kind]:
         errors.append("Formatted LOC exceeds declared function class")

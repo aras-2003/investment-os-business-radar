@@ -24,7 +24,7 @@ COUNTS = {
 
 def measure(body):
     tree = json.loads(parse_sql_json(body))
-    formatted = prettify(body, safety_belt=True)
+    formatted = prettify(body, safety_belt=True, compact_lists_margin=100)
     nodes = list(walk(tree))
     counts = Counter(k for k, _ in nodes)
     calls = {

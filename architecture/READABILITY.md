@@ -24,7 +24,7 @@ RETURNS numeric
 LANGUAGE sql
 IMMUTABLE
 AS $$
-    SELECT numerator / NULLIF(denominator, 0)
+    SELECT numerator / (NULLIF(denominator, 0))
 $$;
 ```
 
@@ -35,7 +35,7 @@ Keep source qualification profiles separate from arithmetic and scoring.
 Do not hand-wrap a SQL literal in a way that changes its value.
 
 Python is formatted with the pinned Ruff release. For SQL-language bodies use
-pglast 7.25's AST-preserving formatter; the comparison ignores only outer body
+pglast 7.25's AST-preserving formatter (compact lists up to column 100); the comparison ignores only outer body
 indentation and blank lines at the boundary. Preserve comments. A formatter failure
 is a failed gate, not permission to change semantics. SQL body checks and source
 line checks are intentionally limited to the public bootstrap. PL/pgSQL canonical

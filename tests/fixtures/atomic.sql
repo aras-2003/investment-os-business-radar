@@ -6,5 +6,5 @@ RETURNS numeric
 LANGUAGE sql
 IMMUTABLE
 AS $$
-    SELECT numerator / NULLIF(denominator, 0)
+    SELECT numerator / (NULLIF(denominator, 0))
 $$;
