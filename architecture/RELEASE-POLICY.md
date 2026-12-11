@@ -1,4 +1,4 @@
-# SDLC promotion policy v1.0
+# SDLC promotion policy v1.1
 
 ## Non-negotiable boundary
 
@@ -14,8 +14,10 @@ unreviewed historical checkout. Runtime data operations are a separate mandate.
 
 1. Developer: one scoped branch/PR, baseline and contract IDs, synthetic tests.
 2. TEST: isolated rehearsal from branch or PR, no production credentials.
-3. Reviewer: independent review of code, contracts, quality policy and test changes.
-4. Merge: required CI, approved PR and protected main; no direct pushes or bypass.
+3. Review: documented self-review in the approved solo-maintainer mode below;
+   independent review when available.
+4. Merge: required CI, documented review, resolved conversations and protected main;
+   no direct pushes or bypass.
 5. MAIN: rerun CI on exact merged SHA. Build/rehearse the same immutable artifact.
 6. PROD: owner explicitly authorizes exact main SHA and artifact digest after
    private staging/parity, rollback and release evidence; recheck current main
@@ -32,7 +34,8 @@ or credentials are included in this repository bootstrap.
 
 - Main ruleset: require PR, current required quality checks (including
   quality-summary), review of changes to CI/policy, no force push/deletion,
-  no bypass for automation. No self-approval; arrange an independent reviewer.
+  no bypass for automation. Required approvals may be zero in solo-maintainer mode;
+  independent GitHub approval is not currently mandatory.
 - Production environment: deployment branches restricted to main only; protect
   credentials and require explicit owner approval where available. If settings
   cannot enforce these controls, keep production credentials out of Actions
@@ -42,12 +45,30 @@ or credentials are included in this repository bootstrap.
 
 ## Decision rights
 
-Developer/agent proposes and implements; reviewer assesses independently;
-repository owner approves policy changes and production release; automation
-executes only authorized artifact. Missing reviewer or evidence means blocked,
-not self-approval. Skills Factory is preferred when an appropriate capability
-exists; discover first and record actual evidence, never claim an agent ran
-when only instructions were loaded.
+Developer/agent proposes, implements and performs a separate self-review pass.
+The repository owner authorizes policy changes and production release; automation
+executes only the authorized artifact. Skills Factory is preferred when an
+appropriate capability exists; discover first and record actual evidence, never
+claim an agent ran when only instructions were loaded.
+
+### Approved solo-maintainer mode
+
+The owner accepts the temporary absence of an independent reviewer. Lack of a
+second reviewer alone does not block a PR. Record review mode SELF_REVIEW and
+independent review NOT_PERFORMED; never describe this as independent approval.
+Before merge, reread the full diff against its base, inspect failure paths,
+architecture/contract changes, test adequacy, public disclosure and rollback;
+record findings, corrections, residual risks, exact reviewed SHA and actual CI
+run in the PR. Repeat on material changes; unresolved material defects or missing
+mandatory evidence block promotion. Do not mark self-review as a GitHub approval.
+A fresh agent/context may assist when available, but independence is not assumed.
+
+This exception does not waive CI, PR, main-only provenance, source rights,
+security or release evidence. Changes to release gates, permissions, methodology
+or risk limits require owner authorization. Owner production approval remains
+separate and explicit for the exact main SHA and artifact digest. Reassess
+solo-maintainer mode when an independent reviewer becomes available; only the
+owner may change the exception or require GitHub approvals.
 
 ## Evidence contract
 

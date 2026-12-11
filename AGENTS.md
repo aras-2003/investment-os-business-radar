@@ -22,4 +22,7 @@ The business mandate and operational decisions remain in the private project doc
 - Discover reusable Skills Factory capabilities before inventing a process; use appropriate available skills, record the actual scope of execution, and route by risk. A loaded instruction is not an independently executed review.
 
 ## Process and migration contracts
-- Maintain architecture/processes.json and architecture/migrations.json together. See architecture/PROCESS-CONTRACTS.md. Each source needs a versioned contract and migration digest, tracked tests, resource budget and rollback. Historical migration entries are append-only. A new profile or application source requires independent qualification; never bypass the existing bounded pilot allowlist just by editing the registry.
+- Maintain architecture/processes.json and architecture/migrations.json together. See architecture/PROCESS-CONTRACTS.md. Each source needs a versioned contract and migration digest, tracked tests, resource budget and rollback. Historical migration entries are append-only. A new profile or application source requires reviewed qualification under the release policy; never bypass the existing bounded pilot allowlist just by editing the registry.
+
+## Review mode
+- Owner-approved solo-maintainer mode: perform and document a separate self-review pass on the full diff and exact SHA before merge. Label independent review NOT_PERFORMED; never fabricate GitHub approval. Apply every mandatory CI gate and resolve material findings. Owner approval for production and changes to policy, security boundaries or methodology remains mandatory. See architecture/RELEASE-POLICY.md.

@@ -8,7 +8,7 @@ tracked synthetic test. CI rejects missing, duplicate and unregistered artifacts
 
 The first qualified profile is pure_sql_atom_v1 (read/write/network budget zero,
 atomic, SQL, pilot only). Existing parser and pilot-specific restrictions remain
-mandatory. Admission of a new source or profile requires independent review and
+mandatory. Admission of a new source or profile requires documented review under the release policy and
 extension of executable SQL and runtime gates. Registry entries alone cannot
 authorize additional application SQL. Domain/orchestration and PL/pgSQL profiles
 are not yet qualified. The textual input/output declarations are not yet a full
