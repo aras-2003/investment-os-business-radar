@@ -61,7 +61,9 @@ class ProcessContractTests(unittest.TestCase):
         self.assertTrue(validate_processes(registry, TRACKED))
 
     def test_migration_hash(self):
-        self.assertTrue(validate_migrations(LEDGER, REGISTRY, {**CONTENTS, SOURCE: b"altered"}, TRACKED))
+        self.assertTrue(
+            validate_migrations(LEDGER, REGISTRY, {**CONTENTS, SOURCE: b"altered"}, TRACKED)
+        )
 
     def test_migration_state(self):
         ledger = copy.deepcopy(LEDGER)

@@ -95,13 +95,10 @@ def main():
         if not name.lower().endswith(".sql"):
             continue
         count += 1
-        if (
-            not name.startswith("tests/fixtures/")
-            and name not in {
-                "business-radar/bronze/nbp/transport_status_v1.sql",
-                "business-radar/bronze/nbp/dispatch_status_v1.sql",
-            }
-        ):
+        if not name.startswith("tests/fixtures/") and name not in {
+            "business-radar/bronze/nbp/transport_status_v1.sql",
+            "business-radar/bronze/nbp/dispatch_status_v1.sql",
+        }:
             errors.append("Unreconciled SQL artifact (redacted)")
         try:
             errors.extend(analyze((ROOT / name).read_text()))
