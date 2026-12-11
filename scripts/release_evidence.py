@@ -189,7 +189,14 @@ def main():
     args = parser.parse_args()
     try:
         verify_main(args.repository, args.commit, args.run_id)
-    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError, zipfile.BadZipFile):
+    except (
+        ValueError,
+        KeyError,
+        TypeError,
+        OSError,
+        subprocess.SubprocessError,
+        zipfile.BadZipFile,
+    ):
         print("BLOCKED: CI evidence verification failed (details redacted)")
         return 1
     return 0
