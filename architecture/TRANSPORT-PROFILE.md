@@ -38,9 +38,10 @@ policy, migration ledger or application source allowlist.
 | Scenario | Required evidence |
 | --- | --- |
 | Approval and due | No queued rows for blocked/not-due attempts |
-| First dispatch | Exactly two role-distinct queue rows and one attempt |
+| First dispatch | Exactly two distinct request IDs, bound to the correct roles and slot in one attempt |
 | Duplicate slot | No additional rows, including replay after commit |
-| Failure of second operation | First queue operation and reservation rolled back |
+| Failure of second operation | First queue operation rolled back; no attempt persisted |
+| Failure of final log write | Both queue operations rolled back; no orphan request |
 | Explicit rollback | No persisted attempt or queue rows |
 | Retry | Same slot may succeed after proven rollback |
 | Daily cap | Ordinary due requests stop at two; preserve smoke precedence |

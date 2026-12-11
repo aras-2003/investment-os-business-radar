@@ -32,20 +32,29 @@ def command(container):
     ]
 
 
-def execute(container, sql, *, fail=False):
+def execute(container, sql, *, expected_failure=None):
     result = subprocess.run(
         command(container), input=sql, text=True, capture_output=True, timeout=20, check=False
     )
-    if fail:
-        require(result.returncode != 0, "Injected second enqueue failure was accepted")
-        require("transport_timeout" in result.stderr, "Unexpected failure instead of injection")
+    if expected_failure:
+        require(result.returncode != 0, "Injected failure was accepted")
+        require(expected_failure in result.stderr, "Unexpected failure instead of injection")
     else:
         require(result.returncode == 0, "Synthetic PostgreSQL operation failed")
     return result.stdout.strip()
 
 
 def attempt(
-    container, slot, day, *, approved=True, due=True, smoke=False, fail_second=False, rollback=False
+    container,
+    slot,
+    day,
+    *,
+    approved=True,
+    due=True,
+    smoke=False,
+    fail_second=False,
+    fail_log=False,
+    rollback=False,
 ):
     settings = {
         "slot": slot,
@@ -54,6 +63,7 @@ def attempt(
         "due": due,
         "smoke": smoke,
         "fail_second": fail_second,
+        "fail_log": fail_log,
     }
     prefix = "".join(
         f"SET LOCAL ci_transport.{key} = '{str(value).lower()}';\n"
@@ -61,7 +71,10 @@ def attempt(
     )
     body = (FIXTURES / "transport_profile_attempt.sql").read_text()
     end = "ROLLBACK;" if rollback else "COMMIT;"
-    return execute(container, "BEGIN;\n" + prefix + body + "\n" + end, fail=fail_second)
+    failure = "transport_timeout" if fail_second else "transport_mode" if fail_log else None
+    return execute(
+        container, "BEGIN;\n" + prefix + body + "\n" + end, expected_failure=failure
+    )
 
 
 def counts(container, attempts, requests):
@@ -71,6 +84,22 @@ def counts(container, attempts, requests):
         " (SELECT COUNT(*) FROM ci_transport.request);",
     )
     require(actual == f"{attempts}|{requests}", "Unexpected persistent attempt/queue counts")
+    bound = execute(
+        container,
+        """
+        SELECT COUNT(*)
+        FROM ci_transport.attempt AS a
+        JOIN ci_transport.request AS h
+            ON h.request_id = a.html_request_id
+            AND h.slot_id = a.slot_id
+            AND h.response_role = 'HTML'
+        JOIN ci_transport.request AS p
+            ON p.request_id = a.api_request_id
+            AND p.slot_id = a.slot_id
+            AND p.response_role = 'API';
+        """,
+    )
+    require(bound == str(attempts), "Incorrect request ID or role binding")
 
 
 def check_acl(container):
@@ -137,6 +166,8 @@ def run(container):
     counts(container, 1, 2)
     attempt(container, 2, 1, fail_second=True)
     counts(container, 1, 2)
+    attempt(container, 2, 1, fail_log=True)
+    counts(container, 1, 2)
     require(attempt(container, 2, 1, rollback=True) == "REQUESTED", "Explicit rollback setup")
     counts(container, 1, 2)
     require(attempt(container, 2, 1) == "REQUESTED", "Retry after rollback")
@@ -149,6 +180,7 @@ def run(container):
     counts(container, 3, 6)
     check_contention(container)
     print("PASS: transport profile synthetic transaction, rollback, replay, cap, lock, ACL/RLS")
+    print("PASS: distinct request ID binding and rollback on second enqueue or log failure")
     print("UNVERIFIED: actual transport adapter, pg_net, external delivery and retention")
 
 
