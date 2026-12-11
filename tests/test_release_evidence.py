@@ -4,7 +4,14 @@ import json
 import unittest
 import zipfile
 
-from scripts.release_evidence import JOBS, LEDGER, digest, make_bundle, validate_archive, validate_run
+from scripts.release_evidence import (
+    JOBS,
+    LEDGER,
+    digest,
+    make_bundle,
+    validate_archive,
+    validate_run,
+)
 from scripts.write_ci_summary import GATES, evidence
 
 COMMIT = "a" * 40
