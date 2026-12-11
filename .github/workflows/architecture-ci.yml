@@ -60,6 +60,7 @@ jobs:
       - run: |
           "$RUNNER_TEMP/ci-venv/bin/python" scripts/check_sql.py
           "$RUNNER_TEMP/ci-venv/bin/python" -m scripts.check_sql_style
+          "$RUNNER_TEMP/ci-venv/bin/python" -m scripts.check_bronze_pilot
           "$RUNNER_TEMP/ci-venv/bin/python" -m scripts.audit_sql_metrics
           "$RUNNER_TEMP/ci-venv/bin/python" -m unittest discover -s tests -p 'test_sql.py' -v
           "$RUNNER_TEMP/ci-venv/bin/python" -m unittest discover -s tests -p 'test_sql_metrics.py' -v

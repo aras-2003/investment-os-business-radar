@@ -61,7 +61,20 @@ def main():
     try:
         for name in tracked:
             if name.lower().endswith(".sql") and name != "scripts/export_function_manifest.sql":
-                errors.extend(check_bodies((ROOT / name).read_text()))
+                sql = (ROOT / name).read_text()
+                issues = check_bodies(sql)
+                if issues and name == "business-radar/bronze/nbp/transport_status_v1.sql":
+                    # Only this reviewed public pilot may emit its canonical body.
+                    for key, node in walk(json.loads(parse_sql_json(sql))):
+                        if key == "CreateFunctionStmt":
+                            for opt in node.get("options", []):
+                                entry = opt.get("DefElem", {})
+                                if entry.get("defname") == "as":
+                                    body = strings(entry["arg"]["List"]["items"])[0]
+                                    print("PILOT_CANONICAL_START")
+                                    print(canonical_body(body))
+                                    print("PILOT_CANONICAL_END")
+                errors.extend(issues)
     except Exception:
         errors.append("SQL formatting verification failed (redacted)")
     for error in sorted(set(errors)):

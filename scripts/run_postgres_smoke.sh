@@ -58,3 +58,12 @@ if python3 scripts/check_function_drift.py \
     exit 1
 fi
 echo "PASS: actual manifest export, exact parity and missing-function detection"
+
+# CD rehearsal for the one allowlisted Bronze pilot, using the exact tracked artifact.
+printf '%s\n' 'CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN;' | \
+    docker exec -i "$name" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres
+docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 --single-transaction -U postgres -d postgres \
+    < business-radar/bronze/nbp/transport_status_v1.sql
+docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
+    < tests/fixtures/nbp_transport_parity.sql
+echo "PASS: Bronze pilot exact artifact deployment and parity rehearsal"
