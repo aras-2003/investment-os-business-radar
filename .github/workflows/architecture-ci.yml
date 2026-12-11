@@ -1,9 +1,9 @@
 name: Architecture quality CI
 on:
   push:
-    branches: [main, "architecture/**"]
-  pull_request:
     branches: [main]
+  pull_request:
+    branches: [main, "architecture/**", "sdlc/**"]
   workflow_dispatch:
   schedule:
     - cron: '15 6 * * 1'

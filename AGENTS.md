@@ -15,3 +15,8 @@ This public repository is intended to become the technical source of truth for B
 - Follow architecture/READABILITY.md. Keep Python canonically formatted and SQL readable; run the formatting and synthetic PostgreSQL checks. Review the CI Markdown summary and never claim production quality from synthetic fixtures.
 
 The business mandate and operational decisions remain in the private project documentation. Keep technical decisions traceable without exporting private content.
+
+## Release provenance and parallel work
+- Follow architecture/RELEASE-POLICY.md. Branches/PR refs are TEST only. Production code must be the exact current protected main SHA after PR merge, main CI, private release evidence and explicit owner approval. No direct production SQL/Edge code from a branch or chat, including hotfix/rollback. Do not configure production credentials before enforced environment controls are verified.
+- Keep SDLC/process changes in a separate PR from business functionality. Reconcile overlapping changes before merge; use stacked PRs only while the baseline is unmerged. Re-run checks on main after merge.
+- Discover reusable Skills Factory capabilities before inventing a process; use appropriate available skills, record the actual scope of execution, and route by risk. A loaded instruction is not an independently executed review.
