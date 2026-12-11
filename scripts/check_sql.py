@@ -8,6 +8,7 @@ from pglast import prettify
 from pglast.parser import parse_plpgsql_json, parse_sql_json
 
 ROOT = Path(__file__).resolve().parents[1]
+CATALOG_EXPORTS = {"scripts/export_function_manifest.sql", "scripts/export_schema_manifest.sql"}
 CLOCKS = {
     "now",
     "clock_timestamp",
@@ -89,7 +90,7 @@ def main():
     errors = []
     count = 0
     for name in paths:
-        if name == "scripts/export_function_manifest.sql":
+        if name in CATALOG_EXPORTS:
             continue  # psql template; executed by isolated integration tests.
         if not name.lower().endswith(".sql"):
             continue

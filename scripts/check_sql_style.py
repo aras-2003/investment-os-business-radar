@@ -10,7 +10,7 @@ from textwrap import dedent
 from pglast import prettify
 from pglast.parser import parse_sql_json
 
-from scripts.check_sql import strings, walk
+from scripts.check_sql import CATALOG_EXPORTS, strings, walk
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -60,7 +60,7 @@ def main():
     errors = []
     try:
         for name in tracked:
-            if name.lower().endswith(".sql") and name != "scripts/export_function_manifest.sql":
+            if name.lower().endswith(".sql") and name not in CATALOG_EXPORTS:
                 errors.extend(check_bodies((ROOT / name).read_text()))
     except Exception:
         errors.append("SQL formatting verification failed (redacted)")

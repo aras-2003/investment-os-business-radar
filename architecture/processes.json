@@ -39,7 +39,10 @@
         "network_calls": 0
       },
       "test": "tests/fixtures/nbp_transport_parity.sql",
-      "status": "PILOT_NOT_CONNECTED"
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "No transaction writes; invoked within caller transaction.",
+      "test_profile": "pure_sql_atom_v1"
     }
-  ]
+  ],
+  "contract_schema_version": 1
 }

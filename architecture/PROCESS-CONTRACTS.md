@@ -1,0 +1,30 @@
+# Process contracts and migration ledger v1
+
+The public process registry is a normative interface, not proof of correct financial
+calculations. Every admitted source has one process identity, explicit purpose and
+algorithm version, layer, implementation identity, inputs/outputs, dependencies,
+scope, trigger, lineage, idempotency, transaction boundary, effects, budget and
+tracked synthetic test. CI rejects missing, duplicate and unregistered artifacts.
+
+The first qualified profile is pure_sql_atom_v1 (read/write/network budget zero,
+atomic, SQL, pilot only). Existing parser and pilot-specific restrictions remain
+mandatory. Admission of a new source or profile requires documented review under the release policy and
+extension of executable SQL and runtime gates. Registry entries alone cannot
+authorize additional application SQL. Domain/orchestration and PL/pgSQL profiles
+are not yet qualified. The textual input/output declarations are not yet a full
+machine-typed signature or semantic proof.
+
+The migration ledger records ordered dependencies, process version, source SHA256,
+test and rollback strategy. Entries are TEST_ONLY and append-only against the
+reviewed baseline. A changed artifact needs a new reviewed migration, not an
+edited historical entry. A ledger entry is not a deployed migration receipt.
+Existing production versions and applied history require a private reconciliation;
+no production identifiers or data are added to the public ledger.
+
+CI validates the ledger and contracts in the existing quality-matrix job. A
+synthetic green result never overrides the blocked production release gate.
+
+Each ledger entry preserves the contract snapshot. The current registry must equal
+the latest snapshot for its process. New versions use distinct artifact paths,
+increasing versions and a dependency on their predecessor. Historical SQL remains
+tracked and hash-checked. This does not extend the qualified runtime profile.

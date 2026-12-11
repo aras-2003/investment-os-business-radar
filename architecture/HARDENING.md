@@ -17,7 +17,7 @@ This public bootstrap does not contain production source or all business metric 
 - `postgres-integration`: isolated PostgreSQL 17 synthetic contract, PIT, replay, ACL/RLS and rollback smoke tests. Not production regression.
 - `quality-summary`: human-readable aggregate report, fails closed if any required job is failed, skipped or missing.
 
-Require all eight PR checks in branch protection. Never merge code with failed or missing mandatory checks. Main may not be protected yet: configure a ruleset in GitHub Settings and verify it independently. Require PRs, up-to-date branch, named status checks, no force push/deletion/bypass. Enable secret scanning/push protection, Dependabot, and restricted Actions permissions. Before first merge, review workflow changes. Configure mandatory local pre-push secret scanning and human publication review; the tracked hook is opt-in and not a server-side gate.
+Require all eight PR checks in branch protection. Never merge code with failed or missing mandatory checks. Main may not be protected yet: configure a ruleset in GitHub Settings and verify it independently. Require PRs, up-to-date branch, named status checks, no force push/deletion/bypass. Enable secret scanning/push protection, Dependabot, and restricted Actions permissions. Before first merge, review workflow changes. Solo-maintainer self-review is permitted under RELEASE-POLICY.md; no independent approval is implied. Configure mandatory local pre-push secret scanning and human publication review; the tracked hook is opt-in and not a server-side gate.
 
 ## Release evidence — fail closed
 

@@ -67,3 +67,6 @@ docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 --single-transaction -U postgr
 docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
     < tests/fixtures/nbp_transport_parity.sql
 echo "PASS: Bronze pilot exact artifact deployment and parity rehearsal"
+
+# Test bounded catalog drift using actual DDL on the same disposable database.
+bash scripts/run_schema_drift_smoke.sh "$name" "$tmp"

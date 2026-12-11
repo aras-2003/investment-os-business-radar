@@ -15,3 +15,14 @@ This public repository is intended to become the technical source of truth for B
 - Follow architecture/READABILITY.md. Keep Python canonically formatted and SQL readable; run the formatting and synthetic PostgreSQL checks. Review the CI Markdown summary and never claim production quality from synthetic fixtures.
 
 The business mandate and operational decisions remain in the private project documentation. Keep technical decisions traceable without exporting private content.
+
+## Release provenance and parallel work
+- Follow architecture/RELEASE-POLICY.md. Branches/PR refs are TEST only. Production code must be the exact current protected main SHA after PR merge, main CI, private release evidence and explicit owner approval. No direct production SQL/Edge code from a branch or chat, including hotfix/rollback. Do not configure production credentials before enforced environment controls are verified.
+- Keep SDLC/process changes in a separate PR from business functionality. Reconcile overlapping changes before merge; use stacked PRs only while the baseline is unmerged. Re-run checks on main after merge.
+- Discover reusable Skills Factory capabilities before inventing a process; use appropriate available skills, record the actual scope of execution, and route by risk. A loaded instruction is not an independently executed review.
+
+## Process and migration contracts
+- Maintain architecture/processes.json and architecture/migrations.json together. See architecture/PROCESS-CONTRACTS.md. Each source needs a versioned contract and migration digest, tracked tests, resource budget and rollback. Historical migration entries are append-only. A new profile or application source requires reviewed qualification under the release policy; never bypass the existing bounded pilot allowlist just by editing the registry.
+
+## Review mode
+- Owner-approved solo-maintainer mode: perform and document a separate self-review pass on the full diff and exact SHA before merge. Label independent review NOT_PERFORMED; never fabricate GitHub approval. Apply every mandatory CI gate and resolve material findings. Owner approval for production and changes to policy, security boundaries or methodology remains mandatory. See architecture/RELEASE-POLICY.md.
