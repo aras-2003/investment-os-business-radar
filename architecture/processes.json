@@ -1,0 +1,45 @@
+{
+  "status": "BOOTSTRAP_NOT_RECONCILED",
+  "processes": [
+    {
+      "id": "B.NBP.TRANSPORT.001",
+      "layer": "bronze",
+      "type": "VALIDATE",
+      "class": "atomic",
+      "purpose": "Classify completion and transport success of the paired NBP HTML/API requests.",
+      "algorithm": "If either response is absent and elapsed time is less than 600 seconds: PENDING_HTTP. Otherwise if either HTTP status differs from 200 (including null), timeout is true, or transport error is present: SOURCE_UNAVAILABLE. Otherwise READY. Exact prior worker predicate on valid inputs; no data qualification.",
+      "version": "1.0.0",
+      "depends_on": [],
+      "source": "business-radar/bronze/nbp/transport_status_v1.sql",
+      "implementation": "investment_os_internal.br_bronze_nbp_transport_status_v1",
+      "input_contract": {
+        "received": "Non-null booleans derived from response IDs",
+        "elapsed_seconds": "Non-null numeric EXTRACT(EPOCH FROM (explicit as_of - dispatched_at)); preserve sub-second precision",
+        "status": "Nullable integer for each response",
+        "timeout": "Nullable boolean, null treated as false",
+        "error": "Non-null boolean presence of error message"
+      },
+      "output_contract": {
+        "type": "text",
+        "values": [
+          "PENDING_HTTP",
+          "SOURCE_UNAVAILABLE",
+          "READY"
+        ]
+      },
+      "scope": "one paired request attempt",
+      "trigger": "Existing worker checks pending responses; live worker is not modified in this pilot",
+      "side_effects": [],
+      "lineage": "Caller retains request IDs, receipt and capture hashes; pure classification does not persist data",
+      "idempotency": "Pure immutable function",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/nbp_transport_parity.sql",
+      "status": "PILOT_NOT_CONNECTED"
+    }
+  ]
+}

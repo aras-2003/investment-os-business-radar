@@ -1,0 +1,323 @@
+{
+  "version": "1.0.0",
+  "mode": "BOOTSTRAP_NOT_RECONCILED",
+  "architecture": [
+    {
+      "id": "AR01",
+      "name": "Single responsibility",
+      "required_evidence": "review process purpose and SQL statement types",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "AR02",
+      "name": "Atomic processing",
+      "required_evidence": "formatted LOC, complexity, contract unit",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "AR03",
+      "name": "Determinism",
+      "required_evidence": "explicit as_of and replay golden cases",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "AR04",
+      "name": "Explicit contract",
+      "required_evidence": "schema, types, inputs, outputs, algorithm, version",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "AR05",
+      "name": "Dependencies",
+      "required_evidence": "declared graph, resolved edges, cycle and direction",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "AR06",
+      "name": "Idempotency",
+      "required_evidence": "duplicate input and retry transaction tests",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "AR07",
+      "name": "Incremental",
+      "required_evidence": "changed-scope and no-change propagation tests",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "AR08",
+      "name": "Layer isolation",
+      "required_evidence": "parser-derived access and dependency graph",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "AR09",
+      "name": "Canonical algorithm",
+      "required_evidence": "canonical version and duplicate body review",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "AR10",
+      "name": "Version control",
+      "required_evidence": "migration immutability and source drift",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "AR11",
+      "name": "Lineage",
+      "required_evidence": "source-to-result evidence and provenance joins",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "AR12",
+      "name": "Tests",
+      "required_evidence": "executed tests and negative cases",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "AR13",
+      "name": "Efficiency",
+      "required_evidence": "repeatable benchmark, I/O, storage, resource budget",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "AR14",
+      "name": "Fault isolation",
+      "required_evidence": "failure injection, independent branch and retry",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "AR15",
+      "name": "AI independence",
+      "required_evidence": "deterministic core executes without LLM",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "AR16",
+      "name": "Composability",
+      "required_evidence": "shared contract and reuse tests",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "AR17",
+      "name": "Side effects",
+      "required_evidence": "declared writes, ACL, RLS and transaction tests",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "AR18",
+      "name": "PIT",
+      "required_evidence": "future-data rejection and historic replay",
+      "status": "UNVERIFIED"
+    }
+  ],
+  "models": [
+    {
+      "id": "DR01",
+      "name": "Systemic risk",
+      "status": "NOT_RECONCILED",
+      "required_checks": [
+        "formula",
+        "input_contract",
+        "source_qualification",
+        "freshness",
+        "coverage",
+        "lineage",
+        "point_in_time",
+        "missing_data",
+        "regression",
+        "determinism",
+        "scope",
+        "performance"
+      ]
+    },
+    {
+      "id": "DR02",
+      "name": "Economy",
+      "status": "NOT_RECONCILED",
+      "required_checks": [
+        "formula",
+        "input_contract",
+        "source_qualification",
+        "freshness",
+        "coverage",
+        "lineage",
+        "point_in_time",
+        "missing_data",
+        "regression",
+        "determinism",
+        "scope",
+        "performance"
+      ]
+    },
+    {
+      "id": "DR03",
+      "name": "Liquidity and funding",
+      "status": "NOT_RECONCILED",
+      "required_checks": [
+        "formula",
+        "input_contract",
+        "source_qualification",
+        "freshness",
+        "coverage",
+        "lineage",
+        "point_in_time",
+        "missing_data",
+        "regression",
+        "determinism",
+        "scope",
+        "performance"
+      ]
+    },
+    {
+      "id": "DR04",
+      "name": "Market strength",
+      "status": "NOT_RECONCILED",
+      "required_checks": [
+        "formula",
+        "input_contract",
+        "source_qualification",
+        "freshness",
+        "coverage",
+        "lineage",
+        "point_in_time",
+        "missing_data",
+        "regression",
+        "determinism",
+        "scope",
+        "performance"
+      ]
+    },
+    {
+      "id": "DR05",
+      "name": "Sector rotation",
+      "status": "NOT_RECONCILED",
+      "required_checks": [
+        "formula",
+        "input_contract",
+        "source_qualification",
+        "freshness",
+        "coverage",
+        "lineage",
+        "point_in_time",
+        "missing_data",
+        "regression",
+        "determinism",
+        "scope",
+        "performance"
+      ]
+    },
+    {
+      "id": "DR06",
+      "name": "Issuer fundamentals",
+      "status": "NOT_RECONCILED",
+      "required_checks": [
+        "formula",
+        "input_contract",
+        "source_qualification",
+        "freshness",
+        "coverage",
+        "lineage",
+        "point_in_time",
+        "missing_data",
+        "regression",
+        "determinism",
+        "scope",
+        "performance"
+      ]
+    },
+    {
+      "id": "DR07",
+      "name": "Expectations",
+      "status": "NOT_RECONCILED",
+      "required_checks": [
+        "formula",
+        "input_contract",
+        "source_qualification",
+        "freshness",
+        "coverage",
+        "lineage",
+        "point_in_time",
+        "missing_data",
+        "regression",
+        "determinism",
+        "scope",
+        "performance"
+      ]
+    },
+    {
+      "id": "DR08",
+      "name": "Valuation",
+      "status": "NOT_RECONCILED",
+      "required_checks": [
+        "formula",
+        "input_contract",
+        "source_qualification",
+        "freshness",
+        "coverage",
+        "lineage",
+        "point_in_time",
+        "missing_data",
+        "regression",
+        "determinism",
+        "scope",
+        "performance"
+      ]
+    },
+    {
+      "id": "DR09",
+      "name": "Timing",
+      "status": "NOT_RECONCILED",
+      "required_checks": [
+        "formula",
+        "input_contract",
+        "source_qualification",
+        "freshness",
+        "coverage",
+        "lineage",
+        "point_in_time",
+        "missing_data",
+        "regression",
+        "determinism",
+        "scope",
+        "performance"
+      ]
+    },
+    {
+      "id": "DR10",
+      "name": "Portfolio risk",
+      "status": "NOT_RECONCILED",
+      "required_checks": [
+        "formula",
+        "input_contract",
+        "source_qualification",
+        "freshness",
+        "coverage",
+        "lineage",
+        "point_in_time",
+        "missing_data",
+        "regression",
+        "determinism",
+        "scope",
+        "performance"
+      ]
+    }
+  ],
+  "release_gates": [
+    "reconciled_source_inventory",
+    "production_schema_parity",
+    "sql_and_process_contracts",
+    "metric_inventory_and_algorithm_versions",
+    "business_regression",
+    "isolated_integration",
+    "deterministic_replay",
+    "idempotency_and_incremental",
+    "point_in_time_and_lineage",
+    "acl_rls",
+    "performance_budget",
+    "rollback",
+    "protected_main",
+    "owner_release_approval"
+  ],
+  "scope_note": "Requirements only, not a production metric inventory or approval. No private indicator codes or provider configuration."
+}

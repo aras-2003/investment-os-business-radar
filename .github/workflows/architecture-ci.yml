@@ -1,0 +1,168 @@
+name: Architecture quality CI
+on:
+  push:
+    branches: [main, "architecture/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '15 6 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: architecture-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bootstrap-policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - run: python3 scripts/check_architecture.py
+      - run: python3 -m unittest discover -s tests -p 'test_architecture.py' -v
+  quality-matrix:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - run: python3 scripts/check_quality.py
+      - run: python3 -m unittest discover -s tests -p 'test_quality.py' -v
+      - run: python3 -m unittest discover -s tests -p 'test_metric_inventory.py' -v
+      - run: python3 -m unittest discover -s tests -p 'test_release_guard.py' -v
+      - run: python3 -m unittest discover -s tests -p 'test_ci_summary.py' -v
+      - run: python3 -m unittest discover -s tests -p 'test_function_drift.py' -v
+  sql-static:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Fetch pinned pgFormatter
+        run: |
+          git init "$RUNNER_TEMP/pgformatter"
+          git -C "$RUNNER_TEMP/pgformatter" remote add origin https://github.com/darold/pgFormatter.git
+          git -C "$RUNNER_TEMP/pgformatter" fetch --depth 1 origin 12b7750c9aff700c8df75d7643ba055e9a7d9311
+          git -C "$RUNNER_TEMP/pgformatter" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/pgformatter" rev-parse HEAD)" = 12b7750c9aff700c8df75d7643ba055e9a7d9311
+          echo "PG_FORMAT=$RUNNER_TEMP/pgformatter/pg_format" >> "$GITHUB_ENV"
+      - name: Install pinned PostgreSQL parser
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ci-venv"
+          "$RUNNER_TEMP/ci-venv/bin/python" -m pip install --disable-pip-version-check --only-binary=:all: --no-deps -r requirements-ci.txt
+      - run: |
+          "$RUNNER_TEMP/ci-venv/bin/python" scripts/check_sql.py
+          "$RUNNER_TEMP/ci-venv/bin/python" -m scripts.check_sql_style
+          "$RUNNER_TEMP/ci-venv/bin/python" -m scripts.check_bronze_pilot
+          "$RUNNER_TEMP/ci-venv/bin/python" -m unittest discover -s tests -p 'test_bronze_pilot.py' -v
+          "$RUNNER_TEMP/ci-venv/bin/python" -m scripts.audit_sql_metrics
+          "$RUNNER_TEMP/ci-venv/bin/python" -m unittest discover -s tests -p 'test_sql.py' -v
+          "$RUNNER_TEMP/ci-venv/bin/python" -m unittest discover -s tests -p 'test_sql_metrics.py' -v
+          "$RUNNER_TEMP/ci-venv/bin/python" -m unittest discover -s tests -p 'test_sql_style.py' -v
+          "$RUNNER_TEMP/ci-venv/bin/python" -m unittest discover -s tests -p 'test_plpgsql.py' -v
+  secret-history:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Download pinned Gitleaks and verify SHA256
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz \
+            -o gitleaks.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz" | sha256sum --check
+          tar -xzf gitleaks.tar.gz gitleaks
+      - name: Scan checked-out history (redacted)
+        run: '"$RUNNER_TEMP/gitleaks" git --redact=100 --no-banner --log-opts="--all" .'
+
+  workflow-lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Download pinned actionlint and verify SHA256
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
+            -o actionlint.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  actionlint.tar.gz" | sha256sum --check
+          tar -xzf actionlint.tar.gz actionlint
+      - name: Validate workflow syntax and expressions
+        run: '"$RUNNER_TEMP/actionlint" -color'
+
+  readability:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Download pinned Ruff and verify SHA256
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+            https://github.com/astral-sh/ruff/releases/download/0.17.7/ruff-x86_64-unknown-linux-gnu.tar.gz \
+            -o ruff.tar.gz
+          echo "1dedddb9cf7cf14b1e15192a5b8fc916a0fcab9517ada3a1a861f9cbcdd3a3cf  ruff.tar.gz" | sha256sum --check
+          tar -xzf ruff.tar.gz
+      - name: Check canonical Python style
+        run: |
+          ruff="$RUNNER_TEMP/ruff-x86_64-unknown-linux-gnu/ruff"
+          "$ruff" check scripts tests
+          "$ruff" format --check --diff scripts tests
+      - run: python3 scripts/check_readability.py
+      - run: python3 -m unittest discover -s tests -p 'test_readability.py' -v
+
+  postgres-integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Run isolated PostgreSQL 17 synthetic integration
+        run: bash scripts/run_postgres_smoke.sh
+
+  quality-summary:
+    if: always()
+    needs:
+      - bootstrap-policy
+      - quality-matrix
+      - sql-static
+      - secret-history
+      - workflow-lint
+      - readability
+      - postgres-integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      BOOTSTRAP: ${{ needs.bootstrap-policy.result }}
+      QUALITY: ${{ needs.quality-matrix.result }}
+      SQL: ${{ needs.sql-static.result }}
+      SECRETS: ${{ needs.secret-history.result }}
+      WORKFLOW: ${{ needs.workflow-lint.result }}
+      READABILITY: ${{ needs.readability.result }}
+      DATABASE: ${{ needs.postgres-integration.result }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Publish readable quality summary
+        run: python3 scripts/write_ci_summary.py

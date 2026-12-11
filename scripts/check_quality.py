@@ -1,0 +1,112 @@
+"""Validate declared requirements; refuse unreconciled production source/release."""
+
+import argparse
+import json
+import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+AR_IDS = {f"AR{i:02d}" for i in range(1, 19)}
+DR_IDS = {f"DR{i:02d}" for i in range(1, 11)}
+REQUIRED_METRIC_CHECKS = {
+    "formula",
+    "input_contract",
+    "source_qualification",
+    "freshness",
+    "coverage",
+    "lineage",
+    "point_in_time",
+    "missing_data",
+    "regression",
+    "determinism",
+    "scope",
+    "performance",
+}
+RELEASE_GATES = {
+    "reconciled_source_inventory",
+    "production_schema_parity",
+    "sql_and_process_contracts",
+    "metric_inventory_and_algorithm_versions",
+    "business_regression",
+    "isolated_integration",
+    "deterministic_replay",
+    "idempotency_and_incremental",
+    "point_in_time_and_lineage",
+    "acl_rls",
+    "performance_budget",
+    "rollback",
+    "protected_main",
+    "owner_release_approval",
+}
+BOOTSTRAP_PREFIXES = ("architecture/", "scripts/", "tests/", ".github/", ".githooks/")
+BOOTSTRAP_FILES = {
+    "README.md",
+    "AGENTS.md",
+    ".gitignore",
+    "requirements-ci.txt",
+    ".editorconfig",
+    "pyproject.toml",
+}
+
+
+def validate(matrix):
+    errors = []
+    if matrix.get("mode") != "BOOTSTRAP_NOT_RECONCILED":
+        errors.append("Reconciliation requires a reviewed executable gate, not a status edit")
+    for key, expected, state, detail in (
+        ("architecture", AR_IDS, "UNVERIFIED", "required_evidence"),
+        ("models", DR_IDS, "NOT_RECONCILED", "required_checks"),
+    ):
+        rows = matrix.get(key, [])
+        if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+            errors.append(f"Invalid {key} matrix")
+            continue
+        ids = [row.get("id") for row in rows]
+        if len(ids) != len(expected) or set(ids) != expected:
+            errors.append(f"Incomplete or duplicated {key} IDs")
+        for row in rows:
+            if row.get("status") != state or not row.get(detail):
+                errors.append(f"Unverified or missing evidence in {key}")
+            if key == "models" and set(row.get("required_checks", [])) != REQUIRED_METRIC_CHECKS:
+                errors.append("Incomplete business model quality checks")
+    gates = matrix.get("release_gates", [])
+    if set(gates) != RELEASE_GATES or len(gates) != len(RELEASE_GATES):
+        errors.append("Incomplete or duplicated release gates")
+    return errors
+
+
+def allowed_bootstrap_path(name):
+    if name == "business-radar/bronze/nbp/transport_status_v1.sql":
+        return True  # Explicitly bounded Bronze pilot, not production release.
+    if name.lower().endswith((".sql", ".ts", ".js", ".sh", ".py", ".ipynb")):
+        return name.startswith(("tests/", "scripts/", ".githooks/")) and not name.lower().endswith(
+            (".ts", ".js", ".ipynb")
+        )
+    return name in BOOTSTRAP_FILES or name.startswith(BOOTSTRAP_PREFIXES)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--release", action="store_true")
+    args = parser.parse_args()
+    matrix = json.loads((ROOT / "architecture/quality-matrix.json").read_text())
+    errors = validate(matrix)
+    tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
+    errors.extend(
+        "Unreconciled application source path (redacted)"
+        for name in tracked
+        if name and not allowed_bootstrap_path(name)
+    )
+    if args.release:
+        errors.append("RELEASE BLOCKED: executable production evidence gates not implemented")
+    for error in errors:
+        print("FAIL:", error)
+    if errors:
+        return 1
+    print("PASS: 18 architecture requirements, 10 model families, 14 release gates declared")
+    print("UNVERIFIED: actual atomic metric inventory, production algorithms and runtime evidence")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

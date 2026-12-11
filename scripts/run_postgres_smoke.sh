@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Synthetic, isolated PostgreSQL smoke test: no host ports, data mounts or production access.
+set -euo pipefail
+
+name="radar-ci-postgres"
+image="postgres:17.12-bookworm"
+
+cleanup() {
+    docker rm -f "$name" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+
+docker pull "$image"
+docker run --detach --rm --name "$name" --network none \
+    --env POSTGRES_HOST_AUTH_METHOD=trust "$image" >/dev/null
+
+ready=0
+for attempt in $(seq 1 60); do
+    if docker exec "$name" pg_isready -h 127.0.0.1 -U postgres -d postgres >/dev/null 2>&1; then
+        ready=1
+        break
+    fi
+    sleep 1
+done
+
+if [ "$ready" -ne 1 ]; then
+    echo "FAIL: isolated PostgreSQL did not become ready"
+    exit 1
+fi
+
+{
+    printf 'BEGIN;\n'
+    cat tests/fixtures/atomic.sql tests/fixtures/runtime_assertions.sql
+} | docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres
+
+echo "PASS: synthetic PostgreSQL execution and transaction rollback"
+
+# Exercise the read-only export and comparator on a disposable database.
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"; cleanup' EXIT
+docker exec -i "$name" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
+    < tests/fixtures/atomic.sql
+for side in expected observed; do
+    docker exec -i "$name" psql -X -qAt -v ON_ERROR_STOP=1 \
+        -v 'schemas=["public"]' -U postgres -d postgres \
+        < scripts/export_function_manifest.sql > "$tmp/$side.json"
+done
+python3 scripts/check_function_drift.py \
+    --expected "$tmp/expected.json" --observed "$tmp/observed.json"
+printf '%s\n' 'DROP FUNCTION public.example_ratio(numeric,numeric);' | \
+    docker exec -i "$name" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres
+docker exec -i "$name" psql -X -qAt -v ON_ERROR_STOP=1 \
+    -v 'schemas=["public"]' -U postgres -d postgres \
+    < scripts/export_function_manifest.sql > "$tmp/observed.json"
+if python3 scripts/check_function_drift.py \
+    --expected "$tmp/expected.json" --observed "$tmp/observed.json"; then
+    echo "FAIL: missing deployed function was accepted"
+    exit 1
+fi
+echo "PASS: actual manifest export, exact parity and missing-function detection"
+
+# CD rehearsal for the one allowlisted Bronze pilot, using the exact tracked artifact.
+printf '%s\n' 'CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN;' | \
+    docker exec -i "$name" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres
+docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 --single-transaction -U postgres -d postgres \
+    < business-radar/bronze/nbp/transport_status_v1.sql
+docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
+    < tests/fixtures/nbp_transport_parity.sql
+echo "PASS: Bronze pilot exact artifact deployment and parity rehearsal"

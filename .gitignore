@@ -1,0 +1,20 @@
+# Local-only secrets and data
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.dump
+*.backup
+*.sqlite
+*.sqlite3
+data/
+dumps/
+outputs/
+private/
+secrets/
+__pycache__/
+.venv/
+.pytest_cache/
