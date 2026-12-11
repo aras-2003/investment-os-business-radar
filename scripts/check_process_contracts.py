@@ -180,9 +180,7 @@ def validate_migrations(ledger, registry, contents, tracked):
             or contract.get("source") != path
             or contract.get("version") != version
             or contract.get("test") != test
-            or validate_processes(
-                {"contract_schema_version": 1, "processes": [contract]}, tracked
-            )
+            or validate_processes({"contract_schema_version": 1, "processes": [contract]}, tracked)
         ):
             errors.append("Migration and process contract mismatch")
             continue
@@ -247,7 +245,13 @@ def main():
                 errors.append("Migration baseline unavailable")
             else:
                 listing = subprocess.run(
-                    ["git", "ls-tree", "--name-only", args.base_sha, "architecture/migrations.json"],
+                    [
+                        "git",
+                        "ls-tree",
+                        "--name-only",
+                        args.base_sha,
+                        "architecture/migrations.json",
+                    ],
                     cwd=ROOT,
                     capture_output=True,
                     check=False,

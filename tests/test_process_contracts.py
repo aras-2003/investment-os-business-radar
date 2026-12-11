@@ -35,9 +35,7 @@ class ProcessContractTests(unittest.TestCase):
     def test_unregistered_source(self):
         extra = "business-radar/bronze/x.sql"
         self.assertTrue(
-            validate_migrations(
-                LEDGER, REGISTRY, {**CONTENTS, extra: b"x"}, TRACKED | {extra}
-            )
+            validate_migrations(LEDGER, REGISTRY, {**CONTENTS, extra: b"x"}, TRACKED | {extra})
         )
 
     def test_bad_path_or_layer(self):
