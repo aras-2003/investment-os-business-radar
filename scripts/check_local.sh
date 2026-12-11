@@ -7,6 +7,7 @@ python_bin="${PYTHON:-python3}"
 ruff_bin="${RUFF:-ruff}"
 "$python_bin" scripts/check_architecture.py
 "$python_bin" scripts/check_quality.py
+"$python_bin" scripts/check_process_contracts.py
 "$python_bin" scripts/check_readability.py
 "$ruff_bin" check scripts tests
 "$ruff_bin" format --check --diff scripts tests

@@ -30,8 +30,13 @@ jobs:
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
+          fetch-depth: 0
           persist-credentials: false
       - run: python3 scripts/check_quality.py
+      - name: Validate process and migration contracts
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+        run: python3 scripts/check_process_contracts.py --base-sha "$BASE_SHA"
   sql-static:
     runs-on: ubuntu-24.04
     timeout-minutes: 8

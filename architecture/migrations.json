@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "scope": "PUBLIC_TEST_REHEARSAL_ONLY",
+  "migrations": [
+    {
+      "id": "BR-B-NBP-01",
+      "process_id": "B.NBP.TRANSPORT.001",
+      "version": "1.0.0",
+      "path": "business-radar/bronze/nbp/transport_status_v1.sql",
+      "sha256": "0826255f2ad330dbda29bda9c872da54d946cc98494ca5cf856ac394c834eb35",
+      "depends_on": [],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; after commit corrective migration via main. No production authorization.",
+      "test": "tests/fixtures/nbp_transport_parity.sql"
+    }
+  ]
+}
