@@ -20,7 +20,7 @@ RELEASE_GATES = {
     "performance_budget", "rollback", "protected_main", "owner_release_approval",
 }
 BOOTSTRAP_PREFIXES = ("architecture/", "scripts/", "tests/", ".github/", ".githooks/")
-BOOTSTRAP_FILES = {"README.md", "AGENTS.md", ".gitignore", "requirements-ci.txt"}
+BOOTSTRAP_FILES = {"README.md", "AGENTS.md", ".gitignore", "requirements-ci.txt", ".editorconfig", "pyproject.toml"}
 
 
 def validate(matrix):

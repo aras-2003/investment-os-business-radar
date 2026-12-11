@@ -12,4 +12,6 @@ This public repository is intended to become the technical source of truth for B
 - Public repository: never commit private data, production dumps, provider payloads, access tokens, passwords, private endpoints, account details, live configuration, or sensitive identifiers. Use synthetic fixtures; review SQL literals, migration history, logs and artifacts before publishing. Public Git history cannot be made private again by merely deleting a file.
 - Run the local bootstrap checks before publishing: python3 scripts/check_architecture.py and python3 -m unittest discover -s tests -v. These checks are intentionally limited; a green bootstrap check is not full architecture certification.
 
+- Follow architecture/READABILITY.md. Keep Python canonically formatted and SQL readable; run the formatting and synthetic PostgreSQL checks. Review the CI Markdown summary and never claim production quality from synthetic fixtures.
+
 The business mandate and operational decisions remain in the private project documentation. Keep technical decisions traceable without exporting private content.
