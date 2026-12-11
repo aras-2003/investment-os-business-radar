@@ -1,4 +1,5 @@
 import copy
+import hashlib
 import json
 import unittest
 from pathlib import Path
@@ -21,7 +22,7 @@ CONTENTS = {SOURCE: (ROOT / SOURCE).read_bytes()}
 class ProcessContractTests(unittest.TestCase):
     def test_existing_contract(self):
         self.assertEqual(validate_processes(REGISTRY, TRACKED), [])
-        self.assertEqual(validate_migrations(LEDGER, REGISTRY, CONTENTS), [])
+        self.assertEqual(validate_migrations(LEDGER, REGISTRY, CONTENTS, TRACKED), [])
 
     def test_missing_transaction_boundary(self):
         registry = copy.deepcopy(REGISTRY)
@@ -32,7 +33,12 @@ class ProcessContractTests(unittest.TestCase):
         self.assertTrue(validate_processes(REGISTRY, {SOURCE}))
 
     def test_unregistered_source(self):
-        self.assertTrue(validate_processes(REGISTRY, TRACKED | {"business-radar/bronze/x.sql"}))
+        extra = "business-radar/bronze/x.sql"
+        self.assertTrue(
+            validate_migrations(
+                LEDGER, REGISTRY, {**CONTENTS, extra: b"x"}, TRACKED | {extra}
+            )
+        )
 
     def test_bad_path_or_layer(self):
         registry = copy.deepcopy(REGISTRY)
@@ -57,17 +63,17 @@ class ProcessContractTests(unittest.TestCase):
         self.assertTrue(validate_processes(registry, TRACKED))
 
     def test_migration_hash(self):
-        self.assertTrue(validate_migrations(LEDGER, REGISTRY, {SOURCE: b"altered"}))
+        self.assertTrue(validate_migrations(LEDGER, REGISTRY, {SOURCE: b"altered"}, TRACKED))
 
     def test_migration_state(self):
         ledger = copy.deepcopy(LEDGER)
         ledger["migrations"][0]["status"] = "PROD"
-        self.assertTrue(validate_migrations(ledger, REGISTRY, CONTENTS))
+        self.assertTrue(validate_migrations(ledger, REGISTRY, CONTENTS, TRACKED))
 
     def test_migration_dependency(self):
         ledger = copy.deepcopy(LEDGER)
         ledger["migrations"][0]["depends_on"] = ["missing"]
-        self.assertTrue(validate_migrations(ledger, REGISTRY, CONTENTS))
+        self.assertTrue(validate_migrations(ledger, REGISTRY, CONTENTS, TRACKED))
 
     def test_append_only(self):
         self.assertEqual(validate_append_only(LEDGER, copy.deepcopy(LEDGER)), [])
@@ -75,3 +81,32 @@ class ProcessContractTests(unittest.TestCase):
         modified["migrations"][0]["rollback"] = "rewritten"
         self.assertTrue(validate_append_only(LEDGER, modified))
         self.assertTrue(validate_append_only(LEDGER, {"migrations": []}))
+
+    def test_contract_cannot_change_without_version(self):
+        registry = copy.deepcopy(REGISTRY)
+        registry["processes"][0]["algorithm"] = "changed algorithm"
+        self.assertTrue(validate_migrations(LEDGER, registry, CONTENTS, TRACKED))
+
+    def test_append_version_preserves_previous_artifact_and_contract(self):
+        registry = copy.deepcopy(REGISTRY)
+        ledger = copy.deepcopy(LEDGER)
+        row = registry["processes"][0]
+        new_path = "business-radar/bronze/nbp/transport_status_v2.sql"
+        row.update(source=new_path, version="2.0.0")
+        entry = copy.deepcopy(ledger["migrations"][0])
+        entry.update(
+            id="BR-B-NBP-02",
+            version="2.0.0",
+            path=new_path,
+            sha256=hashlib.sha256(b"synthetic new version").hexdigest(),
+            depends_on=["BR-B-NBP-01"],
+            contract=copy.deepcopy(row),
+        )
+        ledger["migrations"].append(entry)
+        contents = {**CONTENTS, new_path: b"synthetic new version"}
+        tracked = TRACKED | {new_path}
+        self.assertEqual(validate_append_only(LEDGER, ledger), [])
+        self.assertEqual(validate_processes(registry, tracked), [])
+        self.assertEqual(validate_migrations(ledger, registry, contents, tracked), [])
+        entry["depends_on"] = []
+        self.assertTrue(validate_migrations(ledger, registry, contents, tracked))

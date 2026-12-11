@@ -59,7 +59,8 @@ def validate_processes(registry, tracked):
         implementation = row.get("implementation")
         test = row.get("test")
         if (
-            layer not in LAYERS
+            not isinstance(layer, str)
+            or layer not in LAYERS
             or not isinstance(key, str)
             or not re.fullmatch(r"[BSG]\.[A-Z0-9_]+\.[A-Z0-9_]+\.[0-9]+", key)
             or not key.startswith(LAYERS.get(layer, "") + ".")
@@ -106,7 +107,8 @@ def validate_processes(registry, tracked):
         budget = row.get("resource_budget")
         fields = {"max_formatted_loc", "relation_reads", "writes", "network_calls"}
         if (
-            kind not in LIMITS
+            not isinstance(kind, str)
+            or kind not in LIMITS
             or not isinstance(budget, dict)
             or not fields <= budget.keys()
             or any(type(budget[k]) is not int or budget[k] < 0 for k in fields)
@@ -124,13 +126,14 @@ def validate_processes(registry, tracked):
             or row.get("status") != "PILOT_NOT_CONNECTED"
         ):
             errors.append("Unqualified process profile or status")
-    app_sources = {name for name in tracked if name.startswith("business-radar/")}
-    if app_sources != sources:
-        errors.append("Application source and contract inventory mismatch")
     return errors
 
 
-def validate_migrations(ledger, registry, contents):
+def version_tuple(version):
+    return tuple(int(part) for part in version.split("."))
+
+
+def validate_migrations(ledger, registry, contents, tracked):
     errors = []
     if ledger.get("schema_version") != 1 or ledger.get("scope") != "PUBLIC_TEST_REHEARSAL_ONLY":
         errors.append("Invalid migration ledger scope")
@@ -140,7 +143,7 @@ def validate_migrations(ledger, registry, contents):
     processes = {
         row["id"]: row for row in registry["processes"] if isinstance(row, dict) and "id" in row
     }
-    seen, paths, covered = set(), set(), set()
+    seen, paths, latest = set(), set(), {}
     for row in rows:
         if not isinstance(row, dict):
             errors.append("Malformed migration entry")
@@ -162,21 +165,42 @@ def validate_migrations(ledger, registry, contents):
             errors.append("Invalid or duplicate migration path")
             continue
         paths.add(path)
-        contract = processes.get(process_id, {})
+        if not isinstance(process_id, str) or process_id not in processes:
+            errors.append("Migration process is not registered")
+            continue
+        version = row.get("version")
+        test = row.get("test")
+        contract = row.get("contract")
         if (
-            process_id in covered
+            not version_ok(version)
+            or not valid_path(test, "tests/fixtures/")
+            or test not in tracked
+            or not isinstance(contract, dict)
+            or contract.get("id") != process_id
             or contract.get("source") != path
-            or contract.get("version") != row.get("version")
-            or contract.get("test") != row.get("test")
+            or contract.get("version") != version
+            or contract.get("test") != test
+            or validate_processes(
+                {"contract_schema_version": 1, "processes": [contract]}, tracked
+            )
         ):
             errors.append("Migration and process contract mismatch")
-        covered.add(process_id)
+            continue
+        previous = latest.get(process_id)
+        if previous and (
+            version_tuple(version) <= version_tuple(previous["version"])
+            or previous["id"] not in (deps if isinstance(deps, list) else [])
+        ):
+            errors.append("Process versions must increase and depend on predecessor")
+        latest[process_id] = row
         if row.get("sha256") != hashlib.sha256(contents[path]).hexdigest():
             errors.append("Migration content digest mismatch")
         if row.get("status") != "TEST_ONLY" or not nonempty(row.get("rollback")):
             errors.append("Unqualified migration state or missing rollback")
-    if set(processes) != covered:
+    if set(processes) != latest.keys() or paths != contents.keys():
         errors.append("Migration coverage mismatch")
+    if any(processes[key] != row["contract"] for key, row in latest.items()):
+        errors.append("Current process contract differs from latest migration snapshot")
     return errors
 
 
@@ -201,7 +225,7 @@ def main():
             for name in tracked
             if name.startswith("business-radar/")
         }
-        errors.extend(validate_migrations(ledger, registry, contents))
+        errors.extend(validate_migrations(ledger, registry, contents, tracked))
     if args.base_sha:
         if not re.fullmatch(r"[0-9a-f]{40}", args.base_sha):
             errors.append("Invalid baseline commit")
@@ -222,7 +246,16 @@ def main():
             ).returncode:
                 errors.append("Migration baseline unavailable")
             else:
-                print("BOOTSTRAP: no ledger at base commit; first adoption requires review")
+                listing = subprocess.run(
+                    ["git", "ls-tree", "--name-only", args.base_sha, "architecture/migrations.json"],
+                    cwd=ROOT,
+                    capture_output=True,
+                    check=False,
+                )
+                if listing.returncode or listing.stdout:
+                    errors.append("Migration baseline unreadable")
+                else:
+                    print("BOOTSTRAP: no ledger at base commit; first adoption requires review")
     for error in sorted(set(errors)):
         print("FAIL:", error)
     if not errors:

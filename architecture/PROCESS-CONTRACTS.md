@@ -23,3 +23,8 @@ no production identifiers or data are added to the public ledger.
 
 CI validates the ledger and contracts in the existing quality-matrix job. A
 synthetic green result never overrides the blocked production release gate.
+
+Each ledger entry preserves the contract snapshot. The current registry must equal
+the latest snapshot for its process. New versions use distinct artifact paths,
+increasing versions and a dependency on their predecessor. Historical SQL remains
+tracked and hash-checked. This does not extend the qualified runtime profile.
