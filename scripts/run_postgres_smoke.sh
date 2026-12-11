@@ -34,3 +34,27 @@ fi
 } | docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres
 
 echo "PASS: synthetic PostgreSQL execution and transaction rollback"
+
+# Exercise the read-only export and comparator on a disposable database.
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"; cleanup' EXIT
+docker exec -i "$name" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
+    < tests/fixtures/atomic.sql
+for side in expected observed; do
+    docker exec -i "$name" psql -X -qAt -v ON_ERROR_STOP=1 \
+        -v 'schemas=["public"]' -U postgres -d postgres \
+        < scripts/export_function_manifest.sql > "$tmp/$side.json"
+done
+python3 scripts/check_function_drift.py \
+    --expected "$tmp/expected.json" --observed "$tmp/observed.json"
+printf '%s\n' 'DROP FUNCTION public.example_ratio(numeric,numeric);' | \
+    docker exec -i "$name" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres
+docker exec -i "$name" psql -X -qAt -v ON_ERROR_STOP=1 \
+    -v 'schemas=["public"]' -U postgres -d postgres \
+    < scripts/export_function_manifest.sql > "$tmp/observed.json"
+if python3 scripts/check_function_drift.py \
+    --expected "$tmp/expected.json" --observed "$tmp/observed.json"; then
+    echo "FAIL: missing deployed function was accepted"
+    exit 1
+fi
+echo "PASS: actual manifest export, exact parity and missing-function detection"

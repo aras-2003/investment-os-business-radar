@@ -89,7 +89,7 @@ def summarize(artifacts):
 
 def main():
     tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
-    paths = [ROOT / name for name in tracked if name.lower().endswith(".sql")]
+    paths = [ROOT / name for name in tracked if name.lower().endswith(".sql") and name != "scripts/export_function_manifest.sql"]
     try:
         result = summarize([p.read_text() for p in paths])
     except Exception:

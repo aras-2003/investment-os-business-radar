@@ -37,6 +37,7 @@ jobs:
       - run: python3 -m unittest discover -s tests -p 'test_metric_inventory.py' -v
       - run: python3 -m unittest discover -s tests -p 'test_release_guard.py' -v
       - run: python3 -m unittest discover -s tests -p 'test_ci_summary.py' -v
+      - run: python3 -m unittest discover -s tests -p 'test_function_drift.py' -v
   sql-static:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
@@ -44,6 +45,14 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           persist-credentials: false
+      - name: Fetch pinned pgFormatter
+        run: |
+          git init "$RUNNER_TEMP/pgformatter"
+          git -C "$RUNNER_TEMP/pgformatter" remote add origin https://github.com/darold/pgFormatter.git
+          git -C "$RUNNER_TEMP/pgformatter" fetch --depth 1 origin 12b7750c9aff700c8df75d7643ba055e9a7d9311
+          git -C "$RUNNER_TEMP/pgformatter" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/pgformatter" rev-parse HEAD)" = 12b7750c9aff700c8df75d7643ba055e9a7d9311
+          echo "PG_FORMAT=$RUNNER_TEMP/pgformatter/pg_format" >> "$GITHUB_ENV"
       - name: Install pinned PostgreSQL parser
         run: |
           python3 -m venv "$RUNNER_TEMP/ci-venv"
@@ -55,6 +64,7 @@ jobs:
           "$RUNNER_TEMP/ci-venv/bin/python" -m unittest discover -s tests -p 'test_sql.py' -v
           "$RUNNER_TEMP/ci-venv/bin/python" -m unittest discover -s tests -p 'test_sql_metrics.py' -v
           "$RUNNER_TEMP/ci-venv/bin/python" -m unittest discover -s tests -p 'test_sql_style.py' -v
+          "$RUNNER_TEMP/ci-venv/bin/python" -m unittest discover -s tests -p 'test_plpgsql.py' -v
   secret-history:
     runs-on: ubuntu-24.04
     timeout-minutes: 8

@@ -89,6 +89,8 @@ def main():
     errors = []
     count = 0
     for name in paths:
+        if name == "scripts/export_function_manifest.sql":
+            continue  # psql template; executed by isolated integration tests.
         if not name.lower().endswith(".sql"):
             continue
         count += 1

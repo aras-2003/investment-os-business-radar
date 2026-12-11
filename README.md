@@ -22,6 +22,7 @@ It is not a fourth data layer.
 - [Architecture contract](architecture/README.md)
 - [Quality gates](architecture/HARDENING.md)
 - [Human-readable code standard](architecture/READABILITY.md)
+- [Private deployment reconciliation](architecture/RECONCILIATION.md)
 - [Private inventory reconciliation](architecture/PRIVATE-INVENTORY.md)
 - [Machine-readable quality matrix](architecture/quality-matrix.json)
 
