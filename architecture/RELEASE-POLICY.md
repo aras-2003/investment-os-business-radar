@@ -56,3 +56,12 @@ approval, rollback plan and post-deploy verification. Public evidence is
 sanitized; private evidence stays in the authorized private system.
 The current release-readiness workflow only checks provenance and deliberately
 blocks release until production evidence gates are executable.
+
+## Public CI evidence
+
+All Python unit tests are discovered in one dependency-qualified job, not manually
+selected per test filename. The quality-summary job writes Markdown and JSON from
+one set of actual prerequisite job results. Evidence records PR candidate SHA and
+tested merge/checkout SHA separately, plus run ID and attempt. The artifact has
+seven-day retention and contains only sanitized aggregate engineering evidence;
+it does not certify production, actual financial metrics or private parity.

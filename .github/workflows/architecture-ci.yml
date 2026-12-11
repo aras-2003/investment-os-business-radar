@@ -24,7 +24,6 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 scripts/check_architecture.py
-      - run: python3 -m unittest discover -s tests -p 'test_architecture.py' -v
   quality-matrix:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -33,11 +32,6 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 scripts/check_quality.py
-      - run: python3 -m unittest discover -s tests -p 'test_quality.py' -v
-      - run: python3 -m unittest discover -s tests -p 'test_metric_inventory.py' -v
-      - run: python3 -m unittest discover -s tests -p 'test_release_guard.py' -v
-      - run: python3 -m unittest discover -s tests -p 'test_ci_summary.py' -v
-      - run: python3 -m unittest discover -s tests -p 'test_function_drift.py' -v
   sql-static:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
@@ -61,12 +55,8 @@ jobs:
           "$RUNNER_TEMP/ci-venv/bin/python" scripts/check_sql.py
           "$RUNNER_TEMP/ci-venv/bin/python" -m scripts.check_sql_style
           "$RUNNER_TEMP/ci-venv/bin/python" -m scripts.check_bronze_pilot
-          "$RUNNER_TEMP/ci-venv/bin/python" -m unittest discover -s tests -p 'test_bronze_pilot.py' -v
           "$RUNNER_TEMP/ci-venv/bin/python" -m scripts.audit_sql_metrics
-          "$RUNNER_TEMP/ci-venv/bin/python" -m unittest discover -s tests -p 'test_sql.py' -v
-          "$RUNNER_TEMP/ci-venv/bin/python" -m unittest discover -s tests -p 'test_sql_metrics.py' -v
-          "$RUNNER_TEMP/ci-venv/bin/python" -m unittest discover -s tests -p 'test_sql_style.py' -v
-          "$RUNNER_TEMP/ci-venv/bin/python" -m unittest discover -s tests -p 'test_plpgsql.py' -v
+          "$RUNNER_TEMP/ci-venv/bin/python" -m unittest discover -s tests -v
   secret-history:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
@@ -128,7 +118,6 @@ jobs:
           "$ruff" check scripts tests
           "$ruff" format --check --diff scripts tests
       - run: python3 scripts/check_readability.py
-      - run: python3 -m unittest discover -s tests -p 'test_readability.py' -v
 
   postgres-integration:
     runs-on: ubuntu-24.04
@@ -160,9 +149,20 @@ jobs:
       WORKFLOW: ${{ needs.workflow-lint.result }}
       READABILITY: ${{ needs.readability.result }}
       DATABASE: ${{ needs.postgres-integration.result }}
+      CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           persist-credentials: false
       - name: Publish readable quality summary
+        env:
+          QUALITY_REPORT_DIR: ${{ runner.temp }}/quality-evidence
         run: python3 scripts/write_ci_summary.py
+      - name: Retain sanitized quality evidence
+        if: always()
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        with:
+          name: quality-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/quality-evidence/
+          if-no-files-found: error
+          retention-days: 7
