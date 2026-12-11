@@ -15,8 +15,8 @@ REGISTRY = json.loads((ROOT / "architecture/processes.json").read_text())
 LEDGER = json.loads((ROOT / "architecture/migrations.json").read_text())
 SOURCE = REGISTRY["processes"][0]["source"]
 TEST = REGISTRY["processes"][0]["test"]
-TRACKED = {SOURCE, TEST}
-CONTENTS = {SOURCE: (ROOT / SOURCE).read_bytes()}
+TRACKED = {row[key] for row in REGISTRY["processes"] for key in ("source", "test")}
+CONTENTS = {row["path"]: (ROOT / row["path"]).read_bytes() for row in LEDGER["migrations"]}
 
 
 class ProcessContractTests(unittest.TestCase):
@@ -61,7 +61,7 @@ class ProcessContractTests(unittest.TestCase):
         self.assertTrue(validate_processes(registry, TRACKED))
 
     def test_migration_hash(self):
-        self.assertTrue(validate_migrations(LEDGER, REGISTRY, {SOURCE: b"altered"}, TRACKED))
+        self.assertTrue(validate_migrations(LEDGER, REGISTRY, {**CONTENTS, SOURCE: b"altered"}, TRACKED))
 
     def test_migration_state(self):
         ledger = copy.deepcopy(LEDGER)
@@ -93,7 +93,7 @@ class ProcessContractTests(unittest.TestCase):
         row.update(source=new_path, version="2.0.0")
         entry = copy.deepcopy(ledger["migrations"][0])
         entry.update(
-            id="BR-B-NBP-02",
+            id="BR-B-NBP-TEST-V2",
             version="2.0.0",
             path=new_path,
             sha256=hashlib.sha256(b"synthetic new version").hexdigest(),

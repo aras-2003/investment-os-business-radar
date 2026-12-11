@@ -28,3 +28,7 @@ Each ledger entry preserves the contract snapshot. The current registry must equ
 the latest snapshot for its process. New versions use distinct artifact paths,
 increasing versions and a dependency on their predecessor. Historical SQL remains
 tracked and hash-checked. This does not extend the qualified runtime profile.
+
+BR-B-NBP-02 admits one more exact source under the same pure SQL profile, with
+separate contract, append-only digest, parser scope checks and actual PostgreSQL
+parity/ACL tests. The eight mandatory gates and production block are unchanged.

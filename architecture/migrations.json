@@ -54,6 +54,67 @@
         "transaction_boundary": "No transaction writes; invoked within caller transaction.",
         "test_profile": "pure_sql_atom_v1"
       }
+    },
+    {
+      "id": "BR-B-NBP-02",
+      "process_id": "B.NBP.DISPATCH.002",
+      "version": "1.0.0",
+      "path": "business-radar/bronze/nbp/dispatch_status_v1.sql",
+      "sha256": "f98736de692509f3d49abd3e997091cb5e59670fe84cd490efd3ea5e571e5b48",
+      "depends_on": [
+        "BR-B-NBP-01"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; after commit remove exact signature via reviewed corrective migration on main. No production authorization.",
+      "test": "tests/fixtures/nbp_dispatch_parity.sql",
+      "contract": {
+        "id": "B.NBP.DISPATCH.002",
+        "layer": "bronze",
+        "type": "VALIDATE",
+        "class": "atomic",
+        "purpose": "Classify the next dispatch decision of the existing NBP paired transport worker without I/O.",
+        "algorithm": "For valid non-null inputs, preserve legacy order: approval, one-time smoke, slot deduplication, daily cap of two attempts, then due availability. Request labels are intents only. Negative count yields INVALID_INPUT; null inputs yield NULL (deny dispatch).",
+        "version": "1.0.0",
+        "depends_on": [],
+        "source": "business-radar/bronze/nbp/dispatch_status_v1.sql",
+        "implementation": "investment_os_internal.br_bronze_nbp_dispatch_status_v1",
+        "input_contract": {
+          "authorized": "boolean from existing approved source profile predicate",
+          "smoke_requested": "boolean, explicit worker parameter",
+          "smoke_exists": "boolean, existence of earlier smoke",
+          "slot_attempted": "boolean, existing due slot already attempted",
+          "daily_attempts": "bigint, count in Warsaw local date; nonnegative",
+          "due_exists": "boolean, existing due/retry occurrence selected at explicit as_of"
+        },
+        "output_contract": {
+          "type": "text",
+          "values": [
+            "BLOCKED_SOURCE_APPROVAL",
+            "REQUEST_SMOKE",
+            "SLOT_ALREADY_ATTEMPTED",
+            "DAILY_REQUEST_CAP",
+            "NOT_DUE",
+            "REQUEST_DUE",
+            "INVALID_INPUT"
+          ],
+          "null": "Invalid missing input; deny dispatch."
+        },
+        "scope": "one candidate dispatch decision after archive/pending work and lock ownership",
+        "trigger": "Existing worker reaches dispatch branch; test pilot not connected.",
+        "side_effects": [],
+        "lineage": "Caller supplies existing source eligibility, occurrence, slot, cap snapshot and as_of; no writes.",
+        "idempotency": "Pure immutable function; not a reservation or concurrency guard.",
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 0,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/nbp_dispatch_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "No writes; caller must preserve advisory lock and atomic quota/log reservation.",
+        "test_profile": "pure_sql_atom_v1"
+      }
     }
   ]
 }

@@ -12,10 +12,14 @@ PILOT = "business-radar/bronze/nbp/transport_status_v1.sql"
 IDENTITY = ["investment_os_internal", "br_bronze_nbp_transport_status_v1"]
 
 
-def validate(sql, registry):
+DISPATCH = "business-radar/bronze/nbp/dispatch_status_v1.sql"
+DISPATCH_IDENTITY = ["investment_os_internal", "br_bronze_nbp_dispatch_status_v1"]
+
+
+def validate(sql, registry, *, pilot=PILOT, identity=IDENTITY, process_id="B.NBP.TRANSPORT.001"):
     errors = []
     processes = registry.get("processes", [])
-    matches = [p for p in processes if p.get("id") == "B.NBP.TRANSPORT.001"]
+    matches = [p for p in processes if p.get("id") == process_id]
     if len(matches) != 1:
         return ["Missing unique pilot contract"]
     contract = matches[0]
@@ -34,7 +38,7 @@ def validate(sql, registry):
     }
     if (
         any(not contract.get(key) for key in required)
-        or contract.get("source") != PILOT
+        or contract.get("source") != pilot
         or contract.get("layer") != "bronze"
         or contract.get("class") != "atomic"
         or contract.get("depends_on") != []
@@ -49,12 +53,12 @@ def validate(sql, registry):
         "GrantStmt",
     ]:
         return errors + ["Unexpected pilot DDL scope"]
-    if statements[0]["CreateSchemaStmt"].get("schemaname") != IDENTITY[0]:
+    if statements[0]["CreateSchemaStmt"].get("schemaname") != identity[0]:
         errors.append("Unexpected pilot schema")
     if statements[2]["GrantStmt"].get("is_grant", False):
         errors.append("Pilot ACL must revoke privileges, not grant them")
     function = statements[1]["CreateFunctionStmt"]
-    if strings(function["funcname"]) != IDENTITY or function.get("replace", False):
+    if strings(function["funcname"]) != identity or function.get("replace", False):
         errors.append("Unexpected or replacing function identity")
     options = {
         item["DefElem"]["defname"]: item["DefElem"].get("arg", {}) for item in function["options"]
@@ -76,6 +80,15 @@ def main():
     errors = validate(
         (ROOT / PILOT).read_text(),
         json.loads((ROOT / "architecture/processes.json").read_text()),
+    )
+    errors.extend(
+        validate(
+            (ROOT / DISPATCH).read_text(),
+            json.loads((ROOT / "architecture/processes.json").read_text()),
+            pilot=DISPATCH,
+            identity=DISPATCH_IDENTITY,
+            process_id="B.NBP.DISPATCH.002",
+        )
     )
     for error in errors:
         print("FAIL:", error)

@@ -41,3 +41,16 @@ production worker needs no rollback because it is not connected.
 Next: finish Bronze for NBP, then other source families based on actual dependency
 inventory. Do not advance to Silver until Bronze acceptance is evidenced or an
 explicitly approved exception is documented.
+
+## BR-B-NBP-02 — dispatch intent
+
+Read-only extraction of the existing worker's dispatch decision after earlier
+pending/finalization handling and advisory lock. Approval, smoke precedence,
+slot deduplication, daily cap, due eligibility: same ordering as legacy. Request
+outputs are intents, never claims that HTTP has been sent. Non-null valid inputs
+match the existing rule; invalid input is fail-closed. No new source or calls.
+
+Acceptance: 128 synthetic combinations against procedural oracle, six null
+cases and one negative count, immutable/strict/invoker ACL test. Preserve actual
+legacy selection of due occurrence, Warsaw date, lock, count and atomic log
+reservation in later integration. No worker cutover or production release.

@@ -76,7 +76,10 @@ def validate(matrix):
 
 
 def allowed_bootstrap_path(name):
-    if name == "business-radar/bronze/nbp/transport_status_v1.sql":
+    if name in {
+        "business-radar/bronze/nbp/transport_status_v1.sql",
+        "business-radar/bronze/nbp/dispatch_status_v1.sql",
+    }:
         return True  # Explicitly bounded Bronze pilot, not production release.
     if name.lower().endswith((".sql", ".ts", ".js", ".sh", ".py", ".ipynb")):
         return name.startswith(("tests/", "scripts/", ".githooks/")) and not name.lower().endswith(
