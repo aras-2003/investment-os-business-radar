@@ -62,6 +62,16 @@ class RebindTests(unittest.TestCase):
         self.assertEqual(result["managed_egress"]["commit_sha"], MAIN)
         self.assertEqual(result["dependencies"], self.document["evidence"]["dependencies"])
 
+    def test_preceding_treasury_and_dol_merges_are_non_runtime_for_nbp(self):
+        result = self.check(
+            {
+                "architecture/processes.json",
+                "architecture/migrations.json",
+                "business-radar/bronze/treasury/parse_snapshot_v1.sql",
+            }
+        )
+        self.assertEqual(result["commit"], MAIN)
+
     def test_runtime_changes_require_review(self):
         with self.assertRaises(ValueError):
             self.check({"scripts/deploy_nbp_cutover.py"})
