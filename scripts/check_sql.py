@@ -102,6 +102,7 @@ def main():
     paths = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
     from scripts.check_bounded_append import check_function as check_append
     from scripts.check_bronze_schema import check_schema, schema_paths
+    from scripts.check_control_claim import check_claim, claim_paths
     from scripts.check_pure_plpgsql import check_function
     from scripts.check_treasury_control_candidate import FIXTURES as treasury_fixtures
     from scripts.check_treasury_control_candidate import validate as validate_treasury
@@ -111,6 +112,7 @@ def main():
     procedural = plpgsql_paths(ledger)
     append = append_paths(ledger)
     schemas = schema_paths(ledger)
+    claims = claim_paths(ledger)
     fixtures = dependency_fixtures(ledger)
     errors = []
     count = 0
@@ -129,6 +131,12 @@ def main():
                 errors.extend(check_schema((ROOT / name).read_text(), schemas[name]))
             except Exception:
                 errors.append("Registered Bronze schema profile failed (redacted)")
+            continue
+        if name in claims:
+            try:
+                errors.extend(check_claim((ROOT / name).read_text(), claims[name]))
+            except Exception:
+                errors.append("Registered claim profile failed (redacted)")
             continue
         if name in append:
             try:

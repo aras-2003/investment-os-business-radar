@@ -1,5 +1,10 @@
 """Shared admission profiles; only registered, versioned artifacts qualify."""
 
+if __package__:
+    from scripts.check_control_claim import claim_paths
+else:
+    from check_control_claim import claim_paths
+
 PURE_PLPGSQL = "pure_plpgsql_v1"
 PURE_SQL = "pure_sql_atom_v1"
 
@@ -71,7 +76,7 @@ def append_profile_valid(row):
 
 
 def procedural_paths(ledger):
-    return plpgsql_paths(ledger) | append_paths(ledger)
+    return plpgsql_paths(ledger) | append_paths(ledger) | claim_paths(ledger)
 
 
 def dependency_fixtures(ledger):

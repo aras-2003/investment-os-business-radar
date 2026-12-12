@@ -39,6 +39,7 @@ def valid_bundle_scope(entry):
     if re.fullmatch(r"business-radar/(bronze|silver|gold)/[a-zA-Z0-9_./-]+\.sql", path):
         return True
     from scripts.check_bronze_schema import CONTROL_PROFILE, schema_profile_valid
+    from scripts.check_control_claim import claim_profile_valid
 
     contract = entry.get("contract", {})
     control_schema = contract.get("test_profile") == CONTROL_PROFILE and schema_profile_valid(
@@ -52,6 +53,7 @@ def valid_bundle_scope(entry):
         and contract.get("source") == path
         and (
             control_schema
+            or claim_profile_valid(contract)
             or (
                 contract.get("test_profile") == "pure_plpgsql_v1"
                 and contract.get("type") == "PLAN"

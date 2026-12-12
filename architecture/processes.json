@@ -462,6 +462,46 @@
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "Atomic DDL transaction; no runtime grant or data modification.",
       "test_profile": "control_execution_schema_v1"
+    },
+    {
+      "id": "C.SHARED.CLAIM.001",
+      "layer": "control-plane",
+      "type": "CLAIM",
+      "class": "atomic",
+      "purpose": "Atomically consume exactly one valid pre-reserved execution token.",
+      "algorithm": "Validate token shape, lock exact matching execution/process/digest while unclaimed and pending, read database clock after lock, reject expiry, set claimed_at once.",
+      "version": "1.0.0",
+      "depends_on": [
+        "C.SHARED.EXECUTION.001"
+      ],
+      "source": "business-radar/control-plane/orchestration/claim_execution_v1.sql",
+      "implementation": "investment_os_internal.br_control_claim_execution_v1",
+      "input_contract": {
+        "execution_id": "UUID from reserved execution",
+        "process_id": "Registered processing identity from trusted adapter",
+        "token": "Opaque one-use 64-character lowercase hex token"
+      },
+      "output_contract": {
+        "type": "boolean",
+        "meaning": "True only for a newly consumed valid claim; false for all invalid or repeated claims."
+      },
+      "scope": "Internal invoker only; no network, grants, source rights or public endpoint.",
+      "trigger": "Future trusted adapter after dispatch and source authorization.",
+      "side_effects": [
+        "consume_execution_claim"
+      ],
+      "lineage": "Execution row and server-recorded claim timestamp; no plaintext token persisted by function.",
+      "idempotency": "Exactly one committed claim; rolled-back transaction does not consume token.",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 1,
+        "writes": 1,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/control_execution_claim_parity.sql",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Row lock and one update in same transaction; trusted caller must commit before external effects.",
+      "test_profile": "control_claim_v1"
     }
   ],
   "contract_schema_version": 1
