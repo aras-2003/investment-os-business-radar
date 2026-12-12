@@ -66,3 +66,32 @@ Skills Factory discovery performed: no matching software/data-ingestion
 implementation workflow in the exposed catalog; repository AGENTS.md and
 release policy govern this candidate. No independent review or runtime test
 is claimed.
+
+## Legacy reconciliation — 2026-12-12
+
+Read-only target inspection found an existing static XML ingestion path. The
+approved nominal series contracts use the exact public static URL
+https://home.treasury.gov/sites/default/files/interest-rates/yield.xml
+and the legacy static XML hierarchy QR_BC_CM / LIST_G_WEEK_OF_MONTH /
+G_WEEK_OF_MONTH / LIST_G_NEW_DATE / G_NEW_DATE, with BID_CURVE_DATE and
+nested maturity values. The monthly Atom endpoint has a different schema and
+is not covered by those exact static contracts. Do not silently substitute the
+monthly endpoint or write its values under the legacy static variant.
+
+The static path preserves unknown publication timestamps and UNVERIFIED
+quality; these are not eligible PIT facts merely because a response was
+retrieved. The existing quality range is -20 to 50 percentage points.
+The candidate monthly parser must respect this range and not present an empty
+or paginated feed as a complete capture.
+
+Policy PR #27 adds the monthly endpoint to the managed egress review scope,
+not a storage contract or runtime authorization. Before using it for canonical
+storage, qualify the exact monthly source/series and define its own variant,
+then verify parity on overlapping dates without altering historical records.
+Alternatively migrate the existing static path only after scoped transport
+authorization for that exact endpoint. No source switching, data writes,
+network calls from TEST, or scheduler changes are implied by this document.
+
+Actual public XML retrieval was unavailable through the web reader for both
+variants; no claim of live schema parity. Private catalog and source evidence
+remain outside Git. Existing static writer must be reconciled, not duplicated.
