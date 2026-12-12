@@ -739,6 +739,40 @@
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "Create/revoke and value, missingness and lineage verification in one transaction.",
       "test_profile": "bls_gold_research_view_v1"
+    },
+    {
+      "id": "B.BLS.PARSE.001",
+      "layer": "bronze",
+      "type": "TRANSFORM",
+      "class": "domain",
+      "implementation": "investment_os_internal.br_bronze_bls_parse_current_v1",
+      "source": "business-radar/bronze/bls/parse_current_v1.sql",
+      "depends_on": [],
+      "side_effects": [],
+      "resource_budget": {
+        "max_formatted_loc": 150,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/bls_current_parser_parity.sql",
+      "purpose": "Parse an explicit current BLS Employment Situation API month into seven source-shaped observations.",
+      "algorithm": "Require the exact two fixed series, expected month-end, latest flags, numeric units and four consecutive payroll levels. Derive three payroll changes within the response. Permit only the documented October 2025 non-latest CPS gap with footnote 9, without imputing it.",
+      "version": "1.0.0",
+      "input_contract": {
+        "body": "BLS public API V1 JSON, 100 to 200000 characters, current requested year window",
+        "period": "Explicit expected release month-end"
+      },
+      "output_contract": {
+        "rows": "Seven unique source-shaped facts: three payroll levels, three payroll changes, one unemployment rate; exact unit, series and derivation details"
+      },
+      "scope": "Pure current-response parser only, no source permission, historical promotion, persistence, dispatch or canonical publication.",
+      "trigger": "Caller supplies response and qualified expected release period.",
+      "lineage": "Caller binds immutable Bronze capture bytes, acquisition timestamp, expected occurrence and parser version; output preserves source footnotes and same-response payroll inputs.",
+      "idempotency": "Immutable deterministic output for identical valid body and period.",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "No side effects; caller owns transport and capture transaction.",
+      "test_profile": "bounded_bls_current_parser_v1"
     }
   ],
   "contract_schema_version": 1

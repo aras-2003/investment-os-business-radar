@@ -1,0 +1,96 @@
+-- Uses the previous Silver synthetic execution in the same rollback-only transaction.
+DO $test$
+DECLARE
+    exec uuid;
+    rd date;
+    at_time timestamptz;
+    env jsonb;
+    item jsonb;
+    matched_id bigint;
+    revised_id bigint;
+    prior_time timestamptz;
+    mode text;
+    rejected integer := 0;
+    original_count bigint;
+BEGIN
+    SELECT execution_id,finished_at INTO STRICT exec,at_time
+    FROM investment_os_internal.br_control_execution_v1 WHERE process_id='B.BLS.CAPTURE.001';
+    SELECT DISTINCT source_date INTO STRICT rd FROM public.decision_radar_source_occurrences
+    WHERE source_group='BLS_EMP';
+    at_time := at_time+interval '1 second';
+    SELECT min(ready_after)-interval '1 day' INTO prior_time
+    FROM public.decision_radar_source_occurrences WHERE source_group='BLS_EMP' AND source_date=rd;
+    SELECT count(*) INTO original_count FROM public.market_observations;
+    env := investment_os_internal.br_silver_bls_plan_append_v1(exec,rd,at_time);
+    IF jsonb_array_length(env->'append_plan')<>7 OR EXISTS (
+        SELECT 1 FROM jsonb_array_elements(env->'append_plan') x
+        WHERE x->>'action'<>'INSERT_FIRST' OR x->>'revision_number'<>'1'
+           OR x->>'previous_observation_id' IS NOT NULL) THEN
+        RAISE EXCEPTION 'BLS_PLAN_FIRST';
+    END IF;
+    SELECT x INTO STRICT item FROM jsonb_array_elements(env->'rows') x
+    WHERE x->>'code'='DR_RAW_UNEMP_RATE';
+    INSERT INTO public.market_observations(indicator_code,observation_date,observed_value,
+        source_provider,source_series_code,published_at,retrieved_at,revision_number,quality_status,metadata)
+    VALUES(item->>'code',(item->>'date')::date,(item->>'value')::numeric,
+        'BLS Employment Situation HTML',item->>'series',prior_time,prior_time,1,'VERIFIED',
+        jsonb_build_object('release_reference','SYNTHETIC_OLD'))
+    RETURNING observation_id INTO matched_id;
+    SELECT x INTO STRICT item FROM jsonb_array_elements(env->'rows') x
+    WHERE x->>'code'='DR_RAW_PAYROLL_LEVEL' AND x->>'date'=env->>'expected_period';
+    INSERT INTO public.market_observations(indicator_code,observation_date,observed_value,
+        source_provider,source_series_code,published_at,retrieved_at,revision_number,quality_status,metadata)
+    VALUES(item->>'code',(item->>'date')::date,(item->>'value')::numeric-1,
+        'BLS Employment Situation HTML',item->>'series',prior_time,prior_time,1,'VERIFIED',
+        jsonb_build_object('release_reference','SYNTHETIC_OLD'))
+    RETURNING observation_id INTO revised_id;
+    env := investment_os_internal.br_silver_bls_plan_append_v1(exec,rd,at_time);
+    IF (SELECT count(*) FROM jsonb_array_elements(env->'append_plan') x WHERE x->>'action'='INSERT_FIRST')<>5
+       OR (SELECT count(*) FROM jsonb_array_elements(env->'append_plan') x
+           WHERE x->>'action'='MATCH_EXISTING' AND (x->>'previous_observation_id')::bigint=matched_id
+             AND x->>'revision_number'='1')<>1
+       OR (SELECT count(*) FROM jsonb_array_elements(env->'append_plan') x
+           WHERE x->>'action'='INSERT_REVISION' AND (x->>'previous_observation_id')::bigint=revised_id
+             AND x->>'revision_number'='2')<>1
+       OR env->>'canonical_ingest_authorized'<>'false' THEN
+        RAISE EXCEPTION 'BLS_PLAN_MIXED';
+    END IF;
+    FOREACH mode IN ARRAY ARRAY['unverified','wrong_series','missing_publication','future_publication',
+        'late_retrieval','same_release_reference','same_release_time','revision_limit'] LOOP
+        BEGIN
+            CASE mode
+                WHEN 'unverified' THEN UPDATE public.market_observations SET quality_status='UNVERIFIED'
+                    WHERE observation_id=revised_id;
+                WHEN 'wrong_series' THEN UPDATE public.market_observations SET source_series_code='OTHER'
+                    WHERE observation_id=revised_id;
+                WHEN 'missing_publication' THEN UPDATE public.market_observations SET published_at=NULL
+                    WHERE observation_id=revised_id;
+                WHEN 'future_publication' THEN UPDATE public.market_observations
+                    SET published_at=at_time+interval '1 day' WHERE observation_id=revised_id;
+                WHEN 'late_retrieval' THEN UPDATE public.market_observations
+                    SET retrieved_at=at_time+interval '1 day' WHERE observation_id=revised_id;
+                WHEN 'same_release_reference' THEN UPDATE public.market_observations
+                    SET metadata=jsonb_build_object('release_reference',env->>'release_reference')
+                    WHERE observation_id=revised_id;
+                WHEN 'same_release_time' THEN UPDATE public.market_observations
+                    SET published_at=(SELECT min(ready_after) FROM public.decision_radar_source_occurrences
+                        WHERE source_group='BLS_EMP' AND source_date=rd) WHERE observation_id=revised_id;
+                WHEN 'revision_limit' THEN UPDATE public.market_observations SET revision_number=2147483647
+                    WHERE observation_id=revised_id;
+            END CASE;
+            PERFORM investment_os_internal.br_silver_bls_plan_append_v1(exec,rd,at_time);
+            RAISE EXCEPTION 'UNEXPECTED_ACCEPTANCE';
+        EXCEPTION WHEN OTHERS THEN
+            IF SQLERRM NOT LIKE 'BLS_APPEND_%' THEN RAISE; END IF;
+            rejected := rejected+1;
+        END;
+    END LOOP;
+    IF rejected<>8 OR (SELECT count(*) FROM public.market_observations)<>original_count+2
+       OR env IS DISTINCT FROM investment_os_internal.br_silver_bls_plan_append_v1(exec,rd,at_time)
+       OR EXISTS (SELECT 1 FROM pg_roles WHERE rolname IN ('anon','authenticated','service_role')
+           AND has_function_privilege(oid,
+              'investment_os_internal.br_silver_bls_plan_append_v1(uuid,date,timestamptz)','EXECUTE'))
+       THEN RAISE EXCEPTION 'BLS_PLAN_NO_WRITE_OR_REPLAY'; END IF;
+    RAISE NOTICE 'PASS: append plan 7 first; mixed 5 first/1 match/1 revision; 8 rejections; no writer mutation';
+END;
+$test$;
