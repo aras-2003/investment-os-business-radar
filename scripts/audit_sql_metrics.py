@@ -118,8 +118,7 @@ def main():
     try:
         result = summarize([p.read_text() for p in paths])
         measurements = [
-            measure_procedural((ROOT / name).read_text())
-            for name in set(procedural) | {FINALIZER}
+            measure_procedural((ROOT / name).read_text()) for name in set(procedural) | {FINALIZER}
         ]
         result["procedural_definitions_measured"] = len(measurements)
         result["max_procedural_nesting"] = max((m["nesting"] for m in measurements), default=0)
