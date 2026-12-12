@@ -163,3 +163,6 @@ echo "PASS: BLS request-body migration rehearsal"
 
 # All registered pure procedural artifacts use the same isolated exact-byte rehearsal.
 python3 -m scripts.run_pure_plpgsql --container "$name"
+
+# Registered append-only publication candidates: exact ledger bytes and offline dependency fixtures.
+python3 -m scripts.run_bounded_append --container "$name"
