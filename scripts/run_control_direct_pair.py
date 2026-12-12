@@ -13,6 +13,8 @@ QUEUE_MOCK = "tests/fixtures/control_dispatch_dependencies.sql"
 DISPATCH_MOCK = "tests/fixtures/control_nbp_dispatch_mock.sql"
 DISPATCH = "scripts/templates/control_nbp_dispatch.sql.in"
 DISPATCH_TEST = "tests/fixtures/control_nbp_dispatch_test.sql"
+READ_PAIR = "scripts/templates/control_nbp_read_pair.sql.in"
+READ_TEST = "tests/fixtures/control_nbp_read_pair_test.sql"
 
 
 def run(container):
@@ -33,6 +35,8 @@ def run(container):
             DISPATCH_MOCK,
             DISPATCH,
             DISPATCH_TEST,
+            READ_PAIR,
+            READ_TEST,
         )
     )
     subprocess.run(cmd, input=sql + "\nROLLBACK;\n", text=True, check=True, timeout=30)

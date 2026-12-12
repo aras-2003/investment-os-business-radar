@@ -56,3 +56,15 @@ marker is deliberately absent in the existing deployment: the legacy ingest
 function verifies an old paired-worker payload and the old USD-only API URL.
 Do not fake that provenance. A separately reviewed canonical receipt adapter
 must support the actual dated Table A URL before any route activation.
+
+## Pair completion precondition
+
+The shared read candidate locks the exact execution, rechecks source authority
+and the due occurrence, and checks both HTTP identities, status, media, size
+and transport timestamp. It returns READY only when both are present within
+the deadline; no body or success status leaves this gate. Dispatch disabled
+still permits approved completion; revoked approval blocks it. The direct
+pair timeout is ten minutes to permit the five-minute shared tick cadence.
+Use first database observation time for decoded UTF-8 bytes, not a fictional
+provider publication timestamp. Bronze capture and canonical receipt must
+still commit in one outer finalization transaction.

@@ -85,7 +85,7 @@ BEGIN
         transport_kind,expected_date,occurrence_id,requested_at,expires_at
     ) VALUES (
         process_code,slot_at_local,api_id,html_id,'API','HTML','DIRECT_PAIR',
-        q.source_date,q.occurrence_id,now_at,now_at+interval '2 minutes'
+        q.source_date,q.occurrence_id,now_at,now_at+interval '10 minutes'
     ) RETURNING execution_id INTO execution;
     RETURN jsonb_build_object('status','REQUESTED','execution_id',execution);
 END;
