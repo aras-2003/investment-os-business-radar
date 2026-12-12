@@ -111,7 +111,8 @@ class BronzeSchemaGateTest(unittest.TestCase):
             EXPECTED_BLS_SCOPE.replace("BLS_EMP_HISTORY_V1", "UNAPPROVED"),
             EXPECTED_BLS_SCOPE.replace("application/json", "text/html"),
             EXPECTED_BLS_SCOPE.replace("DOL_CLAIMS_PDF", "UNAPPROVED"),
-            EXPECTED_BLS_SCOPE + "GRANT SELECT ON investment_os_internal.br_bronze_capture_v1 TO anon;",
+            EXPECTED_BLS_SCOPE
+            + "GRANT SELECT ON investment_os_internal.br_bronze_capture_v1 TO anon;",
         ):
             with self.subTest(changed=changed):
                 self.assertTrue(check_schema(changed, row))
