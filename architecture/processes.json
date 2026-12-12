@@ -260,6 +260,48 @@
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "No writes; caller controls capture and qualification transaction.",
       "test_profile": "pure_plpgsql_v1"
+    },
+    {
+      "id": "S.DOL.PUBLISH.001",
+      "layer": "silver",
+      "type": "QUALIFY_AND_APPEND",
+      "class": "domain",
+      "purpose": "Atomically append the two approved dated claims observations and their bound canonical receipt.",
+      "algorithm": "Require trusted capture of the exact registered dated release, two expected dates, authorized source and due occurrence. Preserve prior vintages, reject conflicting same-vintage data, append newer revisions, reconcile exact replays. Commit only when receipt and canonical queue resolve the same scope.",
+      "version": "1.0.0",
+      "depends_on": [],
+      "source": "business-radar/silver/dol/publish_release_v1.sql",
+      "implementation": "investment_os_internal.br_silver_dol_publish_v1",
+      "input_contract": {
+        "run_key": "Exact automatic DOL run",
+        "occurrence_id": "Registered due global DOL occurrence"
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "status": "SAVED_VERIFIED, NO_NEW_DATA or ALREADY_RECORDED; otherwise rollback by exception",
+        "receipt_id": "Canonical receipt identity",
+        "counts": "Inserted and matched observations"
+      },
+      "scope": "One registered national dated release and exactly two Saturday observation dates; trusted private capture, receipt binding and actual target parity required.",
+      "trigger": "Existing trusted due worker; TEST candidate not connected.",
+      "side_effects": [
+        "append_observations",
+        "append_receipt"
+      ],
+      "lineage": "Trusted capture hash, dated URL, exact run and occurrence, observation IDs, existing receipt binding and release vintage.",
+      "idempotency": "Exact same-run evidence reuses receipt; conflicting replay fails; newer vintage appends revision without replacing prior rows.",
+      "resource_budget": {
+        "max_formatted_loc": 200,
+        "relation_reads": 30,
+        "writes": 3,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/dol_silver_publication_tests.sql",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Both observations and receipt in one transaction; missing binding, invalid facts or unresolved queue raises and rolls back.",
+      "test_profile": "bounded_canonical_append_v1",
+      "dependency_fixture": "tests/fixtures/dol_silver_dependencies.sql",
+      "dependency_fixture_sha256": "44536d4b4b354a6695ccfb3fff75d5a2bf20e8ae2c9861811e6d1a97cb64c609"
     }
   ],
   "contract_schema_version": 1
