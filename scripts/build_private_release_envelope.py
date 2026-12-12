@@ -31,6 +31,12 @@ def build(package, record, commit, candidate):
         from scripts.shared_bronze_release import validate_evidence
 
         validate_evidence(evidence, commit, candidate, datetime.now(timezone.utc))
+    elif package == "BLS_HISTORY":
+        from scripts.bls_history_replay import SPEC, validate_evidence
+        from scripts.release_evidence import read_commit_file
+
+        spec = json.loads(read_commit_file(commit, SPEC))
+        validate_evidence(evidence, commit, candidate, datetime.now(timezone.utc), spec)
     elif package == "SHARED_FINALIZER":
         from scripts.shared_finalizer_release import validate_evidence
 

@@ -78,6 +78,10 @@ def resolve(repo, commit, package):
         from scripts.shared_bronze_release import make_forward
 
         return run_id, "", digest(make_forward(commit).encode()), ""
+    if package == "BLS_HISTORY":
+        from scripts.bls_history_replay import candidate_digest
+
+        return run_id, "", candidate_digest(commit), ""
     if package == "SHARED_FINALIZER":
         from scripts.shared_finalizer_release import CANDIDATE_SHA256
 
