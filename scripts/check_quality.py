@@ -6,9 +6,11 @@ import subprocess
 from pathlib import Path
 
 if __package__:
+    from scripts.check_bronze_schema import schema_paths
     from scripts.process_profiles import procedural_paths
     from scripts.repository_layout import LAYOUT_DOCS, validate_layout
 else:
+    from check_bronze_schema import schema_paths
     from process_profiles import procedural_paths
     from repository_layout import LAYOUT_DOCS, validate_layout
 
@@ -109,7 +111,7 @@ def main():
     matrix = json.loads((ROOT / "architecture/quality-matrix.json").read_text())
     errors = validate(matrix)
     ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
-    procedural = procedural_paths(ledger)
+    procedural = procedural_paths(ledger) | schema_paths(ledger)
     tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
     errors.extend(
         "Unreconciled application source path (redacted)"
