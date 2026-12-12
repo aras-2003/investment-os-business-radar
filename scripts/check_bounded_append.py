@@ -28,15 +28,46 @@ DEPENDENCIES = {
     "radar_runtime.require_dol_capture_v1",
 }
 BUILTINS = {
-    "array_append", "array_position", "cardinality", "clock_timestamp",
-    "hashtextextended", "jsonb_array_elements", "jsonb_array_length",
-    "jsonb_build_array", "jsonb_build_object", "jsonb_typeof", "pg_advisory_xact_lock",
-    "trunc", "unnest", "upper",
+    "array_append",
+    "array_position",
+    "cardinality",
+    "clock_timestamp",
+    "hashtextextended",
+    "jsonb_array_elements",
+    "jsonb_array_length",
+    "jsonb_build_array",
+    "jsonb_build_object",
+    "jsonb_typeof",
+    "pg_advisory_xact_lock",
+    "trunc",
+    "unnest",
+    "upper",
 }
 DISALLOWED = {
-    "ALTER", "CALL", "COMMIT", "COPY", "CREATE", "DELETE", "DO", "DROP", "EXECUTE",
-    "GRANT", "IMPORT", "LISTEN", "LOCK", "MERGE", "NOTIFY", "OPERATOR", "RESET",
-    "REVOKE", "ROLLBACK", "SET", "TRUNCATE", "UNLISTEN", "UPDATE", "VACUUM",
+    "ALTER",
+    "CALL",
+    "COMMIT",
+    "COPY",
+    "CREATE",
+    "DELETE",
+    "DO",
+    "DROP",
+    "EXECUTE",
+    "GRANT",
+    "IMPORT",
+    "LISTEN",
+    "LOCK",
+    "MERGE",
+    "NOTIFY",
+    "OPERATOR",
+    "RESET",
+    "REVOKE",
+    "ROLLBACK",
+    "SET",
+    "TRUNCATE",
+    "UNLISTEN",
+    "UPDATE",
+    "VACUUM",
 }
 
 
@@ -56,6 +87,7 @@ def check_sql_tree(tree):
             relation(node["relation"]) not in INSERTS
             or node.get("onConflictClause")
             or node.get("withClause")
+            or len(node.get("selectStmt", {}).get("SelectStmt", {}).get("valuesLists", [])) != 1
         ):
             errors.append("Unapproved insert target or conflict action")
         if kind in {"UpdateStmt", "DeleteStmt", "MergeStmt", "IntoClause", "SQLValueFunction"}:
@@ -71,7 +103,12 @@ def check_sql_tree(tree):
             errors.append("Qualified operator rejected")
         if kind == "TypeName":
             names = strings(node.get("names", []))
-            if names not in (["pg_catalog", "timestamptz"], ["timestamptz"], ["uuid"], ["pg_catalog", "uuid"]):
+            if names not in (
+                ["pg_catalog", "timestamptz"],
+                ["timestamptz"],
+                ["uuid"],
+                ["pg_catalog", "uuid"],
+            ):
                 builtin_type(node)
     return errors
 
@@ -79,9 +116,17 @@ def check_sql_tree(tree):
 def embedded_errors(sql):
     errors = []
     for key, node in walk(json.loads(parse_plpgsql_json(sql))):
-        if key in {"PLpgSQL_stmt_dynexecute", "PLpgSQL_stmt_dynfors", "PLpgSQL_stmt_loop",
-                   "PLpgSQL_stmt_while", "PLpgSQL_stmt_fori", "PLpgSQL_stmt_foreach_a",
-                   "PLpgSQL_stmt_open", "PLpgSQL_stmt_fetch", "PLpgSQL_stmt_call"}:
+        if key in {
+            "PLpgSQL_stmt_dynexecute",
+            "PLpgSQL_stmt_dynfors",
+            "PLpgSQL_stmt_loop",
+            "PLpgSQL_stmt_while",
+            "PLpgSQL_stmt_fori",
+            "PLpgSQL_stmt_foreach_a",
+            "PLpgSQL_stmt_open",
+            "PLpgSQL_stmt_fetch",
+            "PLpgSQL_stmt_call",
+        }:
             errors.append("Unbounded or dynamic procedural construct")
         if key != "PLpgSQL_expr":
             continue
@@ -126,29 +171,36 @@ def check_function(sql, contract):
     ):
         return ["Unexpected publication definition or security"]
     parameters = [item["FunctionParameter"] for item in node.get("parameters", [])]
-    if any(p.get("defexpr") or p.get("mode") not in (None, "FUNC_PARAM_DEFAULT", "FUNC_PARAM_IN") for p in parameters):
+    if any(
+        p.get("defexpr") or p.get("mode") not in (None, "FUNC_PARAM_DEFAULT", "FUNC_PARAM_IN")
+        for p in parameters
+    ):
         return ["Unexpected publication parameter"]
     signature = ", ".join(builtin_type(p["argType"]) for p in parameters)
     builtin_type(node["returnType"])
     acl = parse_sql(
-        f"REVOKE ALL ON FUNCTION {identity}({signature}) FROM PUBLIC, anon, authenticated, service_role;"
+        f"REVOKE ALL ON FUNCTION {identity}({signature}) "
+        "FROM PUBLIC, anon, authenticated, service_role;"
     )[0].stmt
     errors = []
     if parsed[1].stmt != acl:
         errors.append("Publication ACL mismatch")
     body = function_body(opts)
-    if any(word.upper() in DISALLOWED or word.startswith(('"', 'U&"')) for word in tokens(body)):
+    words = tokens(body)
+    if any(word.upper() in DISALLOWED or word.startswith(('"', 'U&"')) for word in words):
         errors.append("Disallowed publication token")
     errors.extend(embedded_errors(sql))
     measurements = inspect_function(sql)
     formatted = format_function(sql)
     formatted_node = json.loads(parse_sql_json(formatted))["stmts"][0]["stmt"]["CreateFunctionStmt"]
     formatted_body = function_body(options(formatted_node))
+    limit = contract["resource_budget"]["max_formatted_loc"]
     if (
-        measurements["nesting"] > 3 or measurements["dynamic_statements"]
+        measurements["nesting"] > 3
+        or measurements["dynamic_statements"]
         or inspect_function(formatted) != measurements
         or normalize_tokens(body) != normalize_tokens(formatted_body)
-        or sum(bool(line.strip()) for line in formatted_body.splitlines()) > contract["resource_budget"]["max_formatted_loc"]
+        or sum(bool(line.strip()) for line in formatted_body.splitlines()) > limit
     ):
         errors.append("Publication structural or formatting limit")
     return sorted(set(errors))
