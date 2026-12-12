@@ -180,6 +180,7 @@ python3 -m scripts.run_shared_bronze_release --container "$name"
 python3 -m scripts.run_bls_history_replay --container "$name"
 python3 -m scripts.run_nbp_daily_publish --container "$name"
 python3 -m scripts.run_bls_silver --container "$name"
+python3 -m scripts.run_bls_gold --container "$name"
 
 # Treasury durable control completion: exact merged parser and shared capture schema, no network.
 docker exec "$name" createdb -U postgres treasury_control

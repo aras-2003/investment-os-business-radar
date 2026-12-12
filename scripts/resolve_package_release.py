@@ -94,6 +94,10 @@ def resolve(repo, commit, package):
         from scripts.bls_silver_release import candidate_digest
 
         return run_id, "", candidate_digest(commit), ""
+    if package == "BLS_GOLD":
+        from scripts.bls_gold_release import candidate_digest
+
+        return run_id, "", candidate_digest(commit), ""
     private, candidate, preflight = resolve_preflight(repo, commit)
     return run_id, private, candidate, preflight
 
