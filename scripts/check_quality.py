@@ -110,6 +110,10 @@ def validate(matrix):
 
 
 def allowed_bootstrap_path(name, procedural_paths=()):
+    from scripts.check_bls_silver import PATH as silver_path
+
+    if name == silver_path:
+        return True  # Exact scoped research reader, dedicated SQL and integration gate.
     if name == "infrastructure/security/treasury_claim_bridge_v1.sql":
         return True  # Exact bridge, dedicated security and integration gate.
     if name in DOL_EDGE_DIAGNOSTIC or name in EDGE_TRANSPORT_CANDIDATES:
@@ -148,6 +152,9 @@ def main():
         if name and not allowed_bootstrap_path(name, procedural)
     )
     errors.extend(validate_layout(set(tracked)))
+    from scripts.check_bls_silver import validate as validate_silver
+
+    errors.extend(validate_silver())
     for path, digest in (DOL_EDGE_DIAGNOSTIC | EDGE_TRANSPORT_CANDIDATES).items():
         artifact = ROOT / path
         if (

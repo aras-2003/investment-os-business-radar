@@ -36,8 +36,12 @@ def run(container):
         raise ValueError("Failed replay changed view")
     for role in ("anon", "authenticated", "service_role"):
         failure = subprocess.run(
-            cmd, input=f"SET ROLE {role}; SELECT count(*) FROM {VIEW};",
-            text=True, capture_output=True, check=False, timeout=30
+            cmd,
+            input=f"SET ROLE {role}; SELECT count(*) FROM {VIEW};",
+            text=True,
+            capture_output=True,
+            check=False,
+            timeout=30,
         )
         if failure.returncode == 0:
             raise ValueError("Unexpected client access")

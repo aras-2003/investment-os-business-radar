@@ -13,3 +13,6 @@ compares all view facts and lineage inside the transaction, denies client ACL,
 and checks readback again after commit. No scheduler, network source calls,
 new table, Gold activation or runtime grant. No automatic replay after ambiguous
 outcome. This is a fixed batch research reader, not a live publication pipeline.
+
+Static admission binds the exact reviewed SQL template SHA256 and parses the
+rendered view/revoke statement pair. No general view profile or path waiver.

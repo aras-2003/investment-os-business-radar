@@ -24,6 +24,7 @@ SOURCES = (
     "scripts/release_packages.py",
     "scripts/private_release_registry.py",
     "scripts/package_cd.py",
+    "scripts/check_bls_silver.py",
     ".github/workflows/package-production.yml",
 )
 REVIEWS = {"bronze_identity", "test_parity_and_acl", "production_preflight", "research_scope"}

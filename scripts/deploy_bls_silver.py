@@ -20,8 +20,13 @@ from scripts.release_packages import unwrap_evidence
 
 def parity(rows, normalized):
     expected = sorted(
-        (x["indicator_code"], x["observation_date"], Decimal(x["value"]),
-         x["unit"], x["capture_sha256"])
+        (
+            x["indicator_code"],
+            x["observation_date"],
+            Decimal(x["value"]),
+            x["unit"],
+            x["capture_sha256"],
+        )
         for x in normalized["observations"]
     )
     actual = [(i, day, Decimal(value), unit, hashes) for i, day, value, unit, hashes in rows]
@@ -37,7 +42,9 @@ def main():
             return 1
         commit = os.environ["GITHUB_SHA"]
         candidate = os.environ["CANDIDATE_SHA256"]
-        evidence = unwrap_evidence(os.environ["BR_RELEASE_EVIDENCE"], "BLS_SILVER", commit, candidate)
+        evidence = unwrap_evidence(
+            os.environ["BR_RELEASE_EVIDENCE"], "BLS_SILVER", commit, candidate
+        )
         spec = json.loads(read_commit_file(commit, SPEC))
         validate_evidence(evidence, commit, candidate, datetime.now(timezone.utc), spec)
         if candidate_digest(commit) != candidate:
