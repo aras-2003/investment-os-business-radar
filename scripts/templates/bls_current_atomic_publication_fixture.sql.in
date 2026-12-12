@@ -69,7 +69,7 @@ BEGIN
             ELSE RAISE EXCEPTION 'FIXTURE_UNKNOWN_ACTION'; END IF;
         END LOOP;
         result_ids := inserted||matched;
-        IF cardinality(result_ids)<>CASE WHEN code='DR_RAW_UNEMP_RATE' THEN 1 ELSE 3 END
+        IF cardinality(result_ids)<>(CASE WHEN code='DR_RAW_UNEMP_RATE' THEN 1 ELSE 3 END)
            OR (SELECT count(DISTINCT id) FROM unnest(result_ids) id)<>cardinality(result_ids)
            OR NOT EXISTS (SELECT 1 FROM bls_publish_fixture.observations o WHERE o.observation_id=ANY(result_ids)
                 AND o.indicator_code=code AND o.observation_date=(plan->>'expected_period')::date)
