@@ -7,9 +7,7 @@ from datetime import datetime
 from scripts.release_evidence import LEDGER, SHA, digest, read_commit_file
 
 MIGRATIONS = ("BR-B-SHARED-01", "BR-B-SHARED-02", "BR-B-SHARED-03")
-PATHS = tuple(
-    f"business-radar/bronze/shared/capture_schema_v{i}.sql" for i in range(1, 4)
-)
+PATHS = tuple(f"business-radar/bronze/shared/capture_schema_v{i}.sql" for i in range(1, 4))
 HEX = re.compile(r"[0-9a-f]{64}")
 REVIEWS = {
     "test_catalog_and_rollback",
