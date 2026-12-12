@@ -631,6 +631,46 @@
       "test_profile": "bounded_control_finalize_v2"
     },
     {
+      "id": "C.SHARED.TICK.001",
+      "layer": "control-plane",
+      "type": "TICK",
+      "class": "orchestration",
+      "purpose": "Provide one scheduler-independent entrypoint for the first admitted processing route.",
+      "algorithm": "Take existing process advisory lock, inspect at most two pending executions, reject inconsistent multiple pending state, finalize a pending attempt before dispatch or delegate to the registered dispatcher.",
+      "version": "1.0.0",
+      "depends_on": [
+        "C.SHARED.EXECUTION.001",
+        "C.SHARED.DISPATCH.001",
+        "C.SHARED.FINALIZE.001"
+      ],
+      "source": "business-radar/control-plane/orchestration/tick_v1.sql",
+      "implementation": "investment_os_internal.br_control_tick_v1",
+      "input_contract": {
+        "scope": "No caller arguments; exact first admitted Treasury process."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "meaning": "Busy, pending, terminal finalization or bounded dispatch status from admitted dependencies."
+      },
+      "scope": "One shared scheduler entrypoint; first route only, no direct network, permissions, cron creation or legacy modifications.",
+      "trigger": "Future trusted shared scheduler, proposed five-minute tick; manual TEST with route disabled.",
+      "side_effects": [
+        "coordinate_dispatch_or_finalize"
+      ],
+      "lineage": "Execution ledger and exact dispatch/finalization dependencies; no additional source payload or log.",
+      "idempotency": "Shared advisory lock, pending-first ordering and existing unique daily slot; at most one action per tick.",
+      "resource_budget": {
+        "max_formatted_loc": 150,
+        "relation_reads": 5,
+        "writes": 2,
+        "network_calls": 1
+      },
+      "test": "tests/fixtures/control_tick_parity.sql",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "One tick transaction; existing dispatcher/finalizer atomic effects; unexpected errors propagate and roll back.",
+      "test_profile": "bounded_control_tick_v1"
+    },
+    {
       "id": "S.BLS.HISTORY.001",
       "layer": "silver",
       "type": "RESEARCH_VIEW",
