@@ -6,6 +6,7 @@ import re
 # Add a package only after its artifact verifier and executor are reviewed.
 PACKAGES = {
     "NBP": "NBP_PRODUCTION_RELEASE_V1",
+    "NBP_HISTORY": "NBP_HISTORY_PRODUCTION_RELEASE_V1",
     "BLS": "BLS_PRODUCTION_RELEASE_V1",
     "BRONZE": "BRONZE_PRODUCTION_RELEASE_V1",
     "BLS_HISTORY": "BLS_HISTORY_PRODUCTION_RELEASE_V1",
@@ -50,6 +51,10 @@ def verify_artifact(package, repo, commit, run_id):
         from scripts.verify_nbp_cutover import verify
 
         return verify(repo, commit, run_id)
+    if package == "NBP_HISTORY":
+        from scripts.nbp_history_release import verify
+
+        return verify(repo, commit, run_id)
     if package == "BLS":
         from scripts.release_evidence import verify_main
 
@@ -75,6 +80,10 @@ def execute_package(package):
     require_package(package)
     if package == "NBP":
         from scripts.deploy_nbp_cutover import main
+
+        return main()
+    if package == "NBP_HISTORY":
+        from scripts.deploy_nbp_history import main
 
         return main()
     if package == "BLS":
