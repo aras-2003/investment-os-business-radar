@@ -8,9 +8,11 @@ import subprocess
 from pathlib import Path, PurePosixPath
 
 if __package__:
+    from scripts.check_bronze_schema import schema_profile_valid
     from scripts.process_profiles import append_profile_valid, pure_profile_valid
     from scripts.repository_layout import application_source_paths
 else:
+    from check_bronze_schema import schema_profile_valid
     from process_profiles import append_profile_valid, pure_profile_valid
     from repository_layout import application_source_paths
 
@@ -125,7 +127,7 @@ def validate_processes(registry, tracked):
             errors.append("Process exceeds architecture LOC budget")
         if append_profile_valid(row) and row["dependency_fixture"] not in tracked:
             errors.append("Missing tracked append dependency fixture")
-        if not (pure_profile_valid(row) or append_profile_valid(row)):
+        if not (pure_profile_valid(row) or append_profile_valid(row) or schema_profile_valid(row)):
             errors.append("Unqualified process profile or status")
     return errors
 
