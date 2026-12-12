@@ -14,6 +14,16 @@ class AppendProfileTests(unittest.TestCase):
     def test_sample(self):
         self.assertEqual(check_function(SAMPLE["source"], SAMPLE["contract"]), [])
 
+    def test_calendar_expressions(self):
+        source = SAMPLE["source"].replace(
+            "RETURN jsonb_build_object('value', p_value);",
+            "RETURN jsonb_build_object("
+            "'weekday', extract(isodow FROM date '2024-01-13'), "
+            "'publication', (date '2024-01-18' + time '08:30') "
+            "AT TIME ZONE 'America/New_York');",
+        )
+        self.assertEqual(check_function(source, SAMPLE["contract"]), [])
+
     def test_reject_effect_scope(self):
         for changed in (
             SAMPLE["source"].replace("VOLATILE", "IMMUTABLE"),
