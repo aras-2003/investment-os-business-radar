@@ -101,12 +101,14 @@ def analyze(sql, kind="atomic"):
 def main():
     paths = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
     from scripts.check_bounded_append import check_function as check_append
+    from scripts.check_bronze_schema import check_schema, schema_paths
     from scripts.check_pure_plpgsql import check_function
     from scripts.process_profiles import append_paths, dependency_fixtures, plpgsql_paths
 
     ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
     procedural = plpgsql_paths(ledger)
     append = append_paths(ledger)
+    schemas = schema_paths(ledger)
     fixtures = dependency_fixtures(ledger)
     errors = []
     count = 0
@@ -120,6 +122,12 @@ def main():
         if not name.lower().endswith(".sql"):
             continue
         count += 1
+        if name in schemas:
+            try:
+                errors.extend(check_schema((ROOT / name).read_text(), schemas[name]))
+            except Exception:
+                errors.append("Registered Bronze schema profile failed (redacted)")
+            continue
         if name in append:
             try:
                 errors.extend(check_append((ROOT / name).read_text(), append[name]))
