@@ -63,50 +63,7 @@ BEGIN
                 AND r -> 'footnotes' @> '[{"code":"9"}]'::jsonb THEN
                 CONTINUE;
             END IF;
-            IF coalesce(r ->> 'value', '') !~ '^[0-9]+([.][0-9]+)?
-            IF r ->> 'latest' = 'true' THEN
-                latest_count := latest_count + 1;
-                latest_date := d;
-            END IF;
-            v := (r ->> 'value')::numeric;
-            IF (sid = 'CES0000000001' AND (v <= 0 OR v > 500000 OR trunc(v) <> v))
-                OR (sid = 'LNS14000000' AND v NOT BETWEEN 0 AND 100) THEN
-                RAISE EXCEPTION 'Invalid BLS unit or range';
-            END IF;
-            vals := jsonb_set(vals, ARRAY[sid, d::text],
-                jsonb_build_object('value', v, 'footnotes', coalesce(r -> 'footnotes', '[]'::jsonb)), true);
-        END LOOP;
-        IF latest_count <> 1 OR latest_date IS DISTINCT FROM p_period THEN
-            RAISE EXCEPTION 'BLS latest month does not match expected publication';
-        END IF;
-    END LOOP;
-    FOR i IN 0..2 LOOP
-        cur := (date_trunc('month', p_period) - make_interval(months => i) + interval '1 month - 1 day')::date;
-        prev := date_trunc('month', cur)::date - 1;
-        IF NOT (vals -> 'CES0000000001' ? cur::text AND vals -> 'CES0000000001' ? prev::text) THEN
-            RAISE EXCEPTION 'Missing consecutive BLS payroll months';
-        END IF;
-        v := (vals -> 'CES0000000001' -> cur::text ->> 'value')::numeric;
-        output := output || jsonb_build_array(
-            jsonb_build_object('code', 'DR_RAW_PAYROLL_LEVEL', 'date', cur, 'value', v, 'unit', 'THOUSAND_PERSONS',
-                'series', 'CES0000000001', 'source_footnotes', vals -> 'CES0000000001' -> cur::text -> 'footnotes'),
-            jsonb_build_object('code', 'DR_RAW_PAYROLL_CHANGE', 'date', cur,
-                'value', v - (vals -> 'CES0000000001' -> prev::text ->> 'value')::numeric,
-                'unit', 'THOUSAND_PERSONS', 'series', 'CES0000000001_CHANGE',
-                'derived_from_same_response', true, 'prior_month', prev,
-                'prior_level', (vals -> 'CES0000000001' -> prev::text ->> 'value')::numeric, 'current_level', v));
-    END LOOP;
-    output := output || jsonb_build_array(
-        jsonb_build_object('code', 'DR_RAW_UNEMP_RATE', 'date', p_period,
-            'value', (vals -> 'LNS14000000' -> p_period::text ->> 'value')::numeric,
-            'unit', 'PERCENT', 'series', 'LNS14000000',
-            'source_footnotes', vals -> 'LNS14000000' -> p_period::text -> 'footnotes'));
-    RETURN output;
-END
-$$;
-REVOKE ALL ON FUNCTION investment_os_internal.br_bronze_bls_parse_current_v1(text, date)
-FROM PUBLIC, anon, authenticated, service_role;
- THEN
+            IF coalesce(r ->> 'value', '') !~ '^[0-9]+([.][0-9]+)?$' THEN
                 RAISE EXCEPTION 'Malformed BLS month/value';
             END IF;
             IF r ->> 'latest' = 'true' THEN

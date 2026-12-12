@@ -57,7 +57,7 @@ BEGIN
     END IF;
     FOR bad IN SELECT value FROM jsonb_array_elements(jsonb_build_array(
         jsonb_set(body,'{Results,series,1,data,1,footnotes}','[]'),
-        jsonb_set(body,'{Results,series,1,data,0,value}','-'),
+        jsonb_set(body,'{Results,series,1,data,0,value}','"-"'),
         jsonb_set(body,'{Results,series,1,data,1,latest}','"true"'),
         jsonb_set(body,'{Results,series,1,data,1,year}','"2024"')
     )) LOOP
