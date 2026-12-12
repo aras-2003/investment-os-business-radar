@@ -1,8 +1,8 @@
 import copy
 import json
 import unittest
-from tempfile import TemporaryDirectory
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from scripts.check_gitleaks_exception import REVIEWED, valid_ignore
 from scripts.check_quality import allowed_bootstrap_path, validate
