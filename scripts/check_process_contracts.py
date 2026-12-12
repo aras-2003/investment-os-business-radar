@@ -18,7 +18,7 @@ else:
 
 ROOT = Path(__file__).resolve().parents[1]
 LIMITS = {"atomic": 100, "domain": 200, "orchestration": 150}
-LAYERS = {"bronze": "B", "silver": "S", "gold": "G"}
+SCOPES = {"bronze": "B", "silver": "S", "gold": "G", "control-plane": "C"}
 TEXT_FIELDS = {
     "purpose",
     "algorithm",
@@ -69,10 +69,10 @@ def validate_processes(registry, tracked):
         test = row.get("test")
         if (
             not isinstance(layer, str)
-            or layer not in LAYERS
+            or layer not in SCOPES
             or not isinstance(key, str)
-            or not re.fullmatch(r"[BSG]\.[A-Z0-9_]+\.[A-Z0-9_]+\.[0-9]+", key)
-            or not key.startswith(LAYERS.get(layer, "") + ".")
+            or not re.fullmatch(r"[BSGC]\.[A-Z0-9_]+\.[A-Z0-9_]+\.[0-9]+", key)
+            or not key.startswith(SCOPES.get(layer, "") + ".")
         ):
             errors.append("Invalid process identity or layer")
         elif key in ids:
@@ -127,6 +127,12 @@ def validate_processes(registry, tracked):
             errors.append("Process exceeds architecture LOC budget")
         if append_profile_valid(row) and row["dependency_fixture"] not in tracked:
             errors.append("Missing tracked append dependency fixture")
+        if layer == "control-plane" and (
+            row.get("test_profile") != "pure_plpgsql_v1"
+            or row.get("type") != "PLAN"
+            or kind != "atomic"
+        ):
+            errors.append("Only pure atomic control-plane planning is admitted")
         if not (pure_profile_valid(row) or append_profile_valid(row) or schema_profile_valid(row)):
             errors.append("Unqualified process profile or status")
     return errors

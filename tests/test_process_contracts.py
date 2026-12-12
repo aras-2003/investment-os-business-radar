@@ -69,6 +69,31 @@ class ProcessContractTests(unittest.TestCase):
         registry["processes"][0]["test_profile"] = "unqualified"
         self.assertTrue(validate_processes(registry, TRACKED))
 
+    def test_control_plane_pure_planner_only(self):
+        row = copy.deepcopy(
+            next(r for r in REGISTRY["processes"] if r["test_profile"] == "pure_plpgsql_v1")
+        )
+        row.update(
+            id="C.SHARED.PLAN.001",
+            layer="control-plane",
+            source="business-radar/control-plane/orchestration/synthetic_plan.sql",
+            type="PLAN",
+            **{"class": "atomic"},
+        )
+        row["resource_budget"]["max_formatted_loc"] = 100
+        registry = {"contract_schema_version": 1, "processes": [row]}
+        tracked = TRACKED | {row["source"]}
+        self.assertEqual(validate_processes(registry, tracked), [])
+        for field, invalid in (
+            ("id", "B.SHARED.PLAN.001"),
+            ("type", "DISPATCH"),
+            ("side_effects", ["network"]),
+            ("test_profile", "pure_sql_atom_v1"),
+        ):
+            bad = copy.deepcopy(registry)
+            bad["processes"][0][field] = invalid
+            self.assertTrue(validate_processes(bad, tracked))
+
     def test_duplicate_contract(self):
         registry = copy.deepcopy(REGISTRY)
         registry["processes"].append(registry["processes"][0])

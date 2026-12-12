@@ -6,6 +6,7 @@ from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
 LAYERS = ["bronze", "silver", "gold"]
+CONTROL_SCOPE = "control-plane"
 REQUIRED = {f"AR{i:02d}" for i in range(1, 19)}
 FIELDS = {"id", "layer", "purpose", "algorithm", "version", "depends_on"}
 
@@ -38,7 +39,9 @@ def validate(policy, registry):
         ):
             errors.append("Invalid process field")
             continue
-        if node["layer"] not in LAYERS or not isinstance(node["depends_on"], list):
+        if node["layer"] not in [*LAYERS, CONTROL_SCOPE] or not isinstance(
+            node["depends_on"], list
+        ):
             errors.append("Invalid process layer/dependencies")
             continue
         if any(not isinstance(dep, str) or not dep.strip() for dep in node["depends_on"]):
@@ -51,8 +54,12 @@ def validate(policy, registry):
         for dep in node["depends_on"]:
             if dep not in by_id:
                 errors.append("Unresolved dependency")
-            elif LAYERS.index(by_id[dep]["layer"]) > LAYERS.index(node["layer"]):
-                errors.append("Reverse layer dependency")
+            elif node["layer"] in LAYERS:
+                dependency_layer = by_id[dep]["layer"]
+                if dependency_layer == CONTROL_SCOPE:
+                    errors.append("Data processing cannot depend on orchestration")
+                elif LAYERS.index(dependency_layer) > LAYERS.index(node["layer"]):
+                    errors.append("Reverse layer dependency")
     visiting, done = set(), set()
 
     def visit(key):

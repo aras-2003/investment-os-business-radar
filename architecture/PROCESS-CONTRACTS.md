@@ -97,3 +97,20 @@ its contract test. New source scope or shape requires separate reviewed profile
 changes, not a bypass. No production authorization or grant to a runtime worker
 is conferred. First cutover, actual schema/ACL parity, dispatch binding and
 protected CD remain separate requirements.
+
+## Cross-cutting control-plane contracts
+
+The three data layers remain Bronze, Silver and Gold. In the existing registry
+field `layer`, `control-plane` is a component scope, not a fourth data layer.
+Control-plane process identities use `C.*`, and their source belongs under
+`business-radar/control-plane/`. Data-processing functions never depend on
+orchestrators; the control plane coordinates registered processing units.
+Graph cycle and unknown dependency rejection remain mandatory.
+
+This increment admits only atomic, pure, immutable PL/pgSQL PLAN contracts
+with no dependencies or effects, using the existing pure profile, exact
+migration ledger, formatter, and isolated PostgreSQL gate. It permits no
+scheduler changes, dispatch, network calls, persistence, new credentials,
+permissions or production activation. Stateful control-plane profiles require
+separate bounded qualification and review. Do not fork the process registry or
+create a fourth data layer.
