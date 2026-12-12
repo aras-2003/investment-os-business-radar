@@ -25,25 +25,50 @@ CREATE TABLE investment_os_internal.br_bronze_capture_v1 (
 ALTER TABLE investment_os_internal.br_bronze_capture_v1 ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON investment_os_internal.br_bronze_capture_v1 FROM PUBLIC, anon, authenticated, service_role;
 """
+EXPECTED_SCOPE = """-- Extend only the source scope; preserve Treasury, RLS, ACL and existing captures.
+ALTER TABLE investment_os_internal.br_bronze_capture_v1
+    DROP CONSTRAINT capture_source_scope,
+    ADD CONSTRAINT capture_source_scope CHECK (
+        (
+            source_profile = 'US_TREASURY_STATIC'
+            AND source_url = 'https://home.treasury.gov/sites/default/files/interest-rates/yield.xml'
+            AND media_type IN ('application/xml', 'text/xml')
+            AND parser_version = '1.0.0'
+            AND octet_length(body) BETWEEN 1 AND 65536
+        )
+        OR (
+            source_profile = 'DOL_CLAIMS_PDF'
+            AND source_url ~ ('^https://www[.]dol[.]gov/sites/dolgov/files/OPA/newsreleases/ui-claims/'
+                || '[0-9]{8}[.]pdf$')
+            AND media_type = 'application/pdf'
+            AND parser_version = '1.0.0'
+            AND octet_length(body) BETWEEN 5 AND 1048576
+            AND substring(body FROM 1 FOR 5) = decode('255044462d', 'hex')
+        )
+    );
+"""
 PROFILE = "bronze_capture_schema_v1"
+SCOPE_PROFILE = "bronze_capture_schema_scope_v2"
+EXPECTED_BY_PROFILE = {PROFILE: EXPECTED, SCOPE_PROFILE: EXPECTED_SCOPE}
 IDENTITY = "investment_os_internal.br_bronze_capture_v1"
 
 
 def schema_profile_valid(row):
     budget = row.get("resource_budget", {})
     return (
-        row.get("test_profile") == PROFILE
+        row.get("test_profile") in EXPECTED_BY_PROFILE
         and row.get("layer") == "bronze"
         and row.get("class") == "atomic"
         and row.get("type") == "SCHEMA"
         and row.get("implementation") == IDENTITY
         and row.get("status") == "PILOT_NOT_CONNECTED"
         and row.get("depends_on") == []
-        and row.get("side_effects") == ["create_capture_table"]
+        and row.get("side_effects")
+        == (["create_capture_table"] if row["test_profile"] == PROFILE else ["extend_capture_scope"])
         and isinstance(budget, dict)
         and all(budget.get(k) == 0 for k in ("relation_reads", "writes", "network_calls"))
         and type(budget.get("max_formatted_loc")) is int
-        and 26 <= budget["max_formatted_loc"] <= 100
+        and 1 <= budget["max_formatted_loc"] <= 100
     )
 
 
@@ -51,7 +76,7 @@ def schema_paths(ledger):
     return {
         entry["path"]: entry["contract"]
         for entry in ledger["migrations"]
-        if entry["contract"].get("test_profile") == PROFILE
+        if entry["contract"].get("test_profile") in EXPECTED_BY_PROFILE
     }
 
 
@@ -61,7 +86,7 @@ def check_schema(sql, contract):
     if not schema_profile_valid(contract):
         return ["Unqualified Bronze schema contract"]
     actual = [node.stmt for node in parse_sql(sql)]
-    expected = [node.stmt for node in parse_sql(EXPECTED)]
+    expected = [node.stmt for node in parse_sql(EXPECTED_BY_PROFILE[contract["test_profile"]])]
     if actual != expected:
         return ["Bronze schema DDL differs from reviewed exact shape"]
     loc = sum(bool(line.strip()) for line in sql.splitlines())
