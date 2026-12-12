@@ -6,7 +6,7 @@ import json
 import subprocess
 from pathlib import Path
 
-from scripts.check_bronze_schema import check_schema, schema_paths
+from scripts.check_bronze_schema import EXPECTED, schema_paths, schema_profile_valid
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -16,7 +16,11 @@ def run(container):
     for path, contract in schema_paths(ledger).items():
         entry = next(row for row in ledger["migrations"] if row["path"] == path)
         raw = (ROOT / path).read_bytes()
-        if hashlib.sha256(raw).hexdigest() != entry["sha256"] or check_schema(raw.decode(), contract):
+        if (
+            hashlib.sha256(raw).hexdigest() != entry["sha256"]
+            or raw.decode() != EXPECTED
+            or not schema_profile_valid(contract)
+        ):
             raise ValueError("Unverified Bronze schema bytes")
         db = "bronze_schema_admission"
         subprocess.run(["docker", "exec", container, "createdb", "-U", "postgres", db], check=True)

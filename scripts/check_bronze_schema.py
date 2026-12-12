@@ -1,7 +1,5 @@
 """Exact narrow Bronze schema DDL admission for isolated TEST only."""
 
-from pglast import parse_sql
-
 # Reviewed shape: no roles, grants, existing-object changes or runtime activation.
 EXPECTED = """-- Shared Bronze capture storage. No source authorization or runtime grants.
 CREATE TABLE investment_os_internal.br_bronze_capture_v1 (
@@ -58,6 +56,8 @@ def schema_paths(ledger):
 
 
 def check_schema(sql, contract):
+    from pglast import parse_sql
+
     if not schema_profile_valid(contract):
         return ["Unqualified Bronze schema contract"]
     actual = [node.stmt for node in parse_sql(sql)]
