@@ -48,6 +48,20 @@ BEGIN
     INSERT INTO investment_os_internal.br_control_execution_v1
         (process_id,slot_at,request_id,claim_sha256,requested_at,expires_at)
     VALUES (p,t,90001,repeat('e',64),t,t+interval '2 minutes');
+    -- Multiple pending rows indicate a broken invariant; no dispatch or finalization.
+    BEGIN
+        INSERT INTO investment_os_internal.br_control_execution_v1
+            (process_id,slot_at,request_id,claim_sha256,requested_at,expires_at)
+        VALUES (p,t-interval '1 day',90002,repeat('f',64),t,t+interval '2 minutes');
+        PERFORM investment_os_internal.br_control_tick_v1();
+        RAISE EXCEPTION USING ERRCODE='Z9019',MESSAGE='TICK_MULTIPLE_PENDING_ACCEPTED';
+    EXCEPTION WHEN raise_exception THEN
+        IF SQLERRM <> 'CONTROL_TICK_MULTIPLE_PENDING' THEN RAISE; END IF;
+    END;
+    IF EXISTS (SELECT 1 FROM investment_os_internal.br_control_execution_v1 WHERE request_id=90002)
+       OR NOT EXISTS (SELECT 1 FROM investment_os_internal.br_control_execution_v1
+           WHERE request_id=90001 AND state='REQUESTED')
+    THEN RAISE EXCEPTION 'TICK_MULTIPLE_PENDING_MUTATION'; END IF;
     out := investment_os_internal.br_control_tick_v1();
     IF out->>'status' IS DISTINCT FROM 'FAILED' OR out->>'reason' IS DISTINCT FROM 'RESPONSE_EXPIRED'
        OR (SELECT count(*) FROM net.mock_queue) <> 1

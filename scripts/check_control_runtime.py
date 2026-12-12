@@ -106,7 +106,7 @@ PROFILES = {
         "side_effects": ["coordinate_dispatch_or_finalize"],
         "resource_budget": {
             "max_formatted_loc": 150,
-            "relation_reads": 1,
+            "relation_reads": 5,
             "writes": 2,
             "network_calls": 1,
         },

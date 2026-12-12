@@ -1063,7 +1063,7 @@
         "idempotency": "Shared advisory lock, pending-first ordering and existing unique daily slot; at most one action per tick.",
         "resource_budget": {
           "max_formatted_loc": 150,
-          "relation_reads": 1,
+          "relation_reads": 5,
           "writes": 2,
           "network_calls": 1
         },
