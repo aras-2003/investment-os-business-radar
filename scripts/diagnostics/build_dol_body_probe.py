@@ -3,6 +3,7 @@
 No database connection, credentials, or deployment. Run from repository root.
 This does not test the installed function identity or ACL.
 """
+
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
