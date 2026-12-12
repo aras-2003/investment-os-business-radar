@@ -14,7 +14,6 @@ BEGIN
        OR to_regprocedure('investment_os_internal.br_control_tick_v1()') IS NULL
        OR NOT pg_try_advisory_xact_lock(hashtextextended('br.shared.scheduler',0))
     THEN RAISE EXCEPTION 'SCHEDULER_PRECONDITION'; END IF;
-    LOCK TABLE cron.job IN SHARE ROW EXCLUSIVE MODE;
     IF EXISTS (SELECT 1 FROM cron.job
         WHERE jobname='{JOB}' OR command LIKE '%br_control_tick_v1%')
     THEN RAISE EXCEPTION 'SCHEDULER_IDENTITY_EXISTS'; END IF;
@@ -37,7 +36,6 @@ BEGIN
     IF current_user <> 'postgres' OR current_database() <> 'postgres'
        OR NOT pg_try_advisory_xact_lock(hashtextextended('br.shared.scheduler',0))
     THEN RAISE EXCEPTION 'SCHEDULER_SMOKE_PRECONDITION'; END IF;
-    LOCK TABLE cron.job IN SHARE ROW EXCLUSIVE MODE;
     SELECT jobid INTO STRICT existing_id FROM cron.job
     WHERE jobname='{JOB}' AND schedule='{CADENCE}' AND command='{COMMAND}'
       AND username='postgres' AND database='postgres' AND NOT active;
@@ -58,7 +56,6 @@ BEGIN
     IF current_user <> 'postgres' OR current_database() <> 'postgres'
        OR NOT pg_try_advisory_xact_lock(hashtextextended('br.shared.scheduler',0))
     THEN RAISE EXCEPTION 'SCHEDULER_STOP_PRECONDITION'; END IF;
-    LOCK TABLE cron.job IN SHARE ROW EXCLUSIVE MODE;
     SELECT jobid INTO STRICT existing_id FROM cron.job
     WHERE jobname='{JOB}' AND schedule IN ('{CADENCE}','10 seconds')
       AND command='{COMMAND}' AND username='postgres' AND database='postgres';

@@ -21,7 +21,8 @@ class SharedSchedulerCandidateTests(unittest.TestCase):
         self.assertIn("cron.schedule(", REGISTER_DISABLED)
         self.assertIn("active=>false", REGISTER_DISABLED)
         self.assertIn("SCHEDULER_IDENTITY_EXISTS", REGISTER_DISABLED)
-        self.assertIn("LOCK TABLE cron.job", REGISTER_DISABLED)
+        self.assertIn("pg_try_advisory_xact_lock", REGISTER_DISABLED)
+        self.assertNotIn("LOCK TABLE cron.job", REGISTER_DISABLED)
 
     def test_smoke_is_disabled_route_only_and_restore_is_exact(self):
         self.assertIn("SCHEDULER_SMOKE_ROUTE_NOT_DISABLED", SMOKE_START)

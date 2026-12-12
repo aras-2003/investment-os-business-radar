@@ -7,7 +7,12 @@ managed pg_cron extension install, one initially disabled binding, and
 a short non-network TEST-only scheduler smoke start/stop.
 
 Register only with an admitted tick and postgres owner/database. Check
-existing jobs and serialize registration; do not overwrite named jobs.
+existing jobs and serialize managed registration through the shared advisory
+lock. Do not overwrite named jobs. Managed postgres cannot take an explicit
+lock on cron.job; use the supported cron API rather than grant new rights.
+Because cron.schedule is an upsert, require exclusive trusted administration
+(no concurrent out-of-band cron job mutations) during registration, in
+addition to the cooperative lock and exact pre/post identity checks.
 No direct cron catalog writes, grant to API roles, new source rights,
 route activation, or changes to legacy jobs. The canonical binding is
 business-radar-control-plane, every five minutes. Initial state inactive.
