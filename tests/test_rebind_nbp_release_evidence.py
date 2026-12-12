@@ -46,7 +46,10 @@ class RebindTests(unittest.TestCase):
         current = new if new is not None else self.new
         return json.loads(
             rebind(
-                json.dumps(self.document), MAIN, digest(current), NOW,
+                json.dumps(self.document),
+                MAIN,
+                digest(current),
+                NOW,
                 paths=lambda *_: paths,
                 build=lambda commit: self.old if commit == BASE else current,
             )

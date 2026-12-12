@@ -36,7 +36,9 @@ UNRELATED = {
 
 def changed_paths(base, commit):
     subprocess.run(["git", "merge-base", "--is-ancestor", base, commit], check=True)
-    raw = subprocess.check_output(["git", "diff", "--name-only", "--no-renames", "-z", base, commit])
+    raw = subprocess.check_output(
+        ["git", "diff", "--name-only", "--no-renames", "-z", base, commit]
+    )
     return set(raw.decode().rstrip("\0").split("\0")) - {""}
 
 

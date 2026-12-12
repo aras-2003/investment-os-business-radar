@@ -37,8 +37,11 @@ def resolve(repo, commit, package, private, requested):
     if not SHA.fullmatch(commit):
         raise ValueError("Invalid commit")
     rows = json.loads(
-        api(repo, f"actions/workflows/architecture-ci.yml/runs?head_sha={commit}"
-            "&event=push&branch=main&status=success&per_page=100")
+        api(
+            repo,
+            f"actions/workflows/architecture-ci.yml/runs?head_sha={commit}"
+            "&event=push&branch=main&status=success&per_page=100",
+        )
     )["workflow_runs"]
     run_id = select_run(rows, repo, commit)
     if package == "NBP":

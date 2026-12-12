@@ -59,7 +59,9 @@ def check_rules(rules, rulesets, reviewed=None):
                 raise ValueError("main ruleset bypass not privately verified")
 
 
-def check_approval(reviews, owner, commit, candidate, package="NBP", private="", *, bound_run=False):
+def check_approval(
+    reviews, owner, commit, candidate, package="NBP", private="", *, bound_run=False
+):
     require_package(package)
     if package == "BLS":
         if not re.fullmatch(r"[0-9a-f]{40}", private):
@@ -184,7 +186,12 @@ def main(argv=None):
                 jobs = json.loads(api(repo, f"actions/runs/{run_id}/attempts/1/jobs?per_page=100"))
                 check_verified_job(run, jobs, repo, commit, run_id)
             check_approval(
-                reviews, repo.split("/")[0], commit, requested_digest, package, private,
+                reviews,
+                repo.split("/")[0],
+                commit,
+                requested_digest,
+                package,
+                private,
                 bound_run=package == "NBP",
             )
     except (

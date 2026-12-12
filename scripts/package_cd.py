@@ -25,7 +25,14 @@ def main():
 
         try:
             prepare_environment(os.environ)
-        except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError, zipfile.BadZipFile):
+        except (
+            ValueError,
+            KeyError,
+            TypeError,
+            OSError,
+            subprocess.SubprocessError,
+            zipfile.BadZipFile,
+        ):
             print("BLOCKED: REVIEWED_NBP_SCOPE_OR_EVIDENCE")
             return 1
     return execute_package(package)
