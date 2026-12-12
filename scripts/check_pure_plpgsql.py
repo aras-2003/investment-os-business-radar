@@ -151,10 +151,8 @@ def check_expressions(sql):
                 errors.append("Relation, write or implicit session value in pure procedure")
             if kind == "FuncCall":
                 names = strings(node.get("funcname", []))
-                if not names or names[-1].upper() not in CALLS or names[:-1] not in (
-                    [],
-                    ["pg_catalog"],
-                ):
+                prefix_ok = names[:-1] in ([], ["pg_catalog"])
+                if not names or names[-1].upper() not in CALLS or not prefix_ok:
                     errors.append("Unqualified embedded callable")
             if kind == "TypeName":
                 builtin_type(node)
@@ -164,10 +162,7 @@ def check_expressions(sql):
 
 
 def options(node):
-    return {
-        item["DefElem"]["defname"]: item["DefElem"].get("arg", {})
-        for item in node["options"]
-    }
+    return {item["DefElem"]["defname"]: item["DefElem"].get("arg", {}) for item in node["options"]}
 
 
 def function_body(opts):
@@ -218,11 +213,10 @@ def check_function(sql, contract):
         for p in parameters
     ):
         return errors + ["Only simple input parameters are supported"]
-    signature = ", ".join(builtin_type(p["argType"]["TypeName"]) for p in parameters)
-    builtin_type(node["returnType"]["TypeName"])
+    signature = ", ".join(builtin_type(p["argType"]) for p in parameters)
+    builtin_type(node["returnType"])
     expected_acl = parse_sql(
-        f"REVOKE ALL ON FUNCTION {'.'.join(names)}({signature}) "
-        "FROM PUBLIC, anon, authenticated;"
+        f"REVOKE ALL ON FUNCTION {'.'.join(names)}({signature}) FROM PUBLIC, anon, authenticated;"
     )[0].stmt
     if parsed[1].stmt != expected_acl:
         errors.append("ACL revoke must match exact function signature and roles")
@@ -232,13 +226,10 @@ def check_function(sql, contract):
     if measures["nesting"] > 3 or measures["dynamic_statements"]:
         errors.append("Procedural complexity or dynamic SQL rejected")
     formatted = format_function(sql)
-    formatted_node = json.loads(parse_sql_json(formatted))["stmts"][0]["stmt"][
-        "CreateFunctionStmt"
-    ]
+    formatted_node = json.loads(parse_sql_json(formatted))["stmts"][0]["stmt"]["CreateFunctionStmt"]
     formatted_body = function_body(options(formatted_node))
-    if (
-        inspect_function(formatted) != measures
-        or normalize_tokens(body) != normalize_tokens(formatted_body)
+    if inspect_function(formatted) != measures or normalize_tokens(body) != normalize_tokens(
+        formatted_body
     ):
         errors.append("Formatter changed procedural tokens")
     limit = contract["resource_budget"]["max_formatted_loc"]
