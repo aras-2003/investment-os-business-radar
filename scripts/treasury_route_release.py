@@ -22,7 +22,9 @@ REVIEWS = {
 TARGET = """SELECT set_config('br.release.project_ref', :'project_ref', true);
 """
 # Reuse the exact bridge baseline except its pre-install route absence predicate.
-ABSENCE_LINE = "       OR EXISTS (SELECT 1 FROM vault.secrets WHERE name='br_control_treasury_route_v1')\n"
+ABSENCE_LINE = (
+    "       OR EXISTS (SELECT 1 FROM vault.secrets WHERE name='br_control_treasury_route_v1')\n"
+)
 if BRIDGE_BASE.count(ABSENCE_LINE) != 1:
     raise ValueError("Treasury bridge baseline contract changed")
 BASE = BRIDGE_BASE.replace(ABSENCE_LINE, "")
@@ -65,7 +67,10 @@ DECLARATION = """DECLARE
     cfg jsonb;
 """
 INSTALL = (
-    "DO $install$\n" + DECLARATION + "BEGIN\n    " + CHECK_KEY
+    "DO $install$\n"
+    + DECLARATION
+    + "BEGIN\n    "
+    + CHECK_KEY
     + """    PERFORM vault.create_secret(cfg::text,'br_control_treasury_route_v1',
         'Treasury disabled route; separate activation required');
 EXCEPTION WHEN OTHERS THEN
@@ -75,7 +80,10 @@ $install$;
 """
 )
 POST = (
-    "DO $verify$\n" + DECLARATION + "    observed jsonb;\nBEGIN\n    " + CHECK_KEY
+    "DO $verify$\n"
+    + DECLARATION
+    + "    observed jsonb;\nBEGIN\n    "
+    + CHECK_KEY
     + """    SELECT decrypted_secret::jsonb INTO STRICT observed
         FROM vault.decrypted_secrets WHERE name='br_control_treasury_route_v1';
     IF observed IS DISTINCT FROM cfg
@@ -92,13 +100,26 @@ def make_forward(commit):
     if not SHA.fullmatch(commit):
         raise ValueError("Invalid Treasury route commit")
     return (
-        "BEGIN;\n" + SETUP + TARGET + BASE + SCHEDULER_POST + BRIDGE_POST
-        + LOCK + INSTALL + POST + BASE + SCHEDULER_POST + BRIDGE_POST + "COMMIT;\n"
+        "BEGIN;\n"
+        + SETUP
+        + TARGET
+        + BASE
+        + SCHEDULER_POST
+        + BRIDGE_POST
+        + LOCK
+        + INSTALL
+        + POST
+        + BASE
+        + SCHEDULER_POST
+        + BRIDGE_POST
+        + "COMMIT;\n"
     )
 
 
 def make_readback():
-    return "BEGIN READ ONLY;\n" + SETUP + TARGET + BASE + SCHEDULER_POST + BRIDGE_POST + POST + "ROLLBACK;\n"
+    return (
+        "BEGIN READ ONLY;\n" + SETUP + TARGET + BASE + SCHEDULER_POST + BRIDGE_POST + POST + "ROLLBACK;\n"
+    )
 
 
 def candidate_digest(commit):

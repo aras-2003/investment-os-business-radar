@@ -9,6 +9,8 @@ from scripts.shared_scheduler_release import CORE_CATALOG, LEGACY_CATALOG
 from scripts.treasury_bridge_release import make_forward as bridge_forward
 from scripts.treasury_bridge_release import make_readback as bridge_readback
 from scripts.treasury_core_candidate import BRONZE_CATALOG, make_forward
+from scripts.treasury_route_release import make_forward as route_forward
+from scripts.treasury_route_release import make_readback as route_readback
 
 NAME = "radar-ci-treasury-core"
 IMAGE = "postgres:17.12-bookworm"
@@ -129,6 +131,54 @@ def run():
         sql("SELECT count(*) FROM investment_os_internal.br_control_execution_v1;", "0")
         sql("SELECT count(*) FROM net.mock_queue;", "0")
         print("PASS: exact bridge release, rollback, disabled claim, ACL and replay rejection")
+        # Synthetic Vault only; no actual credentials or network.
+        sql("""
+            CREATE FUNCTION vault.create_secret(text,text,text,uuid DEFAULT NULL)
+            RETURNS uuid LANGUAGE plpgsql AS $mock$
+            BEGIN
+                INSERT INTO vault.secrets VALUES ($2);
+                INSERT INTO vault.decrypted_secrets VALUES ($2,$1);
+                RETURN gen_random_uuid();
+            END;
+            $mock$;
+            INSERT INTO vault.secrets VALUES ('br_dol_edge_gateway_jwt_v1');
+            INSERT INTO vault.decrypted_secrets VALUES (
+                'br_dol_edge_gateway_jwt_v1',
+                'e30.' || translate(replace(encode(convert_to(
+                    jsonb_build_object('role','anon','ref',repeat('x',20),'exp',4102444800)::text,
+                    'UTF8'),'base64'),chr(10),''),'+/=','-_') || '.synthetic'
+            );
+        """)
+        route = route_forward(commit)
+        route_extra = (*extra, "-v", "project_ref=" + "x" * 20)
+        absent_route = (
+            "SELECT count(*) FROM vault.secrets WHERE name='br_control_treasury_route_v1';"
+        )
+        sql(
+            route,
+            fingerprint=expected,
+            extra=(*extra, "-v", "project_ref=" + "y" * 20),
+            failure="TREASURY_ROUTE_INSTALL_REJECTED",
+        )
+        sql(absent_route, "0")
+        sql(
+            route.removesuffix("COMMIT;\n") + "ROLLBACK;\n",
+            fingerprint=expected,
+            extra=route_extra,
+        )
+        sql(absent_route, "0")
+        sql(route, fingerprint=expected, extra=route_extra)
+        sql(absent_route, "1")
+        sql(route_readback(), fingerprint=expected, extra=route_extra)
+        sql(route, fingerprint=expected, extra=route_extra, failure="TREASURY_ROUTE_EXISTS_OR_TARGET")
+        sql(
+            "SELECT investment_os_internal.br_control_dispatch_execution_v1("
+            "'B.TREASURY.CAPTURE.001')->>'status';",
+            "BLOCKED_AUTHORIZATION",
+        )
+        sql("SELECT count(*) FROM investment_os_internal.br_control_execution_v1;", "0")
+        sql("SELECT count(*) FROM net.mock_queue;", "0")
+        print("PASS: disabled Treasury route, target-bound anon, rollback and replay rejection")
     finally:
         subprocess.run(["docker", "rm", "-f", NAME], capture_output=True, timeout=15)
 
