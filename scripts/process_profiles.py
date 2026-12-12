@@ -32,3 +32,47 @@ def pure_profile_valid(row):
         and row.get("status") == "PILOT_NOT_CONNECTED"
         and (profile != PURE_PLPGSQL or row.get("depends_on") == [])
     )
+
+
+BOUNDED_APPEND = "bounded_canonical_append_v1"
+
+
+def append_paths(ledger):
+    return {
+        entry["path"]: entry["contract"]
+        for entry in ledger["migrations"]
+        if entry["contract"].get("test_profile") == BOUNDED_APPEND
+    }
+
+
+def append_profile_valid(row):
+    budget = row.get("resource_budget", {})
+    fixture = row.get("dependency_fixture")
+    return (
+        row.get("test_profile") == BOUNDED_APPEND
+        and row.get("layer") == "silver"
+        and row.get("class") == "domain"
+        and row.get("status") == "PILOT_NOT_CONNECTED"
+        and row.get("side_effects") == ["append_observations", "append_receipt"]
+        and isinstance(budget, dict)
+        and budget.get("network_calls") == 0
+        and type(budget.get("writes")) is int
+        and 1 <= budget["writes"] <= 3
+        and type(budget.get("relation_reads")) is int
+        and 1 <= budget["relation_reads"] <= 30
+        and isinstance(fixture, str)
+        and fixture.startswith("tests/fixtures/")
+        and fixture.endswith(".sql")
+        and "/" not in fixture.removeprefix("tests/fixtures/")
+        and fixture not in {row.get("test"), row.get("source")}
+        and isinstance(row.get("dependency_fixture_sha256"), str)
+        and len(row["dependency_fixture_sha256"]) == 64
+    )
+
+
+def procedural_paths(ledger):
+    return plpgsql_paths(ledger) | append_paths(ledger)
+
+
+def dependency_fixtures(ledger):
+    return {contract["dependency_fixture"] for contract in append_paths(ledger).values()}
