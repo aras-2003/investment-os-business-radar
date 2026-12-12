@@ -132,7 +132,7 @@ class TreasuryXmlCandidateTest(unittest.TestCase):
 
     def test_monthly_feed_rejects_pagination(self):
         payload = feed(synthetic_entry()).replace(
-            b"</feed>", b\'<link rel="next" href="https://example.invalid/"/></feed>\'
+            b"</feed>", b'<link rel="next" href="https://example.invalid/"/></feed>'
         )
         with self.assertRaises(ValueError):
             self.parse(payload)
