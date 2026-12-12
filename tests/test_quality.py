@@ -1,8 +1,10 @@
 import copy
 import json
 import unittest
+from tempfile import TemporaryDirectory
 from pathlib import Path
 
+from scripts.check_gitleaks_exception import REVIEWED, valid_ignore
 from scripts.check_quality import allowed_bootstrap_path, validate
 
 MATRIX = json.loads(
@@ -53,3 +55,20 @@ class QualityTests(unittest.TestCase):
         self.assertTrue(allowed_bootstrap_path("tests/fixtures/dol_edge_pdf_candidate.ts"))
         self.assertFalse(allowed_bootstrap_path("tests/fixtures/other.ts"))
         self.assertFalse(allowed_bootstrap_path("business-radar/bronze/dol/worker.ts"))
+
+    def test_exact_historical_scanner_exception(self):
+        self.assertTrue(allowed_bootstrap_path(".gitleaksignore"))
+        self.assertFalse(allowed_bootstrap_path(".gitleaks.toml"))
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / ".gitleaksignore"
+            self.assertFalse(valid_ignore(path))
+            path.write_text(REVIEWED + "\n", encoding="ascii")
+            self.assertTrue(valid_ignore(path))
+            path.write_text(REVIEWED + "\nother:rule:1\n", encoding="ascii")
+            self.assertFalse(valid_ignore(path))
+            path.write_text(REVIEWED.split(":", 1)[1] + "\n", encoding="ascii")
+            self.assertFalse(valid_ignore(path))
+            path.write_text(REVIEWED + "\n", encoding="ascii")
+            link = path.with_name("linked")
+            link.symlink_to(path)
+            self.assertFalse(valid_ignore(link))
