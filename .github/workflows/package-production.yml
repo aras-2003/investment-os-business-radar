@@ -7,7 +7,7 @@ on:
         description: Qualified release package
         required: true
         type: choice
-        options: [NBP, BLS]
+        options: [NBP, BLS, BRONZE]
         default: NBP
       mode:
         description: Verify, BLS private read-only preflight, or deploy

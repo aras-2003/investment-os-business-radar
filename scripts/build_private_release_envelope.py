@@ -27,6 +27,10 @@ def build(package, record, commit, candidate):
         validate_evidence(
             evidence, commit, evidence["private_commit"], candidate, datetime.now(timezone.utc)
         )
+    elif package == "BRONZE":
+        from scripts.shared_bronze_release import validate_evidence
+
+        validate_evidence(evidence, commit, candidate, datetime.now(timezone.utc))
     else:
         raise ValueError("Package validator not admitted")
     return raw
