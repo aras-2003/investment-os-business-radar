@@ -1,0 +1,50 @@
+# NBP multi-currency and historical backfill v1
+
+Owner scope: USD, EUR, GBP, CHF, JPY and CNY against PLN, at most two years.
+Initial range 2024-12-12 to 2026-12-11 inclusive. Keep current USD worker
+and existing seven verified canonical observations unchanged until a
+separate protected, parity-tested cutover is approved.
+
+## Data flow and budget
+
+- Official API: https://api.nbp.pl/ (Table A bulk dated tables, HTTPS, maximum
+  93 days per request). Eight disjoint requests, up to 512 KiB each.
+- Independent coverage and value reconciliation: official annual Table A CSV
+  archive at https://nbp.pl/statystyka-i-sprawozdawczosc/kursy/archiwum-tabela-a-csv-xls/
+  (three calendar-year files). Compare date, currency, table number where
+  available, unit conversion and exact decimal value. No weekday filling.
+- Bronze: keep exact response bytes, source URI, capture time, SHA256 and
+  request identity in approved private capture storage. Shared Bronze schema
+  currently does not admit NBP; coordinate a scoped extension rather than
+  introducing a source-specific table. No automatic retries or new schedule.
+- Silver: select only six currencies; preserve API rates per one unit,
+  including JPY, never convert 100-JPY quotations without verifying units.
+  Require complete independent publication-date coverage, valid table identity,
+  consecutive table numbers within each year and six exact decimal values.
+  Fail on missing dates, duplicated currencies or invalid rates.
+- Preserve actual retrieval timestamp. Effective date is not an intraday
+  publication timestamp. No invented receipts or original vintage assertions.
+  Compare existing USD dates exactly; append only missing verified facts,
+  stop on conflict. No change to historical Gold archives or scoring.
+
+## Current implementation boundary
+
+Offline request planning and strict deterministic normalization in
+scripts/nbp_history_candidate.py, synthetic tests in
+tests/test_nbp_history_candidate.py. Expected publication dates are an explicit
+input from separately reviewed archive evidence, not proof of completeness
+by themselves. Actual CSV parsing/comparison, capture provenance, source
+authorization of five additional series, shared Bronze scope, qualified Silver
+bulk append and one common live daily adapter remain required. This is not a
+production migration or executor, and no provider data is committed publicly.
+
+## Acceptance
+
+1. Actual eight API windows and three annual archive files captured and compared
+   privately; count exact publications and six values per date, no unexplained
+   gaps or conflicts. Check seven existing USD facts before any append.
+2. Actual TEST Bronze and Silver lineage, permissions, rollback, repeat without
+   duplicates, storage measurement within existing project cap.
+3. Main-only CI/CD scoped release with existing one-click owner approval.
+4. Daily continuation through one shared Table A adapter, no additional cron.
+   Keep current USD path and Gold consumers stable until verified parity.
