@@ -10,10 +10,10 @@ on:
         options: [NBP, BLS]
         default: NBP
       mode:
-        description: Verify settings and candidate, or deploy after owner review
+        description: Verify, BLS private read-only preflight, or deploy
         required: true
         type: choice
-        options: [verify, deploy]
+        options: [verify, preflight, deploy]
         default: verify
       private_sha:
         description: Exact private main commit for BLS; leave empty for NBP
@@ -36,7 +36,7 @@ concurrency:
 
 jobs:
   verify:
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && (inputs.mode != 'preflight' || inputs.package != 'BLS')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -54,6 +54,7 @@ jobs:
           BR_RELEASE_PACKAGE: ${{ inputs.package }}
           PRIVATE_SHA: ${{ inputs.private_sha }}
           REQUESTED_CANDIDATE: ${{ inputs.candidate_sha256 }}
+          BR_RELEASE_MODE: ${{ inputs.mode }}
         run: python3 -m scripts.resolve_package_release
       - name: Verify live protections and exact-main CI
         env:
@@ -98,3 +99,23 @@ jobs:
         run: |
           command -v psql >/dev/null
           python3 -m scripts.package_cd deploy
+
+  bls-private-preflight:
+    if: inputs.mode == 'preflight' && inputs.package == 'BLS' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    environment: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Rebuild private candidate (no database credentials or writes)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BR_RELEASE_PACKAGE: ${{ inputs.package }}
+          BR_RELEASE_MODE: ${{ inputs.mode }}
+          PRIVATE_SHA: ${{ inputs.private_sha }}
+          REQUESTED_CANDIDATE: ${{ inputs.candidate_sha256 }}
+          BR_PRIVATE_READ_TOKEN: ${{ secrets.BR_PRIVATE_READ_TOKEN }}
+        run: python3 -m scripts.bls_private_preflight

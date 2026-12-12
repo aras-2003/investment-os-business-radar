@@ -37,3 +37,19 @@ Current status: scoped CD candidate only. Actual target qualification, private
 read token, reviewed release evidence, ZIP digest, owner approval and
 live workflow verification remain required. Do not run deploy until all
 conditions have been met.
+
+## Protected read-only preflight
+
+Select BLS / preflight on main; leave private_sha and candidate_sha256 blank.
+The owner approves the existing production environment for the explicitly
+read-only job. Only the private read token and ordinary GitHub read token
+are supplied to the step; no database credentials or release evidence.
+The job independently resolves exact-main CI, checks visible protection,
+reads current private main, rebuilds the exact Python ZIP, compares both
+rehearsed SQL files and rechecks both main refs. Only commit IDs and the
+candidate digest are logged. No archive or private SQL is uploaded.
+
+This verifies the configured private token and candidate construction, not
+database readiness, complete managed-egress evidence or deployment authority.
+Use the output identity for the later separately approved deploy mode.
+If either main advances, rerun preflight. Existing deployment gates are unchanged.
