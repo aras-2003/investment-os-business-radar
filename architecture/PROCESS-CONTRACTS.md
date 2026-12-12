@@ -141,3 +141,22 @@ ACL, followed by concurrent calls from two separate database sessions. Claim
 consumption does not itself authorize a provider or prove caller identity.
 A reviewed adapter must enforce current source authority and commit the claim
 before external effects; no plaintext token is stored in this relation.
+
+## First bounded shared dispatch and Bronze capture
+
+The exact registered Bronze capture atom is independent of Control Plane; the
+caller must bind trusted bytes to an execution. The dispatcher admits one
+registered Treasury route, uses an owner-provisioned private Vault document,
+requires source approval and enabled state, uses the shared planner, and
+serializes the UTC slot. Queue enqueue and execution reservation share a
+transaction. The gateway credential must be the project's public legacy anon
+JWT (payload shape is checked, signature/project identity requires private
+provisioning verification); never a privileged key. The only other queued
+credential is a bounded one-use token. No source body or token plaintext in
+Control Plane. Exact bytes and scope, isolated mock queue, rollback, replay,
+claim handoff and ACL are tested. The mock is not a deployable dependency.
+
+Private config is absent by default; no live dispatch is authorized by this
+migration. Actual managed-egress boundary, durable Edge claim adapter,
+response finalization and scheduler activation remain separate. No H.15 or
+legacy scheduler changes. No production authorization.
