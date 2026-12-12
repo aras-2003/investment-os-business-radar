@@ -46,6 +46,8 @@ def main():
             "scripts/templates/bls_current_silver_dependencies.sql.in",
             "scripts/templates/bls_current_silver_candidate.sql.in",
             "scripts/templates/bls_current_silver_parity.sql.in",
+            "scripts/templates/bls_current_append_plan.sql.in",
+            "scripts/templates/bls_current_append_plan_parity.sql.in",
         )
         source = "CREATE SCHEMA investment_os_internal;\n" + "\n".join(
             Path(p).read_text() for p in paths

@@ -46,3 +46,17 @@ existing writer and resolution semantics, then qualify the canonical append in
 a single transaction against the actual TEST catalog. A source may be reapproved
 between dispatch and completion; admission must recheck the immutable dispatch
 scope and current authority. No synthetic legacy log or bypass of receipt triggers.
+
+## Stage 3: canonical append decision plan (read only)
+
+Reuse the actual canonical observation identity (indicator, month, provider,
+revision). Distinguish first insert, equal existing observation, and new revision.
+Reject incompatible quality/series, missing or future publication, retrieval
+outside the observed context, changed values in the same release, and revision
+overflow. The plan includes prior observation ID, proposed revision, exact
+capture identity and first-observed timestamp for each of the seven facts.
+No receipts or canonical writes; not permission to publish. The later shared
+writer must recompute under the canonical group advisory lock, use the actual
+writer commit clock and current occurrence/receipt authority, and apply all
+seven decisions with three receipts atomically. No substitution of read-only
+plan for the immutable dispatch scope or shared worker provenance contract.
