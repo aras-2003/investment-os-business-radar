@@ -48,3 +48,8 @@ class QualityTests(unittest.TestCase):
         self.assertFalse(allowed_bootstrap_path("supabase/migrations/one.sql"))
         self.assertFalse(allowed_bootstrap_path("business-radar/gold/model.py"))
         self.assertTrue(allowed_bootstrap_path("tests/fixtures/atomic.sql"))
+
+    def test_exact_deno_diagnostic_scope(self):
+        self.assertTrue(allowed_bootstrap_path("tests/fixtures/dol_edge_pdf_candidate.ts"))
+        self.assertFalse(allowed_bootstrap_path("tests/fixtures/other.ts"))
+        self.assertFalse(allowed_bootstrap_path("business-radar/bronze/dol/worker.ts"))

@@ -67,3 +67,21 @@ or capture hashes. It is not a runtime scheduler or production proof.
 No external data, PDF, private baseline, credentials, or target identifiers
 are committed. Dependencies: Python standard library and local Poppler
 `pdftotext`; production runtime/dependency provisioning remains unqualified.
+
+## Edge runtime qualification candidate
+
+The exact, non-deployable TypeScript fixture `tests/fixtures/dol_edge_pdf_candidate.ts`
+uses pinned `unpdf@1.6.2`, a frozen integrity lock, bounded PDF/page/item/text
+limits, positional row extraction and the same release-date, initial-claims
+table, narrative and arithmetic checks as the reference. The diagnostic
+compares both parsers on identical PDF bytes in memory/local temporary files.
+CI records only parity and elapsed time. The fixture and lock are admitted by
+exact digest; arbitrary TypeScript application code remains blocked.
+
+Historical real-byte parity passed for 2025-12-04 and 2025-12-18 in Deno
+on GitHub runners. This does not certify the hosted Supabase Edge Runtime
+CPU/memory limits, actual queue dispatch, receipt binding, or production
+authorization. No runtime worker, DB permissions or schedules change here.
+The next qualification must exercise the same pinned source in a TEST-only
+authenticated function, and bind actual trusted capture to the existing
+occurrence and receipt rather than using client-provided provenance.

@@ -1,0 +1,40 @@
+name: DOL Edge runtime qualification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - tests/fixtures/dol_edge_pdf_candidate.ts
+      - tests/fixtures/dol_edge_pdf_candidate.lock
+      - scripts/probe_dol_edge_parity.py
+      - .github/workflows/dol-edge-qualification.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dol-edge-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deno-parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@e95548e56dfa95d4e1a28d6f422fafe75c4c26fb
+        with:
+          deno-version: v2.9.3
+      - name: Provision distro-signed Poppler for reference
+        run: |
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends poppler-utils
+          fi
+      - name: Compare parsers on historical official release
+        run: |
+          python3 -m scripts.probe_dol_edge_parity --release-date 2025-12-04 --expected-dates 2025-11-22 2025-11-29
+      - name: Compare parsers on second official release
+        run: |
+          python3 -m scripts.probe_dol_edge_parity --release-date 2025-12-18 --expected-dates 2025-12-06 2025-12-13
