@@ -185,7 +185,7 @@ def check_schema(sql, contract):
         OR (state = 'SUCCEEDED' AND claimed_at IS NOT NULL AND finished_at IS NOT NULL
             AND result_ref IS NOT NULL AND reason IS NULL)
         OR (state = 'FAILED' AND finished_at IS NOT NULL AND result_ref IS NULL
-            AND reason IN ('RESPONSE_EXPIRED','RESPONSE_INVALID','ADAPTER_REJECTED','AUTHORIZATION_REVOKED'))
+            AND reason IS NOT NULL AND reason IN ('RESPONSE_EXPIRED','RESPONSE_INVALID','ADAPTER_REJECTED','AUTHORIZATION_REVOKED'))
     )
 );
 ALTER TABLE investment_os_internal.br_control_execution_v1 ENABLE ROW LEVEL SECURITY;
