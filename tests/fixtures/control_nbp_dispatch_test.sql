@@ -30,14 +30,14 @@ BEGIN
     got := investment_os_internal.br_control_dispatch_nbp_pair_v1();
     IF got->>'status'<>'DAILY_REQUEST_CAP' THEN RAISE EXCEPTION 'BUDGET_GATE'; END IF;
     DELETE FROM radar_runtime.nbp_fetch_log;
-    IF EXISTS(SELECT 1 FROM net.ci_requests) THEN RAISE EXCEPTION 'EARLY_NETWORK'; END IF;
+    IF EXISTS(SELECT 1 FROM net.mock_queue) THEN RAISE EXCEPTION 'EARLY_NETWORK'; END IF;
     got := investment_os_internal.br_control_dispatch_nbp_pair_v1();
     IF got->>'status'<>'REQUESTED'
-       OR (SELECT count(*) FROM net.ci_requests)<>2
+       OR (SELECT count(*) FROM net.mock_queue)<>2
        OR NOT EXISTS (
            SELECT 1 FROM investment_os_internal.br_control_execution_v1 e
-           JOIN net.ci_requests a ON a.id=e.request_id
-           JOIN net.ci_requests h ON h.id=e.secondary_request_id
+           JOIN net.mock_queue a ON a.id=e.request_id
+           JOIN net.mock_queue h ON h.id=e.secondary_request_id
            WHERE e.execution_id=(got->>'execution_id')::uuid AND e.occurrence_id=100
              AND e.expected_date=d AND e.claimed_at IS NULL
              AND a.url='https://api.nbp.pl/api/exchangerates/tables/a/'||d||'/'||d||'/?format=json'
@@ -45,6 +45,6 @@ BEGIN
        ) THEN RAISE EXCEPTION 'PAIR_RESERVATION'; END IF;
     got := investment_os_internal.br_control_dispatch_nbp_pair_v1();
     IF got->>'status'<>'PENDING_OR_LEGACY_ACTIVE'
-       OR (SELECT count(*) FROM net.ci_requests)<>2 THEN RAISE EXCEPTION 'PAIR_REPLAY'; END IF;
+       OR (SELECT count(*) FROM net.mock_queue)<>2 THEN RAISE EXCEPTION 'PAIR_REPLAY'; END IF;
 END
 $test$;
