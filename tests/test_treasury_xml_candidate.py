@@ -34,7 +34,10 @@ def yield_value(node):
         return None
     if not re.fullmatch(r"[+-]?[0-9]{1,6}(?:\.[0-9]{1,12})?", raw):
         raise ValueError("Invalid decimal yield")
-    return Decimal(raw)
+    value = Decimal(raw)
+    if not Decimal("-20") <= value <= Decimal("50"):
+        raise ValueError("Treasury QA range")
+    return value
 
 
 def parse_candidate(payload: bytes, month: date, as_of: date):
@@ -47,6 +50,8 @@ def parse_candidate(payload: bytes, month: date, as_of: date):
     root = ET.fromstring(xml)
     if root.tag != f"{{{ATOM}}}feed":
         raise ValueError("Unexpected root")
+    if any(link.get("rel") == "next" for link in root.findall("a:link", NS)):
+        raise ValueError("Unexpected pagination for monthly scope")
     records = {}
     for entry in root.findall("a:entry", NS):
         properties = entry.findall("a:content/m:properties", NS)
@@ -114,6 +119,8 @@ class TreasuryXmlCandidateTest(unittest.TestCase):
         first = synthetic_entry()
         for payload in [
             feed(synthetic_entry(short="NaN")),
+            feed(synthetic_entry(short="-20.01")),
+            feed(synthetic_entry(long="50.01")),
             feed(first.replace("<d:BC_2YEAR>4.00</d:BC_2YEAR>", "")),
             feed(first.replace('m:null="true"/>', 'm:null="true">1</d:BC_30YEAR>')),
             b"<html/>",
@@ -122,6 +129,13 @@ class TreasuryXmlCandidateTest(unittest.TestCase):
         ]:
             with self.subTest(size=len(payload)), self.assertRaises(ValueError):
                 self.parse(payload)
+
+    def test_monthly_feed_rejects_pagination(self):
+        payload = feed(synthetic_entry()).replace(
+            b"</feed>", b\'<link rel="next" href="https://example.invalid/"/></feed>\'
+        )
+        with self.assertRaises(ValueError):
+            self.parse(payload)
 
     def test_empty_feed_has_no_observations(self):
         self.assertEqual(self.parse(feed()), ())
