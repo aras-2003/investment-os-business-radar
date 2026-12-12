@@ -22,7 +22,8 @@ BEGIN
        OR (SELECT count(*) FROM investment_os_internal.br_bronze_capture_v1
             WHERE source_profile LIKE 'NBP_FX_HISTORY_%') <> 0
        OR (SELECT count(*) FROM public.market_observations
-            WHERE indicator_code LIKE 'DR_RAW_NBP_%') <> 7
+            WHERE indicator_code LIKE 'DR_RAW_NBP_%'
+              AND observation_date BETWEEN DATE '2024-12-12' AND DATE '2026-12-11') <> 7
        OR (SELECT count(*) FROM public.market_observations
             WHERE indicator_code='DR_RAW_NBP_USDPLN_MID'
               AND observation_date BETWEEN DATE '2024-12-12' AND DATE '2026-12-11'
@@ -59,26 +60,54 @@ VERIFY = """SELECT jsonb_build_object(
         WHERE indicator_code LIKE 'DR_RAW_NBP_%'
           AND provider='NBP official Table A API + annual CSV history'
           AND automation_status='NEEDS_VALIDATION'))
-FROM public.market_observations o WHERE indicator_code LIKE 'DR_RAW_NBP_%';
+FROM public.market_observations o WHERE indicator_code LIKE 'DR_RAW_NBP_%'
+  AND observation_date BETWEEN DATE '2024-12-12' AND DATE '2026-12-11';
 """
-EXPECTED = {"facts": 3024, "keys": 3024, "currencies": 6, "historical": 3017,
-            "lineage": 3017, "verified": 3024, "captures": 11, "disabled": 5,
-            "unadmitted_sources": 6}
+EXPECTED = {
+    "facts": 3024,
+    "keys": 3024,
+    "currencies": 6,
+    "historical": 3017,
+    "lineage": 3017,
+    "verified": 3024,
+    "captures": 11,
+    "disabled": 5,
+    "unadmitted_sources": 6,
+}
 LOCK = """LOCK TABLE public.market_indicators, public.market_source_candidates,
     public.market_observations, investment_os_internal.br_bronze_capture_v1
     IN SHARE ROW EXCLUSIVE MODE;
 """
-POST = """DO $post$
+SNAPSHOT = """CREATE TEMP TABLE nbp_history_prior ON COMMIT DROP AS
+SELECT * FROM public.market_observations WHERE indicator_code LIKE 'DR_RAW_NBP_%';
+"""
+POST = f"""DO $post$
 BEGIN
-    IF (SELECT count(*) FROM public.market_observations
-        WHERE indicator_code LIKE 'DR_RAW_NBP_%') <> 3024
-       OR (SELECT count(*) FROM public.market_observations
-        WHERE indicator_code LIKE 'DR_RAW_NBP_%' AND metadata->>'historical_only'='true') <> 3017
+    IF ({VERIFY.rstrip().removesuffix(";")}) IS DISTINCT FROM
+        '{json.dumps(EXPECTED)}'::jsonb
+       OR EXISTS (
+           SELECT 1 FROM nbp_history_prior p
+           LEFT JOIN public.market_observations o USING(observation_id)
+           WHERE to_jsonb(p) IS DISTINCT FROM to_jsonb(o)
+       )
        OR pg_database_size(current_database()) > 500000000
     THEN RAISE EXCEPTION 'NBP_HISTORY_POSTCONDITION'; END IF;
 END
 $post$;
 """
+
+
+def forward_sql(forward):
+    return (
+        "BEGIN;\nSET LOCAL search_path=pg_catalog,pg_temp;\n"
+        + LOCK
+        + GUARD
+        + SNAPSHOT
+        + forward
+        + POST
+        + "COMMIT;\n"
+    )
+
 
 
 def main():
@@ -103,14 +132,14 @@ def main():
             cert.write_text(os.environ["BR_PROD_DB_CA"], encoding="utf-8")
             cert.chmod(0o600)
             env = database_env(evidence, cert)
-            if psql(env, "SET search_path=pg_catalog;\n" + CATALOG + ";") != evidence[
-                "bronze_catalog_sha256"
-            ]:
+            if (
+                psql(env, "SET search_path=pg_catalog;\n" + CATALOG + ";")
+                != evidence["bronze_catalog_sha256"]
+            ):
                 raise ValueError("Historical Bronze catalog drift")
             exact_main(commit)
             write_started = True
-            sql = "BEGIN;\nSET LOCAL search_path=pg_catalog,pg_temp;\n"
-            psql(env, sql + LOCK + GUARD + forward + POST + "COMMIT;\n")
+            psql(env, forward_sql(forward))
             if json.loads(psql(env, VERIFY)) != EXPECTED:
                 raise ValueError("Historical readback mismatch")
     except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):

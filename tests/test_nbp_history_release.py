@@ -2,7 +2,8 @@ import json
 import unittest
 from unittest.mock import patch
 
-from scripts.nbp_history_release import EXPECTED, PATHS, candidate_digest, render
+from scripts.deploy_nbp_history import forward_sql
+from scripts.nbp_history_release import EXPECTED, PATHS, candidate_digest, render, validate_manifest
 from scripts.release_packages import execute_package, verify_artifact
 
 SHA = "a" * 40
@@ -29,6 +30,18 @@ class HistoryReleaseTests(unittest.TestCase):
         self.assertEqual(sql.count(expected), 2)
         with self.assertRaises(ValueError):
             render(SHA, data, data, lambda c, p: b"bad")
+
+    def test_transaction_contains_postcondition(self):
+        sql = forward_sql("-- synthetic operation\n")
+        self.assertTrue(sql.startswith("BEGIN;\n"))
+        self.assertTrue(sql.endswith("COMMIT;\n"))
+        self.assertLess(sql.index("NBP_HISTORY_PROD_BASELINE"), sql.index("-- synthetic operation"))
+        self.assertLess(sql.index("-- synthetic operation"), sql.index("NBP_HISTORY_POSTCONDITION"))
+        self.assertIn("LEFT JOIN public.market_observations o USING(observation_id)", sql)
+
+    def test_wrong_manifest_rejected(self):
+        with self.assertRaisesRegex(ValueError, "Historical manifest digest"):
+            validate_manifest(b"{}")
 
     def test_dispatch(self):
         with patch("scripts.nbp_history_release.verify", return_value="b" * 64) as verify:
