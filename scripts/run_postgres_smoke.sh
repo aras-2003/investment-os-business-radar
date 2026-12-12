@@ -202,3 +202,6 @@ docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 --single-transaction -U postgr
 docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 --single-transaction -U postgres -d bronze_schema_admission \
     < tests/fixtures/treasury_claim_bridge_parity.sql
 echo "PASS: scoped server role claim bridge, negative authorization, replay and ACL"
+
+# Rehearse the exact disabled-core package, including transactional rollback.
+python3 -m scripts.run_treasury_core_candidate
