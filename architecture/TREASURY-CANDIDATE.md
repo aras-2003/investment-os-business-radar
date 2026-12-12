@@ -95,3 +95,31 @@ network calls from TEST, or scheduler changes are implied by this document.
 Actual public XML retrieval was unavailable through the web reader for both
 variants; no claim of live schema parity. Private catalog and source evidence
 remain outside Git. Existing static writer must be reconciled, not duplicated.
+
+## Static source live diagnostic — 2026-12-12
+
+Supersedes earlier source-unavailable diagnostic. The public static URL returned
+HTTP 200 and application/xml through an external read-only source retrieval
+tool. Its rawHtml representation matched the legacy QR_BC_CM root and all four
+nominal maturity paths. The actual TEST PostgreSQL XMLTABLE extracted nine
+distinct daily rows, all four maturity values present in each row, and zero
+out-of-range values. A diagnostic transaction invoked the existing writer for
+all four approved contracts, verified digest and readback, repeated the same
+body with zero new inserts, preserved unknown publication time, and intentionally
+rolled back. Post-check confirmed no diagnostic run or added observations.
+No source values, payload, private target identity or private evidence are
+committed. Sequence counters can advance during a rollback.
+
+The retrieved representation is not independently verified wire bytes. This
+proves source compatibility and TEST writer behavior, not managed pg_net egress,
+production transport provenance or canonical data admission. Do not retain
+diagnostic values as source captures. The source probe was manually bounded to
+the exact credential-free official URL. No new scheduler or transport was
+installed. Managed egress v1.2 merged in PR #31. Synthetic rollback probe is
+tracked in tests/fixtures/treasury_static_target_rollback.sql. CI run
+48971074097 passed all eight mandatory jobs after the SQL readability fix.
+
+Remaining: private shared queue and indirect path qualification, real bounded
+target request/response evidence, integration with the existing occurrence
+lifecycle (capture is not a verified business receipt), and exact-main release
+authorization. TEST and PROD must remain distinct.
