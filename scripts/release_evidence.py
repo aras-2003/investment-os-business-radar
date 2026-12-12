@@ -38,14 +38,19 @@ def valid_bundle_scope(entry):
     path = entry["path"]
     if re.fullmatch(r"business-radar/(bronze|silver|gold)/[a-zA-Z0-9_./-]+\.sql", path):
         return True
-    from scripts.check_bronze_schema import CONTROL_PROFILE, schema_profile_valid
+    from scripts.check_bronze_schema import (
+        CONTROL_PAIR_PROFILE,
+        CONTROL_PROFILE,
+        schema_profile_valid,
+    )
     from scripts.check_control_claim import claim_profile_valid
     from scripts.check_control_runtime import runtime_profile_valid
 
     contract = entry.get("contract", {})
-    control_schema = contract.get("test_profile") == CONTROL_PROFILE and schema_profile_valid(
-        contract
-    )
+    control_schema = contract.get("test_profile") in {
+        CONTROL_PROFILE,
+        CONTROL_PAIR_PROFILE,
+    } and schema_profile_valid(contract)
     return (
         bool(re.fullmatch(r"business-radar/control-plane/[a-zA-Z0-9_./-]+\.sql", path))
         and contract.get("layer") == "control-plane"

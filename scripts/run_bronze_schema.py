@@ -10,6 +10,7 @@ from scripts.check_bronze_schema import EXPECTED_BY_PROFILE, schema_paths, schem
 from scripts.check_control_claim import SHA256, claim_paths, claim_profile_valid
 from scripts.check_control_runtime import PROFILES, runtime_paths, runtime_profile_valid
 from scripts.run_control_claim import concurrent_claim
+from scripts.run_control_direct_pair import run as run_nbp_pair
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -69,6 +70,17 @@ def run(container):
                 if hashlib.sha256(raw).hexdigest() != entry["sha256"]:
                     raise ValueError("Unverified runtime dependency")
                 subprocess.run(cmd, input=raw, check=True, timeout=30)
+        pair_profiles = {"bounded_control_nbp_dispatch_v1", "bounded_control_nbp_response_v1"}
+        pair_seen = set()
+        lifecycle_profiles = {
+            "bounded_nbp_receipt_bind_v1",
+            "bounded_nbp_failure_bind_v1",
+            "bounded_nbp_pair_finalize_v1",
+            "bounded_nbp_pair_finish_v1",
+            "bounded_nbp_receipt_route_v1",
+            "bounded_control_tick_v2",
+        }
+        lifecycle_seen = set()
         for path, contract in runtimes.items():
             entry = next(row for row in ledger["migrations"] if row["path"] == path)
             raw = (ROOT / path).read_bytes()
@@ -78,6 +90,21 @@ def run(container):
                 or entry["sha256"] != PROFILES[contract["test_profile"]]["sha256"]
             ):
                 raise ValueError("Unverified runtime artifact")
+            if contract["test_profile"] in lifecycle_profiles:
+                lifecycle_seen.add(contract["test_profile"])
+                if "dependency_fixture" in contract:
+                    fixture = (ROOT / contract["dependency_fixture"]).read_bytes()
+                    if hashlib.sha256(fixture).hexdigest() != contract["dependency_fixture_sha256"]:
+                        raise ValueError("Unverified lifecycle dependency fixture")
+                # The exact registered artifacts execute together in the lifecycle runner.
+                continue
+            if contract["test_profile"] in pair_profiles:
+                pair_seen.add(contract["test_profile"])
+                if "dependency_fixture" in contract:
+                    fixture = (ROOT / contract["dependency_fixture"]).read_bytes()
+                    if hashlib.sha256(fixture).hexdigest() != contract["dependency_fixture_sha256"]:
+                        raise ValueError("Unverified pair dependency fixture")
+                continue
             if "dependency_fixture" in contract:
                 fixture = (ROOT / contract["dependency_fixture"]).read_bytes()
                 if hashlib.sha256(fixture).hexdigest() != contract["dependency_fixture_sha256"]:
@@ -87,6 +114,13 @@ def run(container):
             subprocess.run(
                 cmd, input=(ROOT / contract["test"]).read_bytes(), check=True, timeout=30
             )
+        if lifecycle_seen and lifecycle_seen != lifecycle_profiles:
+            raise ValueError("Incomplete registered NBP lifecycle profiles")
+        if pair_seen:
+            if pair_seen != pair_profiles:
+                raise ValueError("Incomplete registered NBP pair profiles")
+            # Exact registered SQL is exercised with a separate bounded transport double.
+            run_nbp_pair(container)
         print("PASS: registered Bronze capture and shared atomic dispatcher")
 
 

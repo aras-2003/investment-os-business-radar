@@ -210,3 +210,7 @@ python3 -m scripts.run_treasury_core_candidate
 
 # Final destructive-to-fixture-only migration; real production database name guard retained.
 python3 -m scripts.run_bronze_scope_v5_release --container "$name"
+
+# NBP daily candidate: isolated Bronze/Silver and shared lifecycle rehearsals.
+python3 -m scripts.run_nbp_daily_publish --container "$name"
+python3 -m scripts.run_nbp_pair_lifecycle --container "$name"

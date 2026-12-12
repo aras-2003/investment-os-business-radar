@@ -102,6 +102,23 @@ def measure_procedural(sql):
     }
 
 
+def measure_receipt_route(sql):
+    statements = [row["stmt"] for row in json.loads(parse_sql_json(sql))["stmts"]]
+    if len(statements) != 4 or [next(iter(row)) for row in statements] != [
+        "DoStmt",
+        "CreateTrigStmt",
+        "CreateTrigStmt",
+        "CreateTrigStmt",
+    ]:
+        raise ValueError("Unexpected registered receipt routing statement shape")
+    return {
+        "statements": len(statements),
+        "triggers": 3,
+        "raw_nonblank_loc": sum(bool(line.strip()) for line in sql.splitlines()),
+        "sha256": hashlib.sha256(sql.encode()).hexdigest(),
+    }
+
+
 def main():
     tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
     ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
@@ -119,8 +136,18 @@ def main():
     ]
     try:
         result = summarize([p.read_text() for p in paths])
+        route_paths = {
+            name
+            for name, contract in procedural.items()
+            if contract.get("test_profile") == "bounded_nbp_receipt_route_v1"
+        }
+        route_metrics = [measure_receipt_route((ROOT / name).read_text()) for name in route_paths]
+        result["receipt_route_ddl_measured"] = len(route_metrics)
+        result["receipt_route_ddl_statements"] = sum(row["statements"] for row in route_metrics)
+        result["receipt_route_triggers"] = sum(row["triggers"] for row in route_metrics)
         measurements = [
-            measure_procedural((ROOT / name).read_text()) for name in set(procedural) | {FINALIZER}
+            measure_procedural((ROOT / name).read_text())
+            for name in (set(procedural) | {FINALIZER}) - route_paths
         ]
         result["procedural_definitions_measured"] = len(measurements)
         result["max_procedural_nesting"] = max((m["nesting"] for m in measurements), default=0)

@@ -52,6 +52,14 @@ class PackageReleaseTests(unittest.TestCase):
             self.assertEqual(execute_package("NBP"), 0)
             execute.assert_called_once_with()
 
+    def test_nbp_daily_core_protected_dispatch(self):
+        with patch("scripts.nbp_daily_core_release.verify", return_value=DIGEST) as verify:
+            self.assertEqual(verify_artifact("NBP_DAILY_CORE", "owner/repo", COMMIT, "1"), DIGEST)
+            verify.assert_called_once_with("owner/repo", COMMIT, "1")
+        with patch("scripts.deploy_nbp_daily_core.main", return_value=0) as execute:
+            self.assertEqual(execute_package("NBP_DAILY_CORE"), 0)
+            execute.assert_called_once_with()
+
     def test_bls_public_verify_does_not_claim_private_artifact(self):
         with patch("scripts.release_evidence.verify_main") as verify:
             self.assertIsNone(verify_artifact("BLS", "owner/repo", COMMIT, "1"))

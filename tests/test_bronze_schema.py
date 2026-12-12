@@ -5,11 +5,13 @@ import unittest
 from scripts.check_bronze_schema import (
     BLS_SCOPE_PROFILE,
     CONTROL_IDENTITY,
+    CONTROL_PAIR_PROFILE,
     CONTROL_PROFILE,
     CURRENT_SCOPE_PROFILE,
     EXPECTED,
     EXPECTED_BLS_SCOPE,
     EXPECTED_CONTROL,
+    EXPECTED_CONTROL_PAIR,
     EXPECTED_CURRENT_SCOPE,
     EXPECTED_NBP_SCOPE,
     EXPECTED_SCOPE,
@@ -152,3 +154,23 @@ class BronzeSchemaGateTest(unittest.TestCase):
             ),
         ):
             self.assertTrue(check_schema(changed, row))
+
+    def test_control_pair_scope(self):
+        row = contract()
+        row.update(
+            test_profile=CONTROL_PAIR_PROFILE,
+            layer="control-plane",
+            implementation=CONTROL_IDENTITY,
+            side_effects=["extend_execution_scope"],
+        )
+        self.assertEqual(check_schema(EXPECTED_CONTROL_PAIR, row), [])
+        for changed in (
+            EXPECTED_CONTROL_PAIR.replace("secondary_request_id<>request_id", "true"),
+            EXPECTED_CONTROL_PAIR.replace(
+                "AND claim_sha256 IS NULL", "AND claim_sha256 IS NOT NULL"
+            ),
+            EXPECTED_CONTROL_PAIR
+            + "GRANT SELECT ON investment_os_internal.br_control_execution_v1 TO anon;",
+        ):
+            with self.subTest(changed=changed):
+                self.assertTrue(check_schema(changed, row))
