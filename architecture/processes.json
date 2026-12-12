@@ -381,6 +381,52 @@
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "Atomic constraint replacement, tested rollback; no runtime grants; preserve existing captures.",
       "test_profile": "bronze_capture_schema_scope_v2"
+    },
+    {
+      "id": "C.SHARED.PLAN.001",
+      "layer": "control-plane",
+      "type": "PLAN",
+      "class": "atomic",
+      "purpose": "Select one next action from trusted explicit process execution state, independently of provider.",
+      "algorithm": "Reject any missing input or revoked authority; prioritize finishing an existing authorized attempt, otherwise require enabled and due with unused slot before dispatch.",
+      "version": "1.0.0",
+      "depends_on": [],
+      "source": "business-radar/control-plane/orchestration/plan_next_action_v1.sql",
+      "implementation": "investment_os_internal.br_control_plan_next_action_v1",
+      "input_contract": {
+        "enabled": "Boolean: new attempts enabled.",
+        "authorized": "Boolean: current runtime/source authorization is valid; false blocks dispatch and capture.",
+        "due": "Boolean: caller computed due schedule.",
+        "pending": "Boolean: trusted state contains an unfinished attempt.",
+        "slot_used": "Boolean: trusted durable state has already reserved current slot."
+      },
+      "output_contract": {
+        "type": "text",
+        "values": [
+          "BLOCKED_INVALID_STATE",
+          "BLOCKED_AUTHORIZATION",
+          "FINALIZE",
+          "DISABLED",
+          "NOT_DUE",
+          "SLOT_USED",
+          "DISPATCH"
+        ]
+      },
+      "scope": "Pure cross-cutting planning only. No provider-specific logic, scheduling or runtime authority.",
+      "trigger": "Called by separately admitted control-plane coordinator with explicit state.",
+      "side_effects": [],
+      "lineage": "Caller records explicit state and process version with attempt evidence; no implicit clocks.",
+      "idempotency": "Same five boolean inputs always produce identical action; effectful dispatch still requires an atomic unique slot.",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/control_plane_plan_parity.sql",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "No side effects; coordinator owns execution transaction and atomic claim.",
+      "test_profile": "pure_plpgsql_v1"
     }
   ],
   "contract_schema_version": 1
