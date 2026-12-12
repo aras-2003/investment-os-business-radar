@@ -108,3 +108,12 @@ qualification, production parser parity, smoke/archival orchestration, live
 transport and security admission remain open. No application ledger entry or
 release-policy change. This is a functional integration candidate, not an
 admitted NBP-04 migration or production cutover.
+
+### Receipt time boundary
+
+The completion candidate reads the exact successful receipt's persisted timestamp
+before checking occurrence resolution. It uses the later of explicit as-of and
+receipt time for the post-write check and final log timestamp. The offline fixture
+models receipt visibility after the initial as-of; no early resolution or orphan
+receipt is accepted. Actual receipt trigger and private target parity remain
+required before cutover. No deployment or release-policy change.

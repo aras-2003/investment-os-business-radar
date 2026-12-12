@@ -19,6 +19,25 @@ ADD COLUMN detail text;
 ALTER TABLE radar_runtime.mock_occurrence
 ADD COLUMN expected_dates date[];
 
+CREATE TABLE radar_runtime.ci_receipt (
+    run_key text PRIMARY KEY,
+    occurrence_id bigint NOT NULL,
+    status text NOT NULL,
+    fact jsonb,
+    reason text,
+    recorded_at timestamptz NOT NULL DEFAULT (
+        current_setting('ci_adapter.as_of')::timestamptz + interval '601 seconds'
+    )
+);
+
+-- Synthetic canonical receipt interface with a timestamp later than the initial as-of.
+CREATE VIEW public.decision_radar_ingestion_receipts AS
+SELECT run_key, 'DR_RAW_NBP_USDPLN_MID'::text AS indicator_code,
+    'NBP official Table A HTML manual'::text AS source_provider,
+    CASE WHEN status = 'VERIFIED' THEN 'SAVED_VERIFIED' ELSE status END AS status,
+    recorded_at
+FROM radar_runtime.ci_receipt;
+
 DROP FUNCTION public.decision_radar_occurrence_queue_v1(timestamptz);
 CREATE FUNCTION public.decision_radar_occurrence_queue_v1(p_as_of timestamptz)
 RETURNS TABLE (
@@ -30,17 +49,14 @@ STABLE
 SECURITY INVOKER
 SET search_path = pg_catalog
 AS $$
-    SELECT occurrence_id, source_group, source_date, status, next_check_at, expected_dates
-    FROM radar_runtime.mock_occurrence
+    SELECT o.occurrence_id, o.source_group, o.source_date,
+        CASE WHEN o.status = 'RESOLVED' AND EXISTS (
+            SELECT 1 FROM radar_runtime.ci_receipt r
+            WHERE r.occurrence_id = o.occurrence_id AND r.status = 'VERIFIED' AND r.recorded_at > p_as_of
+        ) THEN 'DUE' ELSE o.status END,
+        o.next_check_at, o.expected_dates
+    FROM radar_runtime.mock_occurrence o
 $$;
-
-CREATE TABLE radar_runtime.ci_receipt (
-    run_key text PRIMARY KEY,
-    occurrence_id bigint NOT NULL,
-    status text NOT NULL,
-    fact jsonb,
-    reason text
-);
 
 -- The production parser's existing public-source algorithm, reformatted for the fixture.
 -- Preserve the exact regex, value/date/reference checks and output.
@@ -142,7 +158,8 @@ $$;
 
 ALTER TABLE net._http_response ENABLE ROW LEVEL SECURITY;
 ALTER TABLE radar_runtime.ci_receipt ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON net._http_response, radar_runtime.ci_receipt FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON net._http_response, radar_runtime.ci_receipt, public.decision_radar_ingestion_receipts
+FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION radar_runtime.parse_nbp_usd_v1(text, text),
     public.decision_radar_occurrence_queue_v1(timestamptz),
     public.decision_radar_ingest_qualified_global_v1(text, text, jsonb),

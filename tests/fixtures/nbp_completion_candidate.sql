@@ -19,6 +19,7 @@ DECLARE
     v_failure text;
     v_detail text;
     v_status text;
+    v_receipt_at timestamptz;
 BEGIN
     IF p_slot IS NULL OR p_as_of IS NULL THEN
         RETURN 'INVALID_INPUT';
@@ -100,8 +101,13 @@ BEGIN
         PERFORM public.decision_radar_ingest_qualified_global_v1(
             j.run_key, 'NBP_FX', pg_catalog.jsonb_build_array(v_parsed)
         );
-        IF NOT EXISTS (
-            SELECT 1 FROM public.decision_radar_occurrence_queue_v1(p_as_of) x
+        SELECT r.recorded_at INTO STRICT v_receipt_at
+        FROM public.decision_radar_ingestion_receipts r
+        WHERE r.run_key = j.run_key AND r.indicator_code = 'DR_RAW_NBP_USDPLN_MID'
+            AND r.source_provider = 'NBP official Table A HTML manual'
+            AND r.status IN ('SAVED_VERIFIED', 'NO_NEW_DATA');
+        IF v_receipt_at IS NULL OR NOT EXISTS (
+            SELECT 1 FROM public.decision_radar_occurrence_queue_v1(GREATEST(p_as_of, v_receipt_at)) x
             WHERE x.occurrence_id = j.occurrence_id AND x.status = 'RESOLVED'
         ) THEN
             RAISE EXCEPTION 'Receipt did not resolve occurrence';
@@ -119,7 +125,7 @@ BEGIN
     END IF;
 
     UPDATE radar_runtime.nbp_fetch_log
-    SET finished_at = e.finished_at, status = v_status,
+    SET finished_at = GREATEST(e.finished_at, v_receipt_at), status = v_status,
         html_status = e.html_status, api_status = e.api_status,
         html_hash = e.html_hash, api_hash = e.api_hash, parsed = v_parsed, detail = v_detail
     WHERE slot_at = p_slot AND status = 'REQUESTED';
