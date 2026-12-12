@@ -177,7 +177,6 @@ echo "PASS: shared Bronze evidence, source scope, content digest, replay, rollba
 # Registered Bronze DDL: exact ledger bytes, isolated database and ACL tests.
 python3 -m scripts.run_bronze_schema --container "$name"
 python3 -m scripts.run_shared_bronze_release --container "$name"
-python3 -m scripts.run_bronze_scope_v5_release --container "$name"
 python3 -m scripts.run_bls_history_replay --container "$name"
 python3 -m scripts.run_bls_silver --container "$name"
 python3 -m scripts.run_bls_gold --container "$name"
@@ -208,3 +207,6 @@ echo "PASS: scoped server role claim bridge, negative authorization, replay and 
 
 # Rehearse the exact disabled-core package, including transactional rollback.
 python3 -m scripts.run_treasury_core_candidate
+
+# Final destructive-to-fixture-only migration; real production database name guard retained.
+python3 -m scripts.run_bronze_scope_v5_release --container "$name"

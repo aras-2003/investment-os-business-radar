@@ -4,23 +4,24 @@ import argparse
 import subprocess
 
 from scripts.bronze_scope_v5_release import BASELINE, ROWS, TARGET, make_forward
-from scripts.release_evidence import read_commit_file
-from scripts.shared_bronze_release import CATALOG, PATHS
+from scripts.shared_bronze_release import CATALOG
 
 
 def run(container):
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-    db = "bronze_scope_v5_release"
-    subprocess.run(
-        ["docker", "exec", container, "createdb", "-U", "postgres", db], check=True, timeout=30
-    )
+    # Run last on the disposable postgres database, after historical replay tests.
+    db = "postgres"
     cmd = ["docker", "exec", "-i", container, "psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1"]
     cmd += ["-U", "postgres", "-d", db]
 
     def sql(body):
-        return subprocess.run(
-            cmd, input=body, text=True, capture_output=True, check=True, timeout=60
-        ).stdout.strip()
+        result = subprocess.run(
+            cmd, input=body, text=True, capture_output=True, check=False, timeout=60
+        )
+        if result.returncode:
+            # Offline synthetic database only; print a bounded diagnostic.
+            raise ValueError("Bronze v5 offline SQL failure: " + result.stderr[-400:])
+        return result.stdout.strip()
 
     def reject(body, marker):
         result = subprocess.run(
@@ -31,15 +32,8 @@ def run(container):
 
     catalog = "SET search_path=pg_catalog;\n" + CATALOG + ";"
     rows = "SET search_path=pg_catalog;\n" + ROWS + ";"
-    sql("CREATE SCHEMA investment_os_internal;")
-    for path in PATHS:
-        sql(read_commit_file(commit, path).decode())
-    sql(
-        """INSERT INTO investment_os_internal.br_bronze_capture_v1
-        (source_profile,source_url,retrieved_at,media_type,parser_version,body)
-        VALUES ('BLS_EMP_HISTORY_V1','https://api.bls.gov/publicAPI/v1/timeseries/data/',
-        statement_timestamp()-interval '1 minute','application/json','1.0.0','{}'::bytea);"""
-    )
+    if int(sql("SELECT count(*) FROM investment_os_internal.br_bronze_capture_v1;")) < 1:
+        raise ValueError("Bronze v5 requires populated offline history fixtures")
     if sql(catalog) != BASELINE:
         raise ValueError("Bronze v5 reference baseline mismatch")
     initial = sql(rows)
