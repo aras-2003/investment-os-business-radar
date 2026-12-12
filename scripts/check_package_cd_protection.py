@@ -198,7 +198,6 @@ def main(argv=None):
                     "BLS_SILVER",
                     "BLS_GOLD",
                     "SHARED_FINALIZER",
-                    "TREASURY",
                     "NBP_HISTORY",
                 }
                 and run.get("display_title") != f"{package} deploy"

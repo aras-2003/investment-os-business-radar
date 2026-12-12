@@ -1,0 +1,153 @@
+# NBP daily six-currency continuation
+
+Historical production deployment 49018054220 passed. Independent database
+readback: 3024 verified distinct date/currency keys, 3017 new facts with both
+API and CSV capture lineage, 11 historical captures, five new indicators
+disabled. Seven existing USD facts preserved by protected deployment.
+
+## Candidate boundary
+
+One dated Table A response for the expected calendar occurrence; reuse exact
+decimal and six-currency validation. Match date, table identity and all six numeric values against the independent
+HTML release (convert 100 JPY to 1 JPY). Reuse the current two-request budget:
+replace the USD-only API request with one dated Table A API request only after
+new scope qualification; do not add a third request. This is a pure offline
+candidate, not the runtime adapter. No invented intraday publication times.
+
+## Remaining integration
+
+- Qualify actual HTML/API transport and six-row parity, usage/retention authority and exact
+  approved shared Bronze profile (v4 currently admits fixed history URLs only).
+- Reuse the common scheduler and finalization contracts; coordinate with merged PR #89 (Treasury-only route today).
+  No additional cron; do not change the currently working USD route prematurely.
+- Implement bounded transport and atomic six-currency Silver append through
+  the common control plane. Compare existing USD without changing its
+  provenance; reject conflicts, partial writes and invalid/duplicate currencies.
+- Add source approvals and activate five new indicators only in a protected,
+  tested release. Separate historical-only, live and PIT/Gold qualification.
+- TEST actual source and full lifecycle, replay, rollback, failure audit,
+  permission, stale/holiday and calendar cases, USD Gold parity and capacity.
+- Main-only protected CD and readback after the first real daily publication.
+  No writes to production from this candidate.
+
+The existing history release and scheduler are unchanged.
+
+## Silver transactional candidate
+
+The tracked SQL template and renderer are exercised on a disposable PostgreSQL
+database using synthetic captures. The renderer validates both response bodies
+and emits their hashes, IDs and timestamps; the SQL rechecks capture identity,
+API values, approvals, exact canonical USD and prior fact conflicts. It appends
+only the other five currencies and retains both Bronze references. The existing
+qualified USD writer must be invoked in the same outer transaction for atomic
+six-currency publication; this orchestration is not implemented here.
+
+No new rights, real daily capture admission, live receipt, or Gold/PIT admission.
+TEST v4 still rejects the new daily profiles. Runtime activation is prohibited
+until the scoped source/retention, Bronze profile and scheduler/receipt gates
+are passed. The isolated test is not a real TEST deployment.
+
+## Source terms reviewed 2026-12-12
+
+Official public API documents complete dated tables and HTTPS GET, including
+same-day date ranges: https://api.nbp.pl/en.html. NBP website rules §1.6–8
+permit noncommercial personal copies with attribution; §5 warns against
+excessive automated load:
+https://static.nbp.pl/dokumenty/regulaminy/regulamin_nbppl.pdf.
+Personal-use source terms are compatible with the proposed bounded paired
+request. This is not transport, retention budget, or registry activation proof.
+Measure actual HTML bytes and database footprint before durable daily scope;
+keep private and never publish raw captures in GitHub.
+
+## Actual TEST rollback rehearsal — 2026-12-12 20:06:43 UTC
+
+Exact daily scope candidate blob baac4050d7bab2fb134ddf10886f012ca21c55cc
+and Silver SQL template blob 6882dec8d7de125da170378e3b1f47b810c8d623.
+On the existing TEST database, transactionally extended v4, inserted two
+synthetic Bronze captures for an unused fixture date, rejected a multi-day
+URL, temporarily enabled five indicators and synthetic source approvals,
+seeded a synthetic canonical USD row, executed the Silver template twice,
+and asserted six rows, five with both capture references, original USD
+unchanged, RLS and denied client access. Rolled back the entire transaction.
+Readback: 3024 original NBP facts, 11 historical captures, five disabled
+indicators, zero temporary source approvals. Ordinary identity sequence
+allocations may leave gaps despite rollback; no financial facts or privileges
+were committed. No production writes or network calls from TEST.
+
+Separate read-only comparison: all six stored 2026-12-11 values and release
+reference 241/A/NBP/2026 matched the official public HTML Table A. This is
+value parity, not a byte-level capture of today's HTML transport. The daily
+scope candidate is limited to 64 KiB API and 512 KiB HTML; actual payload
+size and sustainable retention must be checked before activation. Runtime
+routing, real transport and durable incremental DDL/CD remain unadmitted.
+
+## Actual transport and native parser — 2026-12-12
+
+One additional bounded diagnostic pair on TEST, with legacy and shared jobs
+disabled, within the existing maximum of two pairs per Warsaw day. Both
+official endpoints returned HTTP 200 without timeout. The last published day
+was selected from the prior verified historical baseline, not guessed from
+the wall clock. The full Table A API contained one table. Six HTML values
+matched all six API and existing Silver values; no body, credential, or private
+runtime identifier is committed. This proves pg_net transport in TEST, not
+new production egress authority. pg_net stores decoded text, not guaranteed
+wire bytes; future Bronze evidence must label the representation accurately.
+
+| Measurement | Actual |
+| --- | ---: |
+| HTML decoded UTF-8 bytes | 171736 |
+| API decoded UTF-8 bytes | 1956 |
+| HTML stored text bytes (pg_column_size) | 43930 |
+| API stored text bytes (pg_column_size) | 958 |
+| Exact parity / currencies | 6/6 |
+
+For 504 similar publication days, decoded bodies total about 87.5 MB and
+compressed text payload about 22.6 MB, excluding heap/TOAST/index overhead.
+These are scenario estimates, not actual future Bronze physical storage.
+No retention deletion or storage expansion is authorized here.
+
+A native invoker SQL parser was exercised in a rolled-back TEST transaction
+using both actual responses. It returned six exact typed facts, reproduced
+the same output on replay and rejected a wrong date, repeated object fields,
+repeated or missing currencies, a wrong HTML reference and an invalid JPY unit. Client execute
+privileges were denied; the candidate function was removed by rollback.
+Historical fact count remained 3024. The Silver candidate now re-derives and
+compares both stored bodies in SQL, not merely trusting caller assertions.
+
+## Shared route integration boundary
+
+Direct pg_net is sufficient for the two NBP requests; an Edge relay is not
+needed solely to work around egress. The current shared execution schema
+binds exactly one request and requires an Edge claim for successful completion.
+Do not invent an Edge claim or place two unrelated responses under one ID.
+Use an explicitly reviewed common multi-response execution contract, or the
+existing one-claim/one-receipt pattern with a paired Edge receipt if that is
+chosen by the shared Control Plane owner. No provider-specific cron.
+The next implementation must bind both request IDs to the expected calendar
+occurrence, preserve canonical USD receipt/provenance and atomicity, and
+publish only after valid source authorization and all six values agree.
+This PR does not deploy or activate a new runtime profile.
+
+## Native paired Bronze writer
+
+The candidate re-derives six matching facts before inserting both decoded
+bodies as a single atomic operation. It retains original capture identity
+and first observation time on identical replay; it verifies exact URLs,
+body digests and bytes. A trusted caller must bind the bodies to a locked
+shared execution. The recorded time is the database observation time, not
+provider publication time. No change to source approvals or Gold admission.
+
+## Combined finalization candidate
+
+The shared Control Plane branch is included for integrated regression. A private
+success-path finalizer locks the bound pair, checks the due occurrence, captures
+both bodies, appends six observations and six receipts, verifies input validity
+and occurrence resolution, then marks the execution successful with the USD
+receipt reference. The other five receipts retain the actual parent occurrence
+without falsely declaring their own calendar registrations. USD is written last.
+No existing fact is overwritten, including history. All effects roll back on a
+late receipt failure. The success path uses a new private receipt-binding trigger
+function; the existing shared receipt trigger has NOT been changed. Before real
+activation, review and qualify a disjoint trigger routing change preserving all
+legacy families, failure receipt/retry accounting and actual consumer parity.
+No canonical publication or shared runtime change is authorized by this draft.

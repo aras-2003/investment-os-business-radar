@@ -3,14 +3,7 @@ import hashlib
 import json
 import unittest
 
-from scripts.candidate_private_preflight import (
-    CANDIDATES,
-    FILES,
-    check_origin,
-    read_file,
-    verify_candidate,
-)
-from scripts.deploy_bls_cutover import PUBLIC
+from scripts.candidate_private_preflight import CANDIDATES, FILES, read_file, verify_candidate
 from scripts.release_packages import require_package
 
 PRIVATE = "a" * 40
@@ -46,25 +39,10 @@ class CandidatePreflightTests(unittest.TestCase):
             verify_candidate("DOL", PRIVATE, self.read)
 
     def test_no_production_executor_admission(self):
-        for package in CANDIDATES.keys() - {"SHARED_FINALIZER", "TREASURY"}:
+        for package in CANDIDATES.keys() - {"SHARED_FINALIZER"}:
             with self.subTest(package=package):
                 with self.assertRaises(ValueError):
                     require_package(package)
-
-    def test_legacy_treasury_preflight_cannot_select_public_core(self):
-        env = {
-            "GITHUB_SHA": PRIVATE,
-            "BR_RELEASE_PACKAGE": "TREASURY",
-            "GITHUB_REPOSITORY": PUBLIC,
-            "GITHUB_REF": "refs/heads/main",
-            "GITHUB_EVENT_NAME": "workflow_dispatch",
-            "GITHUB_ACTOR": PUBLIC.split("/")[0],
-            "GITHUB_RUN_ATTEMPT": "1",
-            "BR_RELEASE_MODE": "preflight",
-        }
-        with self.assertRaises(ValueError):
-            check_origin(env)
-        self.assertEqual(require_package("TREASURY"), "TREASURY")
 
     def test_fixed_private_path(self):
         path = "releases/packages/dol/candidate-v1/forward.sql"

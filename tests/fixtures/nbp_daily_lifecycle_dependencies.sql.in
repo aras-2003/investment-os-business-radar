@@ -1,0 +1,33 @@
+-- Isolated SQL doubles: never install in TEST or PROD.
+ALTER TABLE public.market_indicators ADD COLUMN unit text;
+UPDATE public.market_indicators SET unit='PLN_PER_'||substring(indicator_code FROM 12 FOR 3);
+INSERT INTO public.market_indicators VALUES ('DR_RAW_NBP_USDPLN_MID',true,'PLN_PER_USD');
+ALTER TABLE public.ci_nbp_occurrence ADD COLUMN expected_release_reference text;
+CREATE TABLE public.decision_radar_ingestion_receipts (
+    receipt_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),run_key text NOT NULL,
+    indicator_code text NOT NULL REFERENCES public.market_indicators,
+    source_provider text NOT NULL,source_url text NOT NULL,recorded_at timestamptz NOT NULL DEFAULT now(),
+    observation_ids bigint[] NOT NULL,scoped_fact_ids bigint[] NOT NULL,status text NOT NULL,notes jsonb NOT NULL,
+    UNIQUE(run_key,indicator_code,source_provider)
+);
+CREATE FUNCTION public.decision_radar_global_input_valid_v1(bigint,timestamptz)
+RETURNS boolean LANGUAGE sql STABLE AS $mock$
+    SELECT EXISTS (SELECT 1 FROM public.market_observations o
+        JOIN public.decision_radar_ingestion_receipts r ON o.observation_id=ANY(r.observation_ids)
+        WHERE o.observation_id=$1 AND o.quality_status='VERIFIED' AND r.status='SAVED_VERIFIED'
+          AND r.recorded_at BETWEEN o.retrieved_at AND $2)
+$mock$;
+CREATE TABLE public.ci_nbp_late_failure(enabled boolean NOT NULL);
+INSERT INTO public.ci_nbp_late_failure VALUES (true);
+CREATE FUNCTION public.ci_nbp_resolve()
+RETURNS trigger LANGUAGE plpgsql AS $mock$
+BEGIN
+    IF NEW.indicator_code='DR_RAW_NBP_USDPLN_MID' THEN
+        IF (SELECT enabled FROM public.ci_nbp_late_failure) THEN RAISE EXCEPTION 'CI_LATE_FAILURE'; END IF;
+        UPDATE public.ci_nbp_occurrence SET status='RESOLVED';
+    END IF;
+    RETURN NEW;
+END;
+$mock$;
+CREATE TRIGGER ci_nbp_resolve AFTER INSERT ON public.decision_radar_ingestion_receipts
+FOR EACH ROW EXECUTE FUNCTION public.ci_nbp_resolve();

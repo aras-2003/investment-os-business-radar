@@ -1,0 +1,107 @@
+-- Offline candidate only: trusted caller must bind both reviewed raw captures.
+DO $publish$
+DECLARE
+    m jsonb := convert_from(decode('__MANIFEST_HEX__','hex'),'UTF8')::jsonb;
+    d date := (m->>'date')::date;
+    a record;
+    h record;
+    f record;
+    parsed jsonb;
+    prior_count integer;
+    provider_name constant text := 'NBP official Table A API + HTML daily';
+BEGIN
+    LOCK TABLE public.market_indicators, public.market_source_candidates,
+        public.market_observations IN SHARE ROW EXCLUSIVE MODE;
+    SELECT * INTO STRICT a FROM investment_os_internal.br_bronze_capture_v1
+        WHERE capture_id=(m->>'api_id')::uuid AND source_profile='NBP_FX_DAILY_API_V1';
+    SELECT * INTO STRICT h FROM investment_os_internal.br_bronze_capture_v1
+        WHERE capture_id=(m->>'html_id')::uuid AND source_profile='NBP_FX_DAILY_HTML_V1';
+    IF a.body_sha256 IS DISTINCT FROM m->>'api_sha256'
+       OR h.body_sha256 IS DISTINCT FROM m->>'html_sha256'
+       OR a.source_url IS DISTINCT FROM
+          'https://api.nbp.pl/api/exchangerates/tables/a/'||d||'/'||d||'/?format=json'
+       OR h.source_url IS DISTINCT FROM 'https://nbp.pl/statystyka-i-sprawozdawczosc/kursy/tabela-a/'
+       OR a.media_type <> 'application/json' OR h.media_type <> 'text/html'
+       OR a.parser_version <> '1.0.0' OR h.parser_version <> '1.0.0'
+       OR a.retrieved_at IS DISTINCT FROM (m->>'api_at')::timestamptz
+       OR h.retrieved_at IS DISTINCT FROM (m->>'html_at')::timestamptz
+       OR greatest(a.retrieved_at,h.retrieved_at) > statement_timestamp()
+       OR least(a.retrieved_at,h.retrieved_at) < (d::timestamp AT TIME ZONE 'Europe/Warsaw')
+       OR extract(isodow FROM d)>5
+       OR d > (statement_timestamp() AT TIME ZONE 'Europe/Warsaw')::date
+       OR jsonb_array_length(m->'facts') <> 6
+       OR (SELECT count(DISTINCT x->>'indicator_code') FROM jsonb_array_elements(m->'facts') x) <> 6
+    THEN RAISE EXCEPTION 'NBP_DAILY_CAPTURE_IDENTITY'; END IF;
+
+    -- Re-derive all facts from both bound Bronze bodies inside the database.
+    parsed := investment_os_internal.br_nbp_parse_daily_pair_v1(
+        convert_from(a.body,'UTF8'),convert_from(h.body,'UTF8'),d);
+    IF parsed->>'table_number' IS DISTINCT FROM m->>'table_number'
+       OR EXISTS (
+           SELECT 1 FROM jsonb_to_recordset(parsed->'facts')
+               AS p(indicator_code text,value numeric,unit text)
+           FULL JOIN jsonb_to_recordset(m->'facts')
+               AS x(indicator_code text,value numeric,unit text) USING(indicator_code)
+           WHERE p.indicator_code IS NULL OR x.indicator_code IS NULL
+              OR p.value IS DISTINCT FROM x.value OR p.unit IS DISTINCT FROM x.unit
+       )
+    THEN RAISE EXCEPTION 'NBP_DAILY_VALUE_BINDING'; END IF;
+
+    FOR f IN SELECT * FROM jsonb_to_recordset(m->'facts')
+        AS x(indicator_code text,value numeric,unit text)
+    LOOP
+        SELECT count(*) INTO prior_count FROM public.market_observations o
+        WHERE o.indicator_code=f.indicator_code AND o.observation_date=d;
+        IF prior_count>1 OR EXISTS (
+            SELECT 1 FROM public.market_observations o
+            WHERE o.indicator_code=f.indicator_code AND o.observation_date=d
+              AND (o.observed_value IS DISTINCT FROM f.value OR o.quality_status <> 'VERIFIED'
+                   OR o.metadata->>'release_reference' IS DISTINCT FROM m->>'table_number')
+        ) THEN RAISE EXCEPTION 'NBP_DAILY_PRIOR_CONFLICT'; END IF;
+        IF f.indicator_code='DR_RAW_NBP_USDPLN_MID' THEN
+            -- Existing canonical USD writer must run in the same outer transaction.
+            IF prior_count<>1 OR NOT EXISTS (
+                SELECT 1 FROM public.market_observations o
+                WHERE o.indicator_code=f.indicator_code AND o.observation_date=d
+                  AND o.source_provider='NBP official Table A HTML manual'
+                  AND o.metadata->>'historical_only' IS DISTINCT FROM 'true'
+            ) THEN RAISE EXCEPTION 'NBP_DAILY_USD_REQUIRED'; END IF;
+            CONTINUE;
+        END IF;
+        IF NOT EXISTS (
+            SELECT 1 FROM public.market_indicators i
+            JOIN public.market_source_candidates c USING(indicator_code)
+            WHERE i.indicator_code=f.indicator_code AND i.is_enabled AND i.unit=f.unit
+              AND c.provider=provider_name AND c.automation_status='APPROVED'
+              AND c.access_cost_pln=0
+        ) THEN RAISE EXCEPTION 'NBP_DAILY_SOURCE_NOT_APPROVED'; END IF;
+        IF prior_count=1 THEN
+            IF NOT EXISTS (
+                SELECT 1 FROM public.market_observations o
+                WHERE o.indicator_code=f.indicator_code AND o.observation_date=d
+                  AND o.source_provider=provider_name
+                  AND o.metadata->>'api_capture_id'=a.capture_id::text
+                  AND o.metadata->>'html_capture_id'=h.capture_id::text
+                  AND o.metadata->>'api_sha256'=a.body_sha256
+                  AND o.metadata->>'html_sha256'=h.body_sha256
+            ) THEN RAISE EXCEPTION 'NBP_DAILY_REPLAY_CONFLICT'; END IF;
+            CONTINUE;
+        END IF;
+        INSERT INTO public.market_observations (
+            indicator_code,observation_date,observed_value,source_provider,source_url,
+            source_series_code,published_at,retrieved_at,revision_number,quality_status,
+            quality_notes,metadata
+        ) VALUES (
+            f.indicator_code,d,f.value,provider_name,a.source_url,
+            'TABLE_A_'||substring(f.indicator_code FROM 12 FOR 3)||'_MID',
+            NULL,greatest(a.retrieved_at,h.retrieved_at),1,'VERIFIED',
+            'Exact HTML/API value parity; not PIT-certified',
+            jsonb_build_object('unit',f.unit,'release_reference',m->>'table_number',
+                'source_attribution','Narodowy Bank Polski https://www.nbp.pl',
+                'capture_method','daily_html_api_parity','point_in_time_certified',false,
+                'api_capture_id',a.capture_id,'api_sha256',a.body_sha256,
+                'html_capture_id',h.capture_id,'html_sha256',h.body_sha256)
+        );
+    END LOOP;
+END
+$publish$;

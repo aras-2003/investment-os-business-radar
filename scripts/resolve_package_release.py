@@ -98,10 +98,6 @@ def resolve(repo, commit, package):
         from scripts.bls_gold_release import candidate_digest
 
         return run_id, "", candidate_digest(commit), ""
-    if package == "TREASURY":
-        from scripts.treasury_core_release import candidate_digest
-
-        return run_id, "", candidate_digest(commit), ""
     private, candidate, preflight = resolve_preflight(repo, commit)
     return run_id, private, candidate, preflight
 

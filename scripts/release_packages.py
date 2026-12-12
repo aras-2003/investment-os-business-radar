@@ -13,7 +13,6 @@ PACKAGES = {
     "BLS_SILVER": "BLS_SILVER_PRODUCTION_RELEASE_V1",
     "BLS_GOLD": "BLS_GOLD_PRODUCTION_RELEASE_V1",
     "SHARED_FINALIZER": "SHARED_FINALIZER_PRODUCTION_RELEASE_V1",
-    "TREASURY": "TREASURY_DISABLED_CORE_PRODUCTION_RELEASE_V1",
 }
 
 
@@ -84,10 +83,6 @@ def verify_artifact(package, repo, commit, run_id):
         from scripts.bls_gold_release import verify
 
         return verify(repo, commit, run_id)
-    if package == "TREASURY":
-        from scripts.treasury_core_release import verify
-
-        return verify(repo, commit, run_id)
     raise ValueError("No qualified package verifier")
 
 
@@ -123,10 +118,6 @@ def execute_package(package):
         return main()
     if package == "BLS_GOLD":
         from scripts.deploy_bls_gold import main
-
-        return main()
-    if package == "TREASURY":
-        from scripts.deploy_treasury_core import main
 
         return main()
     raise ValueError("No qualified package executor")
