@@ -24,15 +24,31 @@ Package-scoped promotion under SDLC v2; this is not a relaxation of the gate.
 
 ## Private evidence lifecycle
 
-The shared slot is a transitional transport for reviewed private evidence,
-not a durable automated release registry. Never put its contents into public
-Git, workflow inputs, or public artifacts. Keep the reviewed record privately,
-keyed by package, SHA and digest; preserve actual release receipts.
-An automatic private registry can replace this transport behind the same
-envelope/validator. Do not reuse Vault/system_config as an attestation store
-without qualifying access. A dedicated restricted registry requires its own
-reviewed schema and CD admission; no direct production DDL for this change.
-The initial refactor does not add a database table or secret store.
+The existing private Business Radar companion repository is the durable registry.
+Use its separate data-only branch `release-evidence` to keep source main identity
+unchanged. Each admitted package uses `releases/evidence/<package>/current.json`
+with the same reviewed envelope. Git history retains previous versions; store
+actual deployment receipts under the package's receipts directory. The
+first NBP cutover receipt and exact reviewed envelope have been archived there.
+
+The production runner supports two explicit evidence sources:
+- Default `secret`: existing BR_RELEASE_EVIDENCE environment secret.
+- `private_git`: set production environment variable
+  BR_RELEASE_EVIDENCE_SOURCE=private_git and configure the existing shared
+  BR_PRIVATE_READ_TOKEN as a fine-grained read-only Contents token for the
+  private companion repository, with expiry. No per-package secret.
+
+Only the protected deployment job receives the token. The reader verifies
+private repository identity, resolves the registry branch once, fetches the
+fixed package path at that exact commit, bounds file size and validates the
+envelope. Existing package validators still check freshness, candidate,
+dependencies, ruleset and actual approval. No private data is printed.
+A registry error blocks deployment; no fallback to another source.
+Do not include credentials in registry files or use public Git/artifacts.
+No new database storage or service; no change to owner approval.
+Registry writers must be trusted maintainers. The reader is not an
+attestation generator or an authorization to replay an applied cutover.
+Runtime qualification requires actual protected read with the configured token.
 
 ## Run
 

@@ -33,6 +33,8 @@ UNRELATED = {
     "architecture/RELEASE-POLICY.md",
     "scripts/check_package_cd_protection.py",
     "scripts/package_cd.py",
+    "scripts/private_release_registry.py",
+    "tests/test_private_release_registry.py",
     "scripts/check_release_credentials.py",
     "tests/test_release_credentials.py",
     "scripts/rebind_nbp_release_evidence.py",
