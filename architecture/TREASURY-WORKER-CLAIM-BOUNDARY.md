@@ -1,6 +1,6 @@
 # Treasury worker claim boundary — proposed security decision
 
-Status: PROPOSED / NOT AUTHORIZED / NOT DEPLOYED. The Control Plane is
+Status: SCOPE APPROVED 2026-12-12 / NOT DEPLOYED. The Control Plane is
 already installed in TEST. The exact Edge worker source and entrypoint are
 versioned platform transport artifacts, not a new data layer or a scheduler.
 They use only the fixed project-local claim RPC and fixed credential-free
@@ -27,6 +27,15 @@ credential is used only for the project-local claim request, never queued or
 sent to Treasury. Exact ownership and ACL must be reviewed before activation.
 This is a deliberate security boundary change, not a workaround for permission
 denial. Owner approval is required before creating or granting it.
+
+## TEST activation blocker
+
+Read-only audit found existing SQL USAGE/SELECT/INSERT/UPDATE and POST
+privileges on pg_net schema, queue and response for anon, authenticated,
+service_role and authenticator. This is not proof of internet reachability,
+but the queue/response integrity boundary is not qualified. Do not enqueue
+live claims until effective exposed schemas and indirect access are reviewed.
+No shared pg_net privilege changes are authorized by the narrow bridge scope.
 
 ## Admission sequence
 
