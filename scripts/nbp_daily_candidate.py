@@ -59,11 +59,3 @@ def normalize_daily(raw, expected_date, retrieved_at, url, usd_reference):
         "canonical_ingest_authorized": False,
         "point_in_time_certified": False,
     }
-
-
-def rate_value_from_table(table):
-    # The shared decoder stores exact decimal strings; never use binary floats.
-    from decimal import Decimal
-
-    return Decimal(table["rates"]["USD"])
-
