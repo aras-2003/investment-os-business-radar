@@ -74,6 +74,10 @@ def resolve(repo, commit, package):
     run_id = resolve_ci_run(repo, commit)
     if package == "NBP":
         return run_id, "", digest(make_candidate(commit)), ""
+    if package == "BRONZE":
+        from scripts.shared_bronze_release import make_forward
+
+        return run_id, "", digest(make_forward(commit).encode()), ""
     private, candidate, preflight = resolve_preflight(repo, commit)
     return run_id, private, candidate, preflight
 

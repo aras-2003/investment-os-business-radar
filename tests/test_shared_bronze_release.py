@@ -1,0 +1,57 @@
+import json
+import unittest
+from unittest.mock import patch
+
+from scripts.release_evidence import LEDGER, digest
+from scripts.release_packages import execute_package, verify_artifact
+from scripts.shared_bronze_release import MIGRATIONS, PATHS, make_forward
+
+COMMIT = "a" * 40
+
+
+class SharedBronzeReleaseTests(unittest.TestCase):
+    def setUp(self):
+        self.files = {path: f"-- synthetic {path}\n".encode() for path in PATHS}
+        self.rows = [
+            {
+                "id": migration,
+                "path": path,
+                "status": "TEST_ONLY",
+                "depends_on": [MIGRATIONS[index - 1]] if index else [],
+                "sha256": digest(self.files[path]),
+            }
+            for index, (migration, path) in enumerate(zip(MIGRATIONS, PATHS, strict=True))
+        ]
+
+    def read(self, commit, path):
+        if path == LEDGER:
+            return json.dumps(
+                {"scope": "PUBLIC_TEST_REHEARSAL_ONLY", "migrations": self.rows}
+            ).encode()
+        return self.files[path]
+
+    def test_exact_order_and_guard(self):
+        sql = make_forward(COMMIT, self.read)
+        self.assertTrue(sql.startswith("BEGIN;"))
+        self.assertTrue(sql.endswith("COMMIT;\n"))
+        self.assertIn("SHARED_BRONZE_TARGET_DRIFT", sql)
+        self.assertIn("SHARED_BRONZE_POSTCONDITION", sql)
+        self.assertLess(sql.index(PATHS[0]), sql.index(PATHS[1]))
+        self.assertLess(sql.index(PATHS[1]), sql.index(PATHS[2]))
+
+    def test_digest_and_order_fail_closed(self):
+        self.files[PATHS[0]] += b"-- drift"
+        with self.assertRaises(ValueError):
+            make_forward(COMMIT, self.read)
+        self.files[PATHS[0]] = f"-- synthetic {PATHS[0]}\n".encode()
+        self.rows.reverse()
+        with self.assertRaises(ValueError):
+            make_forward(COMMIT, self.read)
+
+    def test_package_dispatch(self):
+        with patch("scripts.shared_bronze_release.verify", return_value="b" * 64) as verify:
+            self.assertEqual(verify_artifact("BRONZE", "owner/repo", COMMIT, "1"), "b" * 64)
+            verify.assert_called_once_with("owner/repo", COMMIT, "1")
+        with patch("scripts.deploy_shared_bronze.main", return_value=0) as execute:
+            self.assertEqual(execute_package("BRONZE"), 0)
+            execute.assert_called_once_with()

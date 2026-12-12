@@ -176,6 +176,7 @@ echo "PASS: shared Bronze evidence, source scope, content digest, replay, rollba
 
 # Registered Bronze DDL: exact ledger bytes, isolated database and ACL tests.
 python3 -m scripts.run_bronze_schema --container "$name"
+python3 -m scripts.run_shared_bronze_release --container "$name"
 
 # Treasury durable control completion: exact merged parser and shared capture schema, no network.
 docker exec "$name" createdb -U postgres treasury_control
