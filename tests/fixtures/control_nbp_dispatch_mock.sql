@@ -27,3 +27,7 @@ SET search_path = ''
 AS $mock$
     SELECT net.http_post($1, '{}', $2, $3, $4)
 $mock$;
+CREATE TABLE net._http_response (
+    id bigint PRIMARY KEY,status_code int,content_type text,timed_out boolean,
+    error_msg text,created timestamptz NOT NULL,content text
+);

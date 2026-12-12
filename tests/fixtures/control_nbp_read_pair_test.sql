@@ -1,8 +1,4 @@
 -- Synthetic bound responses only; no source access.
-CREATE TABLE net._http_response (
-    id bigint PRIMARY KEY,status_code int,content_type text,timed_out boolean,
-    error_msg text,created timestamptz NOT NULL,content text
-);
 DO $test$
 DECLARE
     e investment_os_internal.br_control_execution_v1%ROWTYPE;
@@ -42,6 +38,15 @@ BEGIN
         decrypted_secret::jsonb,'{approved}','false'::jsonb)::text;
     g:=investment_os_internal.br_control_read_nbp_pair_v1(e.execution_id);
     IF g->>'status'<>'AUTHORIZATION_REVOKED' THEN RAISE EXCEPTION 'REVOKED_GATE'; END IF;
+    UPDATE vault.decrypted_secrets SET decrypted_secret=jsonb_set(
+        decrypted_secret::jsonb,'{approved}','true'::jsonb)::text;
+    UPDATE investment_os_internal.br_control_execution_v1
+    SET slot_at=e.requested_at-interval '20 minutes',
+        requested_at=e.requested_at-interval '20 minutes',
+        expires_at=e.requested_at-interval '10 minutes'
+    WHERE execution_id=e.execution_id;
+    g:=investment_os_internal.br_control_read_nbp_pair_v1(e.execution_id);
+    IF g->>'status'<>'RESPONSE_EXPIRED' THEN RAISE EXCEPTION 'EXPIRY_GATE'; END IF;
     IF NOT EXISTS (SELECT 1 FROM investment_os_internal.br_control_execution_v1
         WHERE execution_id=e.execution_id AND state='REQUESTED' AND result_ref IS NULL)
     THEN RAISE EXCEPTION 'READ_MARKED_SUCCESS'; END IF;
