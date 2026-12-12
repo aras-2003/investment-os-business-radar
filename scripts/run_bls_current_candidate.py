@@ -1,4 +1,4 @@
-"""Offline BLS current Bronze qualification; never deploy or fetch a provider."""
+"""Offline BLS current Bronze and Silver qualification; never deploy or fetch."""
 
 import argparse
 import subprocess
@@ -47,12 +47,12 @@ def main():
             "scripts/templates/bls_current_silver_candidate.sql.in",
             "scripts/templates/bls_current_silver_parity.sql.in",
         )
-        source = "CREATE SCHEMA investment_os_internal;\\n" + "\\n".join(
+        source = "CREATE SCHEMA investment_os_internal;\n" + "\n".join(
             Path(p).read_text() for p in paths
         )
         subprocess.run(
             [*cmd[:-1], database],
-            input="BEGIN; SET LOCAL statement_timeout='60s';\\n" + source + "\\nROLLBACK;",
+            input="BEGIN; SET LOCAL statement_timeout='60s';\n" + source + "\nROLLBACK;",
             text=True,
             check=True,
             timeout=90,
