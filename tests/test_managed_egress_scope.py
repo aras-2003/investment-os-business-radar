@@ -1,0 +1,98 @@
+import copy
+import unittest
+from datetime import datetime, timedelta, timezone
+
+from scripts.check_managed_egress import REVIEWS
+from scripts.check_managed_egress_scope import FAMILIES, PROFILE, assess_scope
+
+
+class ScopedManagedEgressTests(unittest.TestCase):
+    def setUp(self):
+        self.now = datetime(2026, 1, 2, tzinfo=timezone.utc)
+        self.catalog = {
+            "client_roles_checked": 3,
+            "client_login_count": 0,
+            "client_privileged_role_count": 0,
+            "client_writable_schema_count": 0,
+            "sync_http_reachable_roles": 0,
+            "login_roles": ["postgres", "authenticator"],
+            "transport_schemas": ["net"],
+            "net_dependencies_present": True,
+        }
+        self.evidence = {
+            "profile": PROFILE,
+            "source_group": "NBP_FX",
+            "target_ref": "synthetic-test",
+            "commit_sha": "a" * 40,
+            "reviewed_at": self.now.isoformat(),
+            "requests": [
+                {"method": method, "url": url} for method, url in sorted(FAMILIES["NBP_FX"])
+            ],
+            "api_config": {
+                "source": "DASHBOARD",
+                "exposed_schemas": ["public"],
+                "evidence_ref": "synthetic-config",
+            },
+            "reviewed_login_roles": ["postgres", "authenticator"],
+            "reviews": {
+                key: {"status": "PASS", "evidence_ref": "synthetic-review"} for key in REVIEWS
+            },
+        }
+
+    def check(self, family="NBP_FX", target_ref="synthetic-test", commit="a" * 40):
+        return assess_scope(
+            self.catalog,
+            self.evidence,
+            family=family,
+            target_ref=target_ref,
+            commit=commit,
+            now=self.now,
+        )[0]
+
+    def test_exact_scope_is_review_only(self):
+        self.assertEqual(self.check(), "READY_FOR_SCOPED_REVIEW")
+        self.evidence["source_group"] = "BLS_EMP"
+        self.evidence["requests"] = [
+            {"method": method, "url": url} for method, url in sorted(FAMILIES["BLS_EMP"])
+        ]
+        self.assertEqual(self.check(family="BLS_EMP"), "READY_FOR_SCOPED_REVIEW")
+
+    def test_wrong_scope_and_target(self):
+        self.assertEqual(self.check(family="FED_H41"), "BLOCKED")
+        self.assertEqual(self.check(family="BLS_EMP"), "BLOCKED")
+        self.assertEqual(self.check(target_ref="other-target"), "BLOCKED")
+        self.assertEqual(self.check(commit="b" * 40), "BLOCKED")
+
+    def test_missing_and_expired_identity(self):
+        self.evidence.pop("target_ref")
+        self.assertEqual(self.check(), "UNVERIFIED")
+        self.evidence["target_ref"] = "synthetic-test"
+        for offset in (timedelta(days=-2), timedelta(seconds=1)):
+            with self.subTest(offset=offset):
+                self.evidence["reviewed_at"] = (self.now + offset).isoformat()
+                self.assertEqual(self.check(), "BLOCKED")
+
+    def test_request_allowlist(self):
+        original = copy.deepcopy(self.evidence["requests"])
+        self.evidence["requests"][0]["url"] = "https://example.invalid/"
+        self.assertEqual(self.check(), "BLOCKED")
+        self.evidence["requests"] = original[:1]
+        self.assertEqual(self.check(), "BLOCKED")
+        self.evidence.pop("requests")
+        self.assertEqual(self.check(), "UNVERIFIED")
+
+    def test_private_schema_exposure(self):
+        for schema in ("net", "radar_runtime", "investment_os_internal"):
+            with self.subTest(schema=schema):
+                self.evidence["api_config"]["exposed_schemas"] = ["public", schema]
+                self.assertEqual(self.check(), "BLOCKED")
+
+    def test_existing_controls_still_mandatory(self):
+        self.evidence.pop("api_config")
+        self.assertEqual(self.check(), "UNVERIFIED")
+        self.catalog["client_login_count"] = 1
+        self.assertEqual(self.check(), "BLOCKED")
+
+    def test_missing_transport_not_qualified(self):
+        self.catalog["net_dependencies_present"] = False
+        self.assertEqual(self.check(), "UNVERIFIED")
