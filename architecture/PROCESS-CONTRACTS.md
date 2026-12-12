@@ -160,3 +160,16 @@ Private config is absent by default; no live dispatch is authorized by this
 migration. Actual managed-egress boundary, durable Edge claim adapter,
 response finalization and scheduler activation remain separate. No H.15 or
 legacy scheduler changes. No production authorization.
+
+## Shared response finalization
+
+The shared finalizer reads the exact response ID of a locked execution and
+requires a committed claim, current private approval, matching execution and
+process identity, response timing, bounded body and digest. It delegates
+source parsing and content persistence to Bronze; both capture and terminal
+result are committed together. Revoked authority, missing/expired response,
+invalid receipt and adapter rejection fail closed. Disabling new dispatches
+alone does not revoke already approved completion. No source-specific attempt
+table, new scheduler, grants or canonical publication. The existing CI runtime
+runner executes the integrated lifecycle against isolated synthetic transport.
+The deployed Edge worker and its narrowly scoped claim bridge are still required.

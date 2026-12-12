@@ -45,6 +45,30 @@ PROFILES = {
         "dependency_fixture_sha256": "c72210b2b50e926d2331748e195f053636a30a82868af5453b7b61612ec9d21f",
         "sha256": "6a968d57fe9bcdb485259951ac8c27997f6ff67066ab4404fea9ce4d46ffa0ff",
     },
+    "bounded_control_finalize_v1": {
+        "id": "C.SHARED.FINALIZE.001",
+        "layer": "control-plane",
+        "type": "FINALIZE",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_control_finalize_execution_v1",
+        "source": "business-radar/control-plane/orchestration/finalize_execution_v1.sql",
+        "depends_on": [
+            "C.SHARED.EXECUTION.001",
+            "C.SHARED.CLAIM.001",
+            "C.SHARED.DISPATCH.001",
+            "B.TREASURY.CAPTURE.001",
+        ],
+        "side_effects": ["append_bronze_capture", "finalize_execution"],
+        "resource_budget": {
+            "max_formatted_loc": 150,
+            "relation_reads": 4,
+            "writes": 2,
+            "network_calls": 0,
+        },
+        "dependency_fixture": "tests/fixtures/control_finalize_dependencies.sql",
+        "dependency_fixture_sha256": "54ad0cb9a46281531f593702f1ae21006d4ab1095b1528713ee04c7478b4834c",
+        "sha256": "12392eeedc58a4b1ca6c483eae8af9935d73c04962b29dc92fe9f855802ab80f",
+    },
 }
 
 

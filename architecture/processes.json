@@ -587,6 +587,50 @@
       "test_profile": "bounded_control_dispatch_v1",
       "dependency_fixture": "tests/fixtures/control_dispatch_dependencies.sql",
       "dependency_fixture_sha256": "c72210b2b50e926d2331748e195f053636a30a82868af5453b7b61612ec9d21f"
+    },
+    {
+      "id": "C.SHARED.FINALIZE.001",
+      "layer": "control-plane",
+      "type": "FINALIZE",
+      "class": "orchestration",
+      "purpose": "Finalize one trusted execution and atomically link the persisted Bronze capture.",
+      "algorithm": "Lock execution; verify current route authority and exact bound response with committed claim; validate receipt identity, time, size and digest; invoke Bronze capture; write terminal success or bounded failure; return terminal replay without writes.",
+      "version": "1.0.0",
+      "depends_on": [
+        "C.SHARED.EXECUTION.001",
+        "C.SHARED.CLAIM.001",
+        "C.SHARED.DISPATCH.001",
+        "B.TREASURY.CAPTURE.001"
+      ],
+      "source": "business-radar/control-plane/orchestration/finalize_execution_v1.sql",
+      "implementation": "investment_os_internal.br_control_finalize_execution_v1",
+      "input_contract": {
+        "execution_id": "UUID from durable execution ledger; no caller supplied response"
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "meaning": "Pending, terminal status with result reference or bounded reason, or unknown identity"
+      },
+      "scope": "Treasury first admitted route only; invoker, no network, grants or canonical publication.",
+      "trigger": "Future trusted Control Plane tick.",
+      "side_effects": [
+        "append_bronze_capture",
+        "finalize_execution"
+      ],
+      "lineage": "Bound request, committed claim, exact response and verified Bronze content digest; terminal result reference.",
+      "idempotency": "Terminal replay returns stored status; capture deduplicates content; lock serializes finalization.",
+      "resource_budget": {
+        "max_formatted_loc": 150,
+        "relation_reads": 4,
+        "writes": 2,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/control_finalize_parity.sql",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Execution lock, Bronze append and terminal update are atomic; rollback on unexpected database errors.",
+      "test_profile": "bounded_control_finalize_v1",
+      "dependency_fixture": "tests/fixtures/control_finalize_dependencies.sql",
+      "dependency_fixture_sha256": "54ad0cb9a46281531f593702f1ae21006d4ab1095b1528713ee04c7478b4834c"
     }
   ],
   "contract_schema_version": 1
