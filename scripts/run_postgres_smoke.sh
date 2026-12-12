@@ -192,3 +192,10 @@ for file in \
     docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d treasury_control < "$file"
 done
 echo "PASS: Treasury durable response finalization, replay and bounded daily attempt"
+
+# Scoped claim bridge: execute exact reviewed platform artifact in existing isolated database.
+docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 --single-transaction -U postgres -d bronze_schema_admission \
+    < infrastructure/security/treasury_claim_bridge_v1.sql
+docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 --single-transaction -U postgres -d bronze_schema_admission \
+    < tests/fixtures/treasury_claim_bridge_parity.sql
+echo "PASS: scoped server role claim bridge, negative authorization, replay and ACL"
