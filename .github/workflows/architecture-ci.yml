@@ -57,7 +57,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/ci-venv"
           "$RUNNER_TEMP/ci-venv/bin/python" -m pip install --disable-pip-version-check --only-binary=:all: --no-deps -r requirements-ci.txt
       - run: |
-          "$RUNNER_TEMP/ci-venv/bin/python" scripts/check_sql.py
+          "$RUNNER_TEMP/ci-venv/bin/python" -m scripts.check_sql
           "$RUNNER_TEMP/ci-venv/bin/python" -m scripts.check_sql_style
           "$RUNNER_TEMP/ci-venv/bin/python" -m scripts.check_bronze_pilot
           "$RUNNER_TEMP/ci-venv/bin/python" -m scripts.audit_sql_metrics

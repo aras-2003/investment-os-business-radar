@@ -51,7 +51,9 @@ def counts(container, attempts):
                AND h.request_id <> a.request_id)
         """,
     )
-    require(result == f"{attempts}|{2 * attempts}|{attempts}", "Queue/log binding or count mismatch")
+    require(
+        result == f"{attempts}|{2 * attempts}|{attempts}", "Queue/log binding or count mismatch"
+    )
 
 
 def contention(container):
