@@ -67,5 +67,11 @@ jobs:
         run: |
           python3 -m scripts.verify_nbp_cutover \
             --repository "$REPO" --commit "$REQUEST_SHA" --run-id "$CI_RUN_ID"
-      - name: Evaluate production evidence (fail closed)
+      - name: Report scoped NBP artifact verification (no deployment)
+        if: inputs.verify_nbp_candidate
+        run: |
+          echo "PASS: exact-main NBP candidate artifact verification only."
+          echo "Private target qualification and protected package CD are separate."
+      - name: Evaluate whole-system release (fail closed)
+        if: ${{ ! inputs.verify_nbp_candidate }}
         run: python3 scripts/check_quality.py --release
