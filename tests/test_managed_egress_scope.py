@@ -143,3 +143,27 @@ class ScopedManagedEgressTests(unittest.TestCase):
         self.assertEqual(self.check(family="US_TREASURY"), "BLOCKED")
         self.evidence.pop("api_config")
         self.assertEqual(self.check(family="US_TREASURY"), "UNVERIFIED")
+
+    def test_treasury_static_exact_scope(self):
+        family = "US_TREASURY_STATIC"
+        self.evidence["source_group"] = family
+        method, url = next(iter(FAMILIES[family]))
+        self.evidence["requests"] = [{"method": method, "url": url}]
+        self.assertEqual(self.check(family=family), "READY_FOR_SCOPED_REVIEW")
+        self.assertEqual(self.check(family="US_TREASURY"), "BLOCKED")
+        self.assertEqual(self.check(family=family, commit="b" * 40), "BLOCKED")
+        for bad_url in (
+            url.replace("yield.xml", "real_yield.xml"),
+            url + "?x=1",
+            url + "#fragment",
+            url.replace("https:", "http:"),
+            TREASURY_URL_PREFIX + "202601",
+        ):
+            with self.subTest(url=bad_url):
+                self.evidence["requests"] = [{"method": method, "url": bad_url}]
+                self.assertEqual(self.check(family=family), "BLOCKED")
+        self.evidence["requests"] = [{"method": "POST", "url": url}]
+        self.assertEqual(self.check(family=family), "BLOCKED")
+        self.evidence["requests"] = [{"method": method, "url": url}]
+        self.evidence["api_config"]["exposed_schemas"].append("net")
+        self.assertEqual(self.check(family=family), "BLOCKED")
