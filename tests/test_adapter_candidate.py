@@ -34,7 +34,9 @@ class AdapterCandidateTests(unittest.TestCase):
     def test_literal_not_whitespace(self):
         self.assertNotEqual(
             lexical_tokens(SQL),
-            lexical_tokens(SQL.replace("Invalid paired request IDs", "Invalid  paired request IDs")),
+            lexical_tokens(
+                SQL.replace("Invalid paired request IDs", "Invalid  paired request IDs")
+            ),
         )
 
     def test_mock_exact(self):

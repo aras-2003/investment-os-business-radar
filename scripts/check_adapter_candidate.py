@@ -26,13 +26,10 @@ def options(node):
 def lexical_tokens(sql):
     # Scan the dollar-quoted procedural body separately; preserve token spelling
     # and string literal content exactly, ignoring only inter-token whitespace.
-    sections = sql.split("$")
+    sections = sql.split("$$")
     if len(sections) != 3:
         raise ValueError("Expected one dollar-quoted procedural body")
-    return [
-        [part[token.start : token.end + 1] for token in scan(part)]
-        for part in sections
-    ]
+    return [[part[token.start : token.end + 1] for token in scan(part)] for part in sections]
 
 
 def validate_candidate(sql):
