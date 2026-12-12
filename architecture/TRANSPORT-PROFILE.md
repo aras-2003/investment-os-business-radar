@@ -74,3 +74,10 @@ for exact protected main SHA and artifact.
 
 See [NBP-ADAPTER-CANDIDATE.md](NBP-ADAPTER-CANDIDATE.md) for the next scoped
 fixture and acceptance gate. This is not application admission or production approval.
+
+## Evidence gates
+
+See [TRANSPORT-EVIDENCE-GATES.md](TRANSPORT-EVIDENCE-GATES.md) for private
+read-only ACL and constrained capture checks. Passing synthetic CI is not
+proof of production access isolation or replay; actual target results remain
+private, and a BLOCKED or UNVERIFIED target cannot be admitted.
