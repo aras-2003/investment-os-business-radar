@@ -88,7 +88,12 @@ def validate_candidate(sql, *, authority=False, completion=False, worker=None):
         errors.append("Candidate nesting or dynamic SQL rejected")
     formatted = format_function(sql)
     if lexical_tokens(sql) != lexical_tokens(formatted):
-        errors.append("Candidate tokens differ from canonical PL/pgSQL")
+        errors.append(f"{expected_name}: candidate tokens differ from canonical PL/pgSQL")
+        for section, (before, after) in enumerate(zip(lexical_tokens(sql), lexical_tokens(formatted))):
+            for index, (left, right) in enumerate(zip(before, after)):
+                if left != right:
+                    errors.append(f"Formatting mismatch at section {section}, token {index}")
+                    break
     if any(len(line) > 120 or "\t" in line for line in sql.splitlines()):
         errors.append("Candidate must preserve readable line wrapping")
     if inspect_function(formatted) != measures:
