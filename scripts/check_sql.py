@@ -100,6 +100,8 @@ def analyze(sql, kind="atomic"):
 
 def main():
     paths = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
+    from scripts.check_bls_silver import PATH as silver_path
+    from scripts.check_bls_silver import validate as validate_silver
     from scripts.check_bounded_append import check_function as check_append
     from scripts.check_bronze_schema import check_schema, schema_paths
     from scripts.check_control_claim import check_claim, claim_paths
@@ -121,6 +123,8 @@ def main():
     errors = []
     count = 0
     for name in paths:
+        if name == silver_path:
+            continue  # Dedicated exact view gate below.
         if name == bridge_path:
             continue  # Dedicated exact security bridge gate below.
         if name in fixtures:
@@ -185,6 +189,7 @@ def main():
     errors.extend(validate_bls())
     errors.extend(validate_treasury())
     errors.extend(validate_bridge())
+    errors.extend(validate_silver())
     for error in errors:
         print("FAIL:", error)
     print(f"SQL artifacts checked: {count}; production contract reconciliation UNVERIFIED")

@@ -178,6 +178,7 @@ echo "PASS: shared Bronze evidence, source scope, content digest, replay, rollba
 python3 -m scripts.run_bronze_schema --container "$name"
 python3 -m scripts.run_shared_bronze_release --container "$name"
 python3 -m scripts.run_bls_history_replay --container "$name"
+python3 -m scripts.run_bls_silver --container "$name"
 
 # Treasury durable control completion: exact merged parser and shared capture schema, no network.
 docker exec "$name" createdb -U postgres treasury_control
