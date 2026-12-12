@@ -3,7 +3,16 @@ import unittest
 from datetime import date
 from unittest.mock import patch
 
-from scripts.dol_release_capture import capture, parse_release, validate_pdf, validate_url
+from scripts.dol_release_capture import (
+    capture,
+    capture_dated,
+    dated_archive_url,
+    fetch_bounded_pdf,
+    numbered_url,
+    parse_release,
+    validate_pdf,
+    validate_url,
+)
 
 RELEASE = date(2024, 1, 18)
 DATES = (date(2024, 1, 6), date(2024, 1, 13))
@@ -97,3 +106,50 @@ class DOLReleaseTests(unittest.TestCase):
         ):
             live = capture(URL, RELEASE, DATES)
         self.assertEqual(live["status"], "CAPTURED_NOT_INGESTED")
+
+    def test_dated_resolution_and_pair_parity(self):
+        archive = b"%PDF-1.7 synthetic archive"
+        numbered = b"%PDF-1.7 synthetic numbered"
+        archive_text = TEXT + "\fRelease Number: USDL 24-0001-NAT\n"
+        with (
+            patch("scripts.dol_release_capture.fetch_bounded_pdf", side_effect=[archive, numbered])
+            as fetch,
+            patch("scripts.dol_release_capture.extract_text", side_effect=[archive_text, TEXT]),
+        ):
+            result = capture_dated(RELEASE, DATES)
+        self.assertEqual(fetch.call_args_list[0].args, (dated_archive_url(RELEASE),))
+        self.assertEqual(fetch.call_args_list[1].args, (URL,))
+        self.assertEqual(result["source_url"], URL)
+        self.assertEqual(result["rows"], EXPECTED)
+        self.assertEqual(result["sha256"], hashlib.sha256(numbered).hexdigest())
+        self.assertEqual(result["archive_discovery"]["sha256"], hashlib.sha256(archive).hexdigest())
+        self.assertTrue(result["archive_discovery"]["pair_parity"])
+
+    def test_dated_scope_and_number(self):
+        self.assertEqual(dated_archive_url(RELEASE), "https://oui.doleta.gov/press/2024/011824.pdf")
+        for value in (
+            "",
+            "Release Number: USDL 23-0001-NAT",
+            "Release Number: USDL 24-0001-NAT\nRelease Number: USDL 24-0002-NAT",
+        ):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                numbered_url(value, RELEASE)
+        for url in (
+            "https://oui.doleta.gov/press/2024/011823.pdf",
+            "https://oui.doleta.gov/press/2024/023124.pdf",
+            "https://oui.doleta.gov/press/2024/011824.pdf?x=1",
+            "https://example.com/press/2024/011824.pdf",
+        ):
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                fetch_bounded_pdf(url)
+
+    def test_mirror_conflict_fails_closed(self):
+        pdf = b"%PDF-1.7 synthetic"
+        archive_text = TEXT + "\fRelease Number: USDL 24-0001-NAT\n"
+        mismatch = TEXT.replace("123,500  +500", "123,000  +1,000")
+        with (
+            patch("scripts.dol_release_capture.fetch_bounded_pdf", return_value=pdf),
+            patch("scripts.dol_release_capture.extract_text", side_effect=[archive_text, mismatch]),
+            self.assertRaisesRegex(ValueError, "DOL_ARCHIVE_MIRROR_PAIR_MISMATCH"),
+        ):
+            capture_dated(RELEASE, DATES)
