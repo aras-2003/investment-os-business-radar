@@ -49,7 +49,9 @@ def main():
         # Exclusive create, private mode, never overwrite a reviewed artifact.
         import os
 
-        with os.fdopen(os.open(args.output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as stream:
+        with os.fdopen(
+            os.open(args.output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb"
+        ) as stream:
             stream.write(candidate)
     except (OSError, ValueError):
         print("BLOCKED: BLS patch precondition or private artifact write failed", file=sys.stderr)
