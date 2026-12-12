@@ -592,6 +592,52 @@
         "transaction_boundary": "No side effects; coordinator owns execution transaction and atomic claim.",
         "test_profile": "pure_plpgsql_v1"
       }
+    },
+    {
+      "id": "BR-C-SHARED-02",
+      "process_id": "C.SHARED.EXECUTION.001",
+      "version": "1.0.0",
+      "path": "business-radar/control-plane/audit/execution_schema_v1.sql",
+      "sha256": "3b3a6100a6a4f7698b37ec04508c473af746ef9a158cd26c9181842cdfac8f00",
+      "depends_on": [],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; corrective reviewed migration only if relation empty and unused, otherwise preserve execution evidence.",
+      "test": "tests/fixtures/control_execution_schema_parity.sql",
+      "contract": {
+        "id": "C.SHARED.EXECUTION.001",
+        "layer": "control-plane",
+        "type": "SCHEMA",
+        "class": "atomic",
+        "purpose": "Provide one provider-independent private execution audit relation.",
+        "algorithm": "Create-only schema with unique process/slot, request and claim digest, bounded expiry, constrained execution state and terminal result reference; revoke all API-client access.",
+        "version": "1.0.0",
+        "depends_on": [],
+        "source": "business-radar/control-plane/audit/execution_schema_v1.sql",
+        "implementation": "investment_os_internal.br_control_execution_v1",
+        "input_contract": {
+          "schema": "Existing private investment_os_internal schema and managed roles; no role provisioning."
+        },
+        "output_contract": {
+          "relation": "Empty private execution relation, UUID identity, unique request and claim SHA256, timestamp and state constraints; no raw source bytes."
+        },
+        "scope": "Non-activating schema only; no runtime claim, transitions, source rights or provider configuration.",
+        "trigger": "Reviewed TEST migration only.",
+        "side_effects": [
+          "create_execution_table"
+        ],
+        "lineage": "Execution ID, data process identity, slot, request ID, claim digest, timestamps and opaque result reference.",
+        "idempotency": "Create-only migration executes exactly once; conflicting existing relation is rejected.",
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 0,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/control_execution_schema_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Atomic DDL transaction; no runtime grant or data modification.",
+        "test_profile": "control_execution_schema_v1"
+      }
     }
   ]
 }
