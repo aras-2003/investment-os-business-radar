@@ -4,7 +4,7 @@ import json
 import re
 
 # Add a package only after its artifact verifier and executor are reviewed.
-PACKAGES = {"NBP": "NBP_PRODUCTION_RELEASE_V1"}
+PACKAGES = {"NBP": "NBP_PRODUCTION_RELEASE_V1", "BLS": "BLS_PRODUCTION_RELEASE_V1"}
 
 
 def require_package(package):
@@ -44,6 +44,12 @@ def verify_artifact(package, repo, commit, run_id):
         from scripts.verify_nbp_cutover import verify
 
         return verify(repo, commit, run_id)
+    if package == "BLS":
+        from scripts.release_evidence import verify_main
+
+        verify_main(repo, commit, run_id)
+        # Private ZIP is rebuilt only after owner environment approval.
+        return None
     raise ValueError("No qualified package verifier")
 
 
@@ -51,6 +57,10 @@ def execute_package(package):
     require_package(package)
     if package == "NBP":
         from scripts.deploy_nbp_cutover import main
+
+        return main()
+    if package == "BLS":
+        from scripts.deploy_bls_cutover import main
 
         return main()
     raise ValueError("No qualified package executor")

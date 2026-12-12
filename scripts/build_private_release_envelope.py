@@ -21,6 +21,12 @@ def build(package, record, commit, candidate):
         from scripts.deploy_nbp_cutover import validate_evidence
 
         validate_evidence(evidence, commit, candidate, datetime.now(timezone.utc))
+    elif package == "BLS":
+        from scripts.deploy_bls_cutover import validate_evidence
+
+        validate_evidence(
+            evidence, commit, evidence["private_commit"], candidate, datetime.now(timezone.utc)
+        )
     else:
         raise ValueError("Package validator not admitted")
     return raw
