@@ -74,6 +74,10 @@ def resolve(repo, commit, package):
     run_id = resolve_ci_run(repo, commit)
     if package == "NBP":
         return run_id, "", digest(make_candidate(commit)), ""
+    if package == "NBP_HISTORY":
+        from scripts.nbp_history_release import candidate_digest
+
+        return run_id, "", candidate_digest(commit), ""
     if package == "BRONZE":
         from scripts.shared_bronze_release import make_forward
 

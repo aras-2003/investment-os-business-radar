@@ -84,3 +84,17 @@ BR-B-SHARED-04 adds only the eleven exact historical request targets to the
 existing relation. Test verifies each URL, media/size/date scope rejection,
 prior-profile retention, generated digest, replay and denied client ACL.
 This migration does not qualify daily NBP requests or grant write access.
+
+## Protected historical data operation
+
+TEST has 11 retained source captures and 3024 exact historical facts. The
+separate NBP_HISTORY protected release reuses the shared Bronze v4 relation
+and existing one-click approval, with a fixed manifest digest, immutable
+private source revision and exact-main SQL templates. Private Git is read as
+data only; reconstruct and reconcile every retained body before SQL. Atomically
+append Bronze and Silver, preserve seven existing verified USD observations,
+require 3017 new facts and 3024 unique keys. No live receipts or network calls,
+no activation of new currency indicators or Gold/PIT. Require exact shared
+Bronze catalog, bounded target baseline and capacity, approved evidence and
+readback. Abort on drift; never automatically retry an ambiguous outcome.
+Rollback is transactional before commit. No automatic deletion after commit.

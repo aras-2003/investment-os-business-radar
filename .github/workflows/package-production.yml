@@ -7,7 +7,7 @@ on:
         description: Release package (new packages preflight only)
         required: true
         type: choice
-        options: [NBP, BLS, BRONZE, DOL, TREASURY, SHARED_FINALIZER, BEA, FED, CENSUS, ETFIQ]
+        options: [NBP, NBP_HISTORY, BLS, BRONZE, DOL, TREASURY, SHARED_FINALIZER, BEA, FED, CENSUS, ETFIQ]
         default: NBP
       mode:
         description: Verify, protected private read-only preflight, or deploy
@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   verify:
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && (inputs.package == 'NBP' || inputs.package == 'BLS' || inputs.package == 'BRONZE') && inputs.mode != 'preflight'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && (inputs.package == 'NBP' || inputs.package == 'NBP_HISTORY' || inputs.package == 'BLS' || inputs.package == 'BRONZE') && inputs.mode != 'preflight'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -60,7 +60,7 @@ jobs:
 
   deploy-package:
     needs: verify
-    if: inputs.mode == 'deploy' && (inputs.package == 'NBP' || inputs.package == 'BLS' || inputs.package == 'BRONZE') && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    if: inputs.mode == 'deploy' && (inputs.package == 'NBP' || inputs.package == 'NBP_HISTORY' || inputs.package == 'BLS' || inputs.package == 'BRONZE') && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     environment: production
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -80,7 +80,7 @@ jobs:
           CANDIDATE_SHA256: ${{ needs.verify.outputs.candidate_sha256 }}
           BR_RELEASE_EVIDENCE_SOURCE: ${{ vars.BR_RELEASE_EVIDENCE_SOURCE || 'secret' }}
           BR_RELEASE_EVIDENCE: ${{ vars.BR_RELEASE_EVIDENCE_SOURCE != 'private_git' && secrets.BR_RELEASE_EVIDENCE || '' }}
-          BR_PRIVATE_READ_TOKEN: ${{ (inputs.package == 'BLS' || vars.BR_RELEASE_EVIDENCE_SOURCE == 'private_git') && secrets.BR_PRIVATE_READ_TOKEN || '' }}
+          BR_PRIVATE_READ_TOKEN: ${{ (inputs.package == 'BLS' || inputs.package == 'NBP_HISTORY' || vars.BR_RELEASE_EVIDENCE_SOURCE == 'private_git') && secrets.BR_PRIVATE_READ_TOKEN || '' }}
           BR_PROD_DB_HOST: ${{ secrets.BR_PROD_DB_HOST }}
           BR_PROD_DB_PASSWORD: ${{ secrets.BR_PROD_DB_PASSWORD }}
           BR_PROD_DB_CA: ${{ secrets.BR_PROD_DB_CA }}
@@ -107,7 +107,7 @@ jobs:
         run: python3 -m scripts.bls_private_preflight
 
   candidate-private-preflight:
-    if: inputs.mode == 'preflight' && inputs.package != 'NBP' && inputs.package != 'BLS' && inputs.package != 'BRONZE' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    if: inputs.mode == 'preflight' && inputs.package != 'NBP' && inputs.package != 'NBP_HISTORY' && inputs.package != 'BLS' && inputs.package != 'BRONZE' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     environment: production
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -125,7 +125,7 @@ jobs:
         run: python3 -m scripts.candidate_private_preflight
 
   reject-unadmitted-mode:
-    if: github.ref != 'refs/heads/main' || ((inputs.package == 'NBP' || inputs.package == 'BRONZE') && inputs.mode == 'preflight') || (inputs.package != 'NBP' && inputs.package != 'BLS' && inputs.package != 'BRONZE' && inputs.mode != 'preflight')
+    if: github.ref != 'refs/heads/main' || ((inputs.package == 'NBP' || inputs.package == 'NBP_HISTORY' || inputs.package == 'BRONZE') && inputs.mode == 'preflight') || (inputs.package != 'NBP' && inputs.package != 'NBP_HISTORY' && inputs.package != 'BLS' && inputs.package != 'BRONZE' && inputs.mode != 'preflight')
     runs-on: ubuntu-24.04
     steps:
       - run: |

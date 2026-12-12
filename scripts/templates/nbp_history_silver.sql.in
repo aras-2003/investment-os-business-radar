@@ -1,0 +1,160 @@
+-- Scoped historical import; no live automation or Gold authorization.
+DO $load$
+DECLARE
+    manifest jsonb := convert_from(decode('__MANIFEST_HEX__','hex'),'UTF8')::jsonb;
+    provider_name constant text := 'NBP official Table A API + annual CSV history';
+    inserted_count integer;
+BEGIN
+    PERFORM pg_advisory_xact_lock(hashtextextended('NBP_HISTORY_20261212', 0));
+    LOCK TABLE public.market_indicators, public.market_source_candidates,
+        public.market_observations IN SHARE ROW EXCLUSIVE MODE;
+
+    IF current_user <> 'postgres'
+       OR (SELECT count(*) FROM investment_os_internal.br_bronze_capture_v1
+            WHERE source_profile IN ('NBP_FX_HISTORY_API_V1','NBP_FX_HISTORY_CSV_V1')) <> 11
+       OR (SELECT count(*) FROM jsonb_to_recordset(manifest) AS e(
+                source_profile text, source_url text, body_sha256 text,
+                bytes integer, retrieved_at timestamptz)
+            JOIN investment_os_internal.br_bronze_capture_v1 b
+                USING (source_profile,source_url,body_sha256,retrieved_at)
+            WHERE octet_length(b.body)=e.bytes) <> 11
+    THEN RAISE EXCEPTION 'NBP_HISTORY_CAPTURE_IDENTITY'; END IF;
+
+    CREATE TEMP TABLE nbp_history_api_stage ON COMMIT DROP AS
+    SELECT r->>'code' AS currency, (x->>'effectiveDate')::date AS observation_date,
+        (r->>'mid')::numeric AS rate, x->>'no' AS table_number,
+        b.capture_id AS api_capture_id, b.body_sha256 AS api_hash,
+        b.source_url AS api_url, b.retrieved_at AS api_retrieved
+    FROM investment_os_internal.br_bronze_capture_v1 b
+    CROSS JOIN LATERAL jsonb_array_elements(convert_from(b.body,'UTF8')::jsonb) x
+    CROSS JOIN LATERAL jsonb_array_elements(x->'rates') r
+    WHERE b.source_profile='NBP_FX_HISTORY_API_V1'
+      AND x->>'table'='A' AND r->>'code' IN ('USD','EUR','GBP','CHF','JPY','CNY');
+
+    CREATE TEMP TABLE nbp_history_csv_stage ON COMMIT DROP AS
+    WITH rows AS (
+        SELECT b.capture_id,b.body_sha256,b.source_url,b.retrieved_at,
+            string_to_array(trim(trailing E'\r' FROM
+                split_part(convert_from(b.body,'WIN1250'),E'\n',1)),';') AS header,
+            string_to_array(trim(trailing E'\r' FROM line),';') AS fields
+        FROM investment_os_internal.br_bronze_capture_v1 b
+        CROSS JOIN LATERAL regexp_split_to_table(convert_from(b.body,'WIN1250'),E'\n') line
+        WHERE b.source_profile='NBP_FX_HISTORY_CSV_V1'
+          AND split_part(line,';',1) ~ '^[0-9]{8}$'
+    )
+    SELECT c.currency,to_date(fields[1],'YYYYMMDD') AS observation_date,
+        replace(fields[array_position(header,c.unit_header)],',','.')::numeric/c.multiplier AS rate,
+        fields[array_position(header,'pełny numer tabeli')] AS table_number,
+        capture_id AS csv_capture_id,body_sha256 AS csv_hash,
+        source_url AS csv_url,retrieved_at AS csv_retrieved
+    FROM rows CROSS JOIN (VALUES
+        ('USD','1USD',1),('EUR','1EUR',1),('GBP','1GBP',1),
+        ('CHF','1CHF',1),('JPY','100JPY',100),('CNY','1CNY',1)
+    ) c(currency,unit_header,multiplier)
+    WHERE fields[1] BETWEEN '20241212' AND '20261211';
+
+    IF (SELECT count(*) FROM nbp_history_api_stage) <> 3024
+       OR (SELECT count(*) FROM nbp_history_csv_stage) <> 3024
+       OR (SELECT count(DISTINCT observation_date) FROM nbp_history_api_stage) <> 504
+       OR EXISTS (
+           SELECT currency,observation_date FROM nbp_history_api_stage
+           GROUP BY 1,2 HAVING count(*) <> 1
+       )
+       OR EXISTS (
+           SELECT currency,observation_date FROM nbp_history_csv_stage
+           GROUP BY 1,2 HAVING count(*) <> 1
+       )
+       OR EXISTS (
+           SELECT 1 FROM nbp_history_api_stage
+           WHERE observation_date NOT BETWEEN DATE '2024-12-12' AND DATE '2026-12-11'
+             OR extract(isodow FROM observation_date)>5
+             OR rate IS NULL OR rate NOT BETWEEN 0.00000001 AND 10000
+             OR table_number IS NULL OR table_number !~ '^[0-9]{3}/A/NBP/[0-9]{4}$'
+       )
+       OR EXISTS (
+           SELECT 1 FROM nbp_history_api_stage a
+           FULL JOIN nbp_history_csv_stage c USING(currency,observation_date)
+           WHERE a.currency IS NULL OR c.currency IS NULL
+              OR a.rate IS DISTINCT FROM c.rate OR a.table_number IS DISTINCT FROM c.table_number
+       )
+    THEN RAISE EXCEPTION 'NBP_HISTORY_PARITY'; END IF;
+
+    CREATE TEMP TABLE nbp_history_facts_stage ON COMMIT DROP AS
+    SELECT 'DR_RAW_NBP_'||a.currency||'PLN_MID' AS indicator_code,
+        a.observation_date,a.rate,a.api_url AS source_url,
+        'TABLE_A_'||a.currency||'_MID' AS series_code,
+        greatest(a.api_retrieved,c.csv_retrieved) AS retrieved_at,
+        jsonb_build_object(
+            'unit','PLN_PER_'||a.currency,
+            'capture_method','historical_api_csv_parity',
+            'capture_batch','NBP_HISTORY_20261212',
+            'release_reference',a.table_number,
+            'source_attribution','Narodowy Bank Polski https://www.nbp.pl',
+            'publication_time_basis','EFFECTIVE_DATE_ONLY',
+            'historical_only',true,'point_in_time_certified',false,
+            'api_capture_id',a.api_capture_id,'api_sha256',a.api_hash,
+            'csv_capture_id',c.csv_capture_id,'csv_sha256',c.csv_hash,
+            'csv_url',c.csv_url,'api_retrieved_at',a.api_retrieved,
+            'csv_retrieved_at',c.csv_retrieved
+        ) AS metadata
+    FROM nbp_history_api_stage a JOIN nbp_history_csv_stage c USING(currency,observation_date);
+
+    -- Check existing observations across providers before writing any new data.
+    IF EXISTS (
+        SELECT 1 FROM nbp_history_facts_stage f JOIN public.market_observations o
+            USING(indicator_code,observation_date)
+        WHERE o.observed_value IS DISTINCT FROM f.rate OR o.quality_status <> 'VERIFIED'
+            OR (o.source_provider=provider_name AND (
+                o.source_url IS DISTINCT FROM f.source_url
+                OR o.source_series_code IS DISTINCT FROM f.series_code
+                OR o.retrieved_at IS DISTINCT FROM f.retrieved_at
+                OR o.metadata IS DISTINCT FROM f.metadata OR o.published_at IS NOT NULL
+            ))
+    ) THEN RAISE EXCEPTION 'NBP_HISTORY_PRIOR_CONFLICT'; END IF;
+
+    INSERT INTO public.market_indicators
+        (indicator_code,display_name,domain,unit,frequency,max_age_days,is_enabled,notes)
+    SELECT 'DR_RAW_NBP_'||c||'PLN_MID','NBP '||c||'/PLN reference mid','CONTEXT',
+        'PLN_PER_'||c,'DAILY',4,false,'Historical import only; daily activation pending.'
+    FROM unnest(ARRAY['EUR','GBP','CHF','JPY','CNY']) c
+    ON CONFLICT (indicator_code) DO NOTHING;
+    IF (SELECT count(*) FROM public.market_indicators i JOIN (
+        SELECT DISTINCT indicator_code,metadata->>'unit' AS unit FROM nbp_history_facts_stage
+    ) f USING(indicator_code,unit) WHERE i.domain='CONTEXT' AND i.frequency='DAILY'
+        AND (i.indicator_code='DR_RAW_NBP_USDPLN_MID' OR NOT i.is_enabled)) <> 6
+    THEN RAISE EXCEPTION 'NBP_HISTORY_INDICATOR_CONFLICT'; END IF;
+
+    -- Do not grant live automation authority via the legacy source registry.
+    INSERT INTO public.market_source_candidates
+        (indicator_code,provider,source_url,access_cost_pln,access_type,automation_status,
+        methodology_quality,automation_quality,restriction_note)
+    SELECT DISTINCT indicator_code,provider_name,'https://api.nbp.pl/',0,'PUBLIC_VIEW',
+        'NEEDS_VALIDATION',10,3,
+        'Historical parity verified; no live automation authorization. Personal noncommercial use only, attribute NBP. Fixed 2024-12-12 to 2026-12-11 capture. No scheduled requests or Gold/PIT admission.'
+    FROM nbp_history_facts_stage
+    ON CONFLICT (indicator_code,provider) DO NOTHING;
+    IF (SELECT count(*) FROM public.market_source_candidates
+        WHERE provider=provider_name AND indicator_code IN (
+            SELECT DISTINCT indicator_code FROM nbp_history_facts_stage)
+          AND automation_status='NEEDS_VALIDATION' AND access_cost_pln=0) <> 6
+    THEN RAISE EXCEPTION 'NBP_HISTORY_SOURCE_CONFLICT'; END IF;
+
+    INSERT INTO public.market_observations
+        (indicator_code,observation_date,observed_value,source_provider,source_url,
+         source_series_code,published_at,retrieved_at,revision_number,quality_status,quality_notes,metadata)
+    SELECT f.indicator_code,f.observation_date,f.rate,provider_name,f.source_url,
+        f.series_code,NULL,f.retrieved_at,1,'VERIFIED',
+        'Exact API/CSV historical value parity; not a live receipt or PIT certification',f.metadata
+    FROM nbp_history_facts_stage f
+    WHERE NOT EXISTS (SELECT 1 FROM public.market_observations o
+        WHERE o.indicator_code=f.indicator_code AND o.observation_date=f.observation_date);
+    GET DIAGNOSTICS inserted_count=ROW_COUNT;
+    IF EXISTS (
+        SELECT 1 FROM nbp_history_facts_stage f
+        WHERE NOT EXISTS (SELECT 1 FROM public.market_observations o
+            WHERE o.indicator_code=f.indicator_code AND o.observation_date=f.observation_date
+              AND o.observed_value=f.rate AND o.quality_status='VERIFIED')
+    ) THEN RAISE EXCEPTION 'NBP_HISTORY_INCOMPLETE'; END IF;
+    RAISE NOTICE 'NBP historical facts inserted: %', inserted_count;
+END
+$load$;
