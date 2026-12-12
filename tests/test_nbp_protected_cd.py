@@ -2,7 +2,7 @@ import copy
 import unittest
 from datetime import datetime, timezone
 
-from scripts.check_nbp_cd_protection import check_approval, check_environment, check_rules
+from scripts.check_package_cd_protection import check_approval, check_environment, check_rules
 from scripts.deploy_nbp_cutover import (
     DEPENDENCIES,
     REVIEW_ITEMS,
