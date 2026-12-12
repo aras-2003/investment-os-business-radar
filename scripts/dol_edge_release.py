@@ -12,6 +12,7 @@ from scripts.release_evidence import SHA, digest, verify_main
 
 PACKAGE = "DOL_EDGE"
 SLUG = "br-dol-worker-v2"
+TEST_SLUG = "br-dol-worker-v2-cd-test"
 CANDIDATE_SHA256 = "ac386c85e80b5a81f7508a364fa759a42081d37fefd9fd6f32114abe1847349c"
 SOURCE = ("index.ts", "pdf_parser.ts", "deno.json", "deno.lock")
 FILES = (*SOURCE, "test-evidence.json")
@@ -77,7 +78,7 @@ def validate_evidence(evidence, commit, candidate, now):
         raise ValueError("DOL Edge deployment method not qualified")
 
 
-def prepare(private, project, read=read_file):
+def prepare(private, project, read=read_file, *, qualification=False):
     if not re.fullmatch(r"[a-z0-9]{20}", project):
         raise ValueError("Invalid target project")
     raw = read(private, "manifest.json")
@@ -96,8 +97,19 @@ def prepare(private, project, read=read_file):
     files = {name: read(private, name) for name in FILES}
     if any(digest(raw) != manifest["files"][name] for name, raw in files.items()):
         raise ValueError("DOL Edge source drift")
+    slug = SLUG
+    if qualification:
+        test_evidence = json.loads(files["test-evidence.json"])
+        if (
+            test_evidence.get("scope") != "DOL_SIGNED_HOSTED_TEST_COMMITTED"
+            or test_evidence.get("test_project_id") != project
+            or test_evidence.get("production_deployment") is not False
+            or test_evidence.get("jwt_verification") is not True
+        ):
+            raise ValueError("Not the qualified TEST project")
+        slug = TEST_SLUG
     url = f"https://{project}.supabase.co"
-    config = {"enabled": True, "projectUrl": url, "audience": f"{url}/functions/v1/{SLUG}"}
+    config = {"enabled": not qualification, "projectUrl": url, "audience": f"{url}/functions/v1/{slug}"}
     sources = {name: files[name] for name in SOURCE}
     sources["worker_config.ts"] = (
         "export const config = " + json.dumps(config, separators=(",", ":")) + ";\n"

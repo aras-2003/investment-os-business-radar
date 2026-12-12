@@ -20,3 +20,26 @@ The first deployment verifies returned and read-back function identity,
 JWT enforcement, and an unsigned HTTP 401. Activation is a separate release
 and requires the three Vault entries, matching Edge signing secret, signed
 gateway test, full calendar quality gate resolution and DOL SQL qualification.
+
+## Mandatory actual Management API TEST qualification
+
+Use the scoped PAT type documented at
+https://supabase.com/docs/guides/platform/personal-access-tokens (public alpha;
+if unavailable, do not substitute a full-account PAT without explicit review).
+Choose the TEST project and Edge Functions Read/Write only. Do not send the
+token in chat, add it to Git, or pass it as a command argument.
+
+From the reviewed draft checkout, with BR_PRIVATE_READ_TOKEN already set,
+BR_DOL_EDGE_PRIVATE_SHA equal to the current private main, BR_TEST_PROJECT_REF
+equal to the exact signed TEST project, and BR_TEST_EDGE_ACCESS_TOKEN in the
+local process environment, run:
+
+    python3 -m scripts.qualify_dol_edge_api
+
+The command deploys only the distinct temporary slug with disabled runtime,
+checks the same POST/GET/JWT/401 path as production, deletes that specific
+worker, and checks 404. The TEST project is enforced by the pinned evidence.
+The existing TEST worker is never overwritten; no source is fetched or DB
+written. Report the JSON result only, never the token. On partial failure,
+reconcile the temporary slug before a new test. Production still requires a
+separate scoped credential in the existing protected production environment.

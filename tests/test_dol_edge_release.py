@@ -14,9 +14,11 @@ from scripts.dol_edge_release import (
     PACKAGE,
     REVIEWS,
     SLUG,
+    TEST_SLUG,
     prepare,
     validate_evidence,
 )
+from scripts.qualify_dol_edge_api import qualify
 from scripts.release_packages import execute_package, verify_artifact
 
 COMMIT = "a" * 40
@@ -116,3 +118,66 @@ class DolEdgeTests(unittest.TestCase):
     def test_existing_function_not_overwritten(self):
         with self.assertRaises(ValueError):
             deploy(PROJECT, b"zip", "synthetic-token", lambda *a, **k: (200, {}))
+
+    def test_test_qualification_target_and_cleanup(self):
+        files = {name: name.encode() for name in FILES}
+        files["test-evidence.json"] = json.dumps(
+            {
+                "scope": "DOL_SIGNED_HOSTED_TEST_COMMITTED",
+                "test_project_id": PROJECT,
+                "production_deployment": False,
+                "jwt_verification": True,
+            }
+        ).encode()
+        files["manifest.json"] = json.dumps(
+            {
+                "schema_version": 1,
+                "package": PACKAGE,
+                "scope": "SIGNED_HOSTED_TEST_SOURCE_BUNDLE",
+                "files": {name: hashlib.sha256(raw).hexdigest() for name, raw in files.items()},
+            }
+        ).encode()
+
+        def read(private, name):
+            return files[name]
+
+        with patch(
+            "scripts.dol_edge_release.CANDIDATE_SHA256",
+            hashlib.sha256(files["manifest.json"]).hexdigest(),
+        ):
+            with self.assertRaises(ValueError):
+                prepare(COMMIT, "y" * 20, read, qualification=True)
+            bundle = prepare(COMMIT, PROJECT, read, qualification=True)
+            with zipfile.ZipFile(io.BytesIO(bundle)) as archive:
+                config = archive.read("worker_config.ts")
+                self.assertIn(b'"enabled":false', config)
+                self.assertIn(TEST_SLUG.encode(), config)
+
+        row = {
+            "slug": TEST_SLUG,
+            "status": "ACTIVE",
+            "verify_jwt": True,
+            "version": 1,
+            "ezbr_sha256": "b" * 64,
+        }
+        calls = []
+
+        def call(url, **kwargs):
+            calls.append((url, kwargs))
+            self.assertIn(TEST_SLUG, url)
+            if len(calls) in {1, 7}:
+                raise HTTPError(url, 404, "not found", {}, None)
+            if len(calls) == 2:
+                return 201, row
+            if len(calls) == 4:
+                raise HTTPError(url, 401, "unauthorized", {}, None)
+            if len(calls) == 6:
+                self.assertEqual(kwargs["method"], "DELETE")
+                return 204, None
+            return 200, row
+
+        self.assertEqual(
+            qualify(COMMIT, PROJECT, "synthetic-token", call, lambda *a, **k: bundle),
+            "b" * 64,
+        )
+        self.assertEqual(len(calls), 7)

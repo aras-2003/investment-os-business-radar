@@ -15,7 +15,7 @@ from scripts.check_package_cd_protection import exact_main
 from scripts.check_package_cd_protection import main as protection_main
 from scripts.deploy_bls_cutover import exact_private_main
 from scripts.deploy_nbp_cutover import database_env, psql
-from scripts.dol_edge_release import PACKAGE, SLUG, prepare, validate_evidence
+from scripts.dol_edge_release import PACKAGE, SLUG, TEST_SLUG, prepare, validate_evidence
 from scripts.release_packages import unwrap_evidence
 
 API = "https://api.supabase.com/v1/projects/"
@@ -38,12 +38,14 @@ def request(url, method="GET", token=None, data=None, content_type=None):
         raw = response.read(MAX_RESPONSE + 1)
         if len(raw) > MAX_RESPONSE:
             raise ValueError("Oversized Edge API response")
-        return response.status, json.loads(raw)
+        return response.status, json.loads(raw) if raw else None
 
 
-def multipart(bundle):
+def multipart(bundle, slug=SLUG):
     boundary = "br-" + secrets.token_hex(24)
-    metadata = json.dumps({"entrypoint_path": "index.ts", "name": SLUG, "verify_jwt": True})
+    if slug not in {SLUG, TEST_SLUG}:
+        raise ValueError("Unknown worker slug")
+    metadata = json.dumps({"entrypoint_path": "index.ts", "name": slug, "verify_jwt": True})
     prefix = (
         f"--{boundary}\r\n"
         'Content-Disposition: form-data; name="metadata"\r\n\r\n'
@@ -56,9 +58,9 @@ def multipart(bundle):
     )
 
 
-def validate_metadata(row):
+def validate_metadata(row, slug=SLUG):
     if (
-        row.get("slug") != SLUG
+        row.get("slug") != slug
         or row.get("status") != "ACTIVE"
         or row.get("verify_jwt") is not True
         or type(row.get("version")) is not int
@@ -69,21 +71,21 @@ def validate_metadata(row):
     return row["ezbr_sha256"]
 
 
-def deploy(project, bundle, token, call=request, before_write=lambda: None):
-    if not re.fullmatch(r"[a-z0-9]{20}", project) or not token.strip():
+def deploy(project, bundle, token, call=request, before_write=lambda: None, *, slug=SLUG):
+    if slug not in {SLUG, TEST_SLUG} or not re.fullmatch(r"[a-z0-9]{20}", project) or not token.strip():
         raise ValueError("Missing or invalid Edge target/credential")
     endpoint = API + project + "/functions/"
     try:
-        call(endpoint + SLUG, token=token)
+        call(endpoint + slug, token=token)
     except HTTPError as error:
         if error.code != 404:
             raise
     else:
         raise ValueError("Existing Edge worker: manual reconciliation required")
-    data, content_type = multipart(bundle)
+    data, content_type = multipart(bundle, slug)
     before_write()
     status, row = call(
-        endpoint + "deploy?slug=" + SLUG,
+        endpoint + "deploy?slug=" + slug,
         method="POST",
         token=token,
         data=data,
@@ -91,14 +93,14 @@ def deploy(project, bundle, token, call=request, before_write=lambda: None):
     )
     if status != 201:
         raise ValueError("Unexpected Edge deploy status")
-    digest = validate_metadata(row)
-    status, actual = call(endpoint + SLUG, token=token)
-    if status != 200 or validate_metadata(actual) != digest:
+    digest = validate_metadata(row, slug)
+    status, actual = call(endpoint + slug, token=token)
+    if status != 200 or validate_metadata(actual, slug) != digest:
         raise ValueError("Edge readback drift")
     # An unsigned, unauthenticated request must not reach DOL data transport.
     try:
         call(
-            f"https://{project}.supabase.co/functions/v1/{SLUG}",
+            f"https://{project}.supabase.co/functions/v1/{slug}",
             method="POST",
             data=b"{}",
             content_type="application/json",
