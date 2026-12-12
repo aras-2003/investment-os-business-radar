@@ -83,3 +83,17 @@ require actual private dispatch/capture binding, dependency and privilege
 parity, measured row/latency budgets, TEST queue resolution, rollback and
 protected exact-main CD. No synthetic evidence or caller-supplied provenance
 can authorize a production release. The existing pure profiles are unchanged.
+
+## Non-activating Bronze schema profile (proposal v1)
+
+`bronze_capture_schema_v1` admits only the exact reviewed create-only DDL for
+`investment_os_internal.br_bronze_capture_v1`: one new bounded private table,
+RLS enabled, explicit revocation of all API client-role access. No new role,
+GRANT, existing table modification, function, source registration, data write,
+network operation, or runtime activation. A parser-based exact-shape gate
+rejects DDL drift; an append-only ledger binds the reviewed bytes and test.
+The existing isolated PostgreSQL job installs the tracked artifact and executes
+its contract test. New source scope or shape requires separate reviewed profile
+changes, not a bypass. No production authorization or grant to a runtime worker
+is conferred. First cutover, actual schema/ACL parity, dispatch binding and
+protected CD remain separate requirements.
