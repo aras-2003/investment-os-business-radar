@@ -150,3 +150,10 @@ for file in \
     docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d bls_employment < "$file"
 done
 echo "PASS: BLS response-to-receipt lifecycle candidate (offline only)"
+
+# First admitted BLS application atom: exact request-body artifact, no HTTP.
+docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 --single-transaction -U postgres -d postgres \
+    < business-radar/bronze/bls/request_body_v1.sql
+docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
+    < tests/fixtures/bls_request_body_parity.sql
+echo "PASS: BLS request-body migration rehearsal"

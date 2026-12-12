@@ -18,6 +18,8 @@ CAPTURE = "business-radar/bronze/nbp/capture_hash_v1.sql"
 CAPTURE_IDENTITY = ["investment_os_internal", "br_bronze_nbp_capture_hash_v1"]
 EVIDENCE = "business-radar/bronze/nbp/capture_evidence_v1.sql"
 EVIDENCE_IDENTITY = ["investment_os_internal", "br_bronze_nbp_capture_evidence_v1"]
+BLS_REQUEST = "business-radar/bronze/bls/request_body_v1.sql"
+BLS_REQUEST_IDENTITY = ["investment_os_internal", "br_bronze_bls_request_body_v1"]
 
 
 def validate(sql, registry, *, pilot=PILOT, identity=IDENTITY, process_id="B.NBP.TRANSPORT.001"):
@@ -87,6 +89,11 @@ def validate(sql, registry, *, pilot=PILOT, identity=IDENTITY, process_id="B.NBP
                 or (
                     pilot == EVIDENCE and identity == EVIDENCE_IDENTITY and name == CAPTURE_IDENTITY
                 )
+                or (
+                    pilot == BLS_REQUEST
+                    and identity == BLS_REQUEST_IDENTITY
+                    and name in (["pg_catalog", "jsonb_build_object"], ["pg_catalog", "extract"])
+                )
             ):
                 errors.append("Bronze atom must not invoke an unqualified function")
     return errors
@@ -122,6 +129,15 @@ def main():
             pilot=EVIDENCE,
             identity=EVIDENCE_IDENTITY,
             process_id="B.NBP.EVIDENCE.006",
+        )
+    )
+    errors.extend(
+        validate(
+            (ROOT / BLS_REQUEST).read_text(),
+            json.loads((ROOT / "architecture/processes.json").read_text()),
+            pilot=BLS_REQUEST,
+            identity=BLS_REQUEST_IDENTITY,
+            process_id="B.BLS.REQUEST.001",
         )
     )
     for error in errors:

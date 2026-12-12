@@ -227,6 +227,56 @@
         "transaction_boundary": "No writes; caller must preserve log/receipt transaction and reject zero-row completion.",
         "test_profile": "pure_sql_atom_v1"
       }
+    },
+    {
+      "id": "BR-B-BLS-01",
+      "process_id": "B.BLS.REQUEST.001",
+      "version": "1.0.0",
+      "path": "business-radar/bronze/bls/request_body_v1.sql",
+      "sha256": "9a8a1d08cb4487b1c9cee78b1eb119f41dc0059d1c02547c6489699852d50f67",
+      "depends_on": [],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; remove exact unconnected signature through reviewed corrective migration on main. No production authorization.",
+      "test": "tests/fixtures/bls_request_body_parity.sql",
+      "contract": {
+        "id": "B.BLS.REQUEST.001",
+        "layer": "bronze",
+        "type": "TRANSFORM",
+        "class": "atomic",
+        "purpose": "Construct the existing fixed BLS v1 public request JSON for the expected employment period.",
+        "algorithm": "Use exactly the two approved public series in legacy array order; derive startyear from period minus three calendar months and endyear from period. Encode years as strings. NULL returns NULL; caller supplies a qualified month-end date.",
+        "version": "1.0.0",
+        "depends_on": [],
+        "source": "business-radar/bronze/bls/request_body_v1.sql",
+        "implementation": "investment_os_internal.br_bronze_bls_request_body_v1",
+        "input_contract": {
+          "period": "Expected qualified month-end date from existing occurrence queue; NULL denies dispatch."
+        },
+        "output_contract": {
+          "type": "jsonb",
+          "keys": [
+            "seriesid",
+            "startyear",
+            "endyear"
+          ],
+          "scope": "Exactly two fixed public series and string year bounds; no credential, URL or dynamic headers."
+        },
+        "scope": "One request body only; caller preserves source approval, fixed URL, release window, lock, quota and slot reservation.",
+        "trigger": "Existing BLS branch of macro worker, not connected by this pilot.",
+        "side_effects": [],
+        "lineage": "Caller binds the exact body, returned request ID, response and attempt log; no payload retention here.",
+        "idempotency": "Immutable strict function of explicit date.",
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 0,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/bls_request_body_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "No writes; caller must preserve transaction and rollback-before-dispatch semantics.",
+        "test_profile": "pure_sql_atom_v1"
+      }
     }
   ]
 }
