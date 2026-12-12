@@ -6,8 +6,8 @@ from datetime import datetime
 
 from scripts.release_evidence import LEDGER, SHA, digest, read_commit_file
 
-MIGRATIONS = ("BR-B-SHARED-01", "BR-B-SHARED-02", "BR-B-SHARED-03")
-PATHS = tuple(f"business-radar/bronze/shared/capture_schema_v{i}.sql" for i in range(1, 4))
+MIGRATIONS = ("BR-B-SHARED-01", "BR-B-SHARED-02", "BR-B-SHARED-03", "BR-B-SHARED-04")
+PATHS = tuple(f"business-radar/bronze/shared/capture_schema_v{i}.sql" for i in range(1, 5))
 HEX = re.compile(r"[0-9a-f]{64}")
 REVIEWS = {
     "test_catalog_and_rollback",
@@ -90,7 +90,7 @@ def make_forward(commit, read_file=read_commit_file):
     ledger = json.loads(read_file(commit, LEDGER))
     if ledger.get("scope") != "PUBLIC_TEST_REHEARSAL_ONLY":
         raise ValueError("Wrong migration ledger scope")
-    rows = [row for row in ledger["migrations"] if row["id"] in MIGRATIONS]
+    rows = [row for row in ledger["migrations"] if row["id"].startswith("BR-B-SHARED-")]
     if tuple(row["id"] for row in rows) != MIGRATIONS:
         raise ValueError("Shared Bronze migration identity")
     sources = []

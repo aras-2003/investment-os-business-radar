@@ -183,3 +183,12 @@ content-addressing, timestamps, RLS and ACL remain unchanged. The schema accepts
 opaque bytes only; it is not source authority, JSON validation or canonical
 fact admission. BLS history is separately normalized as latest-vintage research.
 No runtime grant, network, scheduler, canonical writer or production release.
+
+## Shared Bronze NBP historical source scope v4
+
+Extend only the existing capture constraint from v3 to the fixed eight Table A
+history API URLs and three annual CSV archive URLs. Bound each body to 512 KiB,
+keep distinct source profiles, canonical media, parser version, generated digest,
+RLS and existing ACL. This scope cannot authorize requests, writes or a daily
+schedule; durable capture must use separately reviewed trusted execution.
+No production approval. Existing Treasury, DOL and BLS profiles are preserved.
