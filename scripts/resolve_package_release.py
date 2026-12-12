@@ -114,6 +114,10 @@ def resolve(repo, commit, package):
         from scripts.bronze_scope_v5_release import candidate_digest
 
         return run_id, "", candidate_digest(commit), ""
+    if package == "TREASURY_EDGE":
+        from scripts.treasury_edge_release import candidate_digest
+
+        return run_id, "", candidate_digest(commit), ""
     private, candidate, preflight = resolve_preflight(repo, commit)
     return run_id, private, candidate, preflight
 
