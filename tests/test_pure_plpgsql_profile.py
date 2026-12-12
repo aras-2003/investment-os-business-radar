@@ -63,9 +63,7 @@ class PureProfileTests(unittest.TestCase):
             self.assertTrue(check_expressions(sql))
 
     def test_acl_scope(self):
-        sql = SAMPLE["source"].replace(
-            "FROM PUBLIC, anon, authenticated", "FROM PUBLIC"
-        )
+        sql = SAMPLE["source"].replace("FROM PUBLIC, anon, authenticated", "FROM PUBLIC")
         self.assertIn(
             "ACL revoke must match exact function signature and roles",
             check_function(sql, SAMPLE["contract"]),
