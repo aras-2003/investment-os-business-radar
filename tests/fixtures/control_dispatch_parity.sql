@@ -26,6 +26,16 @@ BEGIN
         IS DISTINCT FROM 'BLOCKED_AUTHORIZATION'
     THEN RAISE EXCEPTION 'DISPATCH_UNAPPROVED'; END IF;
     cfg := jsonb_set(cfg,'{approved}','true');
+    UPDATE vault.decrypted_secrets
+    SET decrypted_secret=jsonb_set(cfg,'{project_url}', '"https://example.invalid"')::text WHERE name=route;
+    IF investment_os_internal.br_control_dispatch_execution_v1(p)->>'status'
+        IS DISTINCT FROM 'BLOCKED_CONFIGURATION' THEN RAISE EXCEPTION 'DISPATCH_BAD_URL'; END IF;
+    UPDATE vault.decrypted_secrets
+    SET decrypted_secret=jsonb_set(cfg,'{anon_jwt}',to_jsonb(
+        'synthetic.' || rtrim(translate(encode(convert_to('{"role":"service_role"}','UTF8'),'base64'),'+/','-_'),'=')
+        || '.synthetic'))::text WHERE name=route;
+    IF investment_os_internal.br_control_dispatch_execution_v1(p)->>'status'
+        IS DISTINCT FROM 'BLOCKED_CONFIGURATION' THEN RAISE EXCEPTION 'DISPATCH_PRIVILEGED_JWT'; END IF;
     UPDATE vault.decrypted_secrets SET decrypted_secret=cfg::text WHERE name=route;
     BEGIN
         out := investment_os_internal.br_control_dispatch_execution_v1(p);
@@ -48,9 +58,11 @@ BEGIN
        OR q.headers->>'Authorization' IS DISTINCT FROM 'Bearer ' || jwt
        OR tok IS NULL OR NOT EXISTS (SELECT 1 FROM investment_os_internal.br_control_execution_v1
            WHERE execution_id=eid AND request_id=q.id AND claim_sha256=encode(sha256(convert_to(tok,'UTF8')),'hex'))
-       OR NOT investment_os_internal.br_control_claim_execution_v1(eid,p,tok)
-       OR investment_os_internal.br_control_claim_execution_v1(eid,p,tok)
     THEN RAISE EXCEPTION 'DISPATCH_BINDING'; END IF;
+    IF NOT investment_os_internal.br_control_claim_execution_v1(eid,p,tok)
+    THEN RAISE EXCEPTION 'DISPATCH_CLAIM'; END IF;
+    IF investment_os_internal.br_control_claim_execution_v1(eid,p,tok)
+    THEN RAISE EXCEPTION 'DISPATCH_CLAIM_REPLAY'; END IF;
     IF investment_os_internal.br_control_dispatch_execution_v1(p)->>'status' IS DISTINCT FROM 'FINALIZE'
        OR (SELECT count(*) FROM net.mock_queue) <> 1
     THEN RAISE EXCEPTION 'DISPATCH_PENDING'; END IF;

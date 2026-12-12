@@ -78,7 +78,9 @@ def append_profile_valid(row):
 
 
 def procedural_paths(ledger):
-    return plpgsql_paths(ledger) | append_paths(ledger) | claim_paths(ledger) | runtime_paths(ledger)
+    return (
+        plpgsql_paths(ledger) | append_paths(ledger) | claim_paths(ledger) | runtime_paths(ledger)
+    )
 
 
 def dependency_fixtures(ledger):

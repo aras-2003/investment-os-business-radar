@@ -11,20 +11,15 @@ PROFILES = {
         "class": "atomic",
         "implementation": "investment_os_internal.br_bronze_treasury_capture_snapshot_v1",
         "source": "business-radar/bronze/treasury/capture_snapshot_v1.sql",
-        "depends_on": [
-            "B.TREASURY.PARSE.001",
-            "B.SHARED.CAPTURE.001"
-        ],
-        "side_effects": [
-            "append_bronze_capture"
-        ],
+        "depends_on": ["B.TREASURY.PARSE.001", "B.SHARED.CAPTURE.001"],
+        "side_effects": ["append_bronze_capture"],
         "resource_budget": {
             "max_formatted_loc": 100,
             "relation_reads": 1,
             "writes": 1,
-            "network_calls": 0
+            "network_calls": 0,
         },
-        "sha256": "711a8bab5f6c016bebd8f61c56f1e300e2d15db169dc91383ed6867d484bf093"
+        "sha256": "711a8bab5f6c016bebd8f61c56f1e300e2d15db169dc91383ed6867d484bf093",
     },
     "bounded_control_dispatch_v1": {
         "id": "C.SHARED.DISPATCH.001",
@@ -37,21 +32,18 @@ PROFILES = {
             "C.SHARED.PLAN.001",
             "C.SHARED.EXECUTION.001",
             "C.SHARED.CLAIM.001",
-            "B.TREASURY.CAPTURE.001"
+            "B.TREASURY.CAPTURE.001",
         ],
-        "side_effects": [
-            "enqueue_execution",
-            "reserve_execution"
-        ],
+        "side_effects": ["enqueue_execution", "reserve_execution"],
         "resource_budget": {
             "max_formatted_loc": 150,
             "relation_reads": 3,
             "writes": 2,
-            "network_calls": 1
+            "network_calls": 1,
         },
         "dependency_fixture": "tests/fixtures/control_dispatch_dependencies.sql",
         "dependency_fixture_sha256": "c72210b2b50e926d2331748e195f053636a30a82868af5453b7b61612ec9d21f",
-        "sha256": "6a968d57fe9bcdb485259951ac8c27997f6ff67066ab4404fea9ce4d46ffa0ff"
+        "sha256": "6a968d57fe9bcdb485259951ac8c27997f6ff67066ab4404fea9ce4d46ffa0ff",
     },
 }
 
@@ -70,7 +62,7 @@ def runtime_paths(ledger):
         entry["path"]: entry["contract"]
         for entry in ledger["migrations"]
         if entry["contract"].get("test_profile") in PROFILES
-    },
+    }
 
 
 def check_runtime(sql, contract):

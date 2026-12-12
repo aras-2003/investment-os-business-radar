@@ -150,6 +150,7 @@ def validate_processes(registry, tracked):
             or append_profile_valid(row)
             or schema_profile_valid(row)
             or claim_profile_valid(row)
+            or runtime_profile_valid(row)
         ):
             errors.append("Unqualified process profile or status")
     return errors
