@@ -151,3 +151,16 @@ function; the existing shared receipt trigger has NOT been changed. Before real
 activation, review and qualify a disjoint trigger routing change preserving all
 legacy families, failure receipt/retry accounting and actual consumer parity.
 No canonical publication or shared runtime change is authorized by this draft.
+
+## Terminal failure candidate
+
+The integrated positive lifecycle passed PostgreSQL CI 49023972177: six
+facts and receipts, rollback on a late failure and replay. A new private
+coordinator closes unsuccessful executions and uses an evidence-bound failure
+receipt plus BOUND_SOURCE_FAILURE occurrence attempt for approved, still-due
+transport or adapter failures. Receipt and attempt commit with terminal state,
+or none commit. Revoked or no-longer-due executions close without consuming a
+calendar retry. Existing source receipt trigger is unchanged; explicit disjoint
+routing is still required. Tests use disposable calendar, transport and receipt
+fixtures, not actual retry timing or durable source admission. No real runtime
+activation or permissions change.

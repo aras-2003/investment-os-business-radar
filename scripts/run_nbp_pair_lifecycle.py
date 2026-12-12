@@ -16,6 +16,9 @@ FILES = (
     "scripts/templates/nbp_daily_receipt_bind.sql.in",
     "scripts/templates/nbp_daily_finalize.sql.in",
     "tests/fixtures/nbp_daily_lifecycle_test.sql.in",
+    "scripts/templates/nbp_daily_failure_bind.sql.in",
+    "scripts/templates/nbp_daily_finish.sql.in",
+    "tests/fixtures/nbp_daily_failure_test.sql.in",
 )
 
 
