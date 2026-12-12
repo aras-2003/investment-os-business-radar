@@ -5,6 +5,7 @@ import zipfile
 
 from scripts.build_nbp_cutover import SOURCES, make_candidate
 from scripts.release_evidence import digest
+from scripts.verify_nbp_cutover import validate_candidate_archive
 
 COMMIT = "a" * 40
 
@@ -49,3 +50,46 @@ class NbpCutoverBundleTests(unittest.TestCase):
     def test_byte_change_changes_candidate(self):
         changed = make_candidate(COMMIT, lambda commit, path: source(commit, path) + b"-- changed\n")
         self.assertNotEqual(changed, make_candidate(COMMIT, source))
+
+
+class NbpArtifactTests(unittest.TestCase):
+    def setUp(self):
+        self.inner = make_candidate(COMMIT, source)
+        stream = io.BytesIO()
+        with zipfile.ZipFile(stream, "w") as archive:
+            archive.writestr("nbp-cutover.zip", self.inner)
+        self.raw = stream.getvalue()
+        self.artifact = {
+            "name": "nbp-cutover-candidate-123-1",
+            "expired": False,
+            "workflow_run": {"id": 123, "head_sha": COMMIT},
+            "digest": "sha256:" + digest(self.raw),
+        }
+
+    def check(self, raw=None, expected=None):
+        return validate_candidate_archive(
+            self.raw if raw is None else raw,
+            self.artifact,
+            COMMIT,
+            "123",
+            1,
+            self.inner if expected is None else expected,
+        )
+
+    def test_exact_archive(self):
+        self.assertEqual(self.check(), digest(self.inner))
+
+    def test_changed_bytes_and_wrong_candidate(self):
+        with self.assertRaises(ValueError):
+            self.check(raw=self.raw + b"bad")
+        with self.assertRaises(ValueError):
+            self.check(expected=b"other")
+
+    def test_wrong_attempt_and_expiry(self):
+        self.artifact["name"] = "nbp-cutover-candidate-123-2"
+        with self.assertRaises(ValueError):
+            self.check()
+        self.artifact["name"] = "nbp-cutover-candidate-123-1"
+        self.artifact["expired"] = True
+        with self.assertRaises(ValueError):
+            self.check()
