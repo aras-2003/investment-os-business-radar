@@ -71,6 +71,10 @@ def build(package, record, commit, candidate):
         from scripts.shared_scheduler_release import validate_evidence
 
         validate_evidence(evidence, commit, candidate, datetime.now(timezone.utc))
+    elif package == "TREASURY_EDGE":
+        from scripts.treasury_edge_release import validate_evidence
+
+        validate_evidence(evidence, commit, candidate, datetime.now(timezone.utc))
     else:
         raise ValueError("Package validator not admitted")
     return raw

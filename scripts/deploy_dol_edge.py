@@ -19,9 +19,14 @@ from scripts.deploy_bls_cutover import exact_private_main
 from scripts.deploy_nbp_cutover import database_env, psql
 from scripts.dol_edge_release import PACKAGE, SLUG, SOURCE, TEST_SLUG, prepare, validate_evidence
 from scripts.release_packages import unwrap_evidence
+from scripts.treasury_edge_release import ENTRYPOINT as TREASURY_ENTRYPOINT
+from scripts.treasury_edge_release import SLUG as TREASURY_SLUG
+from scripts.treasury_edge_release import SOURCE as TREASURY_SOURCE
+from scripts.treasury_edge_release import TEST_SLUG as TREASURY_TEST_SLUG
 
 API = "https://api.supabase.com/v1/projects/"
 MAX_RESPONSE = 128 * 1024
+WORKER_SLUGS = {SLUG, TEST_SLUG, TREASURY_SLUG, TREASURY_TEST_SLUG}
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -45,9 +50,10 @@ def request(url, method="GET", token=None, data=None, content_type=None):
 
 def multipart(bundle, slug=SLUG):
     """Expand only the fixed verified sources into separate multipart file parts."""
-    if slug not in {SLUG, TEST_SLUG}:
+    if slug not in WORKER_SLUGS:
         raise ValueError("Unknown worker slug")
-    names = (*SOURCE, "worker_config.ts")
+    treasury = slug in {TREASURY_SLUG, TREASURY_TEST_SLUG}
+    names = TREASURY_SOURCE if treasury else (*SOURCE, "worker_config.ts")
     if len(bundle) > 1024 * 1024:
         raise ValueError("Oversized Edge source bundle")
     try:
@@ -65,15 +71,15 @@ def multipart(bundle, slug=SLUG):
     boundary = "br-" + secrets.token_hex(24)
     if any(boundary.encode() in raw for raw in files.values()):
         raise ValueError("Multipart boundary collision")
-    metadata = json.dumps(
-        {
-            "entrypoint_path": "index.ts",
-            "import_map_path": "deno.json",
-            "name": slug,
-            "verify_jwt": True,
-            "static_patterns": [],
-        }
-    )
+    fields = {
+        "entrypoint_path": TREASURY_ENTRYPOINT if treasury else "index.ts",
+        "name": slug,
+        "verify_jwt": True,
+        "static_patterns": [],
+    }
+    if not treasury:
+        fields["import_map_path"] = "deno.json"
+    metadata = json.dumps(fields)
     parts = [
         (
             f'--{boundary}\r\nContent-Disposition: form-data; name="metadata"\r\n\r\n{metadata}\r\n'
@@ -106,11 +112,7 @@ def validate_metadata(row, slug=SLUG):
 
 
 def deploy(project, bundle, token, call=request, before_write=lambda: None, *, slug=SLUG):
-    if (
-        slug not in {SLUG, TEST_SLUG}
-        or not re.fullmatch(r"[a-z0-9]{20}", project)
-        or not token.strip()
-    ):
+    if slug not in WORKER_SLUGS or not re.fullmatch(r"[a-z0-9]{20}", project) or not token.strip():
         raise ValueError("Missing or invalid Edge target/credential")
     endpoint = API + project + "/functions/"
     try:
@@ -135,7 +137,7 @@ def deploy(project, bundle, token, call=request, before_write=lambda: None, *, s
     status, actual = call(endpoint + slug, token=token)
     if status != 200 or validate_metadata(actual, slug) != digest:
         raise ValueError("Edge readback drift")
-    # An unsigned, unauthenticated request must not reach DOL data transport.
+    # An unauthenticated request must not reach the worker transport.
     try:
         call(
             f"https://{project}.supabase.co/functions/v1/{slug}",
