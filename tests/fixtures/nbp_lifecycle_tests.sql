@@ -79,7 +79,9 @@ BEGIN
         END IF;
         IF NOT EXISTS (
             SELECT 1 FROM radar_runtime.nbp_fetch_log l
-            WHERE l.slot_at=s AND l.status=expected AND l.finished_at=t+interval '600 seconds'
+            WHERE l.slot_at=s AND l.status=expected
+                AND l.finished_at=t+CASE WHEN expected='VERIFIED' THEN interval '601 seconds'
+                    ELSE interval '600 seconds' END
                 AND l.html_hash=md5(html)
                 AND l.api_hash IS NOT DISTINCT FROM CASE WHEN scenario='timeout' THEN NULL
                     WHEN scenario='mismatch' THEN md5(replace(api,'4.0123','4.1234')) ELSE md5(api) END
@@ -87,6 +89,15 @@ BEGIN
             RAISE EXCEPTION 'Completion evidence mismatch in %', scenario;
         END IF;
         IF expected='VERIFIED' THEN
+            IF NOT EXISTS (
+                SELECT 1 FROM public.decision_radar_occurrence_queue_v1(t+interval '600 seconds')
+                WHERE occurrence_id=1 AND status='DUE'
+            ) OR NOT EXISTS (
+                SELECT 1 FROM public.decision_radar_occurrence_queue_v1(t+interval '601 seconds')
+                WHERE occurrence_id=1 AND status='RESOLVED'
+            ) THEN
+                RAISE EXCEPTION 'Receipt visibility must respect persisted timestamp';
+            END IF;
             IF NOT EXISTS (
                 SELECT 1 FROM radar_runtime.ci_receipt r
                 JOIN radar_runtime.nbp_fetch_log l ON l.run_key=r.run_key
