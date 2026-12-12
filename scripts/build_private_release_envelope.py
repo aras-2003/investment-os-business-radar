@@ -44,6 +44,13 @@ def build(package, record, commit, candidate):
 
         spec = json.loads(read_commit_file(commit, SPEC))
         validate_evidence(evidence, commit, candidate, datetime.now(timezone.utc), spec)
+    elif package == "BLS_GOLD":
+        from scripts.bls_gold_release import validate_evidence
+        from scripts.bls_history_replay import SPEC
+        from scripts.release_evidence import read_commit_file
+
+        spec = json.loads(read_commit_file(commit, SPEC))
+        validate_evidence(evidence, commit, candidate, datetime.now(timezone.utc), spec)
     elif package == "SHARED_FINALIZER":
         from scripts.shared_finalizer_release import validate_evidence
 

@@ -7,12 +7,16 @@ import subprocess
 from pathlib import Path
 
 if __package__:
+    from scripts.check_bls_gold import PATH as gold_path
+    from scripts.check_bls_gold import validate_identity as validate_gold
     from scripts.check_bls_silver import PATH as silver_path
     from scripts.check_bls_silver import validate_identity as validate_silver
     from scripts.check_bronze_schema import schema_paths
     from scripts.process_profiles import procedural_paths
     from scripts.repository_layout import LAYOUT_DOCS, validate_layout
 else:
+    from check_bls_gold import PATH as gold_path
+    from check_bls_gold import validate_identity as validate_gold
     from check_bls_silver import PATH as silver_path
     from check_bls_silver import validate_identity as validate_silver
     from check_bronze_schema import schema_paths
@@ -114,7 +118,7 @@ def validate(matrix):
 
 
 def allowed_bootstrap_path(name, procedural_paths=()):
-    if name == silver_path:
+    if name in {silver_path, gold_path}:
         return True  # Exact scoped research reader, dedicated SQL and integration gate.
     if name == "infrastructure/security/treasury_claim_bridge_v1.sql":
         return True  # Exact bridge, dedicated security and integration gate.
@@ -155,6 +159,7 @@ def main():
     )
     errors.extend(validate_layout(set(tracked)))
     errors.extend(validate_silver())
+    errors.extend(validate_gold())
     for path, digest in (DOL_EDGE_DIAGNOSTIC | EDGE_TRANSPORT_CANDIDATES).items():
         artifact = ROOT / path
         if (
