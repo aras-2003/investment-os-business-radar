@@ -27,7 +27,9 @@ class BLSCutoverTests(unittest.TestCase):
         raw = make_candidate(COMMIT, BASE, digest(BASE), source)
         self.assertEqual(raw, make_candidate(COMMIT, BASE, digest(BASE), source))
         with zipfile.ZipFile(io.BytesIO(raw)) as archive:
-            self.assertEqual(set(archive.namelist()), {"manifest.json", "forward.sql", "rollback.sql"})
+            self.assertEqual(
+                set(archive.namelist()), {"manifest.json", "forward.sql", "rollback.sql"}
+            )
             manifest = json.loads(archive.read("manifest.json"))
             forward = archive.read("forward.sql")
             rollback = archive.read("rollback.sql")
