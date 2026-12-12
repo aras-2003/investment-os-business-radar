@@ -203,9 +203,12 @@ def check_function(sql, contract):
     definition = parsed[0].stmt
     settings = [opt.arg for opt in definition.options if opt.defname == "set"]
     expected = parse_sql("SET search_path = '';")[0].stmt
-    if settings != [expected] or len(opts) != len(definition.options) or set(opts) - {
-        "as", "language", "security", "set", "volatility"
-    }:
+    allowed_options = {"as", "language", "security", "set", "volatility"}
+    if (
+        settings != [expected]
+        or len(opts) != len(definition.options)
+        or set(opts) - allowed_options
+    ):
         errors.append("Unexpected function options or nonempty search path")
     if not re.fullmatch(r"investment_os_internal\.[a-z_][a-z0-9_]*", ".".join(names)):
         return errors + ["Invalid pure function identity"]
@@ -233,12 +236,12 @@ def check_function(sql, contract):
         "CreateFunctionStmt"
     ]
     formatted_body = function_body(options(formatted_node))
-    if inspect_function(formatted) != measures or normalize_tokens(body) != normalize_tokens(
-        formatted_body
+    if (
+        inspect_function(formatted) != measures
+        or normalize_tokens(body) != normalize_tokens(formatted_body)
     ):
         errors.append("Formatter changed procedural tokens")
-    if sum(bool(line.strip()) for line in formatted_body.splitlines()) > contract[
-        "resource_budget"
-    ]["max_formatted_loc"]:
+    limit = contract["resource_budget"]["max_formatted_loc"]
+    if sum(bool(line.strip()) for line in formatted_body.splitlines()) > limit:
         errors.append("Formatted LOC exceeds declared process budget")
     return errors
