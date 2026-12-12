@@ -12,6 +12,8 @@ CATALOG_EXPORTS = {"scripts/export_function_manifest.sql", "scripts/export_schem
 ADAPTER_FIXTURES = {
     "tests/fixtures/nbp_adapter_candidate.sql",
     "tests/fixtures/nbp_adapter_mock.sql",
+    "tests/fixtures/nbp_authority_candidate.sql",
+    "tests/fixtures/nbp_authority_mock.sql",
 }
 CLOCKS = {
     "now",

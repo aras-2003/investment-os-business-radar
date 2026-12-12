@@ -50,3 +50,26 @@ Real TEST pg_net 0.20.4 and log are absent. An isolated rollback-only dependency
 probe can test queue semantics if approved and supported; never commit live
 requests. Actual transport and retention remain unverified. No cutover until
 the full source-family acceptance and exact-main owner release approval.
+
+## Authoritative dispatch boundary (candidate only)
+
+B.NBP.AUTHORITY.005 receives only explicit as-of and smoke request from the
+trusted worker. It acquires the same lock, prevents dispatch before finalization
+or while pending, checks the existing exact source approval predicate, derives
+Warsaw floor/next slot and day boundaries, selects a due occurrence, and invokes
+the existing candidate. The original source authorization limits two paired
+requests per Warsaw day and one per slot. The legacy smoke-first branch can
+violate these limits; the outer guard fails closed for both smoke and due.
+This is a deliberate rights-preserving tightening, not legacy parity in those
+conflicting cases. No production policy or live worker is changed. Equal-date
+eligible occurrences have an explicit descending ID tie-break; existing
+production readback found no duplicate source dates in the NBP queue.
+
+The fixture checks approval, cost, marker, due filtering, pending/finalization,
+smoke limits and Warsaw DST. Still requires actual caller integration, log/FK/
+index/ACL parity, real queue rollback tests, and scoped application admission.
+The retained source approval is for published numeric USD mid, personal use,
+and NBP attribution; full persistent HTML or API payload storage is not approved
+by this contract. Do not retain response bodies absent an additional rights and
+capacity decision. Hashes alone cannot enable full parser replay. Keep the
+source's existing capture policy unchanged pending this decision.

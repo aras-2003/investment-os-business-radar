@@ -13,6 +13,10 @@ ROOT = Path(__file__).resolve().parents[1]
 CANDIDATE = "tests/fixtures/nbp_adapter_candidate.sql"
 MOCK = "tests/fixtures/nbp_adapter_mock.sql"
 CANDIDATE_SHA256 = "b3258ddbedab2be6ee82d45d4901f8d5409b421ca8d1b4152be7871a63a9727f"
+AUTHORITY = "tests/fixtures/nbp_authority_candidate.sql"
+AUTHORITY_MOCK = "tests/fixtures/nbp_authority_mock.sql"
+AUTHORITY_SHA256 = "1bee6d1439fef2bf0bdcaa0e3b3a00adaa942b1925be7acc9a4a188b7087fdbe"
+AUTHORITY_MOCK_SHA256 = "253cf9f66092920accb248a7621c0a159a20f0cb7c23a5b5c26278617a27b0ed"
 MOCK_SHA256 = "d76985b6372ff88856f476feb5ebf5c10c842cde1b4b7769bda04cd6c838a1a4"
 
 
@@ -32,9 +36,13 @@ def lexical_tokens(sql):
     return [[part[token.start : token.end + 1] for token in scan(part)] for part in sections]
 
 
-def validate_candidate(sql):
+def validate_candidate(sql, *, authority=False):
+    expected_digest = AUTHORITY_SHA256 if authority else CANDIDATE_SHA256
+    expected_name = (
+        "br_bronze_nbp_dispatch_authorized_v1" if authority else "br_bronze_nbp_enqueue_pair_v1"
+    )
     errors = []
-    if hashlib.sha256(sql.encode()).hexdigest() != CANDIDATE_SHA256:
+    if hashlib.sha256(sql.encode()).hexdigest() != expected_digest:
         errors.append("Candidate bytes differ from reviewed fixture")
     statements = [item["stmt"] for item in json.loads(parse_sql_json(sql))["stmts"]]
     if [next(iter(stmt)) for stmt in statements] != ["CreateFunctionStmt", "GrantStmt"]:
@@ -42,7 +50,7 @@ def validate_candidate(sql):
     node = statements[0]["CreateFunctionStmt"]
     opts = options(node)
     if (
-        strings(node["funcname"]) != ["investment_os_internal", "br_bronze_nbp_enqueue_pair_v1"]
+        strings(node["funcname"]) != ["investment_os_internal", expected_name]
         or node.get("replace", False)
         or opts.get("language", {}).get("String", {}).get("sval") != "plpgsql"
         or opts.get("volatility", {}).get("String", {}).get("sval") != "volatile"
@@ -80,6 +88,13 @@ def validate_mock(sql):
 
 
 def validate():
-    return validate_candidate((ROOT / CANDIDATE).read_text()) + validate_mock(
+    errors = validate_candidate((ROOT / CANDIDATE).read_text()) + validate_mock(
         (ROOT / MOCK).read_text()
     )
+    errors.extend(validate_candidate((ROOT / AUTHORITY).read_text(), authority=True))
+    mock = (ROOT / AUTHORITY_MOCK).read_text()
+    if hashlib.sha256(mock.encode()).hexdigest() != AUTHORITY_MOCK_SHA256:
+        errors.append("Authority mock differs from reviewed fixture")
+    if any(key == "CreateExtensionStmt" for key, _ in walk(json.loads(parse_sql_json(mock)))):
+        errors.append("Authority mock must never enable networking")
+    return errors
