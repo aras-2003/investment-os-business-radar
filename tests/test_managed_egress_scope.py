@@ -119,7 +119,9 @@ class ScopedManagedEgressTests(unittest.TestCase):
         for url in (
             original[0]["url"].replace("https:", "http:"),
             original[0]["url"].replace("home.treasury.gov", "home.treasury.gov.example.invalid"),
-            original[0]["url"].replace("daily_treasury_yield_curve", "daily_treasury_real_yield_curve"),
+            original[0]["url"].replace(
+                "daily_treasury_yield_curve", "daily_treasury_real_yield_curve"
+            ),
             original[0]["url"].replace("field_tdr_date_value_month", "field_tdr_date_value"),
             original[0]["url"] + "#fragment",
         ):
