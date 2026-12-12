@@ -255,3 +255,20 @@ bodies and cron definitions plus unchanged legacy functions, private ACL and
 an idle tick. This is a package generator, not an admitted production executor.
 Source approvals, active scheduling, actual successful hosted publication and
 protected deployment qualification remain separate gates.
+
+## Protected disabled-core CD candidate
+
+The scheduler and exact incremental package passed eight of eight public CI
+jobs in runs 49032634692 and 49032900308. Hosted TEST rollback at 22:13:43 UTC
+executed the 11 exact migrations and their baseline/preservation guards after
+rehearsing the already separate cumulative v5 prerequisite. The idle tick
+sent zero HTTP requests; rollback restored v1 and preserved all 3024 facts
+and 11 captures. Read-only PROD preflight confirmed v5 and the inactive shared
+job. TEST and PROD legacy receipt bodies differ only in DOL prefix handling;
+three helper functions have additional service-role execute rights on PROD.
+The disabled-core package must preserve each target's existing function body
+and ACL, not synchronize them. Protected NBP_DAILY_CORE CD candidate pins
+both the exact private baseline and the reviewed new target catalog, requires
+exact-main CI and actual owner environment approval, rehearses the transaction
+with rollback before writing, and independently verifies the installed catalog.
+No activation, evidence record, or production run is implied by workflow wiring.

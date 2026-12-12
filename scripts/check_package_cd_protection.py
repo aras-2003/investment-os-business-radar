@@ -204,6 +204,7 @@ def main(argv=None):
                     "DOL_EDGE",
                     "TREASURY_EDGE",
                     "NBP_HISTORY",
+                    "NBP_DAILY_CORE",
                 }
                 and run.get("display_title") != f"{package} deploy"
             ):

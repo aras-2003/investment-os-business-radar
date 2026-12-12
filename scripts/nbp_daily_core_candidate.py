@@ -130,6 +130,23 @@ BASELINE_CATALOG = f"""SELECT encode(sha256(convert_to(jsonb_build_object(
     'pg_net',(SELECT extversion FROM pg_extension WHERE extname='pg_net'),
     'pg_cron',(SELECT extversion FROM pg_extension WHERE extname='pg_cron')
     )::text,'UTF8')),'hex') FROM pg_class c WHERE c.oid='{EXECUTION}'::regclass"""
+# Only the touched catalog is compared between TEST and PROD; the legacy
+# function bodies and ACLs are independently bound to each target baseline.
+TARGET_SHAPE = BASELINE_CATALOG.replace(
+    function_catalog(OLD_SIGNATURES + ", '" + TICK + "'"), function_catalog(ALL_SIGNATURES)
+)
+TARGET_CATALOG = f"""SELECT encode(sha256(convert_to(jsonb_build_object(
+    'shape',({TARGET_SHAPE}),
+    'triggers',(SELECT jsonb_agg(jsonb_build_array(t.tgname,t.tgenabled,pg_get_triggerdef(t.oid))
+      ORDER BY t.tgname) FROM pg_trigger t
+      WHERE t.tgrelid='public.decision_radar_ingestion_receipts'::regclass
+        AND t.tgname IN ('decision_radar_bind_auto_worker_receipt_v1',
+            'br_nbp_bind_pair_success_v1','br_nbp_bind_pair_failure_v1')),
+    'execution_client_access',(SELECT bool_or(has_table_privilege(r.oid,'{EXECUTION}',
+        'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+        OR has_any_column_privilege(r.oid,'{EXECUTION}','SELECT,INSERT,UPDATE,REFERENCES'))
+        FROM pg_roles r WHERE r.rolname IN ('anon','authenticated','service_role'))
+    )::text,'UTF8')),'hex')"""
 PRESERVE = f"""SELECT encode(sha256(convert_to(jsonb_build_object(
     'executions',(SELECT coalesce(jsonb_agg(to_jsonb(e)-ARRAY[
       'transport_kind','response_role','secondary_request_id','secondary_response_role',
