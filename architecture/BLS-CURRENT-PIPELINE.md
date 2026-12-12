@@ -73,3 +73,13 @@ canonical tables by the fixture writer, no fake legacy logs, no disabled trigger
 no production grant or new runtime schema. This is a contract test, not the live
 writer: real receipt binding, immutable occurrence scope, current approval and
 shared finalization still require the admitted common implementation.
+
+## Parser admission boundary
+
+The already tested parser bytes are promoted from a candidate template to the
+single registered Bronze application source business-radar/bronze/bls/parse_current_v1.sql. Process B.BLS.PARSE.001,
+migration BR-B-BLS-02, exact digest, zero relation reads/writes/network calls,
+invoker ACL and bounded procedural structure. The existing runner now exercises
+that exact application file and tracked parity fixture. This is TEST_ONLY
+qualification, not a production release. The shared capture constraint and
+runtime still remain candidate-only pending the common route and NBP scope.

@@ -1,9 +1,27 @@
-"""Exact bounded runtime profiles for the first shared Control Plane route."""
+"""Exact bounded runtime profiles for reviewed source and Control Plane artifacts."""
 
 import hashlib
 
 # Exact reviewed artifact and effect contracts; no generic network/SQL admission.
 PROFILES = {
+    "bounded_bls_current_parser_v1": {
+        "id": "B.BLS.PARSE.001",
+        "layer": "bronze",
+        "type": "TRANSFORM",
+        "class": "domain",
+        "implementation": "investment_os_internal.br_bronze_bls_parse_current_v1",
+        "source": "business-radar/bronze/bls/parse_current_v1.sql",
+        "depends_on": [],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 150,
+            "relation_reads": 0,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/bls_current_parser_parity.sql",
+        "sha256": "6f2979f6bb1831f143e7d37dac747726fbf89e5d084859016bc93099e7f62972",
+    },
     "bounded_bronze_capture_v1": {
         "id": "B.TREASURY.CAPTURE.001",
         "layer": "bronze",

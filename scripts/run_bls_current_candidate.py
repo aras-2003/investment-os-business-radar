@@ -13,9 +13,9 @@ def main():
     cmd += ["-U", "postgres", "-d", "postgres"]
     paths = (
         "scripts/templates/bls_current_scope_candidate.sql.in",
-        "scripts/templates/bls_current_parser_candidate.sql.in",
+        "business-radar/bronze/bls/parse_current_v1.sql",
         "scripts/templates/bls_current_capture_candidate.sql.in",
-        "scripts/templates/bls_current_parity.sql.in",
+        "tests/fixtures/bls_current_parser_parity.sql",
         "scripts/templates/bls_current_capture_parity.sql.in",
     )
     source = "\n".join(Path(p).read_text() for p in paths)
@@ -41,7 +41,7 @@ def main():
             "business-radar/bronze/shared/capture_schema_v4.sql",
             "business-radar/control-plane/audit/execution_schema_v1.sql",
             "scripts/templates/bls_current_scope_candidate.sql.in",
-            "scripts/templates/bls_current_parser_candidate.sql.in",
+            "business-radar/bronze/bls/parse_current_v1.sql",
             "scripts/templates/bls_current_capture_candidate.sql.in",
             "scripts/templates/bls_current_silver_dependencies.sql.in",
             "scripts/templates/bls_current_silver_candidate.sql.in",
