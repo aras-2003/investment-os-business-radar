@@ -32,8 +32,7 @@ def select_run(rows, repo, commit):
     return str(max(matches, key=lambda row: int(row["id"]))["id"])
 
 
-def resolve(repo, commit, package, private, requested):
-    require_package(package)
+def resolve_ci_run(repo, commit):
     if not SHA.fullmatch(commit):
         raise ValueError("Invalid commit")
     rows = json.loads(
@@ -43,7 +42,12 @@ def resolve(repo, commit, package, private, requested):
             "&event=push&branch=main&status=success&per_page=100",
         )
     )["workflow_runs"]
-    run_id = select_run(rows, repo, commit)
+    return select_run(rows, repo, commit)
+
+
+def resolve(repo, commit, package, private, requested):
+    require_package(package)
+    run_id = resolve_ci_run(repo, commit)
     if package == "NBP":
         if private or requested:
             raise ValueError("NBP identity is resolved automatically")
@@ -57,6 +61,8 @@ def resolve(repo, commit, package, private, requested):
 
 def main():
     try:
+        if os.environ.get("BR_RELEASE_MODE", "verify") not in {"verify", "deploy"}:
+            raise ValueError("unsupported public verification mode")
         run_id, candidate = resolve(
             os.environ["GITHUB_REPOSITORY"],
             os.environ["GITHUB_SHA"],

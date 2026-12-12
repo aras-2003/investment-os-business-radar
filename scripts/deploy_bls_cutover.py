@@ -135,17 +135,16 @@ def validate_evidence(evidence, commit, private, candidate, now):
         raise ValueError("missing private ruleset review")
 
 
-def prepare(commit, private, evidence, read=private_file):
+def prepare_candidate(commit, private, read=private_file, build=make_candidate):
     baseline = read(private, BASELINE)
     inventory = read(private, INVENTORY)
     gold = read(private, GOLD)
     rehearsal = read(private, PACKAGE + "manifest.json")
-    if (
-        digest(inventory) != evidence["inventory_sha256"]
-        or digest(gold) != evidence["gold_inventory_sha256"]
-        or digest(rehearsal) != evidence["rehearsal_manifest_sha256"]
-    ):
-        raise ValueError("private inventory drift")
+    metadata = {
+        "inventory_sha256": digest(inventory),
+        "gold_inventory_sha256": digest(gold),
+        "rehearsal_manifest_sha256": digest(rehearsal),
+    }
     rows = json.loads(inventory)["objects"]
     workers = [row for row in rows if row["identity"] == WORKER and row["path"] == BASELINE]
     if len(rows) != 19 or len(workers) != 1 or workers[0]["sha256"] != digest(baseline):
@@ -168,9 +167,8 @@ def prepare(commit, private, evidence, read=private_file):
         for key, value in expected.items()
     ):
         raise ValueError("dependency inventory invalid")
-    raw = make_candidate(commit, baseline, workers[0]["sha256"])
-    if digest(raw) != evidence["candidate_sha256"]:
-        raise ValueError("candidate digest mismatch")
+    raw = build(commit, baseline, workers[0]["sha256"])
+    metadata["candidate_sha256"] = digest(raw)
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
         manifest = json.loads(archive.read("manifest.json"))
         for name in ("forward.sql", "rollback.sql"):
@@ -179,7 +177,19 @@ def prepare(commit, private, evidence, read=private_file):
                 raise ValueError("rehearsed SQL drift")
             if digest(actual) != json.loads(rehearsal)["files"][name]:
                 raise ValueError("rehearsal digest mismatch")
-        return archive.read("forward.sql").decode(), manifest["candidate_sha256"], expected
+        return (
+            archive.read("forward.sql").decode(),
+            manifest["candidate_sha256"],
+            expected,
+            metadata,
+        )
+
+
+def prepare(commit, private, evidence, read=private_file):
+    forward, worker_sha, expected, metadata = prepare_candidate(commit, private, read)
+    if any(evidence[key] != value for key, value in metadata.items()):
+        raise ValueError("private inventory or candidate digest mismatch")
+    return forward, worker_sha, expected
 
 
 def dependency_guard(expected):
