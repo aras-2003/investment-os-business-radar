@@ -173,3 +173,6 @@ for file in tests/fixtures/bronze_evidence_candidate.sql tests/fixtures/bronze_e
     docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d bronze_evidence < "$file"
 done
 echo "PASS: shared Bronze evidence, source scope, content digest, replay, rollback and ACL"
+
+# Registered Bronze DDL: exact ledger bytes, isolated database and ACL tests.
+python3 -m scripts.run_bronze_schema --container "$name"
