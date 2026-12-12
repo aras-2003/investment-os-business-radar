@@ -117,3 +117,17 @@ receipt time for the post-write check and final log timestamp. The offline fixtu
 models receipt visibility after the initial as-of; no early resolution or orphan
 receipt is accepted. Actual receipt trigger and private target parity remain
 required before cutover. No deployment or release-policy change.
+
+## BR-B-NBP-05 — worker orchestration candidate
+
+One invoker entry point uses the existing worker lock and prioritizes archival
+handoff, oldest pending response, then authorized dispatch. DUE and SMOKE
+completion are separate; smoke reads a matching verified observation and never
+writes canonical facts or receipts. Archive reuses the existing Gold snapshot
+and retry interfaces, verifies exactly ten model results, rolls back incomplete
+archive/attempt writes, and retains the existing three-attempt cap. No Gold
+formula or scheduler changes. Known existing-value or metadata conflicts
+produce a targeted failed receipt; other writer faults propagate and roll back.
+Synthetic CI uses explicit archive/attempt interface doubles; no real Gold
+calculation is certified. Private TEST integration, application ledger admission
+and exact-main deployment/rollback are separate gates; no production cutover.

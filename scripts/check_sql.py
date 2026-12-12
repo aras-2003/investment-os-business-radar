@@ -18,6 +18,9 @@ ADAPTER_FIXTURES = {
     "tests/fixtures/nbp_authority_mock.sql",
     "tests/fixtures/nbp_completion_candidate.sql",
     "tests/fixtures/nbp_completion_dependencies.sql",
+    "tests/fixtures/nbp_finalize_candidate.sql",
+    "tests/fixtures/nbp_smoke_candidate.sql",
+    "tests/fixtures/nbp_worker_candidate.sql",
 }
 CLOCKS = {
     "now",
