@@ -12,6 +12,7 @@ from pglast.parser import parse_sql_json
 from scripts.check_plpgsql import format_function, inspect_function
 from scripts.check_pure_plpgsql import function_body, options
 from scripts.check_sql import ADAPTER_FIXTURES, CATALOG_EXPORTS, strings, walk
+from scripts.check_treasury_control_candidate import FINALIZER, FIXTURES
 from scripts.process_profiles import dependency_fixtures, procedural_paths
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -112,10 +113,14 @@ def main():
         and name not in (CATALOG_EXPORTS | ADAPTER_FIXTURES)
         and name not in procedural
         and name not in fixtures
+        and name not in FIXTURES
     ]
     try:
         result = summarize([p.read_text() for p in paths])
-        measurements = [measure_procedural((ROOT / name).read_text()) for name in procedural]
+        measurements = [
+            measure_procedural((ROOT / name).read_text())
+            for name in set(procedural) | {FINALIZER}
+        ]
         result["procedural_definitions_measured"] = len(measurements)
         result["max_procedural_nesting"] = max((m["nesting"] for m in measurements), default=0)
         result["max_procedural_formatted_loc"] = max(
