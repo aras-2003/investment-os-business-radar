@@ -64,6 +64,7 @@ def check_schema(sql, contract):
     expected = [node.stmt for node in parse_sql(EXPECTED)]
     if actual != expected:
         return ["Bronze schema DDL differs from reviewed exact shape"]
-    if sum(bool(line.strip()) for line in sql.splitlines()) > contract["resource_budget"]["max_formatted_loc"]:
+    loc = sum(bool(line.strip()) for line in sql.splitlines())
+    if loc > contract["resource_budget"]["max_formatted_loc"]:
         return ["Bronze schema LOC exceeds budget"]
     return []
