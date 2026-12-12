@@ -38,7 +38,11 @@ def valid_bundle_scope(entry):
     path = entry["path"]
     if re.fullmatch(r"business-radar/(bronze|silver|gold)/[a-zA-Z0-9_./-]+\.sql", path):
         return True
-    from scripts.check_bronze_schema import CONTROL_PAIR_PROFILE, CONTROL_PROFILE, schema_profile_valid
+    from scripts.check_bronze_schema import (
+        CONTROL_PAIR_PROFILE,
+        CONTROL_PROFILE,
+        schema_profile_valid,
+    )
     from scripts.check_control_claim import claim_profile_valid
     from scripts.check_control_runtime import runtime_profile_valid
 
