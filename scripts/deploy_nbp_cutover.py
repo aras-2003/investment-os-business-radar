@@ -168,7 +168,7 @@ def main():
     write_started = False
     try:
         # Re-verify actual approval in the same protected job.
-        if protection_main() != 0:
+        if protection_main(["--approved"]) != 0:
             return 1
         commit = os.environ["GITHUB_SHA"]
         candidate = os.environ["CANDIDATE_SHA256"]
