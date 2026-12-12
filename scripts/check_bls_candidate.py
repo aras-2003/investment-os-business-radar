@@ -52,9 +52,15 @@ def validate_parser():
 def validate_completion():
     sql = (ROOT / "tests/fixtures/bls_completion_candidate.sql").read_text()
     deps = (ROOT / "tests/fixtures/bls_completion_dependencies.sql").read_text()
-    if hashlib.sha256(sql.encode()).hexdigest() != "d6b778c0ca98d8da8e1b9aafaf6235e562d83802a1b7215e7fb414f6b02755e6":
+    if (
+        hashlib.sha256(sql.encode()).hexdigest()
+        != "d6b778c0ca98d8da8e1b9aafaf6235e562d83802a1b7215e7fb414f6b02755e6"
+    ):
         return ["BLS completion candidate digest mismatch"]
-    if hashlib.sha256(deps.encode()).hexdigest() != "1a69a6c6c4e385b45c127e705b4e94979cafd901c47f7b0dc88d162f15b764ec":
+    if (
+        hashlib.sha256(deps.encode()).hexdigest()
+        != "1a69a6c6c4e385b45c127e705b4e94979cafd901c47f7b0dc88d162f15b764ec"
+    ):
         return ["BLS completion dependencies digest mismatch"]
     statements = [item["stmt"] for item in json.loads(parse_sql_json(sql))["stmts"]]
     if [next(iter(stmt)) for stmt in statements] != ["CreateFunctionStmt", "GrantStmt"]:
