@@ -32,7 +32,10 @@ def main():
             cert.write_text(os.environ["BR_PROD_DB_CA"], encoding="utf-8")
             cert.chmod(0o600)
             env = database_env(evidence, cert)
-            if psql(env, "SELECT current_user='postgres' AND current_database()='postgres';") != "t":
+            if (
+                psql(env, "SELECT current_user='postgres' AND current_database()='postgres';")
+                != "t"
+            ):
                 raise ValueError("Unexpected database role")
             psql(env, "BEGIN READ ONLY;\n" + guard + "ROLLBACK;")
             exact_main(commit)

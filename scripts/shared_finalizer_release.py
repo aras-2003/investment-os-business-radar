@@ -1,4 +1,4 @@
-"""Pinned, reviewed-by-release Shared Finalizer core identity; no dynamic SQL admission."""
+"""Pinned Shared Finalizer core identity; no dynamic SQL admission."""
 
 import json
 import re
@@ -39,8 +39,10 @@ def validate_evidence(evidence, commit, candidate, now):
     if stamp.tzinfo is None or not 0 <= (now - stamp).total_seconds() <= 86400:
         raise ValueError("Shared Finalizer evidence freshness")
     reviews = evidence["reviews"]
-    if not isinstance(reviews, dict) or set(reviews) != REVIEWS or not all(
-        isinstance(value, str) and value.strip() for value in reviews.values()
+    if (
+        not isinstance(reviews, dict)
+        or set(reviews) != REVIEWS
+        or not all(isinstance(value, str) and value.strip() for value in reviews.values())
     ):
         raise ValueError("Shared Finalizer review references")
     deps = evidence["dependencies"]

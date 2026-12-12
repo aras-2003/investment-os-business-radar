@@ -1,11 +1,17 @@
 import hashlib
 import json
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 from scripts.release_packages import execute_package, verify_artifact
-from scripts.shared_finalizer_release import CANDIDATE_SHA256, PACKAGE, prepare, validate_evidence
+from scripts.shared_finalizer_release import (
+    CANDIDATE_SHA256,
+    PACKAGE,
+    REVIEWS,
+    prepare,
+    validate_evidence,
+)
 
 COMMIT = "a" * 40
 
@@ -57,3 +63,28 @@ class SharedFinalizerReleaseTests(unittest.TestCase):
             validate_evidence(
                 {"scope": "OTHER"}, COMMIT, CANDIDATE_SHA256, datetime.now(timezone.utc)
             )
+
+    def test_exact_fresh_review_and_dependency_inventory(self):
+        now = datetime.now(timezone.utc)
+        deps = {f"synthetic.function_{i}()": "b" * 64 for i in range(7)}
+        fingerprint = hashlib.sha256(
+            json.dumps(deps, sort_keys=True, separators=(",", ":")).encode()
+        ).hexdigest()
+        evidence = {
+            "scope": "SHARED_FINALIZER_PRODUCTION_RELEASE_V1",
+            "commit": COMMIT,
+            "candidate_sha256": CANDIDATE_SHA256,
+            "private_commit": "b" * 40,
+            "project_ref": "x" * 20,
+            "reviewed_at": now.isoformat(),
+            "reviews": {key: "synthetic-review-reference" for key in REVIEWS},
+            "dependencies": deps,
+            "rulesets": {},
+        }
+        with patch("scripts.shared_finalizer_release.DEPENDENCIES_SHA256", fingerprint):
+            validate_evidence(evidence, COMMIT, CANDIDATE_SHA256, now)
+            with self.assertRaises(ValueError):
+                validate_evidence(evidence, COMMIT, CANDIDATE_SHA256, now + timedelta(days=2))
+            deps["synthetic.function_0()"] = "c" * 64
+            with self.assertRaises(ValueError):
+                validate_evidence(evidence, COMMIT, CANDIDATE_SHA256, now)
