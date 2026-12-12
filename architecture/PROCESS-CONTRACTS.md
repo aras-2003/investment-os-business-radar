@@ -192,3 +192,16 @@ keep distinct source profiles, canonical media, parser version, generated digest
 RLS and existing ACL. This scope cannot authorize requests, writes or a daily
 schedule; durable capture must use separately reviewed trusted execution.
 No production approval. Existing Treasury, DOL and BLS profiles are preserved.
+
+## Control Plane finalizer v2: pg_net transaction clock semantics
+
+Actual hosted TEST on pg_net 0.20.4 showed response `created` (default now())
+preceding the committed claim, while the receipt's acquisition timestamp
+followed the claim. Treat created as the transport transaction timestamp,
+not completion time. Retain the request-to-expiry bound on created, the
+post-claim acquisition-to-expiry bound, 60 second time separation limit,
+exact request and receipt identity, digest, body limits and current authority.
+This append-only version preserves v1 and its historical contract. The v2
+regression reproduces the observed timestamp ordering and rejects a
+pre-request transport clock, pre-claim acquisition and expired acquisition.
+No role, route, schedule, source or production changes.
