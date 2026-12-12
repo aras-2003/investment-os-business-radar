@@ -65,15 +65,41 @@ def archive_rate(value, unit):
     return result
 
 
+def trim_trailing_blanks(row):
+    # CSV producers may append empty fields; never discard a nonempty field.
+    result = list(row or [])
+    while result and not result[-1].strip():
+        result.pop()
+    return result
+
+
+def archive_shape(raw):
+    """Sanitized structural diagnostics, with no dates, rates or text values."""
+    rows = list(csv.reader(io.StringIO(archive_text(raw)), delimiter=";", strict=True))
+    header_width = len(trim_trailing_blanks(rows[0])) if rows else 0
+    widths = {}
+    nondates = 0
+    for row in rows[1:]:
+        trimmed = trim_trailing_blanks(row)
+        if not trimmed:
+            continue
+        width = len(trimmed)
+        widths[width] = widths.get(width, 0) + 1
+        if not re.fullmatch(r"[0-9]{8}|[0-9]{4}-[0-9]{2}-[0-9]{2}", trimmed[0].strip()):
+            nondates += 1
+    return {"header_width": header_width, "row_width_counts": widths, "nondate_rows": nondates}
+
+
 def decode_archive(raw, year):
     archive_url(year)
     reader = csv.reader(io.StringIO(archive_text(raw)), delimiter=";", strict=True)
-    header = next(reader, None)
+    header = trim_trailing_blanks(next(reader, None))
     columns = header_columns(header)
     tables = {}
     seen = set()
-    for row in reader:
-        if not row or not any(cell.strip() for cell in row):
+    for original in reader:
+        row = trim_trailing_blanks(original)
+        if not row:
             continue
         if len(row) != len(header):
             raise ValueError("NBP_ARCHIVE_ROW_SHAPE")

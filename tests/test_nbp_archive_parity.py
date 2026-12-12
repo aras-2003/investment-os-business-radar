@@ -19,6 +19,10 @@ class ArchiveTests(unittest.TestCase):
         self.assertEqual(tables[date(2025, 12, 31)]["JPY"], Decimal("0.0271"))
         self.assertEqual(tables[date(2025, 12, 31)]["USD"], Decimal("4.1000"))
 
+    def test_trailing_empty_columns_are_not_currency_values(self):
+        raw = (HEADER + ";\n" + ROW + ";;\n").encode("cp1250")
+        self.assertEqual(decode_archive(raw, 2025), decode_archive(capture([ROW]), 2025))
+
     def test_reject_duplicate_invalid_and_wrong_year(self):
         for rows in (
             [ROW, ROW],

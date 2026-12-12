@@ -4,7 +4,14 @@ from datetime import datetime, timezone
 from urllib.error import HTTPError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from scripts.nbp_archive_parity import MAX_ARCHIVE_BYTES, YEARS, archive_url, reconcile
+from scripts.nbp_archive_parity import (
+    MAX_ARCHIVE_BYTES,
+    YEARS,
+    archive_shape,
+    archive_url,
+    decode_archive,
+    reconcile,
+)
 from scripts.nbp_history_candidate import MAX_BYTES, request_plan
 
 
@@ -36,6 +43,11 @@ def main():
                 archive_url(year), MAX_ARCHIVE_BYTES, "text/csv,application/octet-stream,*/*"
             )[0]
         print(f"PASS: NBP annual archive transport, captures={len(archives)}")
+        for year in YEARS:
+            stage = f"ARCHIVE_PARSE_{year}"
+            print(f"NBP archive structure {year}: {archive_shape(archives[year])}")
+            decode_archive(archives[year], year)
+        print("PASS: NBP annual archive structure")
         stage = "API_TRANSPORT"
         captures = [fetch(url, MAX_BYTES, "application/json") for _, _, url in request_plan()]
         print(f"PASS: NBP API transport, captures={len(captures)}")
