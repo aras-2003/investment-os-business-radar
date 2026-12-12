@@ -16,6 +16,8 @@ DISPATCH = "business-radar/bronze/nbp/dispatch_status_v1.sql"
 DISPATCH_IDENTITY = ["investment_os_internal", "br_bronze_nbp_dispatch_status_v1"]
 CAPTURE = "business-radar/bronze/nbp/capture_hash_v1.sql"
 CAPTURE_IDENTITY = ["investment_os_internal", "br_bronze_nbp_capture_hash_v1"]
+EVIDENCE = "business-radar/bronze/nbp/capture_evidence_v1.sql"
+EVIDENCE_IDENTITY = ["investment_os_internal", "br_bronze_nbp_capture_evidence_v1"]
 
 
 def validate(sql, registry, *, pilot=PILOT, identity=IDENTITY, process_id="B.NBP.TRANSPORT.001"):
@@ -38,12 +40,13 @@ def validate(sql, registry, *, pilot=PILOT, identity=IDENTITY, process_id="B.NBP
         "resource_budget",
         "test",
     }
+    dependencies = ["B.NBP.CAPTURE.003"] if pilot == EVIDENCE else []
     if (
         any(not contract.get(key) for key in required)
         or contract.get("source") != pilot
         or contract.get("layer") != "bronze"
         or contract.get("class") != "atomic"
-        or contract.get("depends_on") != []
+        or contract.get("depends_on") != dependencies
         or contract.get("side_effects") != []
     ):
         errors.append("Incomplete or unexpected Bronze process contract")
@@ -76,7 +79,8 @@ def validate(sql, registry, *, pilot=PILOT, identity=IDENTITY, process_id="B.NBP
         if key == "FuncCall":
             name = strings(value.get("funcname", []))
             if not (
-                pilot == CAPTURE and identity == CAPTURE_IDENTITY and name == ["pg_catalog", "md5"]
+                (pilot == CAPTURE and identity == CAPTURE_IDENTITY and name == ["pg_catalog", "md5"])
+                or (pilot == EVIDENCE and identity == EVIDENCE_IDENTITY and name == CAPTURE_IDENTITY)
             ):
                 errors.append("Bronze atom must not invoke an unqualified function")
     return errors
@@ -103,6 +107,15 @@ def main():
             pilot=CAPTURE,
             identity=CAPTURE_IDENTITY,
             process_id="B.NBP.CAPTURE.003",
+        )
+    )
+    errors.extend(
+        validate(
+            (ROOT / EVIDENCE).read_text(),
+            json.loads((ROOT / "architecture/processes.json").read_text()),
+            pilot=EVIDENCE,
+            identity=EVIDENCE_IDENTITY,
+            process_id="B.NBP.EVIDENCE.006",
         )
     )
     for error in errors:

@@ -105,3 +105,10 @@ python3 -m scripts.run_evidence_gates
 
 # Candidate managed-platform boundary: read-only metadata, synthetic drift tests.
 python3 -m scripts.run_managed_egress_catalog
+
+# Fourth admitted Bronze atom: typed completed evidence and composition with earlier atoms.
+docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 --single-transaction -U postgres -d postgres \
+    < business-radar/bronze/nbp/capture_evidence_v1.sql
+docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
+    < tests/fixtures/nbp_capture_evidence_parity.sql
+echo "PASS: NBP completed response evidence and composed capture chain"

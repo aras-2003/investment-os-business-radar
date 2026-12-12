@@ -40,3 +40,7 @@ No network or write profile is admitted; mandatory gates and release block remai
 The owner approved TEST qualification of bounded_transport_v1. See
 [TRANSPORT-PROFILE.md](TRANSPORT-PROFILE.md). The offline qualification does not
 admit an application profile or weaken the pure SQL contract gate.
+
+BR-B-NBP-03C admits typed completed capture evidence in the existing pure SQL
+profile, with one exact registered dependency on B.NBP.CAPTURE.003. No new
+transport or write profile, no gate waiver, no production release.
