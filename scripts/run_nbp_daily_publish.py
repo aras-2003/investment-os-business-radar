@@ -4,6 +4,7 @@ import argparse
 import json
 import subprocess
 from datetime import date
+from pathlib import Path
 
 from scripts.nbp_daily_candidate import daily_url
 from scripts.nbp_daily_publish_candidate import publish_sql
@@ -17,12 +18,6 @@ HTML_ID = "00000000-0000-4000-8000-000000000002"
 PROVIDER = "NBP official Table A API + HTML daily"
 DDL = """
 CREATE SCHEMA investment_os_internal;
-CREATE TABLE investment_os_internal.br_bronze_capture_v1 (
-    capture_id uuid PRIMARY KEY, source_profile text NOT NULL, source_url text NOT NULL,
-    retrieved_at timestamptz NOT NULL, media_type text NOT NULL, parser_version text NOT NULL,
-    body bytea NOT NULL, body_sha256 text GENERATED ALWAYS AS (encode(sha256(body),'hex')) STORED,
-    UNIQUE(source_profile,body_sha256)
-);
 CREATE TABLE public.market_indicators (
     indicator_code text PRIMARY KEY, unit text NOT NULL, is_enabled boolean NOT NULL
 );
@@ -77,6 +72,12 @@ def run(container):
     api, html = captures()
     forward = publish_sql(DAY, api, html, API_ID, HTML_ID, STAMP, STAMP)
     sql(DDL)
+    root = Path(__file__).resolve().parents[1]
+    for version in range(1, 5):
+        path = root / f"business-radar/bronze/shared/capture_schema_v{version}.sql"
+        sql(path.read_text(encoding="utf-8"))
+    scope = root / "scripts/templates/nbp_daily_bronze_scope.sql.in"
+    sql(scope.read_text(encoding="utf-8"))
     sql(f"""
         INSERT INTO investment_os_internal.br_bronze_capture_v1
             (capture_id,source_profile,source_url,retrieved_at,media_type,parser_version,body)
@@ -92,6 +93,14 @@ def run(container):
         SELECT indicator_code,'{PROVIDER}','APPROVED',0
         FROM public.market_indicators WHERE indicator_code<>'DR_RAW_NBP_USDPLN_MID';
     """)
+    # A two-date range must never be accepted as one daily capture.
+    sql(
+        f"""INSERT INTO investment_os_internal.br_bronze_capture_v1
+            (source_profile,source_url,retrieved_at,media_type,parser_version,body)
+        VALUES ('NBP_FX_DAILY_API_V1','{daily_url(DAY).replace('/2024-01-02/?', '/2024-01-03/?')}',
+                '{STAMP}','application/json','1.0.0',decode('7b7d','hex'));""",
+        "capture_source_scope",
+    )
     count = "SELECT count(*) FROM public.market_observations;"
     sql(forward, "NBP_DAILY_USD_REQUIRED")
     if sql(count) != "0":
