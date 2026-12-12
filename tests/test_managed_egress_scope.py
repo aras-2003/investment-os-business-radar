@@ -3,7 +3,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 
 from scripts.check_managed_egress import REVIEWS
-from scripts.check_managed_egress_scope import FAMILIES, PROFILE, assess_scope
+from scripts.check_managed_egress_scope import FAMILIES, PROFILE, TREASURY_URL_PREFIX, assess_scope
 
 
 class ScopedManagedEgressTests(unittest.TestCase):
@@ -96,3 +96,50 @@ class ScopedManagedEgressTests(unittest.TestCase):
     def test_missing_transport_not_qualified(self):
         self.catalog["net_dependencies_present"] = False
         self.assertEqual(self.check(), "UNVERIFIED")
+
+    def treasury(self, month="202601"):
+        self.evidence["source_group"] = "US_TREASURY"
+        self.evidence["requests"] = [{"method": "GET", "url": TREASURY_URL_PREFIX + month}]
+
+    def test_treasury_exact_month(self):
+        for month in ("199001", "202512", "202601"):
+            with self.subTest(month=month):
+                self.treasury(month)
+                self.assertEqual(self.check(family="US_TREASURY"), "READY_FOR_SCOPED_REVIEW")
+
+    def test_treasury_invalid_month(self):
+        for month in ("198912", "202600", "202613", "202602", "20261", "202601&x=1"):
+            with self.subTest(month=month):
+                self.treasury(month)
+                self.assertEqual(self.check(family="US_TREASURY"), "BLOCKED")
+
+    def test_treasury_scope_cannot_expand(self):
+        self.treasury()
+        original = copy.deepcopy(self.evidence["requests"])
+        for url in (
+            original[0]["url"].replace("https:", "http:"),
+            original[0]["url"].replace("home.treasury.gov", "home.treasury.gov.example.invalid"),
+            original[0]["url"].replace(
+                "daily_treasury_yield_curve", "daily_treasury_real_yield_curve"
+            ),
+            original[0]["url"].replace("field_tdr_date_value_month", "field_tdr_date_value"),
+            original[0]["url"] + "#fragment",
+        ):
+            with self.subTest(url=url):
+                self.evidence["requests"] = [{"method": "GET", "url": url}]
+                self.assertEqual(self.check(family="US_TREASURY"), "BLOCKED")
+        self.evidence["requests"] = [{"method": "POST", "url": original[0]["url"]}]
+        self.assertEqual(self.check(family="US_TREASURY"), "BLOCKED")
+        self.evidence["requests"] = original + [
+            {"method": "GET", "url": TREASURY_URL_PREFIX + "202512"}
+        ]
+        self.assertEqual(self.check(family="US_TREASURY"), "BLOCKED")
+
+    def test_treasury_requires_same_security_evidence(self):
+        self.treasury()
+        self.assertEqual(self.check(), "BLOCKED")
+        self.assertEqual(self.check(family="US_TREASURY", commit="b" * 40), "BLOCKED")
+        self.evidence["api_config"]["exposed_schemas"].append("net")
+        self.assertEqual(self.check(family="US_TREASURY"), "BLOCKED")
+        self.evidence.pop("api_config")
+        self.assertEqual(self.check(family="US_TREASURY"), "UNVERIFIED")

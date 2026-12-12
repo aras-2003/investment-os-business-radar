@@ -4,7 +4,7 @@ import argparse
 import json
 import re
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from scripts.check_managed_egress import assess, string_set
 
@@ -16,6 +16,12 @@ FAMILIES = {
     },
     "BLS_EMP": {("POST", "https://api.bls.gov/publicAPI/v1/timeseries/data/")},
 }
+TREASURY_FAMILY = "US_TREASURY"
+TREASURY_URL_PREFIX = (
+    "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml"
+    "?data=daily_treasury_yield_curve&field_tdr_date_value_month="
+)
+SUPPORTED_FAMILIES = set(FAMILIES) | {TREASURY_FAMILY}
 PRIVATE_SCHEMAS = {
     "net",
     "radar_runtime",
@@ -40,9 +46,26 @@ def scoped_requests(rows):
     return result if len(result) == len(rows) else None
 
 
+def requests_match(family, requests, now):
+    """Keep legacy exact sets; Treasury permits one canonical bounded month."""
+    if family != TREASURY_FAMILY:
+        return requests == FAMILIES[family]
+    if len(requests) != 1:
+        return False
+    method, url = next(iter(requests))
+    match = re.fullmatch(re.escape(TREASURY_URL_PREFIX) + r"([0-9]{4})([0-9]{2})", url)
+    if method != "GET" or match is None or now.tzinfo is None:
+        return False
+    try:
+        month = date(int(match[1]), int(match[2]), 1)
+    except ValueError:
+        return False
+    return date(1990, 1, 1) <= month <= now.astimezone(timezone.utc).date().replace(day=1)
+
+
 def assess_scope(catalog, evidence, *, family, target_ref, commit, now):
     """Require private reviewed evidence bound to one family, target and commit."""
-    if family not in FAMILIES:
+    if family not in SUPPORTED_FAMILIES:
         return "BLOCKED", ["unsupported_source_family"]
     status, reasons = assess(catalog, evidence)
     if not isinstance(evidence, dict):
@@ -73,7 +96,7 @@ def assess_scope(catalog, evidence, *, family, target_ref, commit, now):
     requests = scoped_requests(evidence.get("requests"))
     if requests is None:
         missing.append("requests")
-    elif requests != FAMILIES[family]:
+    elif not requests_match(family, requests, now):
         failures.append("request_scope_mismatch")
     api = evidence.get("api_config")
     if isinstance(api, dict):
@@ -89,7 +112,7 @@ def assess_scope(catalog, evidence, *, family, target_ref, commit, now):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--family", choices=sorted(FAMILIES), required=True)
+    parser.add_argument("--family", choices=sorted(SUPPORTED_FAMILIES), required=True)
     parser.add_argument("--target-ref", required=True)
     parser.add_argument("--commit", required=True)
     args = parser.parse_args()
