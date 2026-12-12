@@ -33,6 +33,7 @@ def pure_profile_valid(row):
         and (profile != PURE_PLPGSQL or row.get("depends_on") == [])
     )
 
+
 BOUNDED_APPEND = "bounded_canonical_append_v1"
 
 
