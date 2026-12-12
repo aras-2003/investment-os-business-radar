@@ -25,7 +25,14 @@ def run(container):
     sql += "\n".join(
         (ROOT / path).read_text(encoding="utf-8")
         for path in (
-            SCHEMA, CLAIM, CANDIDATE, TEST, QUEUE_MOCK, DISPATCH_MOCK, DISPATCH, DISPATCH_TEST
+            SCHEMA,
+            CLAIM,
+            CANDIDATE,
+            TEST,
+            QUEUE_MOCK,
+            DISPATCH_MOCK,
+            DISPATCH,
+            DISPATCH_TEST,
         )
     )
     subprocess.run(cmd, input=sql + "\nROLLBACK;\n", text=True, check=True, timeout=30)
