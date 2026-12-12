@@ -1,7 +1,7 @@
-# Managed Egress Profile v1.0 — conditional public-source qualification
+# Managed Egress Profile v1.1 — conditional public-source qualification
 
 Status: OWNER-APPROVED POLICY SCOPE / TARGET NOT YET QUALIFIED.
-The alternative evidence route is limited to NBP_FX and BLS_EMP, with fixed
+The alternative evidence route is limited to NBP_FX, BLS_EMP and US_TREASURY, with fixed
 credential-free public endpoints. All other families retain the strict gate.
 This does not admit an application migration, authorize HTTP requests or approve
 a production deployment. The exact-main release policy remains unchanged.
@@ -16,7 +16,7 @@ Preserve existing workers. A private schema alone is not proof of isolation.
 
 ## Conditional boundary
 
-For the two approved public credential-free source families, qualify the existing transport
+For the approved public credential-free source families, qualify the existing transport
 under explicitly approved compensating controls instead of assuming that
 platform-managed grants can be removed.
 
@@ -57,12 +57,28 @@ repository. CI uses synthetic records only.
 
 ## Scoped evidence route
 
-The owner approved conditional qualification for NBP_FX and BLS_EMP only.
-Allowed requests are the two fixed NBP GET endpoints and the official BLS v1
-POST endpoint; no reusable secrets, arbitrary URLs or expanded quota. Review
-headers, query parameters, BLS body fields and exact source approval separately.
-Review shared queue/response traffic across all workers: a credential-free
-NBP request alone does not establish that other requests in the queue are safe.
+The owner approved conditional qualification for NBP_FX and BLS_EMP, and on
+2026-12-12 approved the narrow US Treasury extension (issue #26).
+The existing NBP and BLS exact request sets are unchanged. US_TREASURY permits
+exactly one GET request per evidence record, with this canonical URL:
+
+```text
+https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value_month=YYYYMM
+```
+
+The month must be a valid calendar month from January 1990 through the current
+UTC month. Reject other datasets, hosts, paths, methods, additional or reordered
+parameters, fragments, multiple requests and future months. No credentials,
+request body, arbitrary redirects or expanded quota. Redirect and header
+controls must be demonstrated by the actual transport, not inferred from the
+URL checker. Month-specific source rights, payload shape/size, due occurrence
+and retry limits remain separate gates. The checker retains the same profile
+identifier for compatibility; old family checks are unchanged.
+
+Review headers, query parameters, BLS body fields and exact source approval
+separately. Review shared queue/response traffic across all workers: a
+credential-free request alone does not establish that other requests in the
+queue are safe.
 Preserve the strict ACL probe as a diagnostic and mandatory gate for all other
 families.
 
