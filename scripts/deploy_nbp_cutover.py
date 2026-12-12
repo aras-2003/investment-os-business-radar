@@ -193,7 +193,14 @@ def main():
             write_started = True
             psql(env, prefix + forward, "-v", f"legacy_md5={evidence['legacy_md5']}")
             verify_installed(env, commit, evidence["legacy_md5"])
-    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError, zipfile.BadZipFile):
+    except (
+        ValueError,
+        KeyError,
+        TypeError,
+        OSError,
+        subprocess.SubprocessError,
+        zipfile.BadZipFile,
+    ):
         if write_started:
             print("BLOCKED: production outcome must be reconciled; do not retry automatically")
         else:
