@@ -15,6 +15,7 @@ PACKAGES = {
     "SHARED_FINALIZER": "SHARED_FINALIZER_PRODUCTION_RELEASE_V1",
     "TREASURY": "TREASURY_DISABLED_CORE_PRODUCTION_RELEASE_V1",
     "SHARED_SCHEDULER": "SHARED_SCHEDULER_DISABLED_PRODUCTION_RELEASE_V1",
+    "DOL_EDGE": "DOL_EDGE_TRANSPORT_PRODUCTION_RELEASE_V1",
 }
 
 
@@ -89,6 +90,10 @@ def verify_artifact(package, repo, commit, run_id):
         from scripts.treasury_core_release import verify
 
         return verify(repo, commit, run_id)
+    if package == "DOL_EDGE":
+        from scripts.dol_edge_release import verify
+
+        return verify(repo, commit, run_id)
     if package == "SHARED_SCHEDULER":
         from scripts.shared_scheduler_release import verify
 
@@ -132,6 +137,10 @@ def execute_package(package):
         return main()
     if package == "TREASURY":
         from scripts.deploy_treasury_core import main
+
+        return main()
+    if package == "DOL_EDGE":
+        from scripts.deploy_dol_edge import main
 
         return main()
     if package == "SHARED_SCHEDULER":

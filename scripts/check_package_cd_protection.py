@@ -200,6 +200,7 @@ def main(argv=None):
                     "SHARED_FINALIZER",
                     "TREASURY",
                     "SHARED_SCHEDULER",
+                    "DOL_EDGE",
                     "NBP_HISTORY",
                 }
                 and run.get("display_title") != f"{package} deploy"
