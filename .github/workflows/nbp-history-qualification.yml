@@ -1,0 +1,21 @@
+name: NBP historical source qualification
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nbp-history-qualification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  public-source-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Compare fixed NBP API windows and annual archive
+        run: python3 -m scripts.probe_nbp_history_live

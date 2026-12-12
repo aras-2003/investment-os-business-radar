@@ -48,3 +48,32 @@ production migration or executor, and no provider data is committed publicly.
 3. Main-only CI/CD scoped release with existing one-click owner approval.
 4. Daily continuation through one shared Table A adapter, no additional cron.
    Keep current USD path and Gold consumers stable until verified parity.
+
+## Live public-source qualification
+
+Use the existing DOL diagnostic pattern: a scoped public GitHub Runner job,
+read-only token, no database access or secrets. Fetch only the eight fixed API
+windows and three official annual CSV files. No redirect, retry, arbitrary URL,
+provider payload in logs, artifact upload, source registration or scheduling.
+The CSV parser compares independent dates and exact unit-normalized decimal
+values. The actual header and transport shape must pass the live probe.
+Raw captures are ephemeral in this diagnostic; it does not establish durable
+Bronze provenance. Keep any later authoritative capture and evidence private.
+
+Observed 2024 archive structure: 36-column header and 252 dated rows,
+plus four nondate rows of width 34 after trimming trailing blank fields.
+The parser treats only this distinct bounded nondate shape as metadata outside
+the daily block; embedded metadata or malformed dates fail. API/archive exact
+publication-date and selected-rate equality is still required. No aggregate
+metadata values are treated as daily observations.
+
+## Actual source qualification receipt
+
+Run 49010686925, PR #76 head 2fd1d7b0e8939f48838f2c092deef875404728fe:
+3/3 CSV archives and 8/8 API windows returned successfully; 504 daily
+publications and 3024 exact selected-currency values matched. The test only
+retained sanitized counts, not source bodies. The live diagnostic is now
+manual dispatch only to avoid repeat historical requests on unrelated commits.
+The parser and live probe are unchanged from the successful run; this final
+change corrects the synthetic metadata fixture width and stops automatic
+source qualification repeats. No durable Bronze capture or Silver facts yet.
