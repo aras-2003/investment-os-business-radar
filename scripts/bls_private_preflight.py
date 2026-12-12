@@ -6,6 +6,7 @@ import zipfile
 
 from scripts.check_package_cd_protection import exact_main, verify_protection
 from scripts.deploy_bls_cutover import PUBLIC, exact_private_main, prepare_candidate, private_api
+from scripts.private_release_registry import read_envelope
 from scripts.release_evidence import SHA, verify_main
 from scripts.resolve_package_release import resolve_ci_run
 
@@ -41,6 +42,12 @@ def main():
         branch = private_api("branches/main")
         private = branch["commit"]["sha"]
         exact_private_main(private)
+        stage = "PRIVATE_REGISTRY"
+        if os.environ.get("BR_RELEASE_EVIDENCE_SOURCE") != "private_git":
+            raise ValueError("private registry not selected")
+        # Historical NBP evidence qualifies read/format only, not freshness or replay.
+        read_envelope("NBP")
+        print("PASS: configured private release registry read")
         stage = "PRIVATE_PACKAGE_REHEARSAL"
         _, _, _, metadata = prepare_candidate(commit, private)
         stage = "MAIN_DRIFT"
