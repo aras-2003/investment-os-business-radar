@@ -1,4 +1,4 @@
--- Candidate only: not admitted until bounded persistence and worker binding qualify.
+-- Registered TEST candidate; trusted capture and real worker binding remain separate gates.
 CREATE FUNCTION investment_os_internal.br_silver_dol_publish_v1(
     p_run_key text,
     p_occurrence_id bigint
@@ -120,24 +120,23 @@ BEGIN
         SELECT * INTO prior FROM public.market_observations
             WHERE indicator_code = o.indicator_code AND source_provider = o.source_provider
               AND observation_date = d ORDER BY revision_number DESC LIMIT 1;
-        next_revision := 1;
-        IF FOUND THEN
-            IF prior.published_at IS NULL OR prior.published_at > pub
-               OR prior.quality_status <> 'VERIFIED'
-               OR public.decision_radar_global_input_valid_v1(prior.observation_id, ts) IS DISTINCT FROM true THEN
-                RAISE EXCEPTION 'DOL_PUBLISH_PRIOR_CONFLICT';
+        IF NOT FOUND THEN
+            next_revision := 1;
+        ELSIF prior.published_at IS NULL OR prior.published_at > pub
+           OR prior.quality_status <> 'VERIFIED'
+           OR public.decision_radar_global_input_valid_v1(prior.observation_id, ts) IS DISTINCT FROM true THEN
+            RAISE EXCEPTION 'DOL_PUBLISH_PRIOR_CONFLICT';
+        ELSIF prior.published_at = pub THEN
+            IF prior.observed_value IS DISTINCT FROM v OR prior.source_url IS DISTINCT FROM url
+               OR prior.metadata->>'capture_method' IS DISTINCT FROM 'official_release_table'
+               OR prior.metadata->>'unit' IS DISTINCT FROM 'PERSONS'
+               OR (prior.metadata ? 'capture_sha256'
+                   AND prior.metadata->>'capture_sha256' IS DISTINCT FROM sha) THEN
+                RAISE EXCEPTION 'DOL_PUBLISH_VINTAGE_CONFLICT';
             END IF;
-            IF prior.published_at = pub THEN
-                IF prior.observed_value IS DISTINCT FROM v OR prior.source_url IS DISTINCT FROM url
-                   OR prior.metadata->>'capture_method' IS DISTINCT FROM 'official_release_table'
-                   OR prior.metadata->>'unit' IS DISTINCT FROM 'PERSONS'
-                   OR (prior.metadata ? 'capture_sha256'
-                       AND prior.metadata->>'capture_sha256' IS DISTINCT FROM sha) THEN
-                    RAISE EXCEPTION 'DOL_PUBLISH_VINTAGE_CONFLICT';
-                END IF;
-                matched := array_append(matched, prior.observation_id);
-                CONTINUE;
-            END IF;
+            matched := array_append(matched, prior.observation_id);
+            CONTINUE;
+        ELSE
             next_revision := prior.revision_number + 1;
         END IF;
         INSERT INTO public.market_observations(
