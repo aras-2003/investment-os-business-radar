@@ -636,7 +636,7 @@
       "type": "TICK",
       "class": "orchestration",
       "purpose": "Coordinate two explicit admitted source routes under one existing scheduler.",
-      "algorithm": "Take shared and route advisory locks, reject duplicate or unknown pending rows, finalize oldest pending before dispatch; Treasury first, NBP fallback only when no Treasury enqueue.",
+      "algorithm": "Take shared and route advisory locks, reject duplicate, unknown or incompatible pending routes before any adapter call, finalize oldest pending before dispatch; Treasury first, NBP fallback only when no Treasury enqueue.",
       "version": "2.0.0",
       "depends_on": [
         "C.SHARED.EXECUTION.001",

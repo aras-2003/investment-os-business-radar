@@ -1788,7 +1788,7 @@
       "process_id": "C.SHARED.TICK.001",
       "version": "2.0.0",
       "path": "business-radar/control-plane/orchestration/tick_v2.sql",
-      "sha256": "e7c2cc4cf44d1892ab49a7ad57d933fa0396af88d24a329555efdb71539dd8de",
+      "sha256": "245010176e8483d66989b1f52a30c941341761821205315bbb03cc3728e8bd59",
       "depends_on": [
         "BR-C-SHARED-07",
         "BR-C-SHARED-08",
@@ -1805,7 +1805,7 @@
         "type": "TICK",
         "class": "orchestration",
         "purpose": "Coordinate two explicit admitted source routes under one existing scheduler.",
-        "algorithm": "Take shared and route advisory locks, reject duplicate or unknown pending rows, finalize oldest pending before dispatch; Treasury first, NBP fallback only when no Treasury enqueue.",
+        "algorithm": "Take shared and route advisory locks, reject duplicate, unknown or incompatible pending routes before any adapter call, finalize oldest pending before dispatch; Treasury first, NBP fallback only when no Treasury enqueue.",
         "version": "2.0.0",
         "depends_on": [
           "C.SHARED.EXECUTION.001",

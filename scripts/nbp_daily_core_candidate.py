@@ -71,7 +71,7 @@ MIGRATIONS = (
     (
         "BR-C-SHARED-09",
         "business-radar/control-plane/orchestration/tick_v2.sql",
-        "e7c2cc4cf44d1892ab49a7ad57d933fa0396af88d24a329555efdb71539dd8de",
+        "245010176e8483d66989b1f52a30c941341761821205315bbb03cc3728e8bd59",
         ("BR-C-SHARED-07", "BR-C-SHARED-08", "BR-C-NBP-01", "BR-C-NBP-06", "BR-C-NBP-07"),
     ),
 )

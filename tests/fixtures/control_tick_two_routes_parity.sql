@@ -31,6 +31,23 @@ BEGIN
     VALUES('B.TREASURY.CAPTURE.001',t-interval '1 day',920001,repeat('e',64),
         t-interval '1 day',t-interval '1 day'+interval '2 minutes')
     RETURNING execution_id INTO edge;
+    -- A later incompatible pending transport must block before the older adapter.
+    BEGIN
+        UPDATE investment_os_internal.br_control_execution_v1
+        SET transport_kind='EDGE_CLAIM',response_role='RECEIPT',
+            secondary_request_id=NULL,secondary_response_role=NULL,
+            expected_date=NULL,occurrence_id=NULL,claim_sha256=repeat('b',64)
+        WHERE execution_id=n;
+        PERFORM investment_os_internal.br_control_tick_v1();
+        RAISE EXCEPTION USING ERRCODE='Z9019',MESSAGE='WRONG_LATER_TRANSPORT_ACCEPTED';
+    EXCEPTION WHEN raise_exception THEN
+        IF SQLERRM<>'CONTROL_TICK_WRONG_TRANSPORT' THEN RAISE; END IF;
+    END;
+    IF NOT EXISTS(SELECT 1 FROM investment_os_internal.br_control_execution_v1
+        WHERE execution_id=edge AND state='REQUESTED')
+       OR NOT EXISTS(SELECT 1 FROM investment_os_internal.br_control_execution_v1
+           WHERE execution_id=n AND state='REQUESTED' AND transport_kind='DIRECT_PAIR')
+    THEN RAISE EXCEPTION 'TICK_V2_WRONG_TRANSPORT_SIDE_EFFECT'; END IF;
     got:=investment_os_internal.br_control_tick_v1();
     IF got->>'process_id' IS DISTINCT FROM 'B.TREASURY.CAPTURE.001'
        OR got->>'status' IS DISTINCT FROM 'FAILED'

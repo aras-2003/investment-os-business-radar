@@ -24,6 +24,12 @@ BEGIN
         WHERE state='REQUESTED' GROUP BY process_id
         HAVING count(*)>1 OR process_id NOT IN (treasury,nbp)
     ) THEN RAISE EXCEPTION 'CONTROL_TICK_INVALID_PENDING'; END IF;
+    IF EXISTS (SELECT 1 FROM investment_os_internal.br_control_execution_v1
+        WHERE state='REQUESTED' AND (
+            (process_id=treasury AND transport_kind IS DISTINCT FROM 'EDGE_CLAIM')
+            OR (process_id=nbp AND transport_kind IS DISTINCT FROM 'DIRECT_PAIR')
+        )
+    ) THEN RAISE EXCEPTION 'CONTROL_TICK_WRONG_TRANSPORT'; END IF;
     SELECT execution_id,process_id,transport_kind INTO pending
     FROM investment_os_internal.br_control_execution_v1
     WHERE state='REQUESTED' ORDER BY requested_at,execution_id LIMIT 1;
