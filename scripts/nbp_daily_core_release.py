@@ -68,8 +68,12 @@ def validate_evidence(evidence, commit, candidate, now):
         or not re.fullmatch(r"[a-z0-9]{20}", evidence["project_ref"])
         or any(
             not HEX.fullmatch(evidence[k])
-            for k in ("baseline_catalog_sha256", "test_baseline_sha256",
-                      "test_target_sha256", "legacy_functions_sha256")
+            for k in (
+                "baseline_catalog_sha256",
+                "test_baseline_sha256",
+                "test_target_sha256",
+                "legacy_functions_sha256",
+            )
         )
     ):
         raise ValueError("NBP daily core evidence identity")

@@ -4,7 +4,13 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from scripts.nbp_daily_core_release import REVIEWS, SCOPE, make_release, validate_evidence, validate_readback
+from scripts.nbp_daily_core_release import (
+    REVIEWS,
+    SCOPE,
+    make_release,
+    validate_evidence,
+    validate_readback,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 COMMIT = "a" * 40
@@ -48,8 +54,13 @@ class NbpDailyCoreReleaseTests(unittest.TestCase):
             "pending": 0,
         }
         validate_readback(row, self.evidence)
-        for key, bad in (("target", "wrong"), ("legacy", "wrong"), ("inactive", False),
-                         ("route_absent", False), ("pending", 1)):
+        for key, bad in (
+            ("target", "wrong"),
+            ("legacy", "wrong"),
+            ("inactive", False),
+            ("route_absent", False),
+            ("pending", 1),
+        ):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 validate_readback(dict(row, **{key: bad}), self.evidence)
 

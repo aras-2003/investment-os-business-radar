@@ -34,9 +34,12 @@ def main():
             raise ValueError("NBP daily core candidate drift")
         forward = make_release(commit)
         args = (
-            "-v", f"expected_baseline={evidence['baseline_catalog_sha256']}",
-            "-v", f"expected_target={evidence['test_target_sha256']}",
-            "-v", f"expected_legacy={evidence['legacy_functions_sha256']}",
+            "-v",
+            f"expected_baseline={evidence['baseline_catalog_sha256']}",
+            "-v",
+            f"expected_target={evidence['test_target_sha256']}",
+            "-v",
+            f"expected_legacy={evidence['legacy_functions_sha256']}",
         )
         with tempfile.TemporaryDirectory() as directory:
             cert = Path(directory) / "supabase-ca.pem"
