@@ -125,7 +125,14 @@ def main(argv=None):
         if args.approved:
             reviews = json.loads(api(repo, f"actions/runs/{os.environ['GITHUB_RUN_ID']}/approvals"))
             check_approval(reviews, repo.split("/")[0], commit, candidate)
-    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError, zipfile.BadZipFile):
+    except (
+        ValueError,
+        KeyError,
+        TypeError,
+        OSError,
+        subprocess.SubprocessError,
+        zipfile.BadZipFile,
+    ):
         print("BLOCKED: NBP protected CD evidence failed (details redacted)")
         return 1
     print("PASS: main, visible protection and immutable candidate evidence")
