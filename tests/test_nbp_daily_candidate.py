@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal
 
 from scripts.nbp_daily_candidate import daily_url, normalize_daily
-from tests.test_nbp_history_candidate import fixture
+from scripts.nbp_history_candidate import CURRENCIES
 
 DAY = date(2026, 12, 14)
 STAMP = "2026-12-14T12:00:00+01:00"
@@ -12,7 +12,15 @@ REF = (DAY, "240/A/NBP/2026", Decimal("4.1"))
 
 
 def raw_table():
-    return fixture(DAY, 240)
+    return {
+        "table": "A",
+        "no": REF[1],
+        "effectiveDate": DAY.isoformat(),
+        "rates": [
+            {"code": code, "mid": 0.0271 if code == "JPY" else 4.1}
+            for code in (*CURRENCIES, "CAD")
+        ],
+    }
 
 
 def candidate(table=None, day=DAY, stamp=STAMP, url=None, reference=REF):
