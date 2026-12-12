@@ -2,8 +2,10 @@
 
 if __package__:
     from scripts.check_control_claim import claim_paths
+    from scripts.check_control_runtime import runtime_paths
 else:
     from check_control_claim import claim_paths
+    from check_control_runtime import runtime_paths
 
 PURE_PLPGSQL = "pure_plpgsql_v1"
 PURE_SQL = "pure_sql_atom_v1"
@@ -76,8 +78,12 @@ def append_profile_valid(row):
 
 
 def procedural_paths(ledger):
-    return plpgsql_paths(ledger) | append_paths(ledger) | claim_paths(ledger)
+    return (
+        plpgsql_paths(ledger) | append_paths(ledger) | claim_paths(ledger) | runtime_paths(ledger)
+    )
 
 
 def dependency_fixtures(ledger):
-    return {contract["dependency_fixture"] for contract in append_paths(ledger).values()}
+    return {contract["dependency_fixture"] for contract in append_paths(ledger).values()} | {
+        c["dependency_fixture"] for c in runtime_paths(ledger).values() if "dependency_fixture" in c
+    }

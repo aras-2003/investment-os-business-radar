@@ -691,6 +691,121 @@
         "transaction_boundary": "Row lock and one update in same transaction; trusted caller must commit before external effects.",
         "test_profile": "control_claim_v1"
       }
+    },
+    {
+      "id": "BR-B-TREASURY-02",
+      "process_id": "B.TREASURY.CAPTURE.001",
+      "version": "1.0.0",
+      "path": "business-radar/bronze/treasury/capture_snapshot_v1.sql",
+      "sha256": "711a8bab5f6c016bebd8f61c56f1e300e2d15db169dc91383ed6867d484bf093",
+      "depends_on": [
+        "BR-B-TREASURY-01",
+        "BR-B-SHARED-02"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; reviewed corrective removal only when no dependent caller or pending execution.",
+      "test": "tests/fixtures/treasury_capture_snapshot_parity.sql",
+      "contract": {
+        "id": "B.TREASURY.CAPTURE.001",
+        "layer": "bronze",
+        "type": "CAPTURE",
+        "class": "atomic",
+        "purpose": "Validate and persist one bounded Treasury source snapshot in shared Bronze.",
+        "algorithm": "Validate bytes, media and acquisition timestamp, invoke exact parser, append content-addressed capture, return existing identity on replay; reject out-of-order acquisition.",
+        "version": "1.0.0",
+        "depends_on": [
+          "B.TREASURY.PARSE.001",
+          "B.SHARED.CAPTURE.001"
+        ],
+        "source": "business-radar/bronze/treasury/capture_snapshot_v1.sql",
+        "implementation": "investment_os_internal.br_bronze_treasury_capture_snapshot_v1",
+        "input_contract": {
+          "body": "UTF-8 XML, 1..65536 bytes",
+          "media": "XML media type",
+          "retrieved_at": "Trusted acquisition timestamp"
+        },
+        "output_contract": {
+          "type": "uuid",
+          "meaning": "Persisted Bronze capture identity"
+        },
+        "scope": "Internal invoker only; caller must prove authorized transport; no publication or network.",
+        "trigger": "Future trusted Control Plane finalization.",
+        "side_effects": [
+          "append_bronze_capture"
+        ],
+        "lineage": "Shared capture SHA256, exact URL, timestamp and parser version.",
+        "idempotency": "Unique source/content digest; repeated identical bytes return first capture identity.",
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 1,
+          "writes": 1,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/treasury_capture_snapshot_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Caller owns transaction including execution finalization.",
+        "test_profile": "bounded_bronze_capture_v1"
+      }
+    },
+    {
+      "id": "BR-C-SHARED-04",
+      "process_id": "C.SHARED.DISPATCH.001",
+      "version": "1.0.0",
+      "path": "business-radar/control-plane/orchestration/dispatch_execution_v1.sql",
+      "sha256": "6a968d57fe9bcdb485259951ac8c27997f6ff67066ab4404fea9ce4d46ffa0ff",
+      "depends_on": [
+        "BR-C-SHARED-01",
+        "BR-C-SHARED-02",
+        "BR-C-SHARED-03",
+        "BR-B-TREASURY-02"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; reviewed corrective removal only when no dependent caller or pending execution.",
+      "test": "tests/fixtures/control_dispatch_parity.sql",
+      "contract": {
+        "id": "C.SHARED.DISPATCH.001",
+        "layer": "control-plane",
+        "type": "DISPATCH",
+        "class": "orchestration",
+        "purpose": "Dispatch an admitted process through the shared execution registry and one atomic transport enqueue.",
+        "algorithm": "Resolve exact admitted route and private approval/config, serialize process, evaluate planner and UTC slot, generate one-use token, enqueue fixed Edge request, bind request and digest to execution in same transaction.",
+        "version": "1.0.0",
+        "depends_on": [
+          "C.SHARED.PLAN.001",
+          "C.SHARED.EXECUTION.001",
+          "C.SHARED.CLAIM.001",
+          "B.TREASURY.CAPTURE.001"
+        ],
+        "source": "business-radar/control-plane/orchestration/dispatch_execution_v1.sql",
+        "implementation": "investment_os_internal.br_control_dispatch_execution_v1",
+        "input_contract": {
+          "process_id": "Exact registered data processing identity"
+        },
+        "output_contract": {
+          "type": "jsonb",
+          "meaning": "Bounded action status and execution UUID only when dispatched"
+        },
+        "scope": "First route Treasury only; no arbitrary URL, role grants, source rights or scheduler activation.",
+        "trigger": "Future shared coordinator tick; due hour from reviewed private route.",
+        "side_effects": [
+          "enqueue_execution",
+          "reserve_execution"
+        ],
+        "lineage": "Unique process/UTC slot, request ID, claim SHA256 and server timestamps.",
+        "idempotency": "Advisory process lock, pending-first planner, unique slot; queue insert and execution share transaction.",
+        "resource_budget": {
+          "max_formatted_loc": 150,
+          "relation_reads": 3,
+          "writes": 2,
+          "network_calls": 1
+        },
+        "test": "tests/fixtures/control_dispatch_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Atomic queue insertion and execution reservation; no external call until commit.",
+        "test_profile": "bounded_control_dispatch_v1",
+        "dependency_fixture": "tests/fixtures/control_dispatch_dependencies.sql",
+        "dependency_fixture_sha256": "c72210b2b50e926d2331748e195f053636a30a82868af5453b7b61612ec9d21f"
+      }
     }
   ]
 }
