@@ -1,5 +1,6 @@
 # NBP protected CD v1
 
+NBP is the first executor of the [shared package CD](PACKAGE-PRODUCTION-CD.md).
 The forward-only workflow is a scoped implementation of the existing
 release policy, not admission of NBP or waiver of any release gate.
 General release-readiness remains BLOCKED.
@@ -13,7 +14,7 @@ General release-readiness remains BLOCKED.
    ordinary read-only GitHub token. Where GitHub hides bypass metadata,
    private owner review of the exact ruleset ID and updated_at is required.
    No privileged GitHub PAT is needed.
-2. Run NBP protected production deployment manually on main, mode verify,
+2. Run Business Radar protected package deployment (package NBP) manually on main, mode verify,
    supplying the successful exact-main CI run ID and the *inner ZIP* SHA256.
    This mode reads only GitHub; no database secret is needed or consumed.
 3. Before any database credential is added, qualify the production managed
@@ -24,7 +25,7 @@ General release-readiness remains BLOCKED.
    to production, never repository-wide secrets or public files:
    BR_PROD_DB_HOST (session pooler hostname, port 5432 implicit),
    BR_PROD_DB_PASSWORD, BR_PROD_DB_CA (PEM CA certificate), and
-   BR_NBP_RELEASE_EVIDENCE (private JSON evidence). Do not send these in chat.
+   BR_RELEASE_EVIDENCE (shared private JSON envelope; see shared CD guide). Do not send these in chat.
    Use SSL verify-full. The username is derived from the privately reviewed
    target ref. This deployment requires the existing database owner;
    remove the temporary connection secrets after the release.

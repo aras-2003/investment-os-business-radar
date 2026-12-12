@@ -65,9 +65,7 @@ class BLSCDTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             exact_private_main(PUBLIC_SHA, fetch)
         with self.assertRaises(ValueError):
-            exact_private_main(
-                PRIVATE_SHA, lambda path: fetch(path) | {"private": False}
-            )
+            exact_private_main(PRIVATE_SHA, lambda path: fetch(path) | {"private": False})
 
     def test_private_read_is_bounded_and_exact(self):
         raw = b"private fixture"
@@ -96,7 +94,12 @@ class BLSCDTests(unittest.TestCase):
                 validate_evidence(evidence() | changes, PUBLIC_SHA, PRIVATE_SHA, CANDIDATE, NOW)
 
     def test_dependency_guard_quotes_as_data(self):
-        sql = dependency_guard({"public.f(p text DEFAULT 'x')": CANDIDATE})
-        self.assertIn("DEFAULT ''x''", sql)
+        sql = dependency_guard({"public.f(p text DEFAULT '$deps
+        self.assertIn("BLS_DEPENDENCY_DRIFT", sql)
+        self.assertIn("pg_get_function_identity_arguments", sql)
+)": CANDIDATE})
+        self.assertNotIn("DEFAULT", sql)
+        self.assertEqual(sql.count("$deps$"), 2)
+        self.assertIn("convert_from(decode(", sql)
         self.assertIn("BLS_DEPENDENCY_DRIFT", sql)
         self.assertIn("pg_get_function_identity_arguments", sql)

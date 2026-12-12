@@ -59,8 +59,9 @@ def private_api(suffix):
     token = os.environ["BR_PRIVATE_READ_TOKEN"]
     if not token:
         raise ValueError("missing private read credential")
+    endpoint = f"repos/{PRIVATE}" + (f"/{suffix}" if suffix else "")
     raw = subprocess.check_output(
-        ["gh", "api", "--hostname", "github.com", f"repos/{PRIVATE}/{suffix}"],
+        ["gh", "api", "--hostname", "github.com", endpoint],
         env={"PATH": os.environ["PATH"], "GH_TOKEN": token},
         timeout=30,
         stderr=subprocess.DEVNULL,
@@ -171,7 +172,7 @@ def prepare(commit, private, evidence, read=private_file):
     for row in rows:
         expected[row["identity"]] = row["sha256"]
     for row in closure:
-        name = f'{row["schema"]}.{row["proname"]}({row["args"]})'
+        name = f"{row['schema']}.{row['proname']}({row['args']})"
         if name in expected and expected[name] != row["sha256"]:
             raise ValueError("dependency inventory conflict")
         expected[name] = row["sha256"]
@@ -197,15 +198,18 @@ def prepare(commit, private, evidence, read=private_file):
 
 
 def dependency_guard(expected):
-    # JSON values remain data inside a SQL string literal; never SQL identifiers.
-    payload = json.dumps(expected, sort_keys=True).replace("'", "''")
+    # Encode private metadata as hex; no private text enters the SQL syntax.
+    payload = json.dumps(expected, sort_keys=True).encode().hex()
     return (
-        "DO $deps$ BEGIN IF EXISTS (SELECT 1 FROM jsonb_each_text('"
+        "DO $deps$ BEGIN IF EXISTS (SELECT 1 FROM jsonb_each_text("
+        "convert_from(decode('"
         + payload
-        + "'::jsonb) e WHERE NOT EXISTS (SELECT 1 FROM pg_proc p "
+        + "','hex'),'UTF8')::jsonb) e WHERE NOT EXISTS (SELECT 1 FROM pg_proc p "
         "JOIN pg_namespace n ON n.oid=p.pronamespace WHERE "
         "n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||')'=e.key "
-        "AND encode(sha256(convert_to(pg_get_functiondef(p.oid),'UTF8')),'hex')=e.value)) "
+        "AND CASE WHEN p.prokind='f' THEN "
+        "encode(sha256(convert_to(pg_get_functiondef(p.oid),'UTF8')),'hex')=e.value "
+        "ELSE false END)) "
         "THEN RAISE EXCEPTION 'BLS_DEPENDENCY_DRIFT'; END IF; END $deps$;\n"
     )
 
