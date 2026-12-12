@@ -27,9 +27,7 @@ class AppendProfileTests(unittest.TestCase):
             SAMPLE["source"].replace(
                 "public.market_observations(value)", "public.other_table(value)"
             ),
-            SAMPLE["source"].replace(
-                "VALUES (p_value);", "VALUES (p_value), (p_value + 1);", 1
-            ),
+            SAMPLE["source"].replace("VALUES (p_value);", "VALUES (p_value), (p_value + 1);", 1),
             SAMPLE["source"].replace(
                 "RETURN jsonb_build_object('value', p_value);", "RETURN net.http_get('x');"
             ),
