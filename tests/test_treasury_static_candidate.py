@@ -16,7 +16,9 @@ def legacy_date(raw):
     if not match or match[2] not in MONTHS:
         raise ValueError("Invalid date")
     year = int(match[3])
-    return date(2000 + year if year < 70 else 1900 + year, MONTHS.index(match[2]) + 1, int(match[1]))
+    return date(
+        2000 + year if year < 70 else 1900 + year, MONTHS.index(match[2]) + 1, int(match[1])
+    )
 
 
 def read_value(nodes):
@@ -79,9 +81,7 @@ class StaticTreasuryTest(unittest.TestCase):
         return parse_static(payload, date(2024, 2, 5))
 
     def test_exact_nominal_shape(self):
-        expected = (
-            (date(2024, 2, 2), tuple(map(Decimal, ("4.25", "4", "3.75", "4.5")))),
-        )
+        expected = ((date(2024, 2, 2), tuple(map(Decimal, ("4.25", "4", "3.75", "4.5")))),)
         self.assertEqual(self.parse(fixture()), expected)
 
     def test_deterministic_replay(self):
