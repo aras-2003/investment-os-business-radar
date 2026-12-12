@@ -50,3 +50,7 @@ No automatic first cutover or bypass of environment approval.
 For BLS the approval additionally binds private main: `BLS PUBLIC_SHA PRIVATE_SHA CANDIDATE_SHA256`.
 See [BLS CD](BLS-PRODUCTION-CD.md). Only deploy job receives private evidence and database connection secrets.
 No change to the whole-platform release gate, scheduler or production data.
+
+Protected preflight reports fixed missing/invalid credential and private evidence
+stage codes without logging values. Both checks run before database connection.
+Do not retry ambiguous production outcomes automatically.
