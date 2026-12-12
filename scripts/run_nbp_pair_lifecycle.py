@@ -36,9 +36,10 @@ def run(container):
     )
     sql = "BEGIN;\nCREATE SCHEMA investment_os_internal;\n"
     sql += "\n".join((ROOT / path).read_text(encoding="utf-8") for path in files)
-    sql += "\nCREATE TABLE public.market_observations" + DDL.split(
-        "CREATE TABLE public.market_observations", 1
-    )[1]
+    sql += (
+        "\nCREATE TABLE public.market_observations"
+        + DDL.split("CREATE TABLE public.market_observations", 1)[1]
+    )
     for version in range(1, 5):
         sql += "\n" + (
             ROOT / f"business-radar/bronze/shared/capture_schema_v{version}.sql"
