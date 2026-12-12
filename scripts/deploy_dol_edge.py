@@ -112,11 +112,7 @@ def validate_metadata(row, slug=SLUG):
 
 
 def deploy(project, bundle, token, call=request, before_write=lambda: None, *, slug=SLUG):
-    if (
-        slug not in WORKER_SLUGS
-        or not re.fullmatch(r"[a-z0-9]{20}", project)
-        or not token.strip()
-    ):
+    if slug not in WORKER_SLUGS or not re.fullmatch(r"[a-z0-9]{20}", project) or not token.strip():
         raise ValueError("Missing or invalid Edge target/credential")
     endpoint = API + project + "/functions/"
     try:
