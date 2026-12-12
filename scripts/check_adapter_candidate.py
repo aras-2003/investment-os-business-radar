@@ -19,9 +19,25 @@ AUTHORITY_SHA256 = "1bee6d1439fef2bf0bdcaa0e3b3a00adaa942b1925be7acc9a4a188b7087
 AUTHORITY_MOCK_SHA256 = "253cf9f66092920accb248a7621c0a159a20f0cb7c23a5b5c26278617a27b0ed"
 COMPLETION = "tests/fixtures/nbp_completion_candidate.sql"
 COMPLETION_DEPS = "tests/fixtures/nbp_completion_dependencies.sql"
-COMPLETION_SHA256 = "dd4f657610ac35e0ce891993e5138ca0f99f103b5bbf3188f42d98e2c52b5488"
-COMPLETION_DEPS_SHA256 = "f2e0a8ef3371d2c0daa261c6fe0af7d53c0bdddba11e2d65ff6f9ee4eb04f572"
+COMPLETION_SHA256 = "4209781302729bcc4354305836f75b4f7c047a6f954e9bcd9125437fc9ace993"
+COMPLETION_DEPS_SHA256 = "cb286c89ffb5d3e882eb93e52f8c38b2f07b0c8939d4b954fe967d697613d3bc"
 MOCK_SHA256 = "d76985b6372ff88856f476feb5ebf5c10c842cde1b4b7769bda04cd6c838a1a4"
+
+
+WORKER_CANDIDATES = {
+    "tests/fixtures/nbp_finalize_candidate.sql": (
+        "br_bronze_nbp_finalize_v1",
+        "cac2a9feb8cb861b6a569926f6a70c72d72dc0c9a69846b405bf33032a115f2d",
+    ),
+    "tests/fixtures/nbp_smoke_candidate.sql": (
+        "br_bronze_nbp_finish_smoke_v1",
+        "6781491867b3387e052a49c33bfe65d47dbd23419be126c8d7d2ff23303d2684",
+    ),
+    "tests/fixtures/nbp_worker_candidate.sql": (
+        "br_bronze_nbp_worker_tick_v1",
+        "fde00a0b9c19b0ba1f9220ea7529674558c04fe481d90ca9b00ba7e4640ecb2d",
+    ),
+}
 
 
 def options(node):
@@ -40,7 +56,7 @@ def lexical_tokens(sql):
     return [[part[token.start : token.end + 1] for token in scan(part)] for part in sections]
 
 
-def validate_candidate(sql, *, authority=False, completion=False):
+def validate_candidate(sql, *, authority=False, completion=False, worker=None):
     expected_digest = AUTHORITY_SHA256 if authority else CANDIDATE_SHA256
     expected_name = (
         "br_bronze_nbp_dispatch_authorized_v1" if authority else "br_bronze_nbp_enqueue_pair_v1"
@@ -48,6 +64,8 @@ def validate_candidate(sql, *, authority=False, completion=False):
     if completion:
         expected_digest = COMPLETION_SHA256
         expected_name = "br_bronze_nbp_finish_due_v1"
+    if worker is not None:
+        expected_name, expected_digest = WORKER_CANDIDATES[worker]
     errors = []
     if hashlib.sha256(sql.encode()).hexdigest() != expected_digest:
         errors.append("Candidate bytes differ from reviewed fixture")
@@ -76,7 +94,7 @@ def validate_candidate(sql, *, authority=False, completion=False):
     if inspect_function(formatted) != measures:
         errors.append("Formatting changed procedural structure")
     body = strings(opts["as"]["List"]["items"])[0]
-    limit = 150 if completion else 100
+    limit = 150 if completion or worker is not None else 100
     if sum(bool(line.strip()) for line in body.splitlines()) > limit:
         errors.append("Candidate body exceeds declared LOC")
     return errors
@@ -106,6 +124,8 @@ def validate():
     if any(key == "CreateExtensionStmt" for key, _ in walk(json.loads(parse_sql_json(mock)))):
         errors.append("Authority mock must never enable networking")
     errors.extend(validate_candidate((ROOT / COMPLETION).read_text(), completion=True))
+    for path in WORKER_CANDIDATES:
+        errors.extend(validate_candidate((ROOT / path).read_text(), worker=path))
     deps = (ROOT / COMPLETION_DEPS).read_text()
     if hashlib.sha256(deps.encode()).hexdigest() != COMPLETION_DEPS_SHA256:
         errors.append("Completion dependencies differ from reviewed fixture")
