@@ -17,8 +17,7 @@ def raw_table():
         "no": REF[1],
         "effectiveDate": DAY.isoformat(),
         "rates": [
-            {"code": code, "mid": 0.0271 if code == "JPY" else 4.1}
-            for code in (*CURRENCIES, "CAD")
+            {"code": code, "mid": 0.0271 if code == "JPY" else 4.1} for code in (*CURRENCIES, "CAD")
         ],
     }
 
