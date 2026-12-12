@@ -3,6 +3,7 @@
 import json
 import os
 import subprocess
+import time
 from pathlib import Path
 
 from scripts.bls_release_identity import resolve_preflight
@@ -10,22 +11,32 @@ from scripts.build_nbp_cutover import make_candidate
 from scripts.release_evidence import RUN_ID, SHA, api, digest
 from scripts.release_packages import require_package
 
+CI_POLLS = 19
+CI_POLL_SECONDS = 5
+PENDING_CI_STATES = {"queued", "in_progress", "requested", "waiting", "pending"}
 
-def select_run(rows, repo, commit):
+
+def exact_ci_rows(rows, repo, commit):
     if not SHA.fullmatch(commit):
         raise ValueError("Invalid commit")
-    matches = [
+    return [
         row
         for row in rows
         if row.get("head_sha") == commit
         and row.get("head_branch") == "main"
         and row.get("event") == "push"
-        and row.get("status") == "completed"
-        and row.get("conclusion") == "success"
         and row.get("path") == ".github/workflows/architecture-ci.yml"
         and row.get("repository", {}).get("full_name") == repo
         and row.get("head_repository", {}).get("full_name") == repo
         and RUN_ID.fullmatch(str(row.get("id")))
+    ]
+
+
+def select_run(rows, repo, commit):
+    matches = [
+        row
+        for row in exact_ci_rows(rows, repo, commit)
+        if row.get("status") == "completed" and row.get("conclusion") == "success"
     ]
     if not matches:
         raise ValueError("No successful exact-main CI")
@@ -33,16 +44,29 @@ def select_run(rows, repo, commit):
 
 
 def resolve_ci_run(repo, commit):
+    """Wait only for the current main's pending CI; never retry failed CI."""
     if not SHA.fullmatch(commit):
         raise ValueError("Invalid commit")
-    rows = json.loads(
-        api(
-            repo,
-            f"actions/workflows/architecture-ci.yml/runs?head_sha={commit}"
-            "&event=push&branch=main&status=success&per_page=100",
-        )
-    )["workflow_runs"]
-    return select_run(rows, repo, commit)
+    endpoint = (
+        "actions/workflows/architecture-ci.yml/runs?"
+        f"head_sha={commit}&event=push&branch=main&per_page=100"
+    )
+    for attempt in range(CI_POLLS):
+        rows = exact_ci_rows(json.loads(api(repo, endpoint))["workflow_runs"], repo, commit)
+        if rows:
+            latest = max(rows, key=lambda row: int(row["id"]))
+            status = latest.get("status")
+            if status == "completed":
+                if latest.get("conclusion") != "success":
+                    raise ValueError("Exact-main CI failed")
+                return str(latest["id"])
+            if status not in PENDING_CI_STATES:
+                raise ValueError("Unexpected exact-main CI state")
+        if attempt + 1 < CI_POLLS:
+            if attempt == 0:
+                print("WAIT: exact-main CI has not completed; polling bounded read-only API")
+            time.sleep(CI_POLL_SECONDS)
+    raise ValueError("Exact-main CI wait exhausted")
 
 
 def resolve(repo, commit, package):
