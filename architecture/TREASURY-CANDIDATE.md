@@ -123,3 +123,32 @@ Remaining: private shared queue and indirect path qualification, real bounded
 target request/response evidence, integration with the existing occurrence
 lifecycle (capture is not a verified business receipt), and exact-main release
 authorization. TEST and PROD must remain distinct.
+
+## Transport boundary finding — 2026-12-12
+
+The installed pg_net release was identified on TEST as 0.20.4. Upstream
+source for the matching release enables automatic redirect following:
+https://github.com/supabase/pg_net/blob/v0.20.4/src/core.c
+The HTTP GET interface has no per-request redirect switch. The exact URL
+allowlist alone therefore does not prove that the ultimate request remains
+inside the approved endpoint. Do not invoke the native transport solely on
+the strength of the allowlist. Shared queue credential review remains open;
+an empty queue at one instant does not close it.
+
+As permitted by Managed Egress Profile v1.2, a direct HTTPS transport
+candidate is provided in tests/test_treasury_transport_candidate.py.
+It uses only the Python standard library, a fixed HTTPS host and path,
+normal certificate/hostname verification, no automatic redirects or
+environment proxy, no credentials, one request, a 15-second socket timeout
+and a 1 MB decoded response limit. Non-200, redirect, non-XML, compressed,
+empty, oversized and inconsistent length responses fail closed. No retry
+or scheduler is added. An overall invocation deadline must be enforced by
+the eventual worker; the socket timeout is not a wall-clock deadline.
+
+Unit tests exercise the request and negative paths through a mock connection.
+This does not prove direct connectivity from a deployed worker. The actual
+public feed was already verified by the earlier external read-only diagnostic.
+The next implementation step is reuse of an admitted external worker context,
+with actual target evidence, one bounded due occurrence, durable capture
+identity and the previously validated atomic legacy writer handoff.
+No shared runtime or production changes are included here.
