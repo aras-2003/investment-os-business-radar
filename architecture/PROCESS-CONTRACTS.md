@@ -205,3 +205,15 @@ This append-only version preserves v1 and its historical contract. The v2
 regression reproduces the observed timestamp ordering and rejects a
 pre-request transport clock, pre-claim acquisition and expired acquisition.
 No role, route, schedule, source or production changes.
+
+## Shared scheduler entrypoint v1
+
+One private invoker tick coordinates the first registered Treasury route.
+It takes the same advisory lock as dispatch and inspects at most two pending
+rows. Multiple pending rows fail closed. A pending attempt is finalized through
+v2 even when new dispatch is disabled; the finalizer enforces current approval.
+Otherwise delegate to the registered dispatcher. At most one action per tick;
+unexpected exceptions roll back and propagate. No new grants, schedule, source
+rights, direct network call or legacy changes. The scheduler binding itself
+is separate infrastructure admission. Future routes must preserve bounded
+cardinality and isolate failures, not add per-source schedules.

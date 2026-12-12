@@ -91,6 +91,27 @@ PROFILES = {
         },
         "sha256": "ee63ad59f11d404423bc6cf4b04b9480434459ba42ea4f32bf99d3143d705878",
     },
+    "bounded_control_tick_v1": {
+        "id": "C.SHARED.TICK.001",
+        "layer": "control-plane",
+        "type": "TICK",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_control_tick_v1",
+        "source": "business-radar/control-plane/orchestration/tick_v1.sql",
+        "depends_on": [
+            "C.SHARED.EXECUTION.001",
+            "C.SHARED.DISPATCH.001",
+            "C.SHARED.FINALIZE.001",
+        ],
+        "side_effects": ["coordinate_dispatch_or_finalize"],
+        "resource_budget": {
+            "max_formatted_loc": 150,
+            "relation_reads": 5,
+            "writes": 2,
+            "network_calls": 1,
+        },
+        "sha256": "20b86c5733223c538c70ede74b4f3742a9cee241245eb2abb9562acd85dc5926",
+    },
 }
 
 
