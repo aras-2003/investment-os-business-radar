@@ -99,3 +99,6 @@ docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
 docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
     < tests/fixtures/nbp_authority_tests.sql
 echo "PASS: NBP authority and lifecycle candidate"
+
+# Read-only evidence gates against synthetic ACL and constrained capture state.
+python3 -m scripts.run_evidence_gates
