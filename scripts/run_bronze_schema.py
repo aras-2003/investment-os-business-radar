@@ -84,7 +84,9 @@ def run(container):
                     raise ValueError("Unverified runtime dependency fixture")
                 subprocess.run(cmd, input=fixture, check=True, timeout=30)
             subprocess.run(cmd, input=raw, check=True, timeout=30)
-            subprocess.run(cmd, input=(ROOT / contract["test"]).read_bytes(), check=True, timeout=30)
+            subprocess.run(
+                cmd, input=(ROOT / contract["test"]).read_bytes(), check=True, timeout=30
+            )
         print("PASS: registered Bronze capture and shared atomic dispatcher")
 
 
