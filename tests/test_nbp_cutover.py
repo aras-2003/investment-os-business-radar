@@ -21,7 +21,9 @@ class NbpCutoverBundleTests(unittest.TestCase):
         raw = make_candidate(COMMIT, source)
         self.assertEqual(raw, make_candidate(COMMIT, source))
         with zipfile.ZipFile(io.BytesIO(raw)) as archive:
-            self.assertEqual(set(archive.namelist()), {"manifest.json", "forward.sql", "rollback.sql"})
+            self.assertEqual(
+                set(archive.namelist()), {"manifest.json", "forward.sql", "rollback.sql"}
+            )
             manifest = json.loads(archive.read("manifest.json"))
             forward = archive.read("forward.sql")
             rollback = archive.read("rollback.sql")
@@ -48,7 +50,9 @@ class NbpCutoverBundleTests(unittest.TestCase):
             make_candidate(COMMIT, lambda commit, path: b"")
 
     def test_byte_change_changes_candidate(self):
-        changed = make_candidate(COMMIT, lambda commit, path: source(commit, path) + b"-- changed\n")
+        changed = make_candidate(
+            COMMIT, lambda commit, path: source(commit, path) + b"-- changed\n"
+        )
         self.assertNotEqual(changed, make_candidate(COMMIT, source))
 
 
