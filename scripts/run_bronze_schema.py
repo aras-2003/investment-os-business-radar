@@ -20,8 +20,21 @@ def run(container):
             raise ValueError("Unverified Bronze schema bytes")
         db = "bronze_schema_admission"
         subprocess.run(["docker", "exec", container, "createdb", "-U", "postgres", db], check=True)
-        cmd = ["docker", "exec", "-i", container, "psql", "-X", "-v", "ON_ERROR_STOP=1",
-               "--single-transaction", "-U", "postgres", "-d", db]
+        cmd = [
+            "docker",
+            "exec",
+            "-i",
+            container,
+            "psql",
+            "-X",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "--single-transaction",
+            "-U",
+            "postgres",
+            "-d",
+            db,
+        ]
         subprocess.run(cmd, input=b"CREATE SCHEMA investment_os_internal;", check=True)
         subprocess.run(cmd, input=raw, check=True)
         subprocess.run(cmd, input=(ROOT / contract["test"]).read_bytes(), check=True)
