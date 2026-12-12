@@ -6,40 +6,43 @@ import json
 import subprocess
 from pathlib import Path
 
-from scripts.check_bronze_schema import EXPECTED, schema_paths, schema_profile_valid
+from scripts.check_bronze_schema import EXPECTED_BY_PROFILE, schema_paths, schema_profile_valid
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def run(container):
     ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
-    for path, contract in schema_paths(ledger).items():
+    schemas = schema_paths(ledger)
+    if not schemas:
+        return
+    db = "bronze_schema_admission"
+    subprocess.run(["docker", "exec", container, "createdb", "-U", "postgres", db], check=True)
+    cmd = [
+        "docker",
+        "exec",
+        "-i",
+        container,
+        "psql",
+        "-X",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "--single-transaction",
+        "-U",
+        "postgres",
+        "-d",
+        db,
+    ]
+    subprocess.run(cmd, input=b"CREATE SCHEMA investment_os_internal;", check=True)
+    for path, contract in schemas.items():
         entry = next(row for row in ledger["migrations"] if row["path"] == path)
         raw = (ROOT / path).read_bytes()
         if (
             hashlib.sha256(raw).hexdigest() != entry["sha256"]
-            or raw.decode() != EXPECTED
+            or raw.decode() != EXPECTED_BY_PROFILE[contract["test_profile"]]
             or not schema_profile_valid(contract)
         ):
             raise ValueError("Unverified Bronze schema bytes")
-        db = "bronze_schema_admission"
-        subprocess.run(["docker", "exec", container, "createdb", "-U", "postgres", db], check=True)
-        cmd = [
-            "docker",
-            "exec",
-            "-i",
-            container,
-            "psql",
-            "-X",
-            "-v",
-            "ON_ERROR_STOP=1",
-            "--single-transaction",
-            "-U",
-            "postgres",
-            "-d",
-            db,
-        ]
-        subprocess.run(cmd, input=b"CREATE SCHEMA investment_os_internal;", check=True)
         subprocess.run(cmd, input=raw, check=True)
         subprocess.run(cmd, input=(ROOT / contract["test"]).read_bytes(), check=True)
         print("PASS: exact registered Bronze schema, constraints and target ACL rehearsal")

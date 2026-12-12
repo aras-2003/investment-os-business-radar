@@ -2,7 +2,14 @@
 
 import unittest
 
-from scripts.check_bronze_schema import EXPECTED, IDENTITY, PROFILE, check_schema
+from scripts.check_bronze_schema import (
+    EXPECTED,
+    EXPECTED_SCOPE,
+    IDENTITY,
+    PROFILE,
+    SCOPE_PROFILE,
+    check_schema,
+)
 
 
 def contract():
@@ -50,3 +57,18 @@ class BronzeSchemaGateTest(unittest.TestCase):
             row = contract()
             row[key] = value
             self.assertTrue(check_schema(EXPECTED, row))
+
+    def test_exact_dol_scope(self):
+        row = contract()
+        row["test_profile"] = SCOPE_PROFILE
+        row["side_effects"] = ["extend_capture_scope"]
+        self.assertEqual(check_schema(EXPECTED_SCOPE, row), [])
+        for changed in (
+            EXPECTED_SCOPE.replace("65536", "65537"),
+            EXPECTED_SCOPE.replace("1048576", "4194304"),
+            EXPECTED_SCOPE.replace("DOL_CLAIMS_PDF", "UNAPPROVED"),
+            EXPECTED_SCOPE.replace("255044462d", "0000000000"),
+            EXPECTED_SCOPE + "GRANT SELECT ON investment_os_internal.br_bronze_capture_v1 TO anon;",
+        ):
+            with self.subTest(changed=changed):
+                self.assertTrue(check_schema(changed, row))
