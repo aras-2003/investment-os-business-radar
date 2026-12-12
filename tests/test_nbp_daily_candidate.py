@@ -3,7 +3,7 @@ import unittest
 from datetime import date
 from decimal import Decimal
 
-from scripts.nbp_daily_candidate import daily_url, normalize_daily
+from scripts.nbp_daily_candidate import daily_url, normalize_daily, normalize_daily_pair
 from scripts.nbp_history_candidate import CURRENCIES
 
 DAY = date(2026, 12, 14)
@@ -73,3 +73,37 @@ class NBPDailyTests(unittest.TestCase):
             candidate(stamp="2026-12-13T23:00:00+01:00")
         with self.assertRaises(ValueError):
             daily_url(date(2026, 12, 12))
+
+
+def html_table():
+    rows = []
+    for code in CURRENCIES:
+        unit = 100 if code == "JPY" else 1
+        value = "2,7100" if code == "JPY" else "4,1000"
+        rows.append(f"<tr><td>Name</td><td>{unit} {code}</td><td>{value}</td></tr>")
+    return f"<h1>Tabela nr {REF[1]} z dnia {DAY}</h1><table>{''.join(rows)}</table>".encode()
+
+
+class NBPDailyPairTests(unittest.TestCase):
+    def pair(self, html):
+        return normalize_daily_pair(
+            json.dumps([raw_table()]).encode(), html, DAY, STAMP, daily_url(DAY)
+        )
+
+    def test_exact_parity(self):
+        result = self.pair(html_table())
+        self.assertTrue(result["all_currency_html_api_parity"])
+        self.assertEqual(len(result["observations"]), 6)
+        self.assertFalse(result["canonical_ingest_authorized"])
+
+    def test_reject_html_mismatch(self):
+        source = html_table()
+        for bad in (
+            source.replace(b"2,7100", b"2,7200"),
+            source.replace(b"100 JPY", b"1 JPY"),
+            source.replace(b"1 CNY", b"1 CAD"),
+            source.replace(b"1 CHF", b"1 USD"),
+            source.replace(b"2026-12-14", b"2026-12-11"),
+        ):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.pair(bad)
