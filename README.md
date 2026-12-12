@@ -3,7 +3,8 @@
 Deterministic, three-layer decision-support architecture.
 
 **Status:** engineering bootstrap; production source and business metric catalog
-are not reconciled. Production releases are blocked.
+are not fully reconciled. Whole-platform release remains blocked; qualified packages
+follow the scoped main-only release policy.
 
 ## Architecture
 
@@ -47,5 +48,5 @@ The public repository contains only reviewed code and synthetic test fixtures.
 It does not contain production data, credentials, private source configuration
 or a complete production deployment.
 
-See the Actions tab for real execution evidence. Production deployment is
-intentionally disabled until the reconciliation and release gates are implemented.
+See the Actions tab for real execution evidence. A package can be promoted only through its qualified protected release workflow.
+The generic readiness workflow does not deploy.
