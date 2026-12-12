@@ -175,3 +175,25 @@ direct transport is an offline reference, not the chosen production runtime.
 No change to the authoritative indicator mapping, scheduler, PIT rules or
 production data is made by this candidate. Confirm the business role before
 creating canonical Treasury occurrences or altering H.15 failover rules.
+
+## Cross-source diagnostic and actual target drift — 2026-12-12
+
+Read-only comparison against the latest verified H.15 observations on each
+common observation date confirms exact agreement across all four maturities
+in the checked overlap. This is a limited current-snapshot compatibility
+diagnostic, not point-in-time equivalence, independent measurement provenance
+or an approved failover threshold. Treasury currently has one more observation
+date available. The read-only query is versioned as
+tests/fixtures/treasury_h15_comparison.sql; public code contains no payload
+or production observation values.
+
+The TEST legacy static writer, its source-contract registry and raw table
+are absent from PROD. The production authoritative registry is
+market_source_candidates and the qualified facts are market_observations.
+Therefore the validated TEST legacy writer is not a deployable production
+dependency. Do not copy the legacy TEST subsystem to PROD to close this gap.
+Reconcile the production-native source/receipt interfaces first. Keep
+Treasury diagnostic-only until the exact alternate provider contract and
+PIT policy have been admitted. Current H.15 ownership and schedule are
+unchanged. No additional job, source registration, production write or
+automatic failover was performed.
