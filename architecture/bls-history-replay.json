@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "scope": "BLS_LATEST_VINTAGE_RESEARCH_ONLY",
+  "capture_commit": "dc8f71e241b496a210825082e8f21c016996bad3",
+  "capture_date": "2026-12-12",
+  "captures": [
+    {
+      "id": 24,
+      "bytes": 20722,
+      "sha256": "cd8357e7c44ac16e1a189ea08dc6a00791c48ef5cd1eb3256318aa0b0070d96a"
+    },
+    {
+      "id": 25,
+      "bytes": 20723,
+      "sha256": "37f30036b860e4a749bafed9f340454bef5d9d6fb5e2c2f1c5402bc96229b61b"
+    },
+    {
+      "id": 26,
+      "bytes": 20885,
+      "sha256": "e3ee6f25a17ad54b3296572954ac9d698bdde253473c5e63fc8d46fe93b034fa"
+    }
+  ],
+  "retrieved_at": "2026-12-12 18:17:33.271039+00",
+  "requested_at": "2026-12-12 18:17:33.246088+00",
+  "expected_observations": 968,
+  "expected_gaps": 1
+}

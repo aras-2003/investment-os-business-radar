@@ -8,6 +8,7 @@ PACKAGES = {
     "NBP": "NBP_PRODUCTION_RELEASE_V1",
     "BLS": "BLS_PRODUCTION_RELEASE_V1",
     "BRONZE": "BRONZE_PRODUCTION_RELEASE_V1",
+    "BLS_HISTORY": "BLS_HISTORY_PRODUCTION_RELEASE_V1",
 }
 
 
@@ -58,6 +59,10 @@ def verify_artifact(package, repo, commit, run_id):
         from scripts.shared_bronze_release import verify
 
         return verify(repo, commit, run_id)
+    if package == "BLS_HISTORY":
+        from scripts.bls_history_replay import verify
+
+        return verify(repo, commit, run_id)
     raise ValueError("No qualified package verifier")
 
 
@@ -73,6 +78,10 @@ def execute_package(package):
         return main()
     if package == "BRONZE":
         from scripts.deploy_shared_bronze import main
+
+        return main()
+    if package == "BLS_HISTORY":
+        from scripts.deploy_bls_history import main
 
         return main()
     raise ValueError("No qualified package executor")
