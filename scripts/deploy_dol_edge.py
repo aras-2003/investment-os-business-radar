@@ -138,13 +138,16 @@ def main():
             cert.write_text(os.environ["BR_PROD_DB_CA"], encoding="utf-8")
             cert.chmod(0o600)
             env = database_env(evidence, cert)
-            if psql(
-                env,
-                "BEGIN READ ONLY; SELECT current_user='postgres' "
-                "AND current_database()='postgres' "
-                "AND to_regprocedure('radar_runtime.finalize_bound_source_run_v1(text)') "
-                "IS NOT NULL AND to_regprocedure('radar_runtime.dol_tick_v1()') IS NULL; ROLLBACK;",
-            ) != "t":
+            if (
+                psql(
+                    env,
+                    "BEGIN READ ONLY; SELECT current_user='postgres' "
+                    "AND current_database()='postgres' "
+                    "AND to_regprocedure('radar_runtime.finalize_bound_source_run_v1(text)') "
+                    "IS NOT NULL AND to_regprocedure('radar_runtime.dol_tick_v1()') IS NULL; ROLLBACK;",
+                )
+                != "t"
+            ):
                 raise ValueError("DOL transport-only baseline not confirmed")
         digest = deploy(project, bundle, token, before_write=before_write)
     except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
