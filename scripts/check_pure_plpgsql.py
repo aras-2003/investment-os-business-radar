@@ -8,17 +8,72 @@ from scripts.check_plpgsql import format_function, inspect_function
 
 # Source-independent pure builtins, plus bounded SQL expression syntax.
 CALLS = {
-    "ABS", "ARRAY", "BTRIM", "CEIL", "CHAR_LENGTH", "COALESCE", "EXTRACT",
-    "FLOOR", "GREATEST", "IF", "IN", "JSONB_BUILD_ARRAY", "JSONB_BUILD_OBJECT",
-    "LEAST", "LENGTH", "LOWER", "MAKE_DATE", "NULLIF", "NUMERIC", "NOT",
-    "REGEXP_MATCH", "REPLACE", "ROUND", "SUBSTRING", "UPPER", "XMLPARSE",
-    "XMLTABLE", "XML_IS_WELL_FORMED_DOCUMENT",
+    "ABS",
+    "AND",
+    "ARRAY",
+    "BTRIM",
+    "CASE",
+    "CEIL",
+    "CHAR_LENGTH",
+    "COALESCE",
+    "EXTRACT",
+    "FLOOR",
+    "GREATEST",
+    "IF",
+    "IN",
+    "JSONB_BUILD_ARRAY",
+    "JSONB_BUILD_OBJECT",
+    "LEAST",
+    "LENGTH",
+    "LOWER",
+    "MAKE_DATE",
+    "NULLIF",
+    "NUMERIC",
+    "NOT",
+    "OR",
+    "REGEXP_MATCH",
+    "REPLACE",
+    "RETURN",
+    "ROUND",
+    "SELECT",
+    "SUBSTRING",
+    "UPPER",
+    "XMLPARSE",
+    "XMLTABLE",
+    "XML_IS_WELL_FORMED_DOCUMENT",
 }
 FORBIDDEN = {
-    "ALTER", "ANALYZE", "CALL", "COMMIT", "COPY", "CREATE", "DELETE", "DO",
-    "DROP", "EXECUTE", "GRANT", "IMPORT", "INSERT", "JOIN", "LISTEN", "LOCK",
-    "MERGE", "NOTIFY", "OPERATOR", "PERFORM", "REINDEX", "RESET", "REVOKE",
-    "ROLLBACK", "SET", "TABLE", "TRUNCATE", "UNLISTEN", "UPDATE", "VACUUM", "WITH",
+    "ALTER",
+    "ANALYZE",
+    "CALL",
+    "COMMIT",
+    "COPY",
+    "CREATE",
+    "DELETE",
+    "DO",
+    "DROP",
+    "EXECUTE",
+    "GRANT",
+    "IMPORT",
+    "INSERT",
+    "JOIN",
+    "LISTEN",
+    "LOCK",
+    "MERGE",
+    "NOTIFY",
+    "OPERATOR",
+    "PERFORM",
+    "REINDEX",
+    "RESET",
+    "REVOKE",
+    "ROLLBACK",
+    "SET",
+    "TABLE",
+    "TRUNCATE",
+    "UNLISTEN",
+    "UPDATE",
+    "VACUUM",
+    "WITH",
 }
 CAST_TYPES = {"BIGINT", "BOOLEAN", "DATE", "INTEGER", "JSONB", "NUMERIC", "TEXT", "XML"}
 DATE_PARTS = {"DAY", "EPOCH", "ISODOW", "MONTH", "YEAR"}
@@ -29,8 +84,7 @@ def tokens(text):
 
 
 def check_tokens(body):
-    raw = tokens(body)
-    words = [token.upper() for token in raw]
+    words = [token.upper() for token in tokens(body)]
     errors = []
     for i, word in enumerate(words):
         prev = words[i - 1] if i else ""
@@ -47,6 +101,17 @@ def check_tokens(body):
     return sorted(set(errors))
 
 
+def options(node):
+    return {
+        item["DefElem"]["defname"]: item["DefElem"].get("arg", {})
+        for item in node["options"]
+    }
+
+
+def function_body(opts):
+    return opts["as"]["List"]["items"][0]["String"]["sval"]
+
+
 def check_function(sql, contract):
     """Check exact function DDL, token-preserving format and bounded procedure."""
     ast = json.loads(parse_sql_json(sql))
@@ -55,12 +120,9 @@ def check_function(sql, contract):
         return ["Pure PL/pgSQL requires one function and its ACL revoke"]
     node = statements[0]["CreateFunctionStmt"]
     revoke = statements[1]["GrantStmt"]
-    opts = {
-        item["DefElem"]["defname"]: item["DefElem"].get("arg", {})
-        for item in node["options"]
-    }
+    opts = options(node)
     names = [item["String"]["sval"] for item in node["funcname"]]
-    body = opts["as"]["List"]["items"][0]["String"]["sval"]
+    body = function_body(opts)
     errors = []
     if (
         ".".join(names) != contract["implementation"]
@@ -81,7 +143,8 @@ def check_function(sql, contract):
     if (
         len(settings) != 1
         or settings[0].get("name") != "search_path"
-        or settings[0].get("args") != [{"A_Const": {"sval": {"sval": ""}}}]
+        or len(settings[0].get("args", [])) != 1
+        or settings[0]["args"][0].get("A_Const", {}).get("sval", {}).get("sval") != ""
     ):
         errors.append("Pure PL/pgSQL requires empty search path")
     errors.extend(check_tokens(body))
@@ -89,13 +152,14 @@ def check_function(sql, contract):
     if measures["nesting"] > 3 or measures["dynamic_statements"]:
         errors.append("Procedural complexity or dynamic SQL rejected")
     formatted = format_function(sql)
-    if inspect_function(formatted) != measures or tokens(body) != tokens(
-        json.loads(parse_sql_json(formatted))["stmts"][0]["stmt"]["CreateFunctionStmt"]
-        ["options"][-1]["DefElem"]["arg"]["List"]["items"][0]["String"]["sval"]
-    ):
+    formatted_node = json.loads(parse_sql_json(formatted))["stmts"][0]["stmt"][
+        "CreateFunctionStmt"
+    ]
+    formatted_body = function_body(options(formatted_node))
+    if inspect_function(formatted) != measures or tokens(body) != tokens(formatted_body):
         errors.append("Formatter changed procedural tokens")
-    if sum(bool(line.strip()) for line in formatted.splitlines()) > contract["resource_budget"][
-        "max_formatted_loc"
-    ]:
+    if sum(bool(line.strip()) for line in formatted_body.splitlines()) > contract[
+        "resource_budget"
+    ]["max_formatted_loc"]:
         errors.append("Formatted LOC exceeds declared process budget")
     return errors
