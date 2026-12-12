@@ -1,0 +1,36 @@
+# Shared direct HTTP pair — TEST candidate for issue #96
+
+## Design
+
+Keep the existing shared execution table and one scheduler. An additive version
+distinguishes existing claimed Edge receipts from direct paired HTTP transport.
+One logical execution owns two distinct positive request IDs, two distinct
+roles, and the expected calendar date. No fabricated claim is needed for
+direct transport. Existing Edge routes retain their claim requirement.
+A GiST exclusion over two singleton request-ID ranges enforces cross-role
+uniqueness in the same relation; it needs no new extension or sidecar queue.
+
+The schema enforces identity and state shape, not successful response evidence.
+Only a reviewed private dispatcher may reserve an actual authorized pair.
+The finalizer must lock the execution, verify both bound responses, current
+authority, exact route and occurrence, deadlines, media and size; delegate
+parsing and capture to Bronze and atomic qualified publication to Silver.
+Missing responses stay pending until expiry. Failure is terminal and auditable.
+A direct-pair success must reference durable evidence, not a caller assertion.
+
+## Compatibility and scope
+
+Existing rows use EDGE_CLAIM and RECEIPT defaults. The original claim function
+cannot claim direct pairs because their claim digest must be NULL.
+No grants, new schedule, new source rights, network requests or production
+activation. No claim that this SQL template is an admitted migration.
+Before promotion: register exact reviewed DDL in the append-only ledger;
+qualify dispatcher and finalizer effects, shared scheduler routing, TEST
+rollback, source approval, canonical USD receipt parity and protected CD.
+
+## Tests
+
+Use the original execution schema and claim function, apply the candidate
+inside the isolated PostgreSQL runner, test cross-role request collisions,
+invalid pairs, missing claims on Edge, denial of Edge claims on direct
+pairs, RLS and client ACL. Roll back the entire test.
