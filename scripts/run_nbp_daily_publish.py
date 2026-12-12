@@ -48,9 +48,7 @@ def captures():
         "table": "A",
         "no": NUMBER,
         "effectiveDate": DAY.isoformat(),
-        "rates": [
-            {"code": code, "mid": 0.0271 if code == "JPY" else 4.1} for code in CURRENCIES
-        ],
+        "rates": [{"code": code, "mid": 0.0271 if code == "JPY" else 4.1} for code in CURRENCIES],
     }
     rows = []
     for code in CURRENCIES:
