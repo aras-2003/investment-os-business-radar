@@ -1213,6 +1213,154 @@
         "transaction_boundary": "No side effects; caller owns transport and capture transaction.",
         "test_profile": "bounded_bls_current_parser_v1"
       }
+    },
+    {
+      "id": "BR-B-SHARED-05",
+      "process_id": "B.SHARED.CAPTURE.001",
+      "version": "5.0.0",
+      "path": "business-radar/bronze/shared/capture_schema_v5.sql",
+      "sha256": "415aae93581de58ca15485fac717d08298cee4f2ebe62c4779cadbc8127650b1",
+      "depends_on": [
+        "BR-B-SHARED-04"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; reviewed corrective migration only after commit, preserve evidence and existing profiles.",
+      "test": "tests/fixtures/bronze_capture_nbp_daily_scope_parity.sql",
+      "contract": {
+        "id": "B.SHARED.CAPTURE.001",
+        "layer": "bronze",
+        "type": "SCHEMA",
+        "class": "atomic",
+        "purpose": "Extend the shared Bronze capture table to exact daily NBP Table A pairs while preserving all previous profiles.",
+        "algorithm": "Retain v4 predicates; add exact same-date API URL and fixed Table A HTML URL, media types, parser version and 64/512 KiB body bounds.",
+        "version": "5.0.0",
+        "depends_on": [],
+        "source": "business-radar/bronze/shared/capture_schema_v5.sql",
+        "implementation": "investment_os_internal.br_bronze_capture_v1",
+        "input_contract": {
+          "schema": "Exact v4 private shared Bronze relation and existing managed roles."
+        },
+        "output_contract": {
+          "relation": "Same private table with two additional bounded profiles; no runtime rights or source activation."
+        },
+        "scope": "Exact constraint replacement, no runtime grant, source registration, network or canonical data write.",
+        "trigger": "Reviewed TEST migration only; not connected to worker.",
+        "side_effects": [
+          "extend_capture_scope"
+        ],
+        "lineage": "Response bytes and generated SHA-256; source profile and URL, retrieval time, server-recorded time and first parser version.",
+        "idempotency": "Versioned successor to exact v4, execute once under the migration ledger.",
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 0,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/bronze_capture_nbp_daily_scope_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Atomic constraint replacement, tested rollback; no runtime grants; preserve existing captures.",
+        "test_profile": "bronze_capture_schema_scope_v5"
+      }
+    },
+    {
+      "id": "BR-B-NBP-DAILY-01",
+      "process_id": "B.NBP.PARSE.001",
+      "version": "1.0.0",
+      "path": "business-radar/bronze/nbp/parse_daily_pair_v1.sql",
+      "sha256": "2fcdcfaf45137b7090b54fa656e6d70e500f5589296c7d7ab10ce522c8fbf736",
+      "depends_on": [],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; reviewed corrective migration only after commit, preserve evidence and existing profiles.",
+      "test": "tests/fixtures/nbp_daily_parser_parity.sql",
+      "contract": {
+        "id": "B.NBP.PARSE.001",
+        "layer": "bronze",
+        "type": "TRANSFORM",
+        "class": "domain",
+        "purpose": "Derive six daily NBP currency facts from matching API and HTML publications.",
+        "algorithm": "Validate unique JSON fields, exact table identity and date, six scoped numeric values, duplicate rejection and HTML unit parity including JPY divided by 100.",
+        "version": "1.0.0",
+        "depends_on": [],
+        "source": "business-radar/bronze/nbp/parse_daily_pair_v1.sql",
+        "implementation": "investment_os_internal.br_nbp_parse_daily_pair_v1",
+        "input_contract": {
+          "api": "Decoded UTF-8 Table A JSON <=64 KiB",
+          "html": "Decoded UTF-8 Table A HTML <=512 KiB",
+          "date": "Explicit weekday publication date"
+        },
+        "output_contract": {
+          "facts": "Exactly six ordered typed indicator/value/unit facts, date and release reference"
+        },
+        "scope": "Pure private deterministic parser only; no source or runtime activation.",
+        "trigger": "Trusted caller supplies the two bound bodies.",
+        "side_effects": [],
+        "lineage": "Caller supplies original captured response identity and expected date; output retains release reference.",
+        "idempotency": "Immutable deterministic output for identical valid input.",
+        "resource_budget": {
+          "max_formatted_loc": 150,
+          "relation_reads": 0,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/nbp_daily_parser_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "No side effects; caller owns transport and persistence.",
+        "test_profile": "bounded_nbp_daily_parser_v1"
+      }
+    },
+    {
+      "id": "BR-B-NBP-DAILY-02",
+      "process_id": "B.NBP.CAPTURE.001",
+      "version": "1.0.0",
+      "path": "business-radar/bronze/nbp/capture_daily_pair_v1.sql",
+      "sha256": "4a306bf334389c1271adaa6c93aaa336c1db6a03f1131a458b3cf8cf98354e11",
+      "depends_on": [
+        "BR-B-SHARED-05",
+        "BR-B-NBP-DAILY-01"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; reviewed corrective migration only after commit, preserve evidence and existing profiles.",
+      "test": "tests/fixtures/nbp_daily_capture_parity.sql",
+      "contract": {
+        "id": "B.NBP.CAPTURE.001",
+        "layer": "bronze",
+        "type": "CAPTURE",
+        "class": "atomic",
+        "purpose": "Persist one qualified daily NBP API/HTML pair atomically with exact lineage.",
+        "algorithm": "Require bounded explicit observation time and date, rederive six equal values, append both decoded bodies with content deduplication, verify stored bytes and original identities.",
+        "version": "1.0.0",
+        "depends_on": [
+          "B.NBP.PARSE.001",
+          "B.SHARED.CAPTURE.001"
+        ],
+        "source": "business-radar/bronze/nbp/capture_daily_pair_v1.sql",
+        "implementation": "investment_os_internal.br_bronze_nbp_capture_daily_pair_v1",
+        "input_contract": {
+          "bodies": "Two trusted execution-bound decoded UTF-8 responses",
+          "date": "Explicit publication date within seven days of first observation",
+          "observed_at": "Explicit database observation timestamp"
+        },
+        "output_contract": {
+          "capture": "Two immutable capture IDs and hashes, actual first observation timestamps, six typed facts and release reference"
+        },
+        "scope": "Private invoker; no network, source approval, client grants or canonical data write.",
+        "trigger": "Future trusted shared finalizer after transport and source checks.",
+        "side_effects": [
+          "append_bronze_capture"
+        ],
+        "lineage": "Exact source URLs, decoded bytes, generated digests, original timestamps and representation.",
+        "idempotency": "Same bodies preserve first capture identities; conflicting identity or parity fails closed.",
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 2,
+          "writes": 1,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/nbp_daily_capture_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Both append operations and checks in caller transaction; failure rolls back both.",
+        "test_profile": "bounded_nbp_daily_capture_v1"
+      }
     }
   ]
 }

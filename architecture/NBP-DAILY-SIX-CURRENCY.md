@@ -188,3 +188,14 @@ approval or runtime changes. This proves actual retry integration for an
 expired fixture; not a new successful live publication or all legacy-family
 receipt parity. All canonical runtime admission, exact-main CD and activation
 are still subject to the existing release policy.
+
+## Canonical Bronze admission candidate
+
+The three reviewed Bronze artifacts are now registered as TEST-only migration
+entries: shared capture schema v5, daily pair parser, and paired capture writer.
+Earlier ledger entries are unchanged. The lifecycle runners reference the same
+canonical SQL files; the three former templates are removed to prevent drift.
+Exact schema comparison, exact digest runtime profiles, resource limits,
+client ACL and dedicated positive/negative fixture tests remain mandatory.
+No runtime rights, scheduling, canonical Silver or production deployment are
+authorized by registering this non-activating layer.

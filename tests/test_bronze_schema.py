@@ -9,9 +9,11 @@ from scripts.check_bronze_schema import (
     EXPECTED,
     EXPECTED_BLS_SCOPE,
     EXPECTED_CONTROL,
+    EXPECTED_NBP_DAILY_SCOPE,
     EXPECTED_NBP_SCOPE,
     EXPECTED_SCOPE,
     IDENTITY,
+    NBP_DAILY_SCOPE_PROFILE,
     NBP_SCOPE_PROFILE,
     PROFILE,
     SCOPE_PROFILE,
@@ -131,6 +133,21 @@ class BronzeSchemaGateTest(unittest.TestCase):
             EXPECTED_NBP_SCOPE.replace("NBP_FX_HISTORY_API_V1", "UNAPPROVED"),
             EXPECTED_NBP_SCOPE.replace("BLS_EMP_HISTORY_V1", "UNAPPROVED"),
             EXPECTED_NBP_SCOPE
+            + "GRANT SELECT ON investment_os_internal.br_bronze_capture_v1 TO anon;",
+        ):
+            with self.subTest(changed=changed):
+                self.assertTrue(check_schema(changed, row))
+
+    def test_exact_nbp_daily_scope(self):
+        row = contract()
+        row["test_profile"] = NBP_DAILY_SCOPE_PROFILE
+        row["side_effects"] = ["extend_capture_scope"]
+        self.assertEqual(check_schema(EXPECTED_NBP_DAILY_SCOPE, row), [])
+        for changed in (
+            EXPECTED_NBP_DAILY_SCOPE.replace("65536", "65537"),
+            EXPECTED_NBP_DAILY_SCOPE.replace("NBP_FX_DAILY_HTML_V1", "UNAPPROVED"),
+            EXPECTED_NBP_DAILY_SCOPE.replace("split_part(source_url,'/',9)", "split_part(source_url,'/',8)"),
+            EXPECTED_NBP_DAILY_SCOPE
             + "GRANT SELECT ON investment_os_internal.br_bronze_capture_v1 TO anon;",
         ):
             with self.subTest(changed=changed):

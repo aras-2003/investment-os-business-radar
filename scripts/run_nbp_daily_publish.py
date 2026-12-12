@@ -77,11 +77,11 @@ def run(container):
     for version in range(1, 5):
         path = root / f"business-radar/bronze/shared/capture_schema_v{version}.sql"
         sql(path.read_text(encoding="utf-8"))
-    scope = root / "scripts/templates/nbp_daily_bronze_scope.sql.in"
+    scope = root / "business-radar/bronze/shared/capture_schema_v5.sql"
     sql(scope.read_text(encoding="utf-8"))
-    parser = root / "scripts/templates/nbp_daily_parse_pair.sql.in"
+    parser = root / "business-radar/bronze/nbp/parse_daily_pair_v1.sql"
     sql(parser.read_text(encoding="utf-8"))
-    capture = root / "scripts/templates/nbp_daily_capture_pair.sql.in"
+    capture = root / "business-radar/bronze/nbp/capture_daily_pair_v1.sql"
     sql(capture.read_text(encoding="utf-8"))
     # Rehearse exact two-body persistence independently; leave no fixture rows behind.
     capture_call = f"""

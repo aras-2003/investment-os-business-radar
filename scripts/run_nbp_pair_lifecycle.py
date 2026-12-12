@@ -9,9 +9,9 @@ from scripts.run_nbp_daily_publish import DDL
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = (
-    "scripts/templates/nbp_daily_bronze_scope.sql.in",
-    "scripts/templates/nbp_daily_parse_pair.sql.in",
-    "scripts/templates/nbp_daily_capture_pair.sql.in",
+    "business-radar/bronze/shared/capture_schema_v5.sql",
+    "business-radar/bronze/nbp/parse_daily_pair_v1.sql",
+    "business-radar/bronze/nbp/capture_daily_pair_v1.sql",
     "tests/fixtures/nbp_daily_lifecycle_dependencies.sql.in",
     "scripts/templates/nbp_daily_receipt_bind.sql.in",
     "scripts/templates/nbp_daily_finalize.sql.in",
