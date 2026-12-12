@@ -66,3 +66,20 @@ class PrivatePreflightTests(unittest.TestCase):
             private.side_effect = ValueError("private details")
             self.assertEqual(main(), 1)
             self.assertNotIn("private details", str(output.call_args_list))
+
+    def test_preflight_separates_ci_failure_from_protection(self):
+        with (
+            patch.dict("os.environ", origin(), clear=True),
+            patch("scripts.bls_private_preflight.exact_main"),
+            patch("scripts.bls_private_preflight.verify_protection"),
+            patch(
+                "scripts.bls_private_preflight.resolve_ci_run",
+                side_effect=ValueError("private diagnostic"),
+            ),
+            patch("scripts.bls_private_preflight.private_api") as private,
+            patch("builtins.print") as output,
+        ):
+            self.assertEqual(main(), 1)
+            private.assert_not_called()
+            self.assertIn("PUBLIC_CI_NOT_READY_OR_FAILED", str(output.call_args_list))
+            self.assertNotIn("private diagnostic", str(output.call_args_list))
