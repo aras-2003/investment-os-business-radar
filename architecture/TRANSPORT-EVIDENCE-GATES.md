@@ -51,7 +51,7 @@ must still be verified separately. No persistent data copying.
 
 - CI checks known restricted ACL, six grant-drift mutations including column
   grants, PUBLIC and SET ROLE, and missing dependency failure.
-- CI checks complete capture, empty scope, eleven invalid evidence mutations
+- CI checks complete capture, empty scope, fourteen invalid evidence mutations
   and restored baseline; raw parser replay remains NOT_PROVEN.
 - Private target probes use the exact reviewed SQL and read-only transaction;
   no public runner connects to target databases. Capture audit reports counts

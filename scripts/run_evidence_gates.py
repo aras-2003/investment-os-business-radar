@@ -110,6 +110,9 @@ def check_capture(container):
         "parsed = parsed || jsonb_build_object('date','2026-02-30')",
         "parsed = parsed || jsonb_build_object('release_reference','')",
         "parsed = NULL",
+        "parsed = 'null'::jsonb",
+        "parsed = '42'::jsonb",
+        "parsed = '[]'::jsonb",
     ]
     for mutation in mutations:
         execute(container, "UPDATE radar_runtime.nbp_fetch_log SET " + mutation + ";")
@@ -120,7 +123,7 @@ def check_capture(container):
             "INSERT INTO radar_runtime.nbp_fetch_log SELECT * FROM radar_runtime.ci_capture_baseline;",
         )
     require(read_probe(container, name)[0] == "PASS", "Capture baseline not restored")
-    print("PASS: constrained capture, eleven invalid evidence mutations, no raw replay claim")
+    print("PASS: constrained capture, fourteen invalid evidence mutations, no raw replay claim")
 
 
 if __name__ == "__main__":

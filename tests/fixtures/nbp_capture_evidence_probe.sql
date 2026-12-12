@@ -5,7 +5,7 @@ WITH successful AS (
     WHERE status IN ('VERIFIED', 'SMOKE_PASS')
 ),
 qualified AS (
-    SELECT COALESCE(
+    SELECT CASE WHEN jsonb_typeof(parsed) = 'object' THEN COALESCE(
         html_request_id > 0 AND api_request_id > 0 AND html_request_id <> api_request_id
         AND dispatched_at IS NOT NULL AND finished_at >= dispatched_at
         AND html_status = 200 AND api_status = 200
@@ -31,7 +31,7 @@ qualified AS (
         AND CASE WHEN jsonb_typeof(parsed->'value') = 'number'
             THEN (parsed->>'value')::numeric > 0 ELSE FALSE END,
         FALSE
-    ) AS complete
+    ) ELSE FALSE END AS complete
     FROM successful
 )
 SELECT CASE
