@@ -1,0 +1,14 @@
+{
+  "contract": {
+    "implementation": "investment_os_internal.example_append_v1",
+    "resource_budget": {
+      "max_formatted_loc": 100,
+      "relation_reads": 1,
+      "writes": 2,
+      "network_calls": 0
+    }
+  },
+  "source": "CREATE FUNCTION investment_os_internal.example_append_v1(p_value bigint)\nRETURNS jsonb\nLANGUAGE plpgsql\nVOLATILE\nSECURITY INVOKER\nSET search_path = ''\nAS $$\nBEGIN\n    IF p_value IS NULL OR p_value < 1 THEN\n        RAISE EXCEPTION 'SYNTHETIC_VALUE';\n    END IF;\n    INSERT INTO public.market_observations(value) VALUES (p_value);\n    INSERT INTO public.decision_radar_ingestion_receipts(value) VALUES (p_value);\n    RETURN jsonb_build_object('value', p_value);\nEND;\n$$;\nREVOKE ALL ON FUNCTION investment_os_internal.example_append_v1(bigint)\nFROM PUBLIC, anon, authenticated, service_role;\n",
+  "dependencies": "CREATE SCHEMA investment_os_internal;\nCREATE TABLE public.market_observations (value bigint PRIMARY KEY);\nCREATE TABLE public.decision_radar_ingestion_receipts (value bigint PRIMARY KEY);\n",
+  "test": "DO $$\nBEGIN\n    IF investment_os_internal.example_append_v1(7) IS DISTINCT FROM jsonb_build_object('value', 7) THEN\n        RAISE EXCEPTION 'TEST_RESULT';\n    END IF;\n    IF (SELECT count(*) FROM public.market_observations) <> 1 OR\n       (SELECT count(*) FROM public.decision_radar_ingestion_receipts) <> 1 THEN\n        RAISE EXCEPTION 'TEST_WRITE_BUDGET';\n    END IF;\n    BEGIN\n        PERFORM investment_os_internal.example_append_v1(7);\n        RAISE EXCEPTION 'TEST_DUPLICATE_ACCEPTED';\n    EXCEPTION WHEN unique_violation THEN\n        NULL;\n    END;\nEND;\n$$;\n"
+}
