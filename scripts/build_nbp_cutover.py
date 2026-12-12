@@ -121,7 +121,9 @@ END
 $guard$;
 COMMIT;
 """
-ROLLBACK = HEADER + f"""
+ROLLBACK = (
+    HEADER
+    + f"""
 DO $guard$
 DECLARE
     v_backup oid := to_regprocedure('{BACKUP}');
@@ -147,6 +149,7 @@ DROP FUNCTION {LEGACY} RESTRICT;
 ALTER FUNCTION {BACKUP} RENAME TO nbp_tick_v1;
 COMMIT;
 """
+)
 
 
 def make_candidate(commit, read_file=read_commit_file):
