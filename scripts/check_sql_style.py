@@ -67,7 +67,9 @@ def main():
         fixtures = dependency_fixtures(ledger)
         for name in tracked:
             if (
-                name in procedural or name in fixtures or name in TREASURY_CONTROL_FIXTURES
+                name in procedural
+                or name in fixtures
+                or name in TREASURY_CONTROL_FIXTURES
                 or name == BRIDGE_PATH
             ):
                 continue  # Dedicated procedural formatter gate in check_sql.

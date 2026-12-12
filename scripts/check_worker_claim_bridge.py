@@ -19,8 +19,11 @@ def validate():
         return ["Claim bridge exact artifact mismatch"]
     sql = raw.decode()
     tree = json.loads(parse_sql_json(sql))
-    nodes = [item["stmt"]["CreateFunctionStmt"] for item in tree["stmts"]
-             if "CreateFunctionStmt" in item["stmt"]]
+    nodes = [
+        item["stmt"]["CreateFunctionStmt"]
+        for item in tree["stmts"]
+        if "CreateFunctionStmt" in item["stmt"]
+    ]
     if len(nodes) != 2:
         return ["Claim bridge function count mismatch"]
     measures = inspect_function(sql)

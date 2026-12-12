@@ -103,12 +103,12 @@ def main():
     from scripts.check_bounded_append import check_function as check_append
     from scripts.check_bronze_schema import check_schema, schema_paths
     from scripts.check_control_claim import check_claim, claim_paths
-    from scripts.check_worker_claim_bridge import PATH as bridge_path
-    from scripts.check_worker_claim_bridge import validate as validate_bridge
     from scripts.check_control_runtime import check_runtime, runtime_paths
     from scripts.check_pure_plpgsql import check_function
     from scripts.check_treasury_control_candidate import FIXTURES as treasury_fixtures
     from scripts.check_treasury_control_candidate import validate as validate_treasury
+    from scripts.check_worker_claim_bridge import PATH as bridge_path
+    from scripts.check_worker_claim_bridge import validate as validate_bridge
     from scripts.process_profiles import append_paths, dependency_fixtures, plpgsql_paths
 
     ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
