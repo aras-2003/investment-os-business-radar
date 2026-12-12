@@ -85,6 +85,7 @@ BOOTSTRAP_FILES = {
     "README.md",
     "AGENTS.md",
     ".gitignore",
+    ".gitleaksignore",
     "requirements-ci.txt",
     ".editorconfig",
     "pyproject.toml",
