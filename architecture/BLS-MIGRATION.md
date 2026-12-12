@@ -63,3 +63,32 @@ expression, independent year-boundary cases, null and API role privileges.
 The caller still owns source approval, due scope, quota, fixed URL, headers,
 timeout and log reservation. Do not connect this artifact to the production
 worker until the scoped managed-egress and exact-main release gates pass.
+
+## Shared macro worker: bounded BLS integration
+
+The shared legacy macro worker serves multiple provider families. Replace only
+the existing BLS POST body expression with the admitted Bronze function; preserve
+all other code, scheduler, authorization, lock, attempt cap, and writer behavior.
+Use the exact reviewed private baseline bytes from the authorized catalog and a
+separately approved SHA256, not a fingerprint derived from an arbitrary target.
+
+```sh
+umask 077
+python3 scripts/patch_bls_worker.py \
+  --baseline /authorized/reviewed-worker.sql \
+  --expected-sha256 "$REVIEWED_BASELINE_SHA256" \
+  --output /authorized/bls-worker-candidate.sql
+```
+
+This offline edit is deterministic and refuses drift, ambiguous matches and
+unexpected dispatch parameters. It is not a deployer or an admitted migration.
+The baseline, exact generated candidate, private manifest and ACL evidence
+must be retained in the authorized private release store and independently
+verified. Do not copy raw production definitions or configuration into public Git.
+
+Private TEST proof exercised the actual shared worker with only the BLS body
+change, actual parser/writer/queue and pg_net, with temporarily imported real
+non-BLS parser dependencies. A simulated response completed seven observations,
+three receipts and three resolved occurrences. All probe writes were rolled back
+before HTTP dispatch. Archive/global snapshot, persistent worker installation,
+non-BLS regression, managed egress and exact-main release remain open.
