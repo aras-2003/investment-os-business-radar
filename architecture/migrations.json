@@ -1120,6 +1120,54 @@
         "transaction_boundary": "Create/revoke and actual source parity verified in one locked transaction; read only afterwards.",
         "test_profile": "bls_research_view_v1"
       }
+    },
+    {
+      "id": "BR-G-BLS-01",
+      "process_id": "G.BLS.HISTORY.001",
+      "version": "1.0.0",
+      "path": "business-radar/gold/decision-radar/dr01/bls_history_research_v1.sql",
+      "sha256": "7cff6d9e39a52aae16b6add09db57d0bbf5af28c3d1e6cab5be05143410aa262",
+      "depends_on": [
+        "BR-S-BLS-01"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; no automatic removal after commit.",
+      "test": "tests/fixtures/bls_gold_research_parity.sql",
+      "contract": {
+        "id": "G.BLS.HISTORY.001",
+        "layer": "gold",
+        "type": "RESEARCH_VIEW",
+        "class": "domain",
+        "purpose": "Read historical labor-market research metrics from the immutable Silver vintage.",
+        "algorithm": "Use a complete monthly calendar, exact 1/3/6/15 month windows, no imputation, existing payroll and unemployment methodology, Sahm prior twelve rolling averages.",
+        "version": "1.0.0",
+        "depends_on": [
+          "S.BLS.HISTORY.001"
+        ],
+        "source": "business-radar/gold/decision-radar/dr01/bls_history_research_v1.sql",
+        "implementation": "investment_os_internal.br_bls_history_gold_v1",
+        "input_contract": {
+          "facts": "968 verified research-only Silver BLS facts"
+        },
+        "output_contract": {
+          "metrics": "Four series across 323 months, 1250 numeric results and 42 explicit unavailable results with full month lineage"
+        },
+        "scope": "Research only, not a PIT backtest, MSS input, live score or recession probability.",
+        "trigger": "Explicit protected installation, read on demand.",
+        "side_effects": [],
+        "lineage": "Every required input calendar month, value and Bronze capture hashes and IDs; missing inputs explicit.",
+        "idempotency": "Deterministic reads; create-only release rejects an existing view.",
+        "resource_budget": {
+          "max_formatted_loc": 200,
+          "relation_reads": 3,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/bls_gold_research_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Create/revoke and value, missingness and lineage verification in one transaction.",
+        "test_profile": "bls_gold_research_view_v1"
+      }
     }
   ]
 }
