@@ -102,3 +102,6 @@ echo "PASS: NBP authority and lifecycle candidate"
 
 # Read-only evidence gates against synthetic ACL and constrained capture state.
 python3 -m scripts.run_evidence_gates
+
+# Candidate managed-platform boundary: read-only metadata, synthetic drift tests.
+python3 -m scripts.run_managed_egress_catalog
