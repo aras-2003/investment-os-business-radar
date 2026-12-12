@@ -27,7 +27,7 @@ MOCK_SHA256 = "d76985b6372ff88856f476feb5ebf5c10c842cde1b4b7769bda04cd6c838a1a4"
 WORKER_CANDIDATES = {
     "tests/fixtures/nbp_finalize_candidate.sql": (
         "br_bronze_nbp_finalize_v1",
-        "cac2a9feb8cb861b6a569926f6a70c72d72dc0c9a69846b405bf33032a115f2d",
+        "d2c4d453436e58f3e636530743fec15bbc91509f414d36d556c5efc8f38e1241",
     ),
     "tests/fixtures/nbp_smoke_candidate.sql": (
         "br_bronze_nbp_finish_smoke_v1",
@@ -89,11 +89,6 @@ def validate_candidate(sql, *, authority=False, completion=False, worker=None):
     formatted = format_function(sql)
     if lexical_tokens(sql) != lexical_tokens(formatted):
         errors.append(f"{expected_name}: candidate tokens differ from canonical PL/pgSQL")
-        for section, (before, after) in enumerate(zip(lexical_tokens(sql), lexical_tokens(formatted))):
-            for index, (left, right) in enumerate(zip(before, after)):
-                if left != right:
-                    errors.append(f"Formatting mismatch at section {section}, token {index}")
-                    break
     if any(len(line) > 120 or "\t" in line for line in sql.splitlines()):
         errors.append("Candidate must preserve readable line wrapping")
     if inspect_function(formatted) != measures:
