@@ -1,10 +1,13 @@
 """Conservative static gate for registered, no-I/O PL/pgSQL functions."""
 
 import json
+import re
 
-from pglast.parser import parse_sql_json, scan
+from pglast import parse_sql
+from pglast.parser import parse_plpgsql_json, parse_sql_json, scan
 
 from scripts.check_plpgsql import format_function, inspect_function
+from scripts.check_sql import strings, walk
 
 # Source-independent pure builtins, plus bounded SQL expression syntax.
 CALLS = {
@@ -83,14 +86,20 @@ def tokens(text):
     return [text[item.start : item.end + 1] for item in scan(text)]
 
 
+def normalize_tokens(body):
+    return [token.lower() if token.isidentifier() else token for token in tokens(body)]
+
+
 def check_tokens(body):
     words = [token.upper() for token in tokens(body)]
     errors = []
     for i, word in enumerate(words):
         prev = words[i - 1] if i else ""
         following = words[i + 1] if i + 1 < len(words) else ""
-        if word in FORBIDDEN or word.startswith('"'):
+        if word in FORBIDDEN or word.startswith(('"', 'U&"')):
             errors.append("Forbidden procedural token")
+        if word == "RAISE" and following != "EXCEPTION":
+            errors.append("Only explicit failure exceptions are allowed")
         if word == "FROM" and following != "XMLTABLE" and prev not in DATE_PARTS:
             errors.append("Relation access is outside pure profile")
         if prev == "::" and word not in CAST_TYPES:
@@ -98,6 +107,59 @@ def check_tokens(body):
         if following == "(" and (word.isidentifier() or word.startswith('"')):
             if word not in CALLS or prev == ".":
                 errors.append("Unqualified callable or expression")
+    return sorted(set(errors))
+
+
+def builtin_type(node):
+    names = strings(node.get("names", []))
+    allowed = CAST_TYPES | {"INT4", "INT8", "BOOL"}
+    if (
+        len(names) not in (1, 2)
+        or (len(names) == 2 and names[0] != "pg_catalog")
+        or names[-1].upper() not in allowed
+        or node.get("pct_type")
+        or node.get("setof")
+        or node.get("typmods")
+    ):
+        raise ValueError("Unqualified pure profile type")
+    return ".".join(names) + "[]" * len(node.get("arrayBounds", []))
+
+
+def check_expressions(sql):
+    """Parse embedded SQL independently; do not rely on keyword scanning alone."""
+    errors = []
+    for key, expression in walk(json.loads(parse_plpgsql_json(sql))):
+        if key != "PLpgSQL_expr":
+            continue
+        query = expression["query"]
+        mode = expression.get("parseMode", 0)
+        if mode in (3, 4, 5):
+            match = re.match(r"^.*?(?::=|=)\s*(.+)$", query, flags=re.DOTALL)
+            if not match:
+                raise ValueError("Unsupported procedural assignment")
+            query, mode = match[1], 2
+        if mode == 2:
+            query = "SELECT " + query
+        elif mode != 0:
+            raise ValueError("Unsupported procedural expression mode")
+        tree = json.loads(parse_sql_json(query))
+        for statement in tree["stmts"]:
+            if set(statement["stmt"]) != {"SelectStmt"}:
+                errors.append("Embedded statement is not a pure SELECT")
+        for kind, node in walk(tree):
+            if kind in {"RangeVar", "IntoClause", "SQLValueFunction"}:
+                errors.append("Relation, write or implicit session value in pure procedure")
+            if kind == "FuncCall":
+                names = strings(node.get("funcname", []))
+                if not names or names[-1].upper() not in CALLS or names[:-1] not in (
+                    [],
+                    ["pg_catalog"],
+                ):
+                    errors.append("Unqualified embedded callable")
+            if kind == "TypeName":
+                builtin_type(node)
+            if kind == "A_Expr" and len(node.get("name", [])) > 1:
+                errors.append("Qualified operator in pure procedure")
     return sorted(set(errors))
 
 
@@ -134,20 +196,35 @@ def check_function(sql, contract):
         or revoke.get("is_grant", False)
     ):
         errors.append("Unexpected pure PL/pgSQL DDL or security")
-    # Require exactly the empty search path and no extra SET clauses.
-    settings = [
-        item["DefElem"]["arg"]["VariableSetStmt"]
-        for item in node["options"]
-        if item["DefElem"]["defname"] == "set"
-    ]
-    if (
-        len(settings) != 1
-        or settings[0].get("name") != "search_path"
-        or len(settings[0].get("args", [])) != 1
-        or settings[0]["args"][0].get("A_Const", {}).get("sval", {}).get("sval") != ""
+    if errors:
+        return errors
+    # Compare parsed AST nodes, not a string or a permissive ACL flag.
+    parsed = parse_sql(sql)
+    definition = parsed[0].stmt
+    settings = [opt.arg for opt in definition.options if opt.defname == "set"]
+    expected = parse_sql("SET search_path = '';")[0].stmt
+    if settings != [expected] or len(opts) != len(definition.options) or set(opts) - {
+        "as", "language", "security", "set", "volatility"
+    }:
+        errors.append("Unexpected function options or nonempty search path")
+    if not re.fullmatch(r"investment_os_internal\.[a-z_][a-z0-9_]*", ".".join(names)):
+        return errors + ["Invalid pure function identity"]
+    parameters = [item["FunctionParameter"] for item in node.get("parameters", [])]
+    if any(
+        p.get("defexpr") or p.get("mode") not in (None, "FUNC_PARAM_DEFAULT", "FUNC_PARAM_IN")
+        for p in parameters
     ):
-        errors.append("Pure PL/pgSQL requires empty search path")
+        return errors + ["Only simple input parameters are supported"]
+    signature = ", ".join(builtin_type(p["argType"]["TypeName"]) for p in parameters)
+    builtin_type(node["returnType"]["TypeName"])
+    expected_acl = parse_sql(
+        f"REVOKE ALL ON FUNCTION {'.'.join(names)}({signature}) "
+        "FROM PUBLIC, anon, authenticated;"
+    )[0].stmt
+    if parsed[1].stmt != expected_acl:
+        errors.append("ACL revoke must match exact function signature and roles")
     errors.extend(check_tokens(body))
+    errors.extend(check_expressions(sql))
     measures = inspect_function(sql)
     if measures["nesting"] > 3 or measures["dynamic_statements"]:
         errors.append("Procedural complexity or dynamic SQL rejected")
@@ -156,7 +233,9 @@ def check_function(sql, contract):
         "CreateFunctionStmt"
     ]
     formatted_body = function_body(options(formatted_node))
-    if inspect_function(formatted) != measures or tokens(body) != tokens(formatted_body):
+    if inspect_function(formatted) != measures or normalize_tokens(body) != normalize_tokens(
+        formatted_body
+    ):
         errors.append("Formatter changed procedural tokens")
     if sum(bool(line.strip()) for line in formatted_body.splitlines()) > contract[
         "resource_budget"
