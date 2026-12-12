@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = "business-radar/control-plane/audit/execution_schema_v1.sql"
 CLAIM = "business-radar/control-plane/orchestration/claim_execution_v1.sql"
-CANDIDATE = "scripts/templates/control_direct_pair_scope.sql.in"
+CANDIDATE = "business-radar/control-plane/audit/execution_schema_v2.sql"
 TEST = "tests/fixtures/control_direct_pair_candidate.sql"
 QUEUE_MOCK = "tests/fixtures/control_dispatch_dependencies.sql"
 DISPATCH_MOCK = "tests/fixtures/control_nbp_dispatch_mock.sql"

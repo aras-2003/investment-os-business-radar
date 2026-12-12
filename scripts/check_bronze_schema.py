@@ -235,6 +235,65 @@ CREATE TABLE investment_os_internal.br_control_execution_v1 (
 ALTER TABLE investment_os_internal.br_control_execution_v1 ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON investment_os_internal.br_control_execution_v1 FROM PUBLIC, anon, authenticated, service_role;
 """
+EXPECTED_CONTROL_PAIR = """-- TEST-only candidate: extend one existing shared execution, not a second queue.
+ALTER TABLE investment_os_internal.br_control_execution_v1
+    ADD COLUMN transport_kind text NOT NULL DEFAULT 'EDGE_CLAIM',
+    ADD COLUMN response_role text NOT NULL DEFAULT 'RECEIPT',
+    ADD COLUMN secondary_request_id bigint,
+    ADD COLUMN secondary_response_role text,
+    ADD COLUMN expected_date date,
+    ADD COLUMN occurrence_id bigint,
+    ALTER COLUMN claim_sha256 DROP NOT NULL,
+    DROP CONSTRAINT br_control_execution_v1_check3,
+    ADD CONSTRAINT control_execution_transport CHECK (
+        (
+            transport_kind='EDGE_CLAIM'
+            AND response_role='RECEIPT'
+            AND secondary_request_id IS NULL
+            AND secondary_response_role IS NULL
+            AND expected_date IS NULL
+            AND occurrence_id IS NULL
+            AND claim_sha256 IS NOT NULL
+        )
+        OR (
+            transport_kind='DIRECT_PAIR'
+            AND expected_date IS NOT NULL
+            AND occurrence_id IS NOT NULL
+            AND occurrence_id > 0
+            AND secondary_request_id IS NOT NULL
+            AND secondary_request_id BETWEEN 1 AND 9223372036854775806
+            AND secondary_request_id<>request_id
+            AND response_role ~ '^[A-Z][A-Z0-9_]{0,31}$'
+            AND secondary_response_role IS NOT NULL
+            AND secondary_response_role ~ '^[A-Z][A-Z0-9_]{0,31}$'
+            AND response_role<>secondary_response_role
+            AND claim_sha256 IS NULL AND claimed_at IS NULL
+        )
+    ),
+    ADD CONSTRAINT control_execution_request_bound CHECK (request_id<9223372036854775807),
+    ADD CONSTRAINT control_execution_terminal CHECK (
+        (state='REQUESTED' AND finished_at IS NULL AND result_ref IS NULL AND reason IS NULL)
+        OR (
+            state='SUCCEEDED' AND finished_at IS NOT NULL AND result_ref IS NOT NULL AND reason IS NULL
+            AND (transport_kind='DIRECT_PAIR' OR claimed_at IS NOT NULL)
+        )
+        OR (
+            state='FAILED' AND finished_at IS NOT NULL AND result_ref IS NULL
+            AND reason IN ('RESPONSE_EXPIRED','RESPONSE_INVALID','ADAPTER_REJECTED','AUTHORIZATION_REVOKED')
+            AND reason IS NOT NULL
+        )
+    ),
+    ADD CONSTRAINT control_execution_request_disjoint EXCLUDE USING gist (
+        (CASE WHEN secondary_request_id IS NULL
+            THEN int8multirange(int8range(request_id,request_id,'[]'))
+            ELSE int8multirange(
+                int8range(request_id,request_id,'[]'),
+                int8range(secondary_request_id,secondary_request_id,'[]')
+            )
+        END) WITH &&
+    );
+"""
+CONTROL_PAIR_PROFILE = "control_execution_schema_v2"
 CONTROL_PROFILE = "control_execution_schema_v1"
 CONTROL_IDENTITY = "investment_os_internal.br_control_execution_v1"
 PROFILE = "bronze_capture_schema_v1"
@@ -249,13 +308,14 @@ EXPECTED_BY_PROFILE = {
     NBP_SCOPE_PROFILE: EXPECTED_NBP_SCOPE,
     NBP_DAILY_SCOPE_PROFILE: EXPECTED_NBP_DAILY_SCOPE,
     CONTROL_PROFILE: EXPECTED_CONTROL,
+    CONTROL_PAIR_PROFILE: EXPECTED_CONTROL_PAIR,
 }
 IDENTITY = "investment_os_internal.br_bronze_capture_v1"
 
 
 def schema_profile_valid(row):
     budget = row.get("resource_budget", {})
-    if row.get("test_profile") == CONTROL_PROFILE:
+    if row.get("test_profile") in {CONTROL_PROFILE, CONTROL_PAIR_PROFILE}:
         return (
             row.get("layer") == "control-plane"
             and row.get("class") == "atomic"
@@ -263,7 +323,12 @@ def schema_profile_valid(row):
             and row.get("implementation") == CONTROL_IDENTITY
             and row.get("status") == "PILOT_NOT_CONNECTED"
             and row.get("depends_on") == []
-            and row.get("side_effects") == ["create_execution_table"]
+            and row.get("side_effects")
+            == (
+                ["create_execution_table"]
+                if row["test_profile"] == CONTROL_PROFILE
+                else ["extend_execution_scope"]
+            )
             and isinstance(budget, dict)
             and all(budget.get(k) == 0 for k in ("relation_reads", "writes", "network_calls"))
             and type(budget.get("max_formatted_loc")) is int

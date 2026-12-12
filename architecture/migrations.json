@@ -1361,6 +1361,54 @@
         "transaction_boundary": "Both append operations and checks in caller transaction; failure rolls back both.",
         "test_profile": "bounded_nbp_daily_capture_v1"
       }
+    },
+    {
+      "id": "BR-C-SHARED-08",
+      "process_id": "C.SHARED.EXECUTION.001",
+      "version": "2.0.0",
+      "path": "business-radar/control-plane/audit/execution_schema_v2.sql",
+      "sha256": "096bde3ff6671301896514c04a3962fa01b31f1cd9914eed285bce2ed1698723",
+      "depends_on": [
+        "BR-C-SHARED-02"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; reviewed corrective migration after commit only, preserve existing evidence.",
+      "test": "tests/fixtures/control_execution_pair_schema_parity.sql",
+      "contract": {
+        "id": "C.SHARED.EXECUTION.001",
+        "layer": "control-plane",
+        "type": "SCHEMA",
+        "class": "atomic",
+        "purpose": "Extend the one shared execution ledger to bind a direct HTTP pair and preserve Edge claim semantics.",
+        "algorithm": "Add explicit transport and role identities, expected date and occurrence, enforce cross-role global request uniqueness with GiST exclusion and retain terminal constraints.",
+        "version": "2.0.0",
+        "depends_on": [],
+        "source": "business-radar/control-plane/audit/execution_schema_v2.sql",
+        "implementation": "investment_os_internal.br_control_execution_v1",
+        "input_contract": {
+          "schema": "Exact existing execution schema v1, no pending executions at deployment."
+        },
+        "output_contract": {
+          "relation": "Same private relation; existing rows default to EDGE_CLAIM, direct pairs have distinct request IDs and no claim."
+        },
+        "scope": "Non-activating schema only; no runtime claim, transitions, source rights or provider configuration.",
+        "trigger": "Reviewed TEST migration only.",
+        "side_effects": [
+          "extend_execution_scope"
+        ],
+        "lineage": "Execution ID, both transport request IDs and roles, calendar occurrence, explicit transport kind and terminal outcome.",
+        "idempotency": "Versioned successor to v1; execute exactly once under ledger.",
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 0,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/control_execution_pair_schema_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Atomic DDL replacement and existing row validation; no role or scheduler changes.",
+        "test_profile": "control_execution_schema_v2"
+      }
     }
   ]
 }
