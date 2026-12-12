@@ -1,0 +1,109 @@
+"""Offline reconciliation against independently published annual Table A CSV."""
+
+import csv
+import hashlib
+import io
+import re
+from datetime import date
+from decimal import Decimal
+
+from scripts.nbp_history_candidate import CURRENCIES, END, START, normalize_history
+
+ARCHIVE_BASE = "https://static.nbp.pl/dane/kursy/Archiwum/archiwum_tab_a_"
+YEARS = tuple(range(START.year, END.year + 1))
+MAX_ARCHIVE_BYTES = 524288
+
+
+def archive_url(year):
+    if year not in YEARS:
+        raise ValueError("NBP_ARCHIVE_YEAR")
+    return f"{ARCHIVE_BASE}{year}.csv"
+
+
+def archive_text(raw):
+    if not 0 < len(raw) <= MAX_ARCHIVE_BYTES:
+        raise ValueError("NBP_ARCHIVE_SIZE")
+    try:
+        return raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return raw.decode("cp1250")
+
+
+def header_columns(header):
+    if not header or header[0].strip().lower() != "data":
+        raise ValueError("NBP_ARCHIVE_HEADER")
+    columns = {}
+    for index, name in enumerate(header[1:], 1):
+        match = re.fullmatch(r"([1-9][0-9]*)\s*([A-Z]{3})", name.strip())
+        if match and match[2] in CURRENCIES:
+            code = match[2]
+            unit = int(match[1])
+            if code in columns or unit not in (1, 10, 100, 1000):
+                raise ValueError("NBP_ARCHIVE_CURRENCY_UNIT")
+            columns[code] = (index, unit)
+    if set(columns) != set(CURRENCIES):
+        raise ValueError("NBP_ARCHIVE_CURRENCIES")
+    return columns
+
+
+def archive_date(value):
+    value = value.strip()
+    if re.fullmatch(r"[0-9]{8}", value):
+        value = f"{value[:4]}-{value[4:6]}-{value[6:]}"
+    if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+        raise ValueError("NBP_ARCHIVE_DATE")
+    return date.fromisoformat(value)
+
+
+def archive_rate(value, unit):
+    value = value.strip().replace(",", ".")
+    if not re.fullmatch(r"[0-9]+(?:\.[0-9]{1,8})?", value):
+        raise ValueError("NBP_ARCHIVE_RATE")
+    result = Decimal(value) / Decimal(unit)
+    if not 0 < result <= 10000:
+        raise ValueError("NBP_ARCHIVE_RATE")
+    return result
+
+
+def decode_archive(raw, year):
+    archive_url(year)
+    reader = csv.reader(io.StringIO(archive_text(raw)), delimiter=";", strict=True)
+    header = next(reader, None)
+    columns = header_columns(header)
+    tables = {}
+    seen = set()
+    for row in reader:
+        if not row or not any(cell.strip() for cell in row):
+            continue
+        if len(row) != len(header):
+            raise ValueError("NBP_ARCHIVE_ROW_SHAPE")
+        day = archive_date(row[0])
+        if day.year != year or day.weekday() >= 5 or day in seen:
+            raise ValueError("NBP_ARCHIVE_DATE_DUPLICATE_OR_RANGE")
+        seen.add(day)
+        if START <= day <= END:
+            tables[day] = {
+                code: archive_rate(row[index], unit) for code, (index, unit) in columns.items()
+            }
+    if not tables or len(seen) > 266:
+        raise ValueError("NBP_ARCHIVE_COUNT")
+    return tables
+
+
+def reconcile(captures, archives):
+    if set(archives) != set(YEARS):
+        raise ValueError("NBP_ARCHIVE_INCOMPLETE")
+    expected = {}
+    for year in YEARS:
+        expected.update(decode_archive(archives[year], year))
+    result = normalize_history(captures, expected)
+    for fact in result["observations"]:
+        day = date.fromisoformat(fact["observation_date"])
+        code = fact["indicator_code"].removeprefix("DR_RAW_NBP_").removesuffix("PLN_MID")
+        if Decimal(fact["value"]) != expected[day][code]:
+            raise ValueError("NBP_ARCHIVE_VALUE_CONFLICT")
+    result["archive_sha256"] = {
+        str(year): hashlib.sha256(archives[year]).hexdigest() for year in YEARS
+    }
+    result["archive_parity"] = True
+    return result

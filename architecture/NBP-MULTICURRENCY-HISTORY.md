@@ -48,3 +48,14 @@ production migration or executor, and no provider data is committed publicly.
 3. Main-only CI/CD scoped release with existing one-click owner approval.
 4. Daily continuation through one shared Table A adapter, no additional cron.
    Keep current USD path and Gold consumers stable until verified parity.
+
+## Live public-source qualification
+
+Use the existing DOL diagnostic pattern: a scoped public GitHub Runner job,
+read-only token, no database access or secrets. Fetch only the eight fixed API
+windows and three official annual CSV files. No redirect, retry, arbitrary URL,
+provider payload in logs, artifact upload, source registration or scheduling.
+The CSV parser compares independent dates and exact unit-normalized decimal
+values. The actual header and transport shape must pass the live probe.
+Raw captures are ephemeral in this diagnostic; it does not establish durable
+Bronze provenance. Keep any later authoritative capture and evidence private.
