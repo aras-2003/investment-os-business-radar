@@ -34,6 +34,26 @@ def read_commit_file(commit, path):
     return subprocess.check_output(["git", "show", f"{commit}:{path}"])
 
 
+def valid_bundle_scope(entry):
+    path = entry["path"]
+    if re.fullmatch(r"business-radar/(bronze|silver|gold)/[a-zA-Z0-9_./-]+\.sql", path):
+        return True
+    contract = entry.get("contract", {})
+    return (
+        bool(re.fullmatch(r"business-radar/control-plane/[a-zA-Z0-9_./-]+\.sql", path))
+        and contract.get("layer") == "control-plane"
+        and contract.get("id") == entry.get("process_id")
+        and bool(re.fullmatch(r"C\.[A-Z0-9_]+\.[A-Z0-9_]+\.[0-9]+", contract.get("id", "")))
+        and contract.get("source") == path
+        and contract.get("test_profile") == "pure_plpgsql_v1"
+        and contract.get("type") == "PLAN"
+        and contract.get("class") == "atomic"
+        and contract.get("status") == "PILOT_NOT_CONNECTED"
+        and contract.get("side_effects") == []
+        and contract.get("depends_on") == []
+    )
+
+
 def make_bundle(commit, read_file=read_commit_file):
     if not SHA.fullmatch(commit):
         raise ValueError("Invalid bundle commit")
@@ -49,7 +69,7 @@ def make_bundle(commit, read_file=read_commit_file):
         path = entry["path"]
         if (
             entry["status"] != "TEST_ONLY"
-            or not re.fullmatch(r"business-radar/(bronze|silver|gold)/[a-zA-Z0-9_./-]+\.sql", path)
+            or not valid_bundle_scope(entry)
             or any(part in {"", ".", ".."} for part in path.split("/"))
             or path in content
         ):
