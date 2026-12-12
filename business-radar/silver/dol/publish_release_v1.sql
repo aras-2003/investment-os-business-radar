@@ -96,6 +96,11 @@ BEGIN
            OR r.notes->>'release_reference' IS DISTINCT FROM o.expected_release_reference
            OR r.notes->'group_payload' IS DISTINCT FROM capture->'rows'
            OR r.notes->>'provenance_kind' IS DISTINCT FROM 'AUTOMATED_WORKER_BOUND'
+           OR r.status NOT IN ('SAVED_VERIFIED', 'NO_NEW_DATA')
+           OR r.notes#>>'{worker_evidence,run_key}' IS DISTINCT FROM p_run_key
+           OR r.notes#>>'{worker_evidence,source_group}' IS DISTINCT FROM 'DOL_CLAIMS'
+           OR NOT coalesce(r.notes#>'{worker_evidence,registered_scope_ids}', '[]')
+                  @> jsonb_build_array(p_occurrence_id)
            OR NOT coalesce(r.notes#>'{worker_evidence,dispatch_scope_ids}', '[]')
                   @> jsonb_build_array(p_occurrence_id) THEN
             RAISE EXCEPTION 'DOL_PUBLISH_REPLAY_CONFLICT';
@@ -119,7 +124,7 @@ BEGIN
         IF FOUND THEN
             IF prior.published_at IS NULL OR prior.published_at > pub
                OR prior.quality_status <> 'VERIFIED'
-               OR NOT public.decision_radar_global_input_valid_v1(prior.observation_id, ts) THEN
+               OR public.decision_radar_global_input_valid_v1(prior.observation_id, ts) IS DISTINCT FROM true THEN
                 RAISE EXCEPTION 'DOL_PUBLISH_PRIOR_CONFLICT';
             END IF;
             IF prior.published_at = pub THEN
@@ -171,7 +176,7 @@ BEGIN
               @> jsonb_build_array(p_occurrence_id)
        OR EXISTS (
            SELECT 1 FROM unnest(all_ids) id
-           WHERE NOT public.decision_radar_global_input_valid_v1(id, r.recorded_at)
+           WHERE public.decision_radar_global_input_valid_v1(id, r.recorded_at) IS DISTINCT FROM true
        ) OR NOT EXISTS (
            SELECT 1 FROM public.decision_radar_occurrence_queue_v1(clock_timestamp())
            WHERE occurrence_id = p_occurrence_id AND status = 'RESOLVED'
