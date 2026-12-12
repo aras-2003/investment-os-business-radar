@@ -199,6 +199,7 @@ def main(argv=None):
                     "BLS_GOLD",
                     "SHARED_FINALIZER",
                     "TREASURY",
+                    "SHARED_SCHEDULER",
                     "DOL_EDGE",
                     "NBP_HISTORY",
                 }

@@ -48,22 +48,6 @@ class SharedBronzeReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             make_forward(COMMIT, self.read)
 
-    def test_successor_is_not_in_create_only_artifact(self):
-        baseline = make_forward(COMMIT, self.read)
-        self.rows.append(
-            {
-                "id": "BR-B-SHARED-05",
-                "path": "business-radar/bronze/shared/capture_schema_v5.sql",
-                "status": "TEST_ONLY",
-                "depends_on": [MIGRATIONS[-1]],
-                "sha256": "b" * 64,
-            }
-        )
-        self.assertEqual(make_forward(COMMIT, self.read), baseline)
-        self.rows.append(self.rows[0])
-        with self.assertRaises(ValueError):
-            make_forward(COMMIT, self.read)
-
     def test_package_dispatch(self):
         with patch("scripts.shared_bronze_release.verify", return_value="b" * 64) as verify:
             self.assertEqual(verify_artifact("BRONZE", "owner/repo", COMMIT, "1"), "b" * 64)
@@ -71,3 +55,11 @@ class SharedBronzeReleaseTests(unittest.TestCase):
         with patch("scripts.deploy_shared_bronze.main", return_value=0) as execute:
             self.assertEqual(execute_package("BRONZE"), 0)
             execute.assert_called_once_with()
+
+    def test_create_only_release_stays_pinned_at_v4(self):
+        baseline = make_forward(COMMIT, self.read)
+        self.rows.append({"id": "BR-B-SHARED-05"})
+        self.assertEqual(make_forward(COMMIT, self.read), baseline)
+        self.rows.append({"id": "BR-B-SHARED-06"})
+        with self.assertRaises(ValueError):
+            make_forward(COMMIT, self.read)

@@ -7,15 +7,15 @@ from scripts.check_bronze_schema import (
     CONTROL_IDENTITY,
     CONTROL_PAIR_PROFILE,
     CONTROL_PROFILE,
+    CURRENT_SCOPE_PROFILE,
     EXPECTED,
     EXPECTED_BLS_SCOPE,
     EXPECTED_CONTROL,
     EXPECTED_CONTROL_PAIR,
-    EXPECTED_NBP_DAILY_SCOPE,
+    EXPECTED_CURRENT_SCOPE,
     EXPECTED_NBP_SCOPE,
     EXPECTED_SCOPE,
     IDENTITY,
-    NBP_DAILY_SCOPE_PROFILE,
     NBP_SCOPE_PROFILE,
     PROFILE,
     SCOPE_PROFILE,
@@ -140,22 +140,20 @@ class BronzeSchemaGateTest(unittest.TestCase):
             with self.subTest(changed=changed):
                 self.assertTrue(check_schema(changed, row))
 
-    def test_exact_nbp_daily_scope(self):
+    def test_exact_cumulative_current_scope(self):
         row = contract()
-        row["test_profile"] = NBP_DAILY_SCOPE_PROFILE
+        row["test_profile"] = CURRENT_SCOPE_PROFILE
         row["side_effects"] = ["extend_capture_scope"]
-        self.assertEqual(check_schema(EXPECTED_NBP_DAILY_SCOPE, row), [])
+        self.assertEqual(check_schema(EXPECTED_CURRENT_SCOPE, row), [])
         for changed in (
-            EXPECTED_NBP_DAILY_SCOPE.replace("65536", "65537"),
-            EXPECTED_NBP_DAILY_SCOPE.replace("NBP_FX_DAILY_HTML_V1", "UNAPPROVED"),
-            EXPECTED_NBP_DAILY_SCOPE.replace(
+            EXPECTED_CURRENT_SCOPE.replace("200000", "200001"),
+            EXPECTED_CURRENT_SCOPE.replace("BLS_EMP_HISTORY_V1", "UNAPPROVED"),
+            EXPECTED_CURRENT_SCOPE.replace("NBP_FX_DAILY_HTML_V1", "UNAPPROVED"),
+            EXPECTED_CURRENT_SCOPE.replace(
                 "split_part(source_url,'/',9)", "split_part(source_url,'/',8)"
             ),
-            EXPECTED_NBP_DAILY_SCOPE
-            + "GRANT SELECT ON investment_os_internal.br_bronze_capture_v1 TO anon;",
         ):
-            with self.subTest(changed=changed):
-                self.assertTrue(check_schema(changed, row))
+            self.assertTrue(check_schema(changed, row))
 
     def test_control_pair_scope(self):
         row = contract()

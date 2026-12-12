@@ -132,7 +132,7 @@ ALTER TABLE investment_os_internal.br_bronze_capture_v1
         )
     );
 """
-EXPECTED_NBP_DAILY_SCOPE = """-- TEST candidate: add bounded daily NBP capture scope, retaining all v4 predicates.
+EXPECTED_CURRENT_SCOPE = """-- Cumulative scope v5: preserve v4 and add only BLS current and NBP daily profiles.
 ALTER TABLE investment_os_internal.br_bronze_capture_v1
     DROP CONSTRAINT capture_source_scope,
     ADD CONSTRAINT capture_source_scope CHECK (
@@ -187,9 +187,16 @@ ALTER TABLE investment_os_internal.br_bronze_capture_v1
             AND octet_length(body) BETWEEN 1 AND 524288
         )
         OR (
+            source_profile = 'BLS_EMP_CURRENT_V1'
+            AND source_url = 'https://api.bls.gov/publicAPI/v1/timeseries/data/'
+            AND media_type = 'application/json'
+            AND parser_version = '1.0.0'
+            AND octet_length(body) BETWEEN 100 AND 200000
+        )
+        OR (
             source_profile = 'NBP_FX_DAILY_API_V1'
-            AND source_url ~ ('^https://api[.]nbp[.]pl/api/exchangerates/tables/a/'
-                || '[0-9]{4}-[0-9]{2}-[0-9]{2}/[0-9]{4}-[0-9]{2}-[0-9]{2}/[?]format=json$')
+            AND source_url ~ '^https://api[.]nbp[.]pl/api/exchangerates/tables/a/[0-9]{4}-[0-9]{2}-[0-9]{2}/'
+                '[0-9]{4}-[0-9]{2}-[0-9]{2}/[?]format=json$'
             AND split_part(source_url,'/',8) = split_part(source_url,'/',9)
             AND media_type = 'application/json'
             AND parser_version = '1.0.0'
@@ -300,13 +307,13 @@ PROFILE = "bronze_capture_schema_v1"
 SCOPE_PROFILE = "bronze_capture_schema_scope_v2"
 BLS_SCOPE_PROFILE = "bronze_capture_schema_scope_v3"
 NBP_SCOPE_PROFILE = "bronze_capture_schema_scope_v4"
-NBP_DAILY_SCOPE_PROFILE = "bronze_capture_schema_scope_v5"
+CURRENT_SCOPE_PROFILE = "bronze_capture_schema_scope_v5"
 EXPECTED_BY_PROFILE = {
     PROFILE: EXPECTED,
     SCOPE_PROFILE: EXPECTED_SCOPE,
     BLS_SCOPE_PROFILE: EXPECTED_BLS_SCOPE,
     NBP_SCOPE_PROFILE: EXPECTED_NBP_SCOPE,
-    NBP_DAILY_SCOPE_PROFILE: EXPECTED_NBP_DAILY_SCOPE,
+    CURRENT_SCOPE_PROFILE: EXPECTED_CURRENT_SCOPE,
     CONTROL_PROFILE: EXPECTED_CONTROL,
     CONTROL_PAIR_PROFILE: EXPECTED_CONTROL_PAIR,
 }

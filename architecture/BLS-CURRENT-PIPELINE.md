@@ -83,3 +83,13 @@ invoker ACL and bounded procedural structure. The existing runner now exercises
 that exact application file and tracked parity fixture. This is TEST_ONLY
 qualification, not a production release. The shared capture constraint and
 runtime still remain candidate-only pending the common route and NBP scope.
+
+## Shared Bronze scope v5
+
+The single registered migration BR-B-SHARED-05 is the additive union of v4,
+BLS current and both daily NBP capture predicates from PR #90. Both source
+streams must consume this one artifact; never apply either older replacement
+constraint over v5. The legacy BRONZE create-only package remains pinned to
+v1–v4. Upgrading an existing populated relation requires separate protected CD,
+exact baseline/target catalog checks, exclusive lock and unchanged evidence.
+The migration is TEST_ONLY and grants no runtime or source authority.

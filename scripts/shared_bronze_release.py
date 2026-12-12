@@ -91,11 +91,9 @@ def make_forward(commit, read_file=read_commit_file):
     if ledger.get("scope") != "PUBLIC_TEST_REHEARSAL_ONLY":
         raise ValueError("Wrong migration ledger scope")
     rows = [row for row in ledger["migrations"] if row["id"].startswith("BR-B-SHARED-")]
-    # This create-only package is pinned to v1-v4. Later registered scopes
-    # must have their own reviewed incremental package, never ride this one.
-    if tuple(row["id"] for row in rows[: len(MIGRATIONS)]) != MIGRATIONS or any(
-        row["id"] in MIGRATIONS for row in rows[len(MIGRATIONS) :]
-    ):
+    # V1 create-only release is frozen at v4; v5 needs a separate in-place upgrade.
+    identities = tuple(row["id"] for row in rows)
+    if identities not in (MIGRATIONS, (*MIGRATIONS, "BR-B-SHARED-05")):
         raise ValueError("Shared Bronze migration identity")
     rows = rows[: len(MIGRATIONS)]
     sources = []
