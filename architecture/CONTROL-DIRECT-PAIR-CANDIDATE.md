@@ -44,3 +44,15 @@ legacy success without a claim and denied client access were rejected as
 expected. The original claim function refused a direct pair. Readback restored
 v1, the one existing execution, and zero pending executions. No HTTP or live
 source write occurred. CI remains mandatory for the exact updated commit.
+
+## NBP dispatcher candidate
+
+The new dispatch function derives the date and occurrence ID from the existing
+canonical due queue, shares the legacy NBP lock, rejects concurrent legacy
+operation, enforces both source approvals and the two-pair Warsaw-day budget,
+and enqueues exactly two fixed HTTPS requests in one transaction with the
+shared reservation. No real request is made in CI. The V2 USD authorization
+marker is deliberately absent in the existing deployment: the legacy ingest
+function verifies an old paired-worker payload and the old USD-only API URL.
+Do not fake that provenance. A separately reviewed canonical receipt adapter
+must support the actual dated Table A URL before any route activation.

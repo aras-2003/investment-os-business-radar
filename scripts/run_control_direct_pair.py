@@ -9,6 +9,9 @@ SCHEMA = "business-radar/control-plane/audit/execution_schema_v1.sql"
 CLAIM = "business-radar/control-plane/orchestration/claim_execution_v1.sql"
 CANDIDATE = "scripts/templates/control_direct_pair_scope.sql.in"
 TEST = "tests/fixtures/control_direct_pair_candidate.sql"
+DISPATCH_MOCK = "tests/fixtures/control_nbp_dispatch_mock.sql"
+DISPATCH = "scripts/templates/control_nbp_dispatch.sql.in"
+DISPATCH_TEST = "tests/fixtures/control_nbp_dispatch_test.sql"
 
 
 def run(container):
@@ -19,7 +22,8 @@ def run(container):
     # The disposable cluster has the managed-role doubles from the shared runner.
     sql = "BEGIN;\nCREATE SCHEMA investment_os_internal;\n"
     sql += "\n".join(
-        (ROOT / path).read_text(encoding="utf-8") for path in (SCHEMA, CLAIM, CANDIDATE, TEST)
+        (ROOT / path).read_text(encoding="utf-8")
+        for path in (SCHEMA, CLAIM, CANDIDATE, TEST, DISPATCH_MOCK, DISPATCH, DISPATCH_TEST)
     )
     subprocess.run(cmd, input=sql + "\nROLLBACK;\n", text=True, check=True, timeout=30)
     print(

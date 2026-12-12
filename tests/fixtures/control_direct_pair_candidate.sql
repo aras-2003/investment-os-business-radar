@@ -17,9 +17,9 @@ BEGIN
     RETURNING execution_id INTO edge;
     INSERT INTO investment_os_internal.br_control_execution_v1
         (process_id,slot_at,request_id,secondary_request_id,response_role,secondary_response_role,
-         transport_kind,expected_date,requested_at,expires_at)
+         transport_kind,expected_date,occurrence_id,requested_at,expires_at)
     VALUES ('B.CI.PAIR.001',t,second_id,third_id,'API','HTML','DIRECT_PAIR',
-        DATE '2024-01-02',t,t+interval '2 minutes')
+        DATE '2024-01-02',1,t,t+interval '2 minutes')
     RETURNING execution_id INTO paired;
     IF NOT EXISTS (
         SELECT 1 FROM investment_os_internal.br_control_execution_v1

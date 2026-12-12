@@ -5,6 +5,7 @@ ALTER TABLE investment_os_internal.br_control_execution_v1
     ADD COLUMN secondary_request_id bigint,
     ADD COLUMN secondary_response_role text,
     ADD COLUMN expected_date date,
+    ADD COLUMN occurrence_id bigint,
     ALTER COLUMN claim_sha256 DROP NOT NULL,
     DROP CONSTRAINT br_control_execution_v1_check3,
     ADD CONSTRAINT control_execution_transport CHECK (
@@ -14,11 +15,14 @@ ALTER TABLE investment_os_internal.br_control_execution_v1
             AND secondary_request_id IS NULL
             AND secondary_response_role IS NULL
             AND expected_date IS NULL
+            AND occurrence_id IS NULL
             AND claim_sha256 IS NOT NULL
         )
         OR (
             transport_kind='DIRECT_PAIR'
             AND expected_date IS NOT NULL
+            AND occurrence_id IS NOT NULL
+            AND occurrence_id > 0
             AND secondary_request_id IS NOT NULL
             AND secondary_request_id BETWEEN 1 AND 9223372036854775806
             AND secondary_request_id<>request_id
