@@ -260,6 +260,50 @@
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "No writes; caller controls capture and qualification transaction.",
       "test_profile": "pure_plpgsql_v1"
+    },
+    {
+      "id": "B.TREASURY.PARSE.001",
+      "layer": "bronze",
+      "type": "TRANSFORM",
+      "class": "domain",
+      "purpose": "Decode one static nominal Treasury yield snapshot into four aligned source observations per date; no release qualification.",
+      "algorithm": "Reject unsafe, malformed, oversized, empty or wrong-root XML; require one date and four numeric maturity fields per row, strictly ascending dates within the last 62 days and range -20 to 50 percentage points. Return source dates and four values with explicit unknown publication time.",
+      "version": "1.0.0",
+      "depends_on": [],
+      "source": "business-radar/bronze/treasury/parse_snapshot_v1.sql",
+      "implementation": "investment_os_internal.br_bronze_treasury_parse_snapshot_v1",
+      "input_contract": {
+        "body": "Decoded static XML text, 100–1000000 characters; transport enforces byte limit.",
+        "observed_date": "Explicit acquisition UTC date, years 2000–2069."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "keys": [
+          "contract",
+          "observed_date",
+          "row_count",
+          "latest_observation_date",
+          "rows",
+          "unit",
+          "timestamp_basis"
+        ],
+        "rows": "1–63 strictly ascending complete nominal rows: date, BC_3MONTH, BC_2YEAR, BC_10YEAR, BC_30YEAR numeric percent."
+      },
+      "scope": "Diagnostic source snapshot only; no H.15 replacement, canonical source mapping or storage.",
+      "trigger": "Caller supplies previously acquired payload; TEST candidate not wired to live worker.",
+      "side_effects": [],
+      "lineage": "Caller retains source authorization, body hash, capture identity and retrieval time; output preserves source date and fields, never asserts publication vintage.",
+      "idempotency": "Immutable deterministic output on identical valid body and explicit observed date.",
+      "resource_budget": {
+        "max_formatted_loc": 200,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/treasury_snapshot_parity.sql",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "No writes; caller controls capture and qualification transaction.",
+      "test_profile": "pure_plpgsql_v1"
     }
   ],
   "contract_schema_version": 1
