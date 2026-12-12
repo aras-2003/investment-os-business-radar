@@ -64,7 +64,7 @@ def main():
                 errors.extend(check_bodies((ROOT / name).read_text()))
                 if name == "business-radar/bronze/bls/request_body_v1.sql":
                     # Temporary diagnostic: this exact public candidate contains no private data.
-                    raw = (ROOT / name).read_text().split("$")[1]
+                    raw = (ROOT / name).read_text().split("$$")[1]
                     print("BLS CANONICAL BODY START")
                     print(canonical_body(raw))
                     print("BLS CANONICAL BODY END")
