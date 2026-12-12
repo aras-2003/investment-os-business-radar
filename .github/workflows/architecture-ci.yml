@@ -80,7 +80,18 @@ jobs:
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz" | sha256sum --check
           tar -xzf gitleaks.tar.gz gitleaks
       - name: Scan checked-out history (redacted)
-        run: '"$RUNNER_TEMP/gitleaks" git --redact=100 --no-banner --log-opts="--all" .'
+        run: |
+          set -eu
+          report="$RUNNER_TEMP/gitleaks-redacted.json"
+          status=0
+          "$RUNNER_TEMP/gitleaks" git --redact=100 --no-banner --log-opts="--all" \
+            --report-format json --report-path "$report" . || status=$?
+          if [ -f "$report" ]; then
+            # Emit safe locations only; never matches, secrets, messages, or source lines.
+            jq -r '.[] | [.RuleID, .Commit, .File, .StartLine] | @tsv' "$report"
+            rm -f "$report"
+          fi
+          exit "$status"
 
   workflow-lint:
     runs-on: ubuntu-24.04
