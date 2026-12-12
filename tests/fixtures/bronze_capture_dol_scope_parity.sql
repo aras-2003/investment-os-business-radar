@@ -37,7 +37,8 @@ BEGIN
     SELECT count(*) INTO row_total FROM investment_os_internal.br_bronze_capture_v1;
     FOR scenario IN SELECT * FROM (VALUES
         ('DOL_CLAIMS_PDF', pdf_url || '?extra=1', 'application/pdf', '1.0.0', pdf),
-        ('DOL_CLAIMS_PDF', replace(pdf_url, 'www.dol.gov', 'example.com'), 'application/pdf', '1.0.0', pdf),
+        ('DOL_CLAIMS_PDF', replace(pdf_url, 'www.dol.gov', 'example.com'),
+            'application/pdf', '1.0.0', pdf),
         ('DOL_CLAIMS_PDF', 'https://oui.doleta.gov/press/2024/011824.pdf', 'application/pdf', '1.0.0', pdf),
         ('DOL_CLAIMS_PDF', pdf_url, 'application/xml', '1.0.0', pdf),
         ('DOL_CLAIMS_PDF', pdf_url, 'application/pdf', '2.0.0', pdf),
@@ -53,7 +54,8 @@ BEGIN
         BEGIN
             INSERT INTO investment_os_internal.br_bronze_capture_v1
                 (source_profile, source_url, retrieved_at, media_type, parser_version, body)
-            VALUES (scenario.profile, scenario.endpoint, retrieved, scenario.media, scenario.version, scenario.bytes);
+            VALUES (scenario.profile, scenario.endpoint, retrieved, scenario.media,
+                scenario.version, scenario.bytes);
         EXCEPTION WHEN check_violation THEN rejected := true;
         END;
         IF NOT rejected THEN RAISE EXCEPTION 'DOL_BRONZE_SCOPE_REJECT'; END IF;
