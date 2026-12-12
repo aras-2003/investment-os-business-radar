@@ -1,0 +1,3 @@
+# Single reviewed false positive: generic-api-key matched ordinary NBP parser test prose (duplicate JSON key, duplicate/missing currency).
+# Exact historical commit, path, rule and line only; no rule, path or token-pattern exclusions.
+9752a5aaa447e27138f0021bd6f911845baeffe4:architecture/NBP-DAILY-SIX-CURRENCY.md:generic-api-key:111
