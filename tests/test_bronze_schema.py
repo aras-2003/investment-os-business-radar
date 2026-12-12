@@ -166,7 +166,9 @@ class BronzeSchemaGateTest(unittest.TestCase):
         self.assertEqual(check_schema(EXPECTED_CONTROL_PAIR, row), [])
         for changed in (
             EXPECTED_CONTROL_PAIR.replace("secondary_request_id<>request_id", "true"),
-            EXPECTED_CONTROL_PAIR.replace("AND claim_sha256 IS NULL", "AND claim_sha256 IS NOT NULL"),
+            EXPECTED_CONTROL_PAIR.replace(
+                "AND claim_sha256 IS NULL", "AND claim_sha256 IS NOT NULL"
+            ),
             EXPECTED_CONTROL_PAIR
             + "GRANT SELECT ON investment_os_internal.br_control_execution_v1 TO anon;",
         ):
