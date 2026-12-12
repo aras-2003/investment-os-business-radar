@@ -962,6 +962,61 @@
         "transaction_boundary": "Atomic constraint replacement, tested rollback; no runtime grants; preserve existing captures.",
         "test_profile": "bronze_capture_schema_scope_v4"
       }
+    },
+    {
+      "id": "BR-C-SHARED-06",
+      "process_id": "C.SHARED.FINALIZE.001",
+      "version": "2.0.0",
+      "path": "business-radar/control-plane/orchestration/finalize_execution_v2.sql",
+      "sha256": "ee63ad59f11d404423bc6cf4b04b9480434459ba42ea4f32bf99d3143d705878",
+      "depends_on": [
+        "BR-C-SHARED-05"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; reviewed corrective migration or revert caller only if safe. Do not alter historical timestamps or terminal records.",
+      "test": "tests/fixtures/control_finalize_pgnet_clock_parity.sql",
+      "contract": {
+        "id": "C.SHARED.FINALIZE.001",
+        "layer": "control-plane",
+        "type": "FINALIZE",
+        "class": "orchestration",
+        "purpose": "Finalize one trusted execution and atomically link the persisted Bronze capture.",
+        "algorithm": "Lock execution; verify current route authority and exact bound response with committed claim; bound pg_net transport transaction timestamp by request and expiry; independently require acquisition after claim and before expiry, validate identity, size and digest; atomically append Bronze and terminal state.",
+        "version": "2.0.0",
+        "depends_on": [
+          "C.SHARED.EXECUTION.001",
+          "C.SHARED.CLAIM.001",
+          "C.SHARED.DISPATCH.001",
+          "B.TREASURY.CAPTURE.001"
+        ],
+        "source": "business-radar/control-plane/orchestration/finalize_execution_v2.sql",
+        "implementation": "investment_os_internal.br_control_finalize_execution_v2",
+        "input_contract": {
+          "execution_id": "UUID from durable execution ledger; no caller supplied response"
+        },
+        "output_contract": {
+          "type": "jsonb",
+          "meaning": "Pending, terminal status with result reference or bounded reason, or unknown identity"
+        },
+        "scope": "Treasury first admitted route only; invoker, no network, grants or canonical publication.",
+        "trigger": "Future trusted Control Plane tick.",
+        "side_effects": [
+          "append_bronze_capture",
+          "finalize_execution"
+        ],
+        "lineage": "Bound request, committed claim, transport transaction start timestamp, source acquisition timestamp, exact response and verified Bronze content digest; terminal result reference.",
+        "idempotency": "Terminal replay returns stored status; capture deduplicates content; lock serializes finalization.",
+        "resource_budget": {
+          "max_formatted_loc": 150,
+          "relation_reads": 4,
+          "writes": 2,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/control_finalize_pgnet_clock_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Execution lock, Bronze append and terminal update are atomic; rollback on unexpected database errors.",
+        "test_profile": "bounded_control_finalize_v2"
+      }
     }
   ]
 }
