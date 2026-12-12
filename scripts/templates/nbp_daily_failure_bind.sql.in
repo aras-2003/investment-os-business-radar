@@ -39,7 +39,7 @@ BEGIN
     END IF;
     IF NEW.notes->>'reason' IS DISTINCT FROM reason_code
        OR NEW.notes->>'terminal_reason' IS DISTINCT FROM
-          CASE WHEN transport_status='READY' THEN 'ADAPTER_REJECTED' ELSE transport_status END
+          (CASE WHEN transport_status='READY' THEN 'ADAPTER_REJECTED' ELSE transport_status END)
        OR NEW.notes->'target_occurrence_ids' IS DISTINCT FROM jsonb_build_array(e.occurrence_id)
        OR EXISTS (SELECT 1 FROM public.decision_radar_ingestion_receipts
           WHERE run_key=NEW.run_key)
