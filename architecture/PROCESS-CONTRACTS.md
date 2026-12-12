@@ -44,3 +44,19 @@ admit an application profile or weaken the pure SQL contract gate.
 BR-B-NBP-03C admits typed completed capture evidence in the existing pure SQL
 profile, with one exact registered dependency on B.NBP.CAPTURE.003. No new
 transport or write profile, no gate waiver, no production release.
+
+## Reusable pure procedural profile (v2)
+
+`pure_plpgsql_v1` is a source-independent TEST admission profile for bounded
+immutable, invoker, no-I/O atomic/domain functions. It requires a tracked process
+contract and append-only migration digest, an empty search path, no dynamic SQL,
+no arbitrary callable/relation access, formatted LOC and nesting checks, exact
+artifact installation in disposable PostgreSQL, actual ACL checks, and tracked
+functional tests. Dependencies, writes and network effects remain excluded.
+Existing pure SQL atoms retain their stronger exact-source legacy checks.
+Register subsequent pure procedural functions through the same contract/ledger;
+do not add another per-provider path exception. The procedural gate is deliberately
+conservative and requires review of types and expressions; static checks are not
+a general SQL sandbox. Transport, persistence and orchestration are distinct
+profiles; admit their actual bounded effects before use. Python and Edge runtime
+profiles are supported design directions but not yet executable admission gates.
