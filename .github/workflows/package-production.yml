@@ -89,8 +89,9 @@ jobs:
           CI_RUN_ID: ${{ needs.verify.outputs.ci_run_id }}
           PRIVATE_SHA: ${{ inputs.private_sha }}
           CANDIDATE_SHA256: ${{ needs.verify.outputs.candidate_sha256 }}
-          BR_RELEASE_EVIDENCE: ${{ secrets.BR_RELEASE_EVIDENCE }}
-          BR_PRIVATE_READ_TOKEN: ${{ inputs.package == 'BLS' && secrets.BR_PRIVATE_READ_TOKEN || '' }}
+          BR_RELEASE_EVIDENCE_SOURCE: ${{ vars.BR_RELEASE_EVIDENCE_SOURCE || 'secret' }}
+          BR_RELEASE_EVIDENCE: ${{ vars.BR_RELEASE_EVIDENCE_SOURCE != 'private_git' && secrets.BR_RELEASE_EVIDENCE || '' }}
+          BR_PRIVATE_READ_TOKEN: ${{ (inputs.package == 'BLS' || vars.BR_RELEASE_EVIDENCE_SOURCE == 'private_git') && secrets.BR_PRIVATE_READ_TOKEN || '' }}
           BR_PROD_DB_HOST: ${{ secrets.BR_PROD_DB_HOST }}
           BR_PROD_DB_PASSWORD: ${{ secrets.BR_PROD_DB_PASSWORD }}
           BR_PROD_DB_CA: ${{ secrets.BR_PROD_DB_CA }}
