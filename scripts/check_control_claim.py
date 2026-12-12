@@ -23,7 +23,8 @@ def claim_profile_valid(row):
         and row.get("depends_on") == [DEPENDENCY]
         and row.get("side_effects") == ["consume_execution_claim"]
         and isinstance(budget, dict)
-        and budget == {
+        and budget
+        == {
             "max_formatted_loc": 100,
             "relation_reads": 1,
             "writes": 1,
