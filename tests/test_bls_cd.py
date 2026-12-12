@@ -96,10 +96,7 @@ class BLSCDTests(unittest.TestCase):
                 validate_evidence(evidence() | changes, PUBLIC_SHA, PRIVATE_SHA, CANDIDATE, NOW)
 
     def test_dependency_guard_quotes_as_data(self):
-        sql = dependency_guard({"public.f(p text DEFAULT '$deps
-        self.assertIn("BLS_DEPENDENCY_DRIFT", sql)
-        self.assertIn("pg_get_function_identity_arguments", sql)
-)": CANDIDATE})
+        sql = dependency_guard({"public.f(p text DEFAULT '$deps$')": CANDIDATE})
         self.assertNotIn("DEFAULT", sql)
         self.assertEqual(sql.count("$deps$"), 2)
         self.assertIn("convert_from(decode(", sql)
