@@ -79,8 +79,14 @@ def validate(sql, registry, *, pilot=PILOT, identity=IDENTITY, process_id="B.NBP
         if key == "FuncCall":
             name = strings(value.get("funcname", []))
             if not (
-                (pilot == CAPTURE and identity == CAPTURE_IDENTITY and name == ["pg_catalog", "md5"])
-                or (pilot == EVIDENCE and identity == EVIDENCE_IDENTITY and name == CAPTURE_IDENTITY)
+                (
+                    pilot == CAPTURE
+                    and identity == CAPTURE_IDENTITY
+                    and name == ["pg_catalog", "md5"]
+                )
+                or (
+                    pilot == EVIDENCE and identity == EVIDENCE_IDENTITY and name == CAPTURE_IDENTITY
+                )
             ):
                 errors.append("Bronze atom must not invoke an unqualified function")
     return errors

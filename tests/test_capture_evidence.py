@@ -5,6 +5,7 @@ from pathlib import Path
 
 from scripts.check_bronze_pilot import EVIDENCE, EVIDENCE_IDENTITY, validate
 from scripts.check_quality import allowed_bootstrap_path
+from scripts.check_sql_style import canonical_body, normalize_body
 
 ROOT = Path(__file__).resolve().parents[1]
 SQL = (ROOT / EVIDENCE).read_text()
@@ -18,6 +19,11 @@ def check(sql=SQL, registry=REGISTRY):
 
 
 class CaptureEvidenceTests(unittest.TestCase):
+    def test_canonical_public_source(self):
+        self.maxDiff = None
+        body = SQL.split("$$")[1]
+        self.assertMultiLineEqual(normalize_body(body), canonical_body(body))
+
     def test_exact_source(self):
         self.assertEqual(check(), [])
 
@@ -28,7 +34,9 @@ class CaptureEvidenceTests(unittest.TestCase):
 
     def test_network_call(self):
         self.assertTrue(
-            check(SQL.replace("investment_os_internal.br_bronze_nbp_capture_hash_v1", "net.http_get"))
+            check(
+                SQL.replace("investment_os_internal.br_bronze_nbp_capture_hash_v1", "net.http_get")
+            )
         )
 
     def test_missing_dependency(self):
