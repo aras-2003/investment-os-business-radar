@@ -80,3 +80,20 @@ transaction and invokes the tick only while no NBP occurrence is due. No network
 or new data. The test is not a production switch: TEST has no legacy NBP cron.
 The caller must wrap the fixture in BEGIN/ROLLBACK and verify independent
 readback. Sequence gaps from rolled-back source candidate IDs are harmless.
+
+## Monitoring compatibility candidate
+
+The pure builder scripts/nbp_activation_monitoring.py changes three exact
+anchors in the privately reviewed existing definitions, not the rest of the
+legacy code. NBP health selects the shared cron only for the enabled,
+approved pair route when the legacy cron is not active; shared direct-pair
+execution state and last data date feed existing health fields. The canonical
+report's pending count includes shared REQUESTED executions. It retains its
+existing archive schedule and logic. Missing or duplicate anchors and replay
+are rejected. On 12 December 2026 UTC, read-only inspection of both actual
+production definitions confirmed each anchor matched once and reversing the
+three substitutions reproduces the exact original bytes. The function bodies
+remain private. This proves scope, not runtime parity; the protected activation
+release must bind both original and target hashes, preserve function ACL/owner,
+verify runtime behavior and perform a rollback rehearsal. Hosted TEST lacks
+these two canonical functions and cannot certify their end-to-end behavior.
