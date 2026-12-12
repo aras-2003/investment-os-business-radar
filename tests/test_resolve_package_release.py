@@ -40,8 +40,9 @@ class ResolveReleaseTests(unittest.TestCase):
         check_approval([review], "owner", SHA, DIGEST, bound_run=True)
         with self.assertRaises(ValueError):
             check_approval([review], "owner", SHA, DIGEST)
+        check_approval([review], "owner", SHA, DIGEST, "BLS", SHA, bound_run=True)
         with self.assertRaises(ValueError):
-            check_approval([review], "owner", SHA, DIGEST, "BLS", SHA, bound_run=True)
+            check_approval([review], "owner", SHA, DIGEST, "BLS", SHA)
 
     def test_verified_job_identity(self):
         run = dict(

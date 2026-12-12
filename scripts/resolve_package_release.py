@@ -2,10 +2,10 @@
 
 import json
 import os
-import re
 import subprocess
 from pathlib import Path
 
+from scripts.bls_release_identity import resolve_preflight
 from scripts.build_nbp_cutover import make_candidate
 from scripts.release_evidence import RUN_ID, SHA, api, digest
 from scripts.release_packages import require_package
@@ -45,37 +45,33 @@ def resolve_ci_run(repo, commit):
     return select_run(rows, repo, commit)
 
 
-def resolve(repo, commit, package, private, requested):
+def resolve(repo, commit, package):
     require_package(package)
     run_id = resolve_ci_run(repo, commit)
     if package == "NBP":
-        if private or requested:
-            raise ValueError("NBP identity is resolved automatically")
-        candidate = digest(make_candidate(commit))
-    else:
-        if not SHA.fullmatch(private) or not re.fullmatch(r"[0-9a-f]{64}", requested):
-            raise ValueError("Private package candidate required")
-        candidate = requested
-    return run_id, candidate
+        return run_id, "", digest(make_candidate(commit)), ""
+    private, candidate, preflight = resolve_preflight(repo, commit)
+    return run_id, private, candidate, preflight
 
 
 def main():
     try:
         if os.environ.get("BR_RELEASE_MODE", "verify") not in {"verify", "deploy"}:
             raise ValueError("unsupported public verification mode")
-        run_id, candidate = resolve(
+        run_id, private, candidate, preflight = resolve(
             os.environ["GITHUB_REPOSITORY"],
             os.environ["GITHUB_SHA"],
             os.environ["BR_RELEASE_PACKAGE"],
-            os.environ.get("PRIVATE_SHA", ""),
-            os.environ.get("REQUESTED_CANDIDATE", ""),
         )
         with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
             output.write(f"ci_run_id={run_id}\ncandidate_sha256={candidate}\n")
+            output.write(f"private_sha={private}\npreflight_run_id={preflight}\n")
     except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
         print("BLOCKED: RELEASE_IDENTITY_OR_EXACT_MAIN_CI_NOT_READY")
         return 1
     print(f"Resolved CI {run_id}, candidate SHA256 {candidate}")
+    if preflight:
+        print(f"Protected BLS preflight {preflight}, private main {private}")
     return 0
 
 

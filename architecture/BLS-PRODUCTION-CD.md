@@ -5,9 +5,10 @@ request-body cutover. It reuses the NBP protection checks, exact-main CI
 verification, database TLS configuration and production concurrency group.
 It does not replace the generic blocked whole-system release gate.
 
-Public verify mode checks only public CI and visible protection. The protected
-production job requires the actual owner environment approval comment
-`BLS PUBLIC_SHA PRIVATE_SHA CANDIDATE_SHA256`, both current main commits,
+Public verify mode resolves the exact current-main successful protected BLS
+preflight and validates its run, job and fixed identity output. The protected
+production job requires owner environment approval of that same immutable
+workflow run and successful verify job, both current main commits,
 fresh private release evidence and the exact rebuilt ZIP digest. It reads
 only six allowlisted files from the private repository; no private checkout
 or private executable scripts. The token must be fine-grained read-only
@@ -40,7 +41,7 @@ conditions have been met.
 
 ## Protected read-only preflight
 
-Select BLS / preflight on main; leave private_sha and candidate_sha256 blank.
+Select BLS / preflight on main.
 The owner approves the existing production environment for the explicitly
 read-only job. Only the private read token and ordinary GitHub read token
 are supplied to the step; no database credentials or release evidence.
@@ -51,5 +52,8 @@ candidate digest are logged. No archive or private SQL is uploaded.
 
 This verifies the configured private token and candidate construction, not
 database readiness, complete managed-egress evidence or deployment authority.
-Use the output identity for the later separately approved deploy mode.
-If either main advances, rerun preflight. Existing deployment gates are unchanged.
+Deploy mode automatically discovers the successful exact-main preflight, pins its
+run ID and private SHA/ZIP digest in verify outputs, and rechecks the same
+preflight identity after owner approval. No manual hash or comment. If either
+main advances, rerun preflight and requalify evidence. Existing database guards,
+reviewed evidence and private ZIP verification are unchanged.
