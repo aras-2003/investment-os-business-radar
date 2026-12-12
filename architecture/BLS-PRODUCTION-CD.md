@@ -53,3 +53,8 @@ This verifies the configured private token and candidate construction, not
 database readiness, complete managed-egress evidence or deployment authority.
 Use the output identity for the later separately approved deploy mode.
 If either main advances, rerun preflight. Existing deployment gates are unchanged.
+
+The protected preflight also requires the production registry selection to be
+`private_git` and reads the historical NBP envelope at an immutable private
+registry revision. This checks access and envelope identity only: it neither
+renews review timestamps nor authorizes a replay. No contents enter logs.

@@ -76,3 +76,6 @@ using the existing protected environment and read-only token. Leave both
 identity inputs empty. It receives no database credentials, does not execute
 SQL and cannot trigger deploy. Approval of this run is not release approval.
 NBP's existing verify/deploy and evidence registry paths remain unchanged.
+
+The BLS read-only preflight qualifies configured private registry access using
+the historical NBP envelope; no production SQL or credential values are read.

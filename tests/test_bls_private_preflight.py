@@ -21,6 +21,7 @@ def origin():
         "BR_RELEASE_MODE": "preflight",
         "PRIVATE_SHA": "",
         "REQUESTED_CANDIDATE": "",
+        "BR_RELEASE_EVIDENCE_SOURCE": "private_git",
     }
 
 
@@ -50,6 +51,7 @@ class PrivatePreflightTests(unittest.TestCase):
                 return_value={"commit": {"sha": PRIVATE_SHA}},
             ),
             patch("scripts.bls_private_preflight.exact_private_main") as private,
+            patch("scripts.bls_private_preflight.read_envelope") as registry,
             patch(
                 "scripts.bls_private_preflight.prepare_candidate",
                 return_value=("private SQL", "worker", {}, {"candidate_sha256": DIGEST}),
@@ -60,9 +62,15 @@ class PrivatePreflightTests(unittest.TestCase):
             self.assertEqual(main(), 0)
             self.assertEqual(public.call_count, 2)
             self.assertEqual(private.call_count, 2)
+            registry.assert_called_once_with("NBP")
             sql.assert_not_called()
             self.assertNotIn("private SQL", str(output.call_args_list))
             self.assertIn(DIGEST, str(output.call_args_list))
+            registry.side_effect = ValueError("private registry contents")
+            self.assertEqual(main(), 1)
+            self.assertIn("BLS_PREFLIGHT_PRIVATE_REGISTRY", str(output.call_args_list))
+            self.assertNotIn("private registry contents", str(output.call_args_list))
+            registry.side_effect = None
             private.side_effect = ValueError("private details")
             self.assertEqual(main(), 1)
             self.assertNotIn("private details", str(output.call_args_list))

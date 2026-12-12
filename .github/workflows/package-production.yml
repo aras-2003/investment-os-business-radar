@@ -118,4 +118,5 @@ jobs:
           PRIVATE_SHA: ${{ inputs.private_sha }}
           REQUESTED_CANDIDATE: ${{ inputs.candidate_sha256 }}
           BR_PRIVATE_READ_TOKEN: ${{ secrets.BR_PRIVATE_READ_TOKEN }}
+          BR_RELEASE_EVIDENCE_SOURCE: ${{ vars.BR_RELEASE_EVIDENCE_SOURCE || 'secret' }}
         run: python3 -m scripts.bls_private_preflight
