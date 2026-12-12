@@ -63,11 +63,24 @@ def make_forward(commit, read=read_commit_file):
     raw = read(commit, PATH)
     if digest(raw) != PINNED:
         raise ValueError("Shared tick source drift")
-    return SETUP + GUARD + assert_identity(BASELINE) + raw.decode() + GUARD + assert_identity(TARGET) + "COMMIT;\n"
+    return (
+        SETUP
+        + GUARD
+        + assert_identity(BASELINE)
+        + raw.decode()
+        + GUARD
+        + assert_identity(TARGET)
+        + "COMMIT;\n"
+    )
 
 
 def make_readback():
-    return SETUP.replace("BEGIN;", "BEGIN READ ONLY;", 1) + assert_identity(TARGET) + GUARD + "ROLLBACK;\n"
+    return (
+        SETUP.replace("BEGIN;", "BEGIN READ ONLY;", 1)
+        + assert_identity(TARGET)
+        + GUARD
+        + "ROLLBACK;\n"
+    )
 
 
 def candidate_digest(commit):
