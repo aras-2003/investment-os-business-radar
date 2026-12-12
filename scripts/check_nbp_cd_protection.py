@@ -28,7 +28,7 @@ def check_environment(environment, branches, owner):
         raise ValueError("production reviewer identity")
 
 
-def check_rules(rules, rulesets):
+def check_rules(rules, rulesets, reviewed=None):
     required = {"pull_request", "required_status_checks", "non_fast_forward", "deletion"}
     if not required <= {row["type"] for row in rules}:
         raise ValueError("main rules incomplete")
@@ -40,10 +40,21 @@ def check_rules(rules, rulesets):
     ]
     if "quality-summary" not in checks or not set(checks) <= JOBS:
         raise ValueError("main CI requirements")
-    if not rulesets or any(
-        row["enforcement"] != "active" or row.get("bypass_actors") != [] for row in rulesets
-    ):
-        raise ValueError("main ruleset bypass or state")
+    if not rulesets or any(row["enforcement"] != "active" for row in rulesets):
+        raise ValueError("main ruleset state")
+    for row in rulesets:
+        if "bypass_actors" in row:
+            if row["bypass_actors"] != []:
+                raise ValueError("main ruleset bypass")
+        elif reviewed is not None:
+            snapshot = reviewed.get(str(row["id"]), {})
+            if (
+                snapshot.get("updated_at") != row.get("updated_at")
+                or not row.get("updated_at")
+                or snapshot.get("bypass_actors") != []
+                or not snapshot.get("evidence_ref")
+            ):
+                raise ValueError("main ruleset bypass not privately verified")
 
 
 def check_approval(reviews, owner, commit, candidate):
@@ -75,7 +86,7 @@ def exact_main(commit):
         raise ValueError("main drift")
 
 
-def verify_protection(repo):
+def verify_protection(repo, reviewed=None):
     owner = repo.split("/")[0]
     env = json.loads(api(repo, "environments/production"))
     branches = json.loads(api(repo, "environments/production/deployment-branch-policies"))
@@ -83,7 +94,7 @@ def verify_protection(repo):
     rules = json.loads(api(repo, "rules/branches/main"))
     ids = {row["ruleset_id"] for row in rules}
     rulesets = [json.loads(api(repo, f"rulesets/{number}")) for number in sorted(ids)]
-    check_rules(rules, rulesets)
+    check_rules(rules, rulesets, reviewed)
 
 
 def main():
@@ -101,7 +112,12 @@ def main():
         ):
             raise ValueError("invalid run origin")
         exact_main(commit)
-        verify_protection(repo)
+        reviewed = None
+        if args.approved:
+            reviewed = json.loads(os.environ["BR_NBP_RELEASE_EVIDENCE"])["rulesets"]
+            if not isinstance(reviewed, dict):
+                raise ValueError("missing private ruleset review")
+        verify_protection(repo, reviewed)
         candidate = verify(repo, commit, os.environ["CI_RUN_ID"])
         if candidate != os.environ["CANDIDATE_SHA256"]:
             raise ValueError("candidate digest mismatch")
@@ -111,7 +127,9 @@ def main():
     except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
         print("BLOCKED: NBP protected CD evidence failed (details redacted)")
         return 1
-    print("PASS: main, protection and immutable candidate evidence")
+    print("PASS: main, visible protection and immutable candidate evidence")
+    if not args.approved:
+        print("Private bypass review and owner approval still required")
     if args.approved:
         print("PASS: exact owner environment approval")
     return 0
