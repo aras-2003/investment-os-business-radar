@@ -87,3 +87,24 @@ available hashes without claiming source success. No raw bodies or data writes.
 Compose with the existing transport classifier in the integration fixture.
 This functional slice can be promoted to TEST independently of the blocked
 network admission. NBP-03B managed boundary and NBP-04 persistence remain open.
+
+## BR-B-NBP-04 candidate — functional DUE lifecycle
+
+Compose the four deployed atoms and existing dispatch/authority candidates.
+Finish one pending DUE attempt under the existing advisory and row lock. Read
+response rows, classify, build constrained evidence, call the existing NBP
+parser and qualified ingest/failure interfaces, and update the existing log
+within one transaction. Explicit as-of; no new HTTP, scheduler or raw retention.
+Caller owns oldest-pending selection and archive priority. Existing smoke branch
+remains with the legacy worker; this candidate refuses SMOKE. Unexpected ingest
+or receipt errors propagate and roll back rather than becoming false success.
+
+One fresh disposable database in the existing CI runner exercises the complete
+DUE path using real candidate code, a reformatted legacy parser dependency,
+and synthetic network/receipt/occurrence dependencies. Success, pending,
+timeout, mismatch, stale date, revoked approval, already resolved occurrence,
+replay, and failure after receipt creation are tested. Actual Silver receipt
+qualification, production parser parity, smoke/archival orchestration, live
+transport and security admission remain open. No application ledger entry or
+release-policy change. This is a functional integration candidate, not an
+admitted NBP-04 migration or production cutover.
