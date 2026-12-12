@@ -8,6 +8,7 @@ import subprocess
 from pathlib import Path, PurePosixPath
 
 if __package__:
+    from scripts.check_bls_gold import profile_valid as gold_view_valid
     from scripts.check_bls_silver import profile_valid as research_view_valid
     from scripts.check_bronze_schema import schema_profile_valid
     from scripts.check_control_claim import claim_profile_valid
@@ -15,6 +16,7 @@ if __package__:
     from scripts.process_profiles import append_profile_valid, pure_profile_valid
     from scripts.repository_layout import application_source_paths
 else:
+    from check_bls_gold import profile_valid as gold_view_valid
     from check_bls_silver import profile_valid as research_view_valid
     from check_bronze_schema import schema_profile_valid
     from check_control_claim import claim_profile_valid
@@ -150,6 +152,7 @@ def validate_processes(registry, tracked):
         if not (
             pure_profile_valid(row)
             or research_view_valid(row)
+            or gold_view_valid(row)
             or append_profile_valid(row)
             or schema_profile_valid(row)
             or claim_profile_valid(row)
