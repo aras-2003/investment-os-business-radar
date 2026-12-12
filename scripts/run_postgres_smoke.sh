@@ -137,3 +137,12 @@ for file in tests/fixtures/bls_employment_candidate.sql tests/fixtures/bls_emplo
     docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d bls_employment < "$file"
 done
 echo "PASS: BLS current-snapshot candidate replay (offline only)"
+
+# Exercise the response-to-receipt lifecycle with isolated synthetic dependencies.
+for file in \
+    tests/fixtures/bls_completion_dependencies.sql \
+    tests/fixtures/bls_completion_candidate.sql \
+    tests/fixtures/bls_completion_tests.sql; do
+    docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d bls_employment < "$file"
+done
+echo "PASS: BLS response-to-receipt lifecycle candidate (offline only)"
