@@ -1,4 +1,4 @@
-# SDLC promotion policy v1.1
+# SDLC promotion policy v2.0 — scoped promotion
 
 ## Non-negotiable boundary
 
@@ -10,6 +10,25 @@ Hotfixes and rollback migrations follow the same PR -> main -> production path.
 A recovery operation uses an approved corrective commit on main, not an
 unreviewed historical checkout. Runtime data operations are a separate mandate.
 
+## Scope and decision rights
+
+The release unit is a versioned package and its affected dependency closure, not
+the entire historic platform. Record the legacy baseline and unresolved drift;
+unrelated legacy debt is not a veto. Drift in a touched identity, dependency,
+security boundary or shared scheduler is a blocking issue until resolved.
+
+| Decision | Required evidence / authority |
+| --- | --- |
+| Standard implementation within an admitted profile | Contract, tests, exact-source review and CI; no new source-specific policy exception |
+| Routine package promotion | Existing approved source and runtime scope, exact-main evidence, tested rollback, protected CD, and standing authorization encoded in that workflow |
+| First production cutover or new source/transport rights | Explicit owner authorization and affected-scope operational evidence |
+| Destructive change, security/permissions, methodology, shared runtime or policy change | Explicit owner decision; no standing authorization |
+
+The owner approved this proportional approach on 2026-12-12. Standing authority
+does not by itself enable deployment: until the package's protected workflow
+actually implements and verifies the relevant authorization, retain explicit
+exact-artifact approval. Never weaken a stricter active workflow by interpretation.
+
 ## Promotion sequence
 
 1. Developer: one scoped branch/PR, baseline and contract IDs, synthetic tests.
@@ -19,16 +38,17 @@ unreviewed historical checkout. Runtime data operations are a separate mandate.
 4. Merge: required CI, documented review, resolved conversations and protected main;
    no direct pushes or bypass.
 5. MAIN: rerun CI on exact merged SHA. Build/rehearse the same immutable artifact.
-6. PROD: owner explicitly authorizes exact main SHA and artifact digest after
-   private staging/parity, rollback and release evidence; recheck current main
-   immediately before any write. Serialize deployments, never cancel an active
-   production deployment. Record SHA, digest, approvals and outcome.
+6. PROD: verify authorization for the exact main SHA and immutable artifact under
+   the package's protected workflow. Require private affected-scope staging/parity,
+   rollback and operational evidence; recheck current main immediately before any
+   write. Serialize deployments, never cancel an active production deployment.
+   Record SHA, digest, authorization and outcome.
 7. Verify deployed version, operational smoke test and drift; abort on mismatch.
 
 If main advances before deployment, requalify the new main SHA. Never substitute
 a different artifact. Release failures are BLOCKED; do not make manual MCP
-DDL/Edge deployments to work around CI. No production deployment implementation
-or credentials are included in this repository bootstrap.
+DDL/Edge deployments to work around CI. The generic whole-platform bootstrap has no deployment authority; a qualified
+package workflow is the only permitted production executor.
 
 ## Required repository settings (owner action; verify separately)
 
@@ -65,8 +85,9 @@ A fresh agent/context may assist when available, but independence is not assumed
 
 This exception does not waive CI, PR, main-only provenance, source rights,
 security or release evidence. Changes to release gates, permissions, methodology
-or risk limits require owner authorization. Owner production approval remains
-separate and explicit for the exact main SHA and artifact digest. Reassess
+or risk limits require owner authorization. First cutover and escalated production changes require separate explicit owner
+approval for the exact main SHA and artifact digest. Routine standing authority
+must be implemented in the protected package workflow before it can be used. Reassess
 solo-maintainer mode when an independent reviewer becomes available; only the
 owner may change the exception or require GitHub approvals.
 
@@ -75,8 +96,11 @@ owner may change the exception or require GitHub approvals.
 Record immutable SHA, artifact SHA-256, PR and CI run, environment, test scope,
 approval, rollback plan and post-deploy verification. Public evidence is
 sanitized; private evidence stays in the authorized private system.
-The current release-readiness workflow only checks provenance and deliberately
-blocks release until production evidence gates are executable.
+The generic readiness workflow verifies exact-main CI and candidate artifacts.
+Its whole-system release gate remains blocked while that baseline is unreconciled.
+A scoped candidate can pass artifact verification independently; this is not
+private target qualification or a deployment receipt. Protected per-package CD
+verifies the affected dependency closure and actual release conditions.
 
 ## Public CI evidence
 
@@ -99,5 +123,7 @@ read-only Actions access, requires all eight named jobs, checks the downloaded
 archive SHA256 against GitHub metadata, validates the report and rebuilds the
 bundle from exact checked-out main to compare bytes. Expired, missing, stale,
 PR-only or mismatching evidence fails closed. It never trusts a manual PASS field.
-Only public sanitized code and reports are bundled. The final production gate
-remains unconditionally blocked. No deployment job or production secret exists.
+Only public sanitized code and reports are bundled. Whole-system release remains
+blocked; the optional NBP candidate verification returns its scoped result without
+requiring whole-system reconciliation. It never deploys. Additional package
+executors must implement equivalent or stronger actual evidence checks.

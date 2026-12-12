@@ -160,3 +160,6 @@ docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 --single-transaction -U postgr
 docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
     < tests/fixtures/bls_request_body_parity.sql
 echo "PASS: BLS request-body migration rehearsal"
+
+# All registered pure procedural artifacts use the same isolated exact-byte rehearsal.
+python3 -m scripts.run_pure_plpgsql --container "$name"
