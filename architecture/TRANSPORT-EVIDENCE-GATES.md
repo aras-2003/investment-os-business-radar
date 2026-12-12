@@ -15,8 +15,11 @@ SET ROLE identities, against schema grants, routines, table and column grants
 and sequence privileges in the net schema. It also checks routine EXECUTE
 grants on the optional synchronous http extension when installed. PostgreSQL
 effective privileges include PUBLIC and inherited role grants. The strict
-baseline denies all these rights to those roles; any necessary service-role
-exception requires an independently reviewed, narrower architecture policy.
+baseline denies all these rights to those roles. A separate conditional evidence route is
+approved only for NBP_FX and BLS_EMP; see [Managed Egress Profile v1.0](MANAGED-EGRESS-PROFILE.md).
+The strict probe remains mandatory for other source families and diagnostic
+for these two. The scoped route requires verified private evidence; approval
+of the policy alone cannot turn a BLOCKED or UNVERIFIED target into PASS.
 
 The worker minimum check establishes the presence of basic postgres permissions
 and expected queue/response/sequence objects. It is not proof of worker operation
