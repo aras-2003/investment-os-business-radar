@@ -1,6 +1,7 @@
 """Pure candidate for one expected NBP Table A publication; no I/O."""
 
 from datetime import date, datetime
+from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 from scripts.nbp_history_candidate import BASE, CURRENCIES, decode_capture, rate_value
@@ -34,7 +35,7 @@ def normalize_daily(raw, expected_date, retrieved_at, url, usd_reference):
     if (
         ref_date != expected_date
         or ref_number != table["table_number"]
-        or rate_value(ref_value) != rate_value_from_table(table)
+        or rate_value(ref_value) != Decimal(table["rates"]["USD"])
     ):
         raise ValueError("Existing USD qualification mismatch")
     facts = [
@@ -65,3 +66,4 @@ def rate_value_from_table(table):
     from decimal import Decimal
 
     return Decimal(table["rates"]["USD"])
+
