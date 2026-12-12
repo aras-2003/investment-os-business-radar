@@ -7,8 +7,14 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-from scripts.bls_gold_release import DDL, EXPECTED, SUMMARY, candidate_digest, render
-from scripts.bls_gold_release import validate_evidence
+from scripts.bls_gold_release import (
+    DDL,
+    EXPECTED,
+    SUMMARY,
+    candidate_digest,
+    render,
+    validate_evidence,
+)
 from scripts.bls_history_replay import SPEC, load_captures
 from scripts.check_package_cd_protection import exact_main
 from scripts.check_package_cd_protection import main as protection_main
