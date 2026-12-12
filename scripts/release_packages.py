@@ -14,6 +14,7 @@ PACKAGES = {
     "BLS_GOLD": "BLS_GOLD_PRODUCTION_RELEASE_V1",
     "SHARED_FINALIZER": "SHARED_FINALIZER_PRODUCTION_RELEASE_V1",
     "TREASURY": "TREASURY_DISABLED_CORE_PRODUCTION_RELEASE_V1",
+    "SHARED_SCHEDULER": "SHARED_SCHEDULER_DISABLED_PRODUCTION_RELEASE_V1",
 }
 
 
@@ -88,6 +89,10 @@ def verify_artifact(package, repo, commit, run_id):
         from scripts.treasury_core_release import verify
 
         return verify(repo, commit, run_id)
+    if package == "SHARED_SCHEDULER":
+        from scripts.shared_scheduler_release import verify
+
+        return verify(repo, commit, run_id)
     raise ValueError("No qualified package verifier")
 
 
@@ -127,6 +132,10 @@ def execute_package(package):
         return main()
     if package == "TREASURY":
         from scripts.deploy_treasury_core import main
+
+        return main()
+    if package == "SHARED_SCHEDULER":
+        from scripts.deploy_shared_scheduler import main
 
         return main()
     raise ValueError("No qualified package executor")
