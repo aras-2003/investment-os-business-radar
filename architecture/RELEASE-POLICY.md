@@ -140,3 +140,16 @@ executor and environment protection boundary exist. NBP first cutover remains
 protected by the existing environment reviewer. BLS uses exact-main protected
 preflight evidence to resolve the private identity before the same-run approval;
 the protected executor rechecks that exact preflight and rebuilt ZIP.
+
+## Historical scanner adjudication
+
+The reviewed historical exceptions are two immutable commit-scoped
+fingerprints: ordinary NBP parser test prose and the explanatory comment in
+an earlier exception file (PR #102). Neither contained a credential. The exact file,
+including its terminating newline, is checked before invoking the pinned
+scanner. Additional entries, a commit-independent entry, a missing file,
+or a symlink fail the gate. All refs and all built-in rules remain in scope.
+Only finding location metadata is emitted; the redacted temporary report is
+removed on exit. The scanner exit status remains authoritative. No general
+allowlist or scanner bypass is authorized. Any further exception requires
+separate review and owner decision under the existing policy.
