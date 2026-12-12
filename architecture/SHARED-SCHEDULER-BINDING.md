@@ -37,3 +37,17 @@ there are up to 288 job run log records per day before retention.
 
 References: https://supabase.com/docs/guides/cron/install and
 https://supabase.com/docs/guides/cron/quickstart.
+
+## Protected inactive registration candidate
+
+The SHARED_SCHEDULER package binds the exact already qualified registration SQL
+with guarded core, Bronze and legacy job catalog fingerprints. It installs no
+extension and requires the existing reviewed pg_cron version. The target must
+have no route, no worker bridge, no execution rows and no existing shared job.
+The protected job rehearses the full transaction with ROLLBACK before committing;
+rechecks main between rehearsal and write; independently reads back the inactive
+binding and unchanged legacy catalog. A sequence gap after rollback is harmless.
+No activation, cleanup job, role grants, source rights or Edge configuration.
+Exclusive trusted cron administration is a required private review condition;
+existing legacy jobs can continue executing. A material catalog change blocks
+registration. Actual target evidence and owner approval remain required.
