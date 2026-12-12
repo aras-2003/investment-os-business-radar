@@ -25,3 +25,24 @@ deployable registered migration. Next: reconcile common route interface,
 bind response and expected release period, canonical Silver writer/receipt
 parity and rollback, protected disabled route deployment, single-scheduler
 activation and selective legacy BLS retirement after successful live capture.
+
+## Stage 2: current Silver envelope candidate
+
+The existing canonical macro writer and automated receipt trigger require the legacy
+private dispatch log and bound HTTP response. Calling them with a newly fabricated
+legacy log would weaken provenance. Instead the read-only candidate binds the
+shared completed execution to the exact current Bronze capture, three registered
+occurrences, their common expected period and currently approved provider, then
+reuses the seven-row parser. It checks request/acquisition timing, source hash,
+revision shape, units/series, complete scope, no later released occurrence and
+current source permission. Output carries execution/request/capture IDs, hash,
+release reference, occurrence IDs and first-observed timestamp. It explicitly
+sets canonical_ingest_authorized=false and point_in_time_certified=false.
+
+This is not yet a production publication adapter: the shared execution schema
+still lacks an immutable occurrence-set binding captured at dispatch. Before
+activation, add that binding and a shared receipt provenance branch, preserve
+existing writer and resolution semantics, then qualify the canonical append in
+a single transaction against the actual TEST catalog. A source may be reapproved
+between dispatch and completion; admission must recheck the immutable dispatch
+scope and current authority. No synthetic legacy log or bypass of receipt triggers.
