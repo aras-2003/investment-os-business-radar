@@ -45,7 +45,9 @@ class SharedSchedulerReleaseTests(unittest.TestCase):
         self.assertNotIn("CREATE EXTENSION", forward)
         self.assertNotIn("GRANT ", forward)
         self.assertEqual(forward.count("cron.schedule("), 1)
-        self.assertLess(forward.index("SCHEDULER_CORE_NOT_DISABLED"), forward.index("cron.schedule("))
+        self.assertLess(
+            forward.index("SCHEDULER_CORE_NOT_DISABLED"), forward.index("cron.schedule(")
+        )
         self.assertIn("SCHEDULER_CATALOG_DRIFT", forward)
         readback = make_readback()
         self.assertTrue(readback.startswith("BEGIN READ ONLY;"))
