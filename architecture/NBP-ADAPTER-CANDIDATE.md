@@ -46,10 +46,11 @@ Candidate and offline stub are independently pinned by SHA-256; changes require
 a scoped review, not a generic PL/pgSQL or network exception. Generic application checks and release policy
 are unchanged. Both files are fixtures, not TEST migration bundle entries.
 
-Real TEST pg_net 0.20.4 and log are absent. An isolated rollback-only dependency
-probe can test queue semantics if approved and supported; never commit live
-requests. Actual transport and retention remain unverified. No cutover until
-the full source-family acceptance and exact-main owner release approval.
+Real TEST pg_net 0.20.4, canonical queue and legacy-shaped log are now present.
+Private rollback-only rehearsals against the exact adapter and authority
+candidate verified queue/log atomicity, fixed endpoints and slot limits.
+A single scoped live TEST smoke is permitted only under the contract below.
+This does not admit a production worker or broader application profile.
 
 ## Authoritative dispatch boundary (candidate only)
 
@@ -73,3 +74,37 @@ and NBP attribution; full persistent HTML or API payload storage is not approved
 by this contract. Do not retain response bodies absent an additional rights and
 capacity decision. Hashes alone cannot enable full parser replay. Keep the
 source's existing capture policy unchanged pending this decision.
+
+## Live TEST smoke admission v1
+
+Owner authorized continuation of NBP TEST qualification. This scoped decision
+admits only a single credential-free paired smoke request on the isolated TEST
+project, using the exact reviewed enqueue and authority fixtures from main.
+It does not permit any live requests from CI or change PROD. No source rights,
+quota, scheduler, retention or API privileges are expanded.
+
+Preconditions: successful exact-main CI and separate review; current dashboard
+and catalog evidence for the managed TEST boundary; reviewed actual fixed
+request methods and URLs; no additional reachable application egress path;
+no secrets in the TEST queue; existing approved NBP source profile copied as
+configuration only. Confirm no other NBP request pair in the current Warsaw
+slot across known environments, fewer than two pairs that day, no pending
+attempt and no due production occurrence competing for that quota. Abort on
+uncertainty or drift. Only trusted operator invokes the authority candidate,
+with actual current clock and smoke=true. Do not retry blindly after commit.
+
+Use the existing TEST log for one durable attempt, preserve exact request IDs
+and run the existing transport classifier, capture evidence and actual parser.
+Compare the resulting qualified date/value/release reference with the existing
+verified production observation by read-only query; do not copy production data
+into TEST or fabricate a due occurrence. Record only permitted numeric result,
+reference, timestamps, HTTP status and legacy hashes in private TEST log; no
+new financial fact, ingestion receipt, archive or permanent raw response.
+On missing or invalid responses or mismatch, record failure without retry.
+A real HTTP smoke is not evidence of full DUE ingest, archive or PROD cutover.
+
+No application ledger admission or production policy change. Exact candidate
+functions may be installed temporarily on TEST only, with API EXECUTE revoked;
+remove them by exact signature after confirming no dependent worker. Preserve
+the attempt log so quota/replay evidence survives cleanup. Production remains
+subject to exact-main release policy and separate owner release approval.
