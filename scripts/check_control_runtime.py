@@ -4,6 +4,44 @@ import hashlib
 
 # Exact reviewed artifact and effect contracts; no generic network/SQL admission.
 PROFILES = {
+    "bounded_control_nbp_dispatch_v1": {
+        "id": "C.NBP.DISPATCH.001",
+        "layer": "control-plane",
+        "type": "DISPATCH",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_control_dispatch_nbp_pair_v1",
+        "source": "business-radar/control-plane/orchestration/dispatch_nbp_pair_v1.sql",
+        "depends_on": ["C.SHARED.EXECUTION.001", "B.NBP.CAPTURE.001"],
+        "side_effects": ["enqueue_execution_pair", "reserve_execution"],
+        "resource_budget": {
+            "max_formatted_loc": 150,
+            "relation_reads": 9,
+            "writes": 3,
+            "network_calls": 2,
+        },
+        "test": "tests/fixtures/control_nbp_dispatch_test.sql",
+        "dependency_fixture": "tests/fixtures/control_nbp_dispatch_mock.sql",
+        "dependency_fixture_sha256": "a07c23749e3c4c565ce49c13496ff0029f9032d6fe93b4ebd66fdac708efaba3",
+        "sha256": "7a88884e7371a32ae154454123d73ad2fa8afb9292c1d230333d029004536cef",
+    },
+    "bounded_control_nbp_response_v1": {
+        "id": "C.NBP.RESPONSE.001",
+        "layer": "control-plane",
+        "type": "VALIDATE",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_control_read_nbp_pair_v1",
+        "source": "business-radar/control-plane/orchestration/read_nbp_pair_v1.sql",
+        "depends_on": ["C.SHARED.EXECUTION.001", "C.NBP.DISPATCH.001"],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 150,
+            "relation_reads": 7,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/control_nbp_read_pair_test.sql",
+        "sha256": "c31920501ada7eb895b8613ab1a40440be7465df26122226257dc3ae286cb312",
+    },
     "bounded_nbp_daily_parser_v1": {
         "id": "B.NBP.PARSE.001",
         "layer": "bronze",

@@ -210,5 +210,4 @@ python3 -m scripts.run_treasury_core_candidate
 
 # NBP daily candidate: isolated Bronze/Silver and shared lifecycle rehearsals.
 python3 -m scripts.run_nbp_daily_publish --container "$name"
-python3 -m scripts.run_control_direct_pair --container "$name"
 python3 -m scripts.run_nbp_pair_lifecycle --container "$name"

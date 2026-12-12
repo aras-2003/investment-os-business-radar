@@ -848,6 +848,83 @@
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "Both append operations and checks in caller transaction; failure rolls back both.",
       "test_profile": "bounded_nbp_daily_capture_v1"
+    },
+    {
+      "layer": "control-plane",
+      "class": "orchestration",
+      "version": "1.0.0",
+      "status": "PILOT_NOT_CONNECTED",
+      "id": "C.NBP.DISPATCH.001",
+      "type": "DISPATCH",
+      "implementation": "investment_os_internal.br_control_dispatch_nbp_pair_v1",
+      "source": "business-radar/control-plane/orchestration/dispatch_nbp_pair_v1.sql",
+      "depends_on": [
+        "C.SHARED.EXECUTION.001",
+        "B.NBP.CAPTURE.001"
+      ],
+      "purpose": "Reserve two exact daily NBP HTTP requests against one canonical occurrence.",
+      "algorithm": "Serialize legacy and pair dispatch, check private configuration and source approvals, no legacy overlap, two-pair Warsaw quota and exact due slot; atomically enqueue fixed endpoints and reserve shared row.",
+      "input_contract": {
+        "scope": "No caller arguments; trusted private config and due queue."
+      },
+      "output_contract": {
+        "result": "Bounded status; execution ID only when two requests reserved."
+      },
+      "scope": "NBP only; no scheduler activation, arbitrary URL, role grants or source approval.",
+      "trigger": "Future trusted shared scheduler.",
+      "side_effects": [
+        "enqueue_execution_pair",
+        "reserve_execution"
+      ],
+      "lineage": "Shared execution ID, two role-specific request IDs, slot and calendar occurrence.",
+      "idempotency": "One attempt per Warsaw slot, at most two pairs daily; pending attempt blocks dispatch.",
+      "resource_budget": {
+        "max_formatted_loc": 150,
+        "relation_reads": 9,
+        "writes": 3,
+        "network_calls": 2
+      },
+      "test": "tests/fixtures/control_nbp_dispatch_test.sql",
+      "transaction_boundary": "Both queue writes and shared reservation in the same transaction.",
+      "test_profile": "bounded_control_nbp_dispatch_v1",
+      "dependency_fixture": "tests/fixtures/control_nbp_dispatch_mock.sql",
+      "dependency_fixture_sha256": "a07c23749e3c4c565ce49c13496ff0029f9032d6fe93b4ebd66fdac708efaba3"
+    },
+    {
+      "layer": "control-plane",
+      "class": "orchestration",
+      "version": "1.0.0",
+      "status": "PILOT_NOT_CONNECTED",
+      "id": "C.NBP.RESPONSE.001",
+      "type": "VALIDATE",
+      "implementation": "investment_os_internal.br_control_read_nbp_pair_v1",
+      "source": "business-radar/control-plane/orchestration/read_nbp_pair_v1.sql",
+      "depends_on": [
+        "C.SHARED.EXECUTION.001",
+        "C.NBP.DISPATCH.001"
+      ],
+      "purpose": "Validate readiness and identity of exactly two bound NBP responses.",
+      "algorithm": "Lock execution; verify private current authority, due occurrence, exact bound identities, expiry, HTTP status, media, decoded size and time; return only digests and observation time.",
+      "input_contract": {
+        "execution_id": "UUID from private shared ledger."
+      },
+      "output_contract": {
+        "result": "Pending, terminal, rejected or ready with two body digests and explicit database observation time."
+      },
+      "scope": "No network, publication, capture, terminal update or body return.",
+      "trigger": "Future trusted private finalizer.",
+      "side_effects": [],
+      "lineage": "Execution, occurrence and response digests; first database observation time, not publication time.",
+      "idempotency": "Readiness derived from locked row, current authority and existing responses; terminal replay.",
+      "resource_budget": {
+        "max_formatted_loc": 150,
+        "relation_reads": 7,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/control_nbp_read_pair_test.sql",
+      "transaction_boundary": "Row lock held by caller through capture and finalization.",
+      "test_profile": "bounded_control_nbp_response_v1"
     }
   ],
   "contract_schema_version": 1

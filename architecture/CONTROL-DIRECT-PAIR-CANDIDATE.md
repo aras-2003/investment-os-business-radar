@@ -68,3 +68,12 @@ pair timeout is ten minutes to permit the five-minute shared tick cadence.
 Use first database observation time for decoded UTF-8 bytes, not a fictional
 provider publication timestamp. Bronze capture and canonical receipt must
 still commit in one outer finalization transaction.
+
+## Registered TEST-only Control Plane contracts
+
+The shared execution schema v2, exact NBP dispatcher and exact response reader
+are registered with append-only migrations, fixed digests and explicit resource
+budgets. The existing claim and Treasury tests run on the expanded shared
+schema. The two NBP runtime profiles use their own isolated paired transport
+fixture after exact digest checks. No production authorization or scheduler
+activation is implied.
