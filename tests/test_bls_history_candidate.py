@@ -71,3 +71,15 @@ class BLSHistoryTests(unittest.TestCase):
         rows[0] = (rows[0][0], "2000-01-01T00:00:00+00:00")
         with self.assertRaises(ValueError):
             make_candidate(rows)
+
+    def test_explicit_source_gap_and_duplicate_gap(self):
+        rows = captures()
+        data = fixture(*WINDOWS[2])
+        gap = {"year": "2025", "period": "M10", "value": "-"}
+        data["Results"]["series"][1]["data"].append(gap)
+        rows[2] = (json.dumps(data).encode(), STAMP)
+        self.assertEqual(len(make_candidate(rows)["observations"]), 968)
+        data["Results"]["series"][1]["data"].append(gap)
+        rows[2] = (json.dumps(data).encode(), STAMP)
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            make_candidate(rows)

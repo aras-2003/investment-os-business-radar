@@ -23,10 +23,7 @@ GAP_SOURCE = "https://www.bls.gov/cps/methods/2025-federal-government-shutdown-i
 
 
 def request_plan():
-    return [
-        {"seriesid": list(SERIES), "startyear": str(a), "endyear": str(b)}
-        for a, b in WINDOWS
-    ]
+    return [{"seriesid": list(SERIES), "startyear": str(a), "endyear": str(b)} for a, b in WINDOWS]
 
 
 def month_end(year, month):
@@ -55,7 +52,7 @@ def decode_window(raw, start, end):
     rows = response["Results"]["series"]
     if len(rows) != len(SERIES) or {row["seriesID"] for row in rows} != set(SERIES):
         raise ValueError("Unexpected BLS series")
-    points = {}
+    points, seen = {}, set()
     for series in rows:
         code = series["seriesID"]
         for row in series["data"]:
@@ -69,6 +66,9 @@ def decode_window(raw, start, end):
             if not isinstance(period, str) or not re.fullmatch(r"M(0[1-9]|1[0-2])", period):
                 raise ValueError("Invalid period")
             key = (code, month_end(int(year), int(period[1:])))
+            if key in seen:
+                raise ValueError("Duplicate observation")
+            seen.add(key)
             if key == KNOWN_GAP and value in {"-", "—", ""}:
                 continue
             if not isinstance(value, str) or not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", value):
@@ -78,8 +78,6 @@ def decode_window(raw, start, end):
                 raise ValueError("Invalid payroll level")
             if code == UNEMP and not 0 <= number <= 100:
                 raise ValueError("Invalid unemployment rate")
-            if key in points:
-                raise ValueError("Duplicate observation")
             points[key] = number
     return points
 
