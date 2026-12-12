@@ -168,7 +168,7 @@
       "process_id": "B.NBP.EVIDENCE.006",
       "version": "1.0.0",
       "path": "business-radar/bronze/nbp/capture_evidence_v1.sql",
-      "sha256": "520b918f41f55e1c522c17230cda7f7cae7d6bffc445446995bcd846ee641df2",
+      "sha256": "b82a2afa25e64936a43d5fb128e93307cd26af4d684fa6e5f01ded5cd2b1ff67",
       "depends_on": [
         "BR-B-NBP-03A"
       ],

@@ -28,15 +28,15 @@ IMMUTABLE
 SECURITY INVOKER
 SET search_path = pg_catalog
 AS $$
-    SELECT p_transport_status,
-           p_html_request_id,
-           p_api_request_id,
-           p_dispatched_at,
-           p_finished_at,
-           p_html_status,
-           p_api_status,
-           investment_os_internal.br_bronze_nbp_capture_hash_v1(p_html_body),
-           investment_os_internal.br_bronze_nbp_capture_hash_v1(p_api_body)
+    SELECT p_transport_status
+         , p_html_request_id
+         , p_api_request_id
+         , p_dispatched_at
+         , p_finished_at
+         , p_html_status
+         , p_api_status
+         , investment_os_internal.br_bronze_nbp_capture_hash_v1(p_html_body)
+         , investment_os_internal.br_bronze_nbp_capture_hash_v1(p_api_body)
     WHERE p_transport_status IN ('READY', 'SOURCE_UNAVAILABLE')
       AND p_html_request_id > 0
       AND p_api_request_id > 0
