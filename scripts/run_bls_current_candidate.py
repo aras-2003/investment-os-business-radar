@@ -12,7 +12,7 @@ def main():
     cmd = ["docker", "exec", "-i", args.container, "psql", "-X", "-v", "ON_ERROR_STOP=1"]
     cmd += ["-U", "postgres", "-d", "postgres"]
     paths = (
-        "scripts/templates/bls_current_scope_candidate.sql.in",
+        "business-radar/bronze/shared/capture_schema_v5.sql",
         "business-radar/bronze/bls/parse_current_v1.sql",
         "scripts/templates/bls_current_capture_candidate.sql.in",
         "tests/fixtures/bls_current_parser_parity.sql",
@@ -40,7 +40,7 @@ def main():
             "business-radar/bronze/shared/capture_schema_v3.sql",
             "business-radar/bronze/shared/capture_schema_v4.sql",
             "business-radar/control-plane/audit/execution_schema_v1.sql",
-            "scripts/templates/bls_current_scope_candidate.sql.in",
+            "business-radar/bronze/shared/capture_schema_v5.sql",
             "business-radar/bronze/bls/parse_current_v1.sql",
             "scripts/templates/bls_current_capture_candidate.sql.in",
             "scripts/templates/bls_current_silver_dependencies.sql.in",

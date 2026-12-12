@@ -55,3 +55,11 @@ class SharedBronzeReleaseTests(unittest.TestCase):
         with patch("scripts.deploy_shared_bronze.main", return_value=0) as execute:
             self.assertEqual(execute_package("BRONZE"), 0)
             execute.assert_called_once_with()
+
+    def test_create_only_release_stays_pinned_at_v4(self):
+        baseline = make_forward(COMMIT, self.read)
+        self.rows.append({"id": "BR-B-SHARED-05"})
+        self.assertEqual(make_forward(COMMIT, self.read), baseline)
+        self.rows.append({"id": "BR-B-SHARED-06"})
+        with self.assertRaises(ValueError):
+            make_forward(COMMIT, self.read)

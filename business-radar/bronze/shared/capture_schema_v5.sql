@@ -1,4 +1,4 @@
--- Admit only the fixed NBP history sources; preserve existing profiles and ACL.
+-- Cumulative scope v5: preserve v4 and add only BLS current and NBP daily profiles.
 ALTER TABLE investment_os_internal.br_bronze_capture_v1
     DROP CONSTRAINT capture_source_scope,
     ADD CONSTRAINT capture_source_scope CHECK (
@@ -58,5 +58,20 @@ ALTER TABLE investment_os_internal.br_bronze_capture_v1
             AND media_type = 'application/json'
             AND parser_version = '1.0.0'
             AND octet_length(body) BETWEEN 100 AND 200000
+        )
+        OR (
+            source_profile = 'NBP_FX_DAILY_API_V1'
+            AND source_url ~ '^https://api[.]nbp[.]pl/api/exchangerates/tables/a/[0-9]{4}-[0-9]{2}-[0-9]{2}/[0-9]{4}-[0-9]{2}-[0-9]{2}/[?]format=json$'
+            AND split_part(source_url,'/',8) = split_part(source_url,'/',9)
+            AND media_type = 'application/json'
+            AND parser_version = '1.0.0'
+            AND octet_length(body) BETWEEN 1 AND 65536
+        )
+        OR (
+            source_profile = 'NBP_FX_DAILY_HTML_V1'
+            AND source_url = 'https://nbp.pl/statystyka-i-sprawozdawczosc/kursy/tabela-a/'
+            AND media_type = 'text/html'
+            AND parser_version = '1.0.0'
+            AND octet_length(body) BETWEEN 1 AND 524288
         )
     );
