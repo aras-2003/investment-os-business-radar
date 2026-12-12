@@ -32,7 +32,7 @@ class HistoryReleaseTests(unittest.TestCase):
             render(SHA, data, data, lambda c, p: b"bad")
 
     def test_transaction_contains_postcondition(self):
-        sql = forward_sql("-- synthetic operation\n")
+        sql = forward_sql("-- synthetic operation\n", "c" * 64)
         self.assertTrue(sql.startswith("BEGIN;\n"))
         self.assertTrue(sql.endswith("COMMIT;\n"))
         self.assertLess(sql.index("NBP_HISTORY_PROD_BASELINE"), sql.index("-- synthetic operation"))

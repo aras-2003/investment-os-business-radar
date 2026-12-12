@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import subprocess
 import tempfile
 from datetime import datetime, timezone
@@ -97,17 +98,23 @@ $post$;
 """
 
 
-def forward_sql(forward):
+def forward_sql(forward, catalog_sha):
+    if not re.fullmatch(r"[0-9a-f]{64}", catalog_sha):
+        raise ValueError("Invalid catalog digest")
+    catalog_guard = (
+        f"DO $catalog$ BEGIN IF ({CATALOG}) IS DISTINCT FROM '{catalog_sha}' "
+        "THEN RAISE EXCEPTION 'NBP_HISTORY_CATALOG_DRIFT'; END IF; END $catalog$;\n"
+    )
     return (
         "BEGIN;\nSET LOCAL search_path=pg_catalog,pg_temp;\n"
         + LOCK
+        + catalog_guard
         + GUARD
         + SNAPSHOT
         + forward
         + POST
         + "COMMIT;\n"
     )
-
 
 
 def main():
@@ -139,7 +146,7 @@ def main():
                 raise ValueError("Historical Bronze catalog drift")
             exact_main(commit)
             write_started = True
-            psql(env, forward_sql(forward))
+            psql(env, forward_sql(forward, evidence["bronze_catalog_sha256"]))
             if json.loads(psql(env, VERIFY)) != EXPECTED:
                 raise ValueError("Historical readback mismatch")
     except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
