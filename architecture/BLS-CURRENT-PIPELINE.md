@@ -1,0 +1,27 @@
+# BLS current pipeline migration v1
+
+The existing macro worker remains authoritative until a protected cutover.
+No separate cron job; extend the shared dispatcher, claim bridge, finalizer
+and tick only after a common multi-route contract is admitted. Preserve BLS
+release calendar/occurrence identity, source approval, bounded quota, and
+first-observed publication semantics. Never treat latest API values as PIT.
+
+Stage 1 candidate: distinct BLS_EMP_CURRENT_V1 scope, original bytes retained
+in shared Bronze; the historical BLS_EMP_HISTORY_V1 profile is frozen.
+The parser preserves seven existing observations and fixes only the explicit
+October 2025 CPS code-9 historical gap, without treating it as zero or
+allowing a missing latest month. Require the exact requested year window,
+month-end, latest flags, numeric units, and four consecutive payroll levels.
+A caller supplies authorized expected release period; the capture does not
+grant source rights or independently certify publication. Content replay
+retains first acquisition identity and timestamp; older acquisition rejected.
+No production or provider calls, no client grant. CI uses rollback-only
+actual PostgreSQL with synthetic responses and verifies existing history.
+
+Scope candidate is based on the shared v4 constraint. NBP daily PR #90 also
+extends the constraint; compose reviewed union of admitted profiles before
+admission, never replace a concurrent profile. These templates are not a
+deployable registered migration. Next: reconcile common route interface,
+bind response and expected release period, canonical Silver writer/receipt
+parity and rollback, protected disabled route deployment, single-scheduler
+activation and selective legacy BLS retirement after successful live capture.
