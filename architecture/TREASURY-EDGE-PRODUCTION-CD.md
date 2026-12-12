@@ -34,3 +34,15 @@ This checks local source hashes, private target identity, existing worker
 metadata and absence of temporary slug using GET only. Missing environment
 variable names and redacted stage/HTTP status are safe to report; never
 print tokens, URLs containing credentials, response bodies or raw exceptions.
+
+## Protected transport admission
+
+Actual owner-run Treasury Management API TEST qualification PASS, including
+POST 201, JWT/401, cleanup and original worker unchanged. Independently
+verified via project inventory and read-only database checks; private evidence
+retained. The TREASURY_EDGE package uses the same protected production token
+and workflow. Require current exact main, qualified manifest and fresh private
+evidence; recheck target identity, absent bridge/route, zero execution rows and
+exact inactive scheduler before and after deployment. No activation or secret
+writes. Existing worker blocks first deployment; reconcile ambiguous outcomes
+rather than retry. No independent review performed by this author.

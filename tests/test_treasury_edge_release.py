@@ -3,19 +3,26 @@ import json
 import subprocess
 import unittest
 import zipfile
+from datetime import datetime, timezone
 from email import policy
 from email.parser import BytesParser
+from unittest.mock import patch
 from urllib.error import HTTPError
 
 from scripts.deploy_dol_edge import multipart
+from scripts.deploy_treasury_edge import main
+from scripts.release_packages import execute_package, verify_artifact
 from scripts.qualify_treasury_edge_api import preflight, qualify
 from scripts.treasury_edge_release import (
     CANDIDATE_SHA256,
     ENTRYPOINT,
+    REVIEWS,
+    SCOPE,
     SLUG,
     SOURCE,
     TEST_SLUG,
     prepare,
+    validate_evidence,
 )
 
 PROJECT = "x" * 20
@@ -125,3 +132,49 @@ class TreasuryEdgeReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             preflight(COMMIT, "y" * 20, "synthetic-token", record, call)
         self.assertEqual(len(calls), 2)
+
+    def test_release_requires_actual_qualification(self):
+        now = datetime.now(timezone.utc)
+        record = {
+            "scope": SCOPE,
+            "commit": COMMIT,
+            "candidate_sha256": CANDIDATE_SHA256,
+            "test_candidate_sha256": CANDIDATE_SHA256,
+            "project_ref": PROJECT,
+            "activation_allowed": False,
+            "management_api_test_status": "PASS",
+            "reviewed_at": now.isoformat(),
+            "reviews": dict.fromkeys(REVIEWS, "synthetic"),
+            "rulesets": {},
+        }
+        validate_evidence(record, COMMIT, CANDIDATE_SHA256, now)
+        for change in (
+            {"management_api_test_status": "NOT_PERFORMED"},
+            {"activation_allowed": True},
+            {"test_candidate_sha256": "c" * 64},
+        ):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                validate_evidence(record | change, COMMIT, CANDIDATE_SHA256, now)
+
+    def test_no_write_without_approval(self):
+        with (
+            patch.dict("os.environ", {"BR_RELEASE_PACKAGE": "TREASURY_EDGE"}, clear=True),
+            patch("scripts.deploy_treasury_edge.protection_main", return_value=1),
+            patch("scripts.deploy_treasury_edge.deploy") as deploy,
+        ):
+            self.assertEqual(main(), 1)
+            deploy.assert_not_called()
+
+    def test_protected_dispatch(self):
+        with (
+            patch("scripts.treasury_edge_release.verify_main") as ci,
+            patch("scripts.treasury_edge_release.prepare"),
+        ):
+            self.assertEqual(
+                verify_artifact("TREASURY_EDGE", "owner/repo", COMMIT, "1"),
+                CANDIDATE_SHA256,
+            )
+            ci.assert_called_once_with("owner/repo", COMMIT, "1")
+        with patch("scripts.deploy_treasury_edge.main", return_value=0) as execute:
+            self.assertEqual(execute_package("TREASURY_EDGE"), 0)
+            execute.assert_called_once_with()
