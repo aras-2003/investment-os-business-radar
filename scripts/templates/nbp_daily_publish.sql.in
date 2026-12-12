@@ -6,6 +6,7 @@ DECLARE
     a record;
     h record;
     f record;
+    parsed jsonb;
     prior_count integer;
     provider_name constant text := 'NBP official Table A API + HTML daily';
 BEGIN
@@ -32,22 +33,19 @@ BEGIN
        OR (SELECT count(DISTINCT x->>'indicator_code') FROM jsonb_array_elements(m->'facts') x) <> 6
     THEN RAISE EXCEPTION 'NBP_DAILY_CAPTURE_IDENTITY'; END IF;
 
-    -- Recheck every normalized numeric value against the bound API bytes.
-    IF EXISTS (
-        SELECT 1 FROM jsonb_to_recordset(m->'facts') AS x(indicator_code text,value numeric)
-        WHERE x.indicator_code NOT IN (
-            'DR_RAW_NBP_USDPLN_MID','DR_RAW_NBP_EURPLN_MID','DR_RAW_NBP_GBPPLN_MID',
-            'DR_RAW_NBP_CHFPLN_MID','DR_RAW_NBP_JPYPLN_MID','DR_RAW_NBP_CNYPLN_MID')
-          OR x.value IS NULL OR x.value NOT BETWEEN 0.00000001 AND 10000
-          OR NOT EXISTS (
-              SELECT 1 FROM jsonb_array_elements(convert_from(a.body,'UTF8')::jsonb) t
-              CROSS JOIN LATERAL jsonb_array_elements(t->'rates') r
-              WHERE t->>'table'='A' AND t->>'effectiveDate'=d::text
-                AND t->>'no'=m->>'table_number'
-                AND 'DR_RAW_NBP_'||(r->>'code')||'PLN_MID'=x.indicator_code
-                AND jsonb_typeof(r->'mid')='number' AND (r->>'mid')::numeric=x.value
-          )
-    ) THEN RAISE EXCEPTION 'NBP_DAILY_VALUE_BINDING'; END IF;
+    -- Re-derive all facts from both bound Bronze bodies inside the database.
+    parsed := investment_os_internal.br_nbp_parse_daily_pair_v1(
+        convert_from(a.body,'UTF8'),convert_from(h.body,'UTF8'),d);
+    IF parsed->>'table_number' IS DISTINCT FROM m->>'table_number'
+       OR EXISTS (
+           SELECT 1 FROM jsonb_to_recordset(parsed->'facts')
+               AS p(indicator_code text,value numeric,unit text)
+           FULL JOIN jsonb_to_recordset(m->'facts')
+               AS x(indicator_code text,value numeric,unit text) USING(indicator_code)
+           WHERE p.indicator_code IS NULL OR x.indicator_code IS NULL
+              OR p.value IS DISTINCT FROM x.value OR p.unit IS DISTINCT FROM x.unit
+       )
+    THEN RAISE EXCEPTION 'NBP_DAILY_VALUE_BINDING'; END IF;
 
     FOR f IN SELECT * FROM jsonb_to_recordset(m->'facts')
         AS x(indicator_code text,value numeric,unit text)

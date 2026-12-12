@@ -80,3 +80,50 @@ value parity, not a byte-level capture of today's HTML transport. The daily
 scope candidate is limited to 64 KiB API and 512 KiB HTML; actual payload
 size and sustainable retention must be checked before activation. Runtime
 routing, real transport and durable incremental DDL/CD remain unadmitted.
+
+## Actual transport and native parser — 2026-12-12
+
+One additional bounded diagnostic pair on TEST, with legacy and shared jobs
+disabled, within the existing maximum of two pairs per Warsaw day. Both
+official endpoints returned HTTP 200 without timeout. The last published day
+was selected from the prior verified historical baseline, not guessed from
+the wall clock. The full Table A API contained one table. Six HTML values
+matched all six API and existing Silver values; no body, credential, or private
+runtime identifier is committed. This proves pg_net transport in TEST, not
+new production egress authority. pg_net stores decoded text, not guaranteed
+wire bytes; future Bronze evidence must label the representation accurately.
+
+| Measurement | Actual |
+| --- | ---: |
+| HTML decoded UTF-8 bytes | 171736 |
+| API decoded UTF-8 bytes | 1956 |
+| HTML stored text bytes (pg_column_size) | 43930 |
+| API stored text bytes (pg_column_size) | 958 |
+| Exact parity / currencies | 6/6 |
+
+For 504 similar publication days, decoded bodies total about 87.5 MB and
+compressed text payload about 22.6 MB, excluding heap/TOAST/index overhead.
+These are scenario estimates, not actual future Bronze physical storage.
+No retention deletion or storage expansion is authorized here.
+
+A native invoker SQL parser was exercised in a rolled-back TEST transaction
+using both actual responses. It returned six exact typed facts, reproduced
+the same output on replay and rejected a wrong date, repeated object fields,
+repeated or missing currencies, a wrong HTML reference and an invalid JPY unit. Client execute
+privileges were denied; the candidate function was removed by rollback.
+Historical fact count remained 3024. The Silver candidate now re-derives and
+compares both stored bodies in SQL, not merely trusting caller assertions.
+
+## Shared route integration boundary
+
+Direct pg_net is sufficient for the two NBP requests; an Edge relay is not
+needed solely to work around egress. The current shared execution schema
+binds exactly one request and requires an Edge claim for successful completion.
+Do not invent an Edge claim or place two unrelated responses under one ID.
+Use an explicitly reviewed common multi-response execution contract, or the
+existing one-claim/one-receipt pattern with a paired Edge receipt if that is
+chosen by the shared Control Plane owner. No provider-specific cron.
+The next implementation must bind both request IDs to the expected calendar
+occurrence, preserve canonical USD receipt/provenance and atomicity, and
+publish only after valid source authorization and all six values agree.
+This PR does not deploy or activate a new runtime profile.

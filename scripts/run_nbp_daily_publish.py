@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 import subprocess
 from datetime import date
 from pathlib import Path
@@ -78,6 +79,8 @@ def run(container):
         sql(path.read_text(encoding="utf-8"))
     scope = root / "scripts/templates/nbp_daily_bronze_scope.sql.in"
     sql(scope.read_text(encoding="utf-8"))
+    parser = root / "scripts/templates/nbp_daily_parse_pair.sql.in"
+    sql(parser.read_text(encoding="utf-8"))
     sql(f"""
         INSERT INTO investment_os_internal.br_bronze_capture_v1
             (capture_id,source_profile,source_url,retrieved_at,media_type,parser_version,body)
@@ -101,6 +104,32 @@ def run(container):
                 '{STAMP}','application/json','1.0.0',decode('7b7d','hex'));""",
         "capture_source_scope",
     )
+    parse_call = f"""
+        SELECT investment_os_internal.br_nbp_parse_daily_pair_v1(
+            convert_from(decode('{api.hex()}','hex'),'UTF8'),
+            convert_from(decode('{html.hex()}','hex'),'UTF8'),DATE '{DAY}');
+    """
+    parsed = json.loads(sql(parse_call))
+    if len(parsed["facts"]) != 6 or parsed["table_number"] != NUMBER:
+        raise ValueError("Native parser result mismatch")
+    sql(
+        parse_call.replace(html.hex(), html.replace(b"100 JPY", b"1 JPY").hex()),
+        "NBP_DAILY_PAIR_PARITY",
+    )
+    sql(parse_call.replace(str(DAY), "2024-01-03"), "NBP_DAILY_API_IDENTITY")
+    sql("""
+        DO $acl$ BEGIN
+            IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname IN
+                ('anon','authenticated','service_role') AND has_function_privilege(
+                oid,'investment_os_internal.br_nbp_parse_daily_pair_v1(text,text,date)','EXECUTE'))
+            THEN RAISE EXCEPTION 'NBP_DAILY_PARSER_ACL'; END IF;
+        END $acl$;
+    """)
+    match = re.search(r"decode\('([0-9a-f]+)','hex'\)", forward)
+    manifest = json.loads(bytes.fromhex(match[1]))
+    manifest["facts"][4]["unit"] = "PLN_PER_100_JPY"
+    forged = forward.replace(match[1], json.dumps(manifest).encode().hex())
+    sql(forged, "NBP_DAILY_VALUE_BINDING")
     count = "SELECT count(*) FROM public.market_observations;"
     sql(forward, "NBP_DAILY_USD_REQUIRED")
     if sql(count) != "0":
