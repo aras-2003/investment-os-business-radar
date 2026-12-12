@@ -90,3 +90,12 @@ python3 scripts/run_transport_profile.py --container "$name"
 
 # Execute exact non-deployable candidate against signature-compatible offline stub.
 python3 -m scripts.run_nbp_adapter
+
+# Test authoritative caller with exact candidate, synthetic registry and due queue.
+docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
+    < tests/fixtures/nbp_authority_mock.sql
+docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
+    < tests/fixtures/nbp_authority_candidate.sql
+docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
+    < tests/fixtures/nbp_authority_tests.sql
+echo "PASS: NBP authority and lifecycle candidate"
