@@ -10,10 +10,14 @@ if __package__:
     from scripts.check_bronze_schema import schema_paths
     from scripts.process_profiles import procedural_paths
     from scripts.repository_layout import LAYOUT_DOCS, validate_layout
+    from scripts.check_bls_silver import PATH as silver_path
+    from scripts.check_bls_silver import validate_identity as validate_silver
 else:
     from check_bronze_schema import schema_paths
     from process_profiles import procedural_paths
     from repository_layout import LAYOUT_DOCS, validate_layout
+    from check_bls_silver import PATH as silver_path
+    from check_bls_silver import validate_identity as validate_silver
 
 ROOT = Path(__file__).resolve().parents[1]
 AR_IDS = {f"AR{i:02d}" for i in range(1, 19)}
@@ -110,8 +114,6 @@ def validate(matrix):
 
 
 def allowed_bootstrap_path(name, procedural_paths=()):
-    from scripts.check_bls_silver import PATH as silver_path
-
     if name == silver_path:
         return True  # Exact scoped research reader, dedicated SQL and integration gate.
     if name == "infrastructure/security/treasury_claim_bridge_v1.sql":
@@ -152,8 +154,6 @@ def main():
         if name and not allowed_bootstrap_path(name, procedural)
     )
     errors.extend(validate_layout(set(tracked)))
-    from scripts.check_bls_silver import validate_identity as validate_silver
-
     errors.extend(validate_silver())
     for path, digest in (DOL_EDGE_DIAGNOSTIC | EDGE_TRANSPORT_CANDIDATES).items():
         artifact = ROOT / path
