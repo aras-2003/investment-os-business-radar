@@ -77,3 +77,10 @@ manual dispatch only to avoid repeat historical requests on unrelated commits.
 The parser and live probe are unchanged from the successful run; this final
 change corrects the synthetic metadata fixture width and stops automatic
 source qualification repeats. No durable Bronze capture or Silver facts yet.
+
+## Shared Bronze scope v4
+
+BR-B-SHARED-04 adds only the eleven exact historical request targets to the
+existing relation. Test verifies each URL, media/size/date scope rejection,
+prior-profile retention, generated digest, replay and denied client ACL.
+This migration does not qualify daily NBP requests or grant write access.

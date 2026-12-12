@@ -13,6 +13,7 @@ from scripts.check_plpgsql import format_function, inspect_function
 from scripts.check_pure_plpgsql import function_body, options
 from scripts.check_sql import ADAPTER_FIXTURES, CATALOG_EXPORTS, strings, walk
 from scripts.check_treasury_control_candidate import FINALIZER, FIXTURES
+from scripts.check_worker_claim_bridge import PATH as BRIDGE_PATH
 from scripts.process_profiles import dependency_fixtures, procedural_paths
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -114,6 +115,7 @@ def main():
         and name not in procedural
         and name not in fixtures
         and name not in FIXTURES
+        and name != BRIDGE_PATH
     ]
     try:
         result = summarize([p.read_text() for p in paths])
