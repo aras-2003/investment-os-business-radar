@@ -1,13 +1,14 @@
-"""Authoritative GitHub protection and approval checks for scoped NBP CD."""
+"""Shared authoritative GitHub protection and exact package approval checks."""
 
 import argparse
 import json
 import os
+import re
 import subprocess
 import zipfile
 
 from scripts.release_evidence import JOBS, api
-from scripts.verify_nbp_cutover import verify
+from scripts.release_packages import require_package, unwrap_evidence, verify_artifact
 
 
 def check_environment(environment, branches, owner):
@@ -58,8 +59,16 @@ def check_rules(rules, rulesets, reviewed=None):
                 raise ValueError("main ruleset bypass not privately verified")
 
 
-def check_approval(reviews, owner, commit, candidate):
-    expected = f"NBP {commit} {candidate}"
+def check_approval(reviews, owner, commit, candidate, package="NBP", private=""):
+    require_package(package)
+    if package == "BLS":
+        if not re.fullmatch(r"[0-9a-f]{40}", private):
+            raise ValueError("invalid private commit")
+        expected = f"{package} {commit} {private} {candidate}"
+    else:
+        if private:
+            raise ValueError("unexpected private commit")
+        expected = f"{package} {commit} {candidate}"
     matching = [
         row
         for row in reviews
@@ -105,26 +114,40 @@ def main(argv=None):
     try:
         repo = os.environ["GITHUB_REPOSITORY"]
         commit = os.environ["GITHUB_SHA"]
+        package = require_package(os.environ["BR_RELEASE_PACKAGE"])
+        requested_digest = os.environ["CANDIDATE_SHA256"]
+        private = os.environ.get("PRIVATE_SHA", "")
         if (
             os.environ["GITHUB_REF"] != "refs/heads/main"
             or os.environ["GITHUB_EVENT_NAME"] != "workflow_dispatch"
             or os.environ["GITHUB_ACTOR"] != repo.split("/")[0]
             or os.environ["GITHUB_RUN_ATTEMPT"] != "1"
+            or not re.fullmatch(r"[0-9a-f]{64}", requested_digest)
+            or (package == "BLS" and not re.fullmatch(r"[0-9a-f]{40}", private))
+            or (package != "BLS" and private != "")
         ):
             raise ValueError("invalid run origin")
         exact_main(commit)
         reviewed = None
         if args.approved:
-            reviewed = json.loads(os.environ["BR_NBP_RELEASE_EVIDENCE"])["rulesets"]
+            evidence = unwrap_evidence(
+                os.environ["BR_RELEASE_EVIDENCE"], package, commit, requested_digest
+            )
+            if package == "BLS" and evidence.get("private_commit") != private:
+                raise ValueError("private release commit mismatch")
+            reviewed = evidence["rulesets"]
             if not isinstance(reviewed, dict):
                 raise ValueError("missing private ruleset review")
         verify_protection(repo, reviewed)
-        candidate = verify(repo, commit, os.environ["CI_RUN_ID"])
-        if candidate != os.environ["CANDIDATE_SHA256"]:
+        candidate = verify_artifact(package, repo, commit, os.environ["CI_RUN_ID"])
+        if package == "BLS":
+            if candidate is not None:
+                raise ValueError("unexpected public-only verification result")
+        elif candidate != requested_digest:
             raise ValueError("candidate digest mismatch")
         if args.approved:
             reviews = json.loads(api(repo, f"actions/runs/{os.environ['GITHUB_RUN_ID']}/approvals"))
-            check_approval(reviews, repo.split("/")[0], commit, candidate)
+            check_approval(reviews, repo.split("/")[0], commit, requested_digest, package, private)
     except (
         ValueError,
         KeyError,
@@ -133,9 +156,12 @@ def main(argv=None):
         subprocess.SubprocessError,
         zipfile.BadZipFile,
     ):
-        print("BLOCKED: NBP protected CD evidence failed (details redacted)")
+        print("BLOCKED: protected package CD evidence failed (details redacted)")
         return 1
-    print("PASS: main, visible protection and immutable candidate evidence")
+    if package == "BLS":
+        print("PASS: public CI and visible protection; private ZIP verification pending")
+    else:
+        print("PASS: main, visible protection and immutable candidate evidence")
     if not args.approved:
         print("Private bypass review and owner approval still required")
     if args.approved:

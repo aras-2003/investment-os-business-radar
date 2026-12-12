@@ -1,0 +1,66 @@
+"""Explicit allowlist for protected package promotion; never execute arbitrary paths."""
+
+import json
+import re
+
+# Add a package only after its artifact verifier and executor are reviewed.
+PACKAGES = {"NBP": "NBP_PRODUCTION_RELEASE_V1", "BLS": "BLS_PRODUCTION_RELEASE_V1"}
+
+
+def require_package(package):
+    if package not in PACKAGES:
+        raise ValueError("Unadmitted release package")
+    return package
+
+
+def unwrap_evidence(raw, package, commit, candidate):
+    """One protected evidence slot; exact package identity prevents cross-release reuse."""
+    require_package(package)
+    if not re.fullmatch(r"[0-9a-f]{40}", commit) or not re.fullmatch(r"[0-9a-f]{64}", candidate):
+        raise ValueError("Invalid release identity")
+    document = json.loads(raw)
+    if (
+        not isinstance(document, dict)
+        or set(document) != {"schema_version", "package", "evidence"}
+        or type(document["schema_version"]) is not int
+        or document["schema_version"] != 1
+        or document["package"] != package
+    ):
+        raise ValueError("Invalid private release envelope")
+    evidence = document["evidence"]
+    if (
+        not isinstance(evidence, dict)
+        or evidence.get("scope") != PACKAGES[package]
+        or evidence.get("commit") != commit
+        or evidence.get("candidate_sha256") != candidate
+    ):
+        raise ValueError("Private release identity mismatch")
+    return evidence
+
+
+def verify_artifact(package, repo, commit, run_id):
+    require_package(package)
+    if package == "NBP":
+        from scripts.verify_nbp_cutover import verify
+
+        return verify(repo, commit, run_id)
+    if package == "BLS":
+        from scripts.release_evidence import verify_main
+
+        verify_main(repo, commit, run_id)
+        # Private ZIP is rebuilt only after owner environment approval.
+        return None
+    raise ValueError("No qualified package verifier")
+
+
+def execute_package(package):
+    require_package(package)
+    if package == "NBP":
+        from scripts.deploy_nbp_cutover import main
+
+        return main()
+    if package == "BLS":
+        from scripts.deploy_bls_cutover import main
+
+        return main()
+    raise ValueError("No qualified package executor")

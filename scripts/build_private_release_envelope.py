@@ -1,0 +1,51 @@
+"""Build the common private evidence envelope from an actual reviewed record.
+
+Run privately, never upload its output to public CI or Git. Does not approve a release.
+"""
+
+import argparse
+import json
+import os
+from datetime import datetime, timezone
+from pathlib import Path
+
+from scripts.release_packages import require_package, unwrap_evidence
+
+
+def build(package, record, commit, candidate):
+    require_package(package)
+    envelope = {"schema_version": 1, "package": package, "evidence": record}
+    raw = json.dumps(envelope, indent=2, sort_keys=True) + "\n"
+    evidence = unwrap_evidence(raw, package, commit, candidate)
+    if package == "NBP":
+        from scripts.deploy_nbp_cutover import validate_evidence
+
+        validate_evidence(evidence, commit, candidate, datetime.now(timezone.utc))
+    elif package == "BLS":
+        from scripts.deploy_bls_cutover import validate_evidence
+
+        validate_evidence(
+            evidence, commit, evidence["private_commit"], candidate, datetime.now(timezone.utc)
+        )
+    else:
+        raise ValueError("Package validator not admitted")
+    return raw
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--package", required=True)
+    parser.add_argument("--commit", required=True)
+    parser.add_argument("--candidate-sha256", required=True)
+    parser.add_argument("--reviewed-record", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    record = json.loads(args.reviewed_record.read_text())
+    raw = build(args.package, record, args.commit, args.candidate_sha256)
+    descriptor = os.open(args.output, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    with os.fdopen(descriptor, "w", encoding="utf-8") as output:
+        output.write(raw)
+
+
+if __name__ == "__main__":
+    main()

@@ -12,7 +12,7 @@ from pglast.parser import parse_sql_json
 from scripts.check_plpgsql import format_function, inspect_function
 from scripts.check_pure_plpgsql import function_body, options
 from scripts.check_sql import ADAPTER_FIXTURES, CATALOG_EXPORTS, strings, walk
-from scripts.process_profiles import plpgsql_paths
+from scripts.process_profiles import dependency_fixtures, procedural_paths
 
 ROOT = Path(__file__).resolve().parents[1]
 COUNTS = {
@@ -103,13 +103,15 @@ def measure_procedural(sql):
 def main():
     tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
     ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
-    procedural = plpgsql_paths(ledger)
+    procedural = procedural_paths(ledger)
+    fixtures = dependency_fixtures(ledger)
     paths = [
         ROOT / name
         for name in tracked
         if name.lower().endswith(".sql")
         and name not in (CATALOG_EXPORTS | ADAPTER_FIXTURES)
         and name not in procedural
+        and name not in fixtures
     ]
     try:
         result = summarize([p.read_text() for p in paths])

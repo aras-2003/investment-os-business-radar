@@ -1,8 +1,14 @@
-name: NBP protected production deployment
-run-name: NBP ${{ inputs.mode }} / CI ${{ inputs.ci_run_id }}
+name: Business Radar protected package deployment
+run-name: ${{ inputs.package }} ${{ inputs.mode }} / CI ${{ inputs.ci_run_id }}
 on:
   workflow_dispatch:
     inputs:
+      package:
+        description: Qualified release package
+        required: true
+        type: choice
+        options: [NBP, BLS]
+        default: NBP
       mode:
         description: Verify settings and candidate, or deploy after owner review
         required: true
@@ -13,8 +19,13 @@ on:
         description: Successful exact-main push CI run ID
         required: true
         type: string
+      private_sha:
+        description: Exact private main commit for BLS; leave empty for NBP
+        required: false
+        type: string
+        default: ''
       candidate_sha256:
-        description: SHA256 of inner NBP candidate ZIP
+        description: SHA256 of inner package candidate ZIP
         required: true
         type: string
 
@@ -39,13 +50,19 @@ jobs:
       - name: Verify live protections and exact-main CI
         env:
           GH_TOKEN: ${{ github.token }}
+          BR_RELEASE_PACKAGE: ${{ inputs.package }}
           CI_RUN_ID: ${{ inputs.ci_run_id }}
+          PRIVATE_SHA: ${{ inputs.private_sha }}
           CANDIDATE_SHA256: ${{ inputs.candidate_sha256 }}
         run: |
-          python3 -m scripts.check_nbp_cd_protection
-          printf 'Owner approval comment: NBP %s %s\n' "$GITHUB_SHA" "$CANDIDATE_SHA256"
+          python3 -m scripts.package_cd verify
+          if [ "$BR_RELEASE_PACKAGE" = BLS ]; then
+            printf 'Owner approval comment: BLS %s %s %s\n' "$GITHUB_SHA" "$PRIVATE_SHA" "$CANDIDATE_SHA256"
+          else
+            printf 'Owner approval comment: %s %s %s\n' "$BR_RELEASE_PACKAGE" "$GITHUB_SHA" "$CANDIDATE_SHA256"
+          fi
 
-  deploy-nbp:
+  deploy-package:
     needs: verify
     if: inputs.mode == 'deploy' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     environment: production
@@ -56,15 +73,18 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Execute reviewed NBP package (forward only)
+      - name: Execute reviewed package (forward only)
         env:
           GH_TOKEN: ${{ github.token }}
+          BR_RELEASE_PACKAGE: ${{ inputs.package }}
           CI_RUN_ID: ${{ inputs.ci_run_id }}
+          PRIVATE_SHA: ${{ inputs.private_sha }}
           CANDIDATE_SHA256: ${{ inputs.candidate_sha256 }}
-          BR_NBP_RELEASE_EVIDENCE: ${{ secrets.BR_NBP_RELEASE_EVIDENCE }}
+          BR_RELEASE_EVIDENCE: ${{ secrets.BR_RELEASE_EVIDENCE }}
+          BR_PRIVATE_READ_TOKEN: ${{ inputs.package == 'BLS' && secrets.BR_PRIVATE_READ_TOKEN || '' }}
           BR_PROD_DB_HOST: ${{ secrets.BR_PROD_DB_HOST }}
           BR_PROD_DB_PASSWORD: ${{ secrets.BR_PROD_DB_PASSWORD }}
           BR_PROD_DB_CA: ${{ secrets.BR_PROD_DB_CA }}
         run: |
           command -v psql >/dev/null
-          python3 -m scripts.deploy_nbp_cutover
+          python3 -m scripts.package_cd deploy

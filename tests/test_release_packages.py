@@ -1,0 +1,70 @@
+import json
+import unittest
+from unittest.mock import patch
+
+from scripts.release_packages import execute_package, unwrap_evidence, verify_artifact
+
+COMMIT = "a" * 40
+DIGEST = "b" * 64
+
+
+class PackageReleaseTests(unittest.TestCase):
+    def setUp(self):
+        self.document = {
+            "schema_version": 1,
+            "package": "NBP",
+            "evidence": {
+                "scope": "NBP_PRODUCTION_RELEASE_V1",
+                "commit": COMMIT,
+                "candidate_sha256": DIGEST,
+            },
+        }
+
+    def check(self, package="NBP", commit=COMMIT, candidate=DIGEST):
+        return unwrap_evidence(json.dumps(self.document), package, commit, candidate)
+
+    def test_exact_envelope(self):
+        self.assertEqual(self.check(), self.document["evidence"])
+
+    def test_wrong_package_commit_digest(self):
+        for package, commit, digest in (
+            ("BLS", COMMIT, DIGEST),
+            ("NBP", "c" * 40, DIGEST),
+            ("NBP", COMMIT, "d" * 64),
+        ):
+            with self.subTest(package=package, commit=commit, digest=digest):
+                with self.assertRaises(ValueError):
+                    self.check(package, commit, digest)
+
+    def test_unadmitted_package_and_path_injection(self):
+        for package in ("TREASURY", "DOL", "../scripts/deploy_nbp_cutover"):
+            with self.subTest(package=package):
+                with self.assertRaises(ValueError):
+                    verify_artifact(package, "owner/repo", COMMIT, "1")
+                with self.assertRaises(ValueError):
+                    execute_package(package)
+
+    def test_shared_adapter_dispatch(self):
+        with patch("scripts.verify_nbp_cutover.verify", return_value=DIGEST) as verify:
+            self.assertEqual(verify_artifact("NBP", "owner/repo", COMMIT, "1"), DIGEST)
+            verify.assert_called_once_with("owner/repo", COMMIT, "1")
+        with patch("scripts.deploy_nbp_cutover.main", return_value=0) as execute:
+            self.assertEqual(execute_package("NBP"), 0)
+            execute.assert_called_once_with()
+
+    def test_bls_public_verify_does_not_claim_private_artifact(self):
+        with patch("scripts.release_evidence.verify_main") as verify:
+            self.assertIsNone(verify_artifact("BLS", "owner/repo", COMMIT, "1"))
+            verify.assert_called_once_with("owner/repo", COMMIT, "1")
+        with patch("scripts.deploy_bls_cutover.main", return_value=0) as execute:
+            self.assertEqual(execute_package("BLS"), 0)
+            execute.assert_called_once_with()
+
+    def test_schema_version_and_scope(self):
+        self.document["schema_version"] = True
+        with self.assertRaises(ValueError):
+            self.check()
+        self.document["schema_version"] = 1
+        self.document["evidence"]["scope"] = "BLS_PRODUCTION_RELEASE_V1"
+        with self.assertRaises(ValueError):
+            self.check()
