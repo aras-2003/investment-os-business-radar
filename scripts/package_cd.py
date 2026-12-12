@@ -6,6 +6,7 @@ import subprocess
 import zipfile
 
 from scripts.check_package_cd_protection import main as verify_protection
+from scripts.check_release_credentials import credential_errors
 from scripts.release_packages import execute_package, require_package
 
 
@@ -20,11 +21,14 @@ def main():
         return 1
     if args.mode == "verify":
         return verify_protection([])
-    if package == "NBP":
-        from scripts.rebind_nbp_release_evidence import prepare_environment
+    errors = credential_errors(os.environ)
+    if package == "NBP" and "EVIDENCE_MISSING" not in errors:
+        from scripts.rebind_nbp_release_evidence import EvidenceError, prepare_environment
 
         try:
             prepare_environment(os.environ)
+        except EvidenceError as error:
+            errors.append(str(error))
         except (
             ValueError,
             KeyError,
@@ -33,8 +37,11 @@ def main():
             subprocess.SubprocessError,
             zipfile.BadZipFile,
         ):
-            print("BLOCKED: REVIEWED_NBP_SCOPE_OR_EVIDENCE")
-            return 1
+            errors.append("EVIDENCE_REBIND_FAILED")
+    if errors:
+        for code in errors:
+            print(f"BLOCKED: {code}")
+        return 1
     return execute_package(package)
 
 
