@@ -164,3 +164,27 @@ calendar retry. Existing source receipt trigger is unchanged; explicit disjoint
 routing is still required. Tests use disposable calendar, transport and receipt
 fixtures, not actual retry timing or durable source admission. No real runtime
 activation or permissions change.
+
+## Hosted TEST failure receipt and routing evidence
+
+At 2026-12-12 20:51:24 UTC, exact candidate 03a1ead1b4b44d63e6112d306102c5b39c32bb4a
+compiled against the hosted schema and closed a synthetic unauthorized
+execution without a receipt, attempt or data write. Repeating the finalizer
+returned the same terminal status. Client invocation was denied. Rollback
+restored the baseline.
+
+At 20:52:22 UTC the same functions and the exact disjoint trigger routing
+candidate were rehearsed in a single rollback-only hosted TEST transaction.
+A synthetic expired execution with a temporarily registered due occurrence
+and temporary approved source metadata produced one bound failure receipt
+and one BOUND_SOURCE_FAILURE attempt using the actual canonical queue and
+actual attempt trigger. The real queue reported attempt_count=1 and a retry
+state, and repeating finalization left the attempt count unchanged. The
+receipt contained no observation IDs. The historical data counts remained
+3024 facts and 11 captures. After rollback, the temporary occurrence,
+configuration and both pair triggers were absent; the original unconditional
+legacy receipt trigger was restored. No network calls or persistent source
+approval or runtime changes. This proves actual retry integration for an
+expired fixture; not a new successful live publication or all legacy-family
+receipt parity. All canonical runtime admission, exact-main CD and activation
+are still subject to the existing release policy.
