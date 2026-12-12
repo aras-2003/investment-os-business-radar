@@ -21,6 +21,7 @@ ADD COLUMN expected_dates date[];
 
 CREATE TABLE radar_runtime.ci_receipt (
     run_key text PRIMARY KEY,
+    receipt_id uuid NOT NULL DEFAULT gen_random_uuid(),
     occurrence_id bigint NOT NULL,
     status text NOT NULL,
     fact jsonb,
@@ -35,7 +36,7 @@ CREATE VIEW public.decision_radar_ingestion_receipts AS
 SELECT run_key, 'DR_RAW_NBP_USDPLN_MID'::text AS indicator_code,
     'NBP official Table A HTML manual'::text AS source_provider,
     CASE WHEN status = 'VERIFIED' THEN 'SAVED_VERIFIED' ELSE status END AS status,
-    recorded_at
+    recorded_at, receipt_id
 FROM radar_runtime.ci_receipt;
 
 DROP FUNCTION public.decision_radar_occurrence_queue_v1(timestamptz);
@@ -124,11 +125,20 @@ $$;
 -- These do not simulate the real Silver ingest's full qualification or canonical archive.
 CREATE FUNCTION public.decision_radar_ingest_qualified_global_v1(p_run_key text, p_group text, p_rows jsonb)
 RETURNS jsonb
-LANGUAGE sql
+LANGUAGE plpgsql
 VOLATILE
 SECURITY INVOKER
 SET search_path = pg_catalog
 AS $$
+DECLARE
+    result jsonb;
+BEGIN
+    IF current_setting('ci_adapter.writer_conflict', TRUE) = 'true' THEN
+        RAISE EXCEPTION 'Existing value or provenance conflict synthetic';
+    END IF;
+    IF current_setting('ci_adapter.writer_fault', TRUE) = 'true' THEN
+        RAISE EXCEPTION 'Unexpected writer fault';
+    END IF;
     WITH receipt AS (
         INSERT INTO radar_runtime.ci_receipt (run_key, occurrence_id, status, fact)
         SELECT p_run_key, l.occurrence_id, 'VERIFIED', p_rows -> 0
@@ -139,7 +149,9 @@ AS $$
     UPDATE radar_runtime.mock_occurrence o
     SET status = 'RESOLVED'
     FROM receipt r WHERE o.occurrence_id = r.occurrence_id
-    RETURNING jsonb_build_object('status', o.status)
+    RETURNING jsonb_build_object('status', o.status) INTO result;
+    RETURN result;
+END
 $$;
 
 CREATE FUNCTION public.decision_radar_record_due_failure_v1(
@@ -164,4 +176,67 @@ REVOKE ALL ON FUNCTION radar_runtime.parse_nbp_usd_v1(text, text),
     public.decision_radar_occurrence_queue_v1(timestamptz),
     public.decision_radar_ingest_qualified_global_v1(text, text, jsonb),
     public.decision_radar_record_due_failure_v1(text, bigint[], text, text, text)
+FROM PUBLIC, anon, authenticated, service_role;
+
+-- Synthetic Gold/attempt interfaces only. The real calculation is not reproduced.
+ALTER TABLE radar_runtime.nbp_fetch_log ADD COLUMN archive_error text;
+CREATE TABLE public.decision_radar_global_runs (
+    run_key text PRIMARY KEY,
+    as_of timestamptz NOT NULL,
+    results jsonb NOT NULL
+);
+CREATE TABLE radar_runtime.ci_attempt (
+    occurrence_id bigint PRIMARY KEY,
+    run_key text NOT NULL,
+    receipt_id uuid NOT NULL
+);
+CREATE TABLE public.market_observations (
+    indicator_code text,
+    source_provider text,
+    observation_date date,
+    observed_value numeric,
+    metadata jsonb,
+    quality_status text
+);
+
+CREATE FUNCTION public.decision_radar_record_global_run_v1(p_run_key text, p_as_of timestamptz)
+RETURNS boolean
+LANGUAGE sql
+VOLATILE
+SECURITY INVOKER
+SET search_path = pg_catalog
+AS $$
+    WITH archived AS (
+        INSERT INTO public.decision_radar_global_runs (run_key, as_of, results)
+        VALUES (
+            p_run_key, p_as_of,
+            CASE WHEN current_setting('ci_adapter.archive_fault', TRUE) = 'true'
+                THEN '[]'::jsonb ELSE '[1,2,3,4,5,6,7,8,9,10]'::jsonb END
+        )
+        ON CONFLICT DO NOTHING
+        RETURNING run_key
+    )
+    SELECT EXISTS (SELECT 1 FROM archived)
+$$;
+
+CREATE FUNCTION public.decision_radar_record_occurrence_attempt_v1(
+    p_occurrence_id bigint, p_run_key text, p_receipt_id uuid, p_reason text
+)
+RETURNS jsonb
+LANGUAGE sql
+VOLATILE
+SECURITY INVOKER
+SET search_path = pg_catalog
+AS $$
+    INSERT INTO radar_runtime.ci_attempt VALUES (p_occurrence_id, p_run_key, p_receipt_id)
+    RETURNING jsonb_build_object('status', 'RECORDED')
+$$;
+
+ALTER TABLE public.decision_radar_global_runs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE radar_runtime.ci_attempt ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.market_observations ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.decision_radar_global_runs, radar_runtime.ci_attempt, public.market_observations
+FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.decision_radar_record_global_run_v1(text, timestamptz),
+    public.decision_radar_record_occurrence_attempt_v1(bigint, text, uuid, text)
 FROM PUBLIC, anon, authenticated, service_role;

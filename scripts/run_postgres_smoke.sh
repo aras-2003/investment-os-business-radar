@@ -126,7 +126,11 @@ for file in \
     tests/fixtures/nbp_authority_candidate.sql \
     tests/fixtures/nbp_completion_dependencies.sql \
     tests/fixtures/nbp_completion_candidate.sql \
-    tests/fixtures/nbp_lifecycle_tests.sql; do
+    tests/fixtures/nbp_lifecycle_tests.sql \
+    tests/fixtures/nbp_finalize_candidate.sql \
+    tests/fixtures/nbp_smoke_candidate.sql \
+    tests/fixtures/nbp_worker_candidate.sql \
+    tests/fixtures/nbp_worker_tests.sql; do
     docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d nbp_lifecycle < "$file"
 done
 echo "PASS: NBP DUE lifecycle from dispatch through constrained capture and receipt handoff"
