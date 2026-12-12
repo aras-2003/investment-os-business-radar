@@ -46,9 +46,9 @@ BEGIN
     second_id := investment_os_internal.br_bronze_bls_capture_current_v1(
         bytes,'application/json',stamp+interval '1 second',DATE '2026-01-31');
     IF id IS DISTINCT FROM second_id OR NOT EXISTS (
-        SELECT 1 FROM investment_os_internal.br_bronze_capture_v1
-        WHERE capture_id=id AND source_profile='BLS_EMP_CURRENT_V1'
-          AND body=bytes AND retrieved_at=stamp AND body_sha256=encode(sha256(bytes),'hex'))
+        SELECT 1 FROM investment_os_internal.br_bronze_capture_v1 c
+        WHERE c.capture_id=id AND c.source_profile='BLS_EMP_CURRENT_V1'
+          AND c.body=bytes AND c.retrieved_at=stamp AND c.body_sha256=encode(sha256(bytes),'hex'))
        OR (SELECT count(*) FROM investment_os_internal.br_bronze_capture_v1
            WHERE source_profile='BLS_EMP_CURRENT_V1')<>before_current+1
        OR (SELECT count(*) FROM investment_os_internal.br_bronze_capture_v1
