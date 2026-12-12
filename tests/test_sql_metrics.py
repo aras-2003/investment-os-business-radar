@@ -1,6 +1,6 @@
 import unittest
 
-from scripts.audit_sql_metrics import measure, summarize
+from scripts.audit_sql_metrics import measure, measure_receipt_route, summarize
 
 
 def function(name, body):
@@ -39,3 +39,14 @@ class SQLMetricTests(unittest.TestCase):
         r = measure("SELECT 'now() JOIN a'")
         self.assertEqual(r["function_calls"], 0)
         self.assertEqual(r["join_nodes"], 0)
+
+    def test_receipt_route_ddl_metrics(self):
+        route = "DO $$ BEGIN NULL; END $$;" + "".join(
+            f"CREATE TRIGGER t{i} BEFORE INSERT ON demo FOR EACH ROW EXECUTE FUNCTION bind();"
+            for i in range(3)
+        )
+        result = measure_receipt_route(route)
+        self.assertEqual(result["statements"], 4)
+        self.assertEqual(result["triggers"], 3)
+        with self.assertRaises(ValueError):
+            measure_receipt_route(route + "GRANT SELECT ON demo TO anon;")

@@ -211,3 +211,22 @@ schema, dispatcher and response reader. The prior execution row was preserved
 field for field, a missing configuration blocked dispatch, an unknown identity
 was rejected, and the schema and functions were rolled back. No HTTP call,
 runtime activation or permanent change. Full CI remains required.
+
+## Registered terminal lifecycle and receipt routing
+
+Five exact TEST-only control artifacts (BR-C-NBP-03 through BR-C-NBP-07)
+now cover successful receipt binding, failure receipt binding, finalization,
+terminal retry accounting and disjoint trigger routing. The fixture executes
+the actual registered trigger DDL, checks legacy routing with a disposable
+legacy function double, then rehearses six fact/receipt publication, late
+rollback, replay, expiry and authorization revocation. No scheduler or source
+activation. PostgreSQL CI 49031794457 passed the lifecycle. At 2026-12-12
+22:02:31 UTC the exact registered functions and routing were also rehearsed
+on hosted TEST with a synthetic expired due occurrence and actual canonical
+receipt/attempt/queue logic. One bound failure and one retry attempt, replay
+without duplication, original 3024 observations and 11 captures preserved.
+Rollback restored the original unconditional legacy trigger and removed all
+temporary configuration and occurrences. Successful new live publication
+and full actual legacy-family parity remain unverified. The TEST evidence
+bundle now admits exact schema v2; CI 49031604352 passed all eight jobs.
+The SQL metrics extractor measures trigger DDL separately from functions.
