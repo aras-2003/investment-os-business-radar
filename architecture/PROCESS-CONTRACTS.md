@@ -173,3 +173,13 @@ alone does not revoke already approved completion. No source-specific attempt
 table, new scheduler, grants or canonical publication. The existing CI runtime
 runner executes the integrated lifecycle against isolated synthetic transport.
 The deployed Edge worker and its narrowly scoped claim bridge are still required.
+
+## Shared Bronze capture scope v3
+
+The existing exact-shape gate and append-only migration ledger admit one further
+non-activating TEST schema revision: the exact BLS historical JSON source URL,
+media type, parser version and 256 KiB size cap. Treasury and DOL predicates,
+content-addressing, timestamps, RLS and ACL remain unchanged. The schema accepts
+opaque bytes only; it is not source authority, JSON validation or canonical
+fact admission. BLS history is separately normalized as latest-vintage research.
+No runtime grant, network, scheduler, canonical writer or production release.

@@ -3,9 +3,11 @@
 import unittest
 
 from scripts.check_bronze_schema import (
+    BLS_SCOPE_PROFILE,
     CONTROL_IDENTITY,
     CONTROL_PROFILE,
     EXPECTED,
+    EXPECTED_BLS_SCOPE,
     EXPECTED_CONTROL,
     EXPECTED_SCOPE,
     IDENTITY,
@@ -95,6 +97,22 @@ class BronzeSchemaGateTest(unittest.TestCase):
             EXPECTED_SCOPE.replace("DOL_CLAIMS_PDF", "UNAPPROVED"),
             EXPECTED_SCOPE.replace("255044462d", "0000000000"),
             EXPECTED_SCOPE + "GRANT SELECT ON investment_os_internal.br_bronze_capture_v1 TO anon;",
+        ):
+            with self.subTest(changed=changed):
+                self.assertTrue(check_schema(changed, row))
+
+    def test_exact_bls_history_scope(self):
+        row = contract()
+        row["test_profile"] = BLS_SCOPE_PROFILE
+        row["side_effects"] = ["extend_capture_scope"]
+        self.assertEqual(check_schema(EXPECTED_BLS_SCOPE, row), [])
+        for changed in (
+            EXPECTED_BLS_SCOPE.replace("262144", "1048576"),
+            EXPECTED_BLS_SCOPE.replace("BLS_EMP_HISTORY_V1", "UNAPPROVED"),
+            EXPECTED_BLS_SCOPE.replace("application/json", "text/html"),
+            EXPECTED_BLS_SCOPE.replace("DOL_CLAIMS_PDF", "UNAPPROVED"),
+            EXPECTED_BLS_SCOPE
+            + "GRANT SELECT ON investment_os_internal.br_bronze_capture_v1 TO anon;",
         ):
             with self.subTest(changed=changed):
                 self.assertTrue(check_schema(changed, row))
