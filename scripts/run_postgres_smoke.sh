@@ -207,3 +207,7 @@ echo "PASS: scoped server role claim bridge, negative authorization, replay and 
 
 # Rehearse the exact disabled-core package, including transactional rollback.
 python3 -m scripts.run_treasury_core_candidate
+
+# Shared direct HTTP pair and NBP combined lifecycle candidates.
+python3 -m scripts.run_control_direct_pair --container "$name"
+python3 -m scripts.run_nbp_pair_lifecycle --container "$name"

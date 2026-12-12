@@ -136,3 +136,18 @@ and first observation time on identical replay; it verifies exact URLs,
 body digests and bytes. A trusted caller must bind the bodies to a locked
 shared execution. The recorded time is the database observation time, not
 provider publication time. No change to source approvals or Gold admission.
+
+## Combined finalization candidate
+
+The shared Control Plane branch is included for integrated regression. A private
+success-path finalizer locks the bound pair, checks the due occurrence, captures
+both bodies, appends six observations and six receipts, verifies input validity
+and occurrence resolution, then marks the execution successful with the USD
+receipt reference. The other five receipts retain the actual parent occurrence
+without falsely declaring their own calendar registrations. USD is written last.
+No existing fact is overwritten, including history. All effects roll back on a
+late receipt failure. The success path uses a new private receipt-binding trigger
+function; the existing shared receipt trigger has NOT been changed. Before real
+activation, review and qualify a disjoint trigger routing change preserving all
+legacy families, failure receipt/retry accounting and actual consumer parity.
+No canonical publication or shared runtime change is authorized by this draft.

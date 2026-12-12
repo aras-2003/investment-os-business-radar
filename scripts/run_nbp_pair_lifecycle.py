@@ -1,0 +1,54 @@
+"""Combined NBP pair success lifecycle with synthetic queue and receipt dependencies."""
+
+import argparse
+import subprocess
+from pathlib import Path
+
+from scripts import run_control_direct_pair as control
+from scripts.run_nbp_daily_publish import DDL
+
+ROOT = Path(__file__).resolve().parents[1]
+FILES = (
+    "scripts/templates/nbp_daily_bronze_scope.sql.in",
+    "scripts/templates/nbp_daily_parse_pair.sql.in",
+    "scripts/templates/nbp_daily_capture_pair.sql.in",
+    "tests/fixtures/nbp_daily_lifecycle_dependencies.sql.in",
+    "scripts/templates/nbp_daily_receipt_bind.sql.in",
+    "scripts/templates/nbp_daily_finalize.sql.in",
+    "tests/fixtures/nbp_daily_lifecycle_test.sql.in",
+)
+
+
+def run(container):
+    db = "nbp_daily_lifecycle_candidate"
+    subprocess.run(["docker", "exec", container, "createdb", "-U", "postgres", db], check=True)
+    cmd = ["docker", "exec", "-i", container, "psql", "-X", "-v", "ON_ERROR_STOP=1"]
+    cmd += ["-U", "postgres", "-d", db]
+    files = (
+        control.SCHEMA,
+        control.CLAIM,
+        control.CANDIDATE,
+        control.QUEUE_MOCK,
+        control.DISPATCH_MOCK,
+        control.DISPATCH,
+        control.DISPATCH_TEST,
+        control.READ_PAIR,
+    )
+    sql = "BEGIN;\nCREATE SCHEMA investment_os_internal;\n"
+    sql += "\n".join((ROOT / path).read_text(encoding="utf-8") for path in files)
+    sql += "\nCREATE TABLE public.market_observations" + DDL.split(
+        "CREATE TABLE public.market_observations", 1
+    )[1]
+    for version in range(1, 5):
+        sql += "\n" + (
+            ROOT / f"business-radar/bronze/shared/capture_schema_v{version}.sql"
+        ).read_text(encoding="utf-8")
+    sql += "\n" + "\n".join((ROOT / path).read_text(encoding="utf-8") for path in FILES)
+    subprocess.run(cmd, input=sql + "\nROLLBACK;\n", text=True, check=True, timeout=30)
+    print("PASS: NBP pair lifecycle, six facts and receipts, late rollback and replay")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--container", required=True)
+    run(parser.parse_args().container)
