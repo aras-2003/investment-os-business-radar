@@ -105,11 +105,14 @@ def parse_release(text, release_date, expected_dates):
     if flat.count("UNEMPLOYMENT INSURANCE WEEKLY CLAIMS") != 1:
         raise ValueError("DOL_RELEASE_IDENTITY")
     newest, prior = expected_dates[1], expected_dates[0]
+    initial = flat.split("The advance seasonally adjusted insured unemployment rate", 1)
+    if len(initial) != 2:
+        raise ValueError("DOL_INITIAL_CLAIMS_SECTION_BOUNDARY")
     narrative = one(
         rf"In the week ending {re.escape(month_day(newest))},\s+"
         rf"the advance figure for seasonally adjusted initial claims was {NUMBER},"
         rf".*?The 4-week moving average was ({NUMBER}),",
-        flat,
+        initial[0],
         "DOL_INITIAL_CLAIMS_NARRATIVE",
     )
     # Restrict to the first regular-program table, before the insured-unemployment table.
@@ -148,8 +151,10 @@ def parse_release(text, release_date, expected_dates):
 def capture(url, release_date, expected_dates, *, pdf=None):
     """Return bounded dated evidence; this is not canonical ingestion authorization."""
     validate_url(url)
+    local_fixture = pdf is not None
     if pdf is None:
         pdf = fetch_pdf(url)
+    validate_pdf(pdf)
     rows = parse_release(extract_text(pdf), release_date, expected_dates)
     return {
         "contract": "dol_official_release_capture_v1",
@@ -161,7 +166,7 @@ def capture(url, release_date, expected_dates, *, pdf=None):
         "sha256": hashlib.sha256(pdf).hexdigest(),
         "bytes": len(pdf),
         "rows": rows,
-        "status": "CAPTURED_NOT_INGESTED",
+        "status": "LOCAL_FIXTURE_NOT_LIVE_EVIDENCE" if local_fixture else "CAPTURED_NOT_INGESTED",
     }
 
 
@@ -174,8 +179,6 @@ def main():
     args = parser.parse_args()
     pdf = args.pdf.read_bytes() if args.pdf else None
     result = capture(args.url, args.release_date, args.expected_dates, pdf=pdf)
-    if args.pdf:
-        result["status"] = "LOCAL_FIXTURE_NOT_LIVE_EVIDENCE"
     print(json.dumps(result, sort_keys=True))
 
 
