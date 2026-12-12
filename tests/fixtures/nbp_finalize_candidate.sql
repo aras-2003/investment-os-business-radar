@@ -66,9 +66,9 @@ BEGIN
         );
     EXCEPTION WHEN OTHERS THEN
         UPDATE radar_runtime.nbp_fetch_log
-        SET archive_error = left(SQLERRM, 500)
+        SET archive_error = LEFT(SQLERRM, 500)
         WHERE slot_at = j.slot_at;
-        RETURN jsonb_build_object('status', 'ARCHIVE_FAILED', 'run_key', j.run_key, 'error', left(SQLERRM, 500));
+        RETURN jsonb_build_object('status', 'ARCHIVE_FAILED', 'run_key', j.run_key, 'error', LEFT(SQLERRM, 500));
     END;
 END
 $$;
