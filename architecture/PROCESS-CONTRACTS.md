@@ -130,3 +130,14 @@ not authority to dispatch; a separately admitted coordinator must enforce
 actual process registration, source authorization, slot budget and atomic enqueue.
 The schema itself cannot enforce one-use claims or transitions; those require
 reviewed effectful functions before any runtime grant or activation.
+
+## Atomic internal execution claim v1
+
+The exact registered `control_claim_v1` consumes one pre-reserved claim under a
+row lock, checks the database clock after locking, and performs at most one
+update. No new privileges, source rights, public RPC, scheduler or network.
+The existing schema runner tests rollback/replay, invalid inputs, expiry and
+ACL, followed by concurrent calls from two separate database sessions. Claim
+consumption does not itself authorize a provider or prove caller identity.
+A reviewed adapter must enforce current source authority and commit the claim
+before external effects; no plaintext token is stored in this relation.

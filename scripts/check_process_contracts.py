@@ -9,10 +9,12 @@ from pathlib import Path, PurePosixPath
 
 if __package__:
     from scripts.check_bronze_schema import schema_profile_valid
+    from scripts.check_control_claim import claim_profile_valid
     from scripts.process_profiles import append_profile_valid, pure_profile_valid
     from scripts.repository_layout import application_source_paths
 else:
     from check_bronze_schema import schema_profile_valid
+    from check_control_claim import claim_profile_valid
     from process_profiles import append_profile_valid, pure_profile_valid
     from repository_layout import application_source_paths
 
@@ -134,9 +136,15 @@ def validate_processes(registry, tracked):
                 and kind == "atomic"
             )
             or schema_profile_valid(row)
+            or claim_profile_valid(row)
         ):
             errors.append("Unqualified control-plane effect profile")
-        if not (pure_profile_valid(row) or append_profile_valid(row) or schema_profile_valid(row)):
+        if not (
+            pure_profile_valid(row)
+            or append_profile_valid(row)
+            or schema_profile_valid(row)
+            or claim_profile_valid(row)
+        ):
             errors.append("Unqualified process profile or status")
     return errors
 
