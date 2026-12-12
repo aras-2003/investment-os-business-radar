@@ -72,9 +72,12 @@ class BronzeSchemaGateTest(unittest.TestCase):
         self.assertEqual(check_schema(EXPECTED_CONTROL, row), [])
         for changed in (
             EXPECTED_CONTROL.replace("15 minutes", "30 minutes"),
-            EXPECTED_CONTROL.replace("request_id bigint NOT NULL UNIQUE", "request_id bigint NOT NULL"),
+            EXPECTED_CONTROL.replace(
+                "request_id bigint NOT NULL UNIQUE", "request_id bigint NOT NULL"
+            ),
             EXPECTED_CONTROL.replace("ENABLE ROW LEVEL SECURITY", "DISABLE ROW LEVEL SECURITY"),
-            EXPECTED_CONTROL + "GRANT SELECT ON investment_os_internal.br_control_execution_v1 TO anon;",
+            EXPECTED_CONTROL
+            + "GRANT SELECT ON investment_os_internal.br_control_execution_v1 TO anon;",
         ):
             with self.subTest(changed=changed):
                 self.assertTrue(check_schema(changed, row))

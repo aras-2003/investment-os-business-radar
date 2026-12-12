@@ -41,8 +41,8 @@ def valid_bundle_scope(entry):
     from scripts.check_bronze_schema import CONTROL_PROFILE, schema_profile_valid
 
     contract = entry.get("contract", {})
-    control_schema = (
-        contract.get("test_profile") == CONTROL_PROFILE and schema_profile_valid(contract)
+    control_schema = contract.get("test_profile") == CONTROL_PROFILE and schema_profile_valid(
+        contract
     )
     return (
         bool(re.fullmatch(r"business-radar/control-plane/[a-zA-Z0-9_./-]+\.sql", path))
