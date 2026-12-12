@@ -1,0 +1,52 @@
+name: DOL live source qualification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/dol_release_capture.py
+      - scripts/probe_dol_live.py
+      - .github/workflows/dol-live-qualification.yml
+  workflow_dispatch:
+    inputs:
+      release_date:
+        description: Official release date (YYYY-MM-DD)
+        required: true
+        type: string
+      prior_week:
+        description: Prior observation Saturday (YYYY-MM-DD)
+        required: true
+        type: string
+      latest_week:
+        description: Latest observation Saturday (YYYY-MM-DD)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dol-live-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  public-source-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Check public archive transport on historical release
+        if: github.event_name == 'pull_request'
+        run: |
+          command -v pdftotext >/dev/null
+          python3 -m scripts.probe_dol_live --release-date 2025-12-04 --expected-dates 2025-11-22 2025-11-29
+      - name: Check explicitly selected public release
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          RELEASE_DATE: ${{ inputs.release_date }}
+          PRIOR_WEEK: ${{ inputs.prior_week }}
+          LATEST_WEEK: ${{ inputs.latest_week }}
+        run: |
+          command -v pdftotext >/dev/null
+          python3 -m scripts.probe_dol_live --release-date "$RELEASE_DATE" --expected-dates "$PRIOR_WEEK" "$LATEST_WEEK"
