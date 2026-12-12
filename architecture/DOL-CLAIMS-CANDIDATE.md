@@ -1,6 +1,6 @@
 # BR-B-DOL-01 — national claims XML candidate
 
-Status: **TEST qualification candidate; not admitted, not connected, not released**.
+Status: **Registered TEST migration candidate under SDLC v2; not connected, not released**.
 This independent source-family change does not modify NBP, BLS, Treasury, shared
 scheduling, live credentials, existing source qualification, or model weights.
 
@@ -18,7 +18,7 @@ release equivalence from this offline test.
 
 | Field | Candidate definition |
 | --- | --- |
-| ID and version | B.DOL.PARSE.001 / 1.0.0 (proposed, not registered) |
+| ID and version | B.DOL.PARSE.001 / 1.0.0 (registered in candidate ledger) |
 | Layer / class | Bronze / domain; procedural parser, not pure SQL atom |
 | Implementation | `business-radar/bronze/dol/parse_snapshot_v1.sql` |
 | Trigger / scope | Explicit authorized capture, one national XML snapshot |
@@ -63,12 +63,9 @@ source rows to the existing indicator without changing its methodology.
 
 ## Remaining release path
 
-1. Separate scoped SDLC admission of the procedural parser profile, with exact
-   dependency and effects allowlist, formatted LOC/nesting and executable checks.
-   The existing pure-SQL application allowlist must not be bypassed.
-2. Add the approved process and append-only migration ledger entry with SHA-256,
-   isolated exact-function/ACL test and rollback evidence. Reconcile current main
-   and other active branches; do not change unrelated source families.
+1. SDLC v2 profile `pure_plpgsql_v1` merged in PR #32; DOL branch synchronized via #34.
+2. Process and append-only migration ledger entry registered with SHA-256;
+   exact-function and ACL qualification is pending this candidate's CI.
 3. Qualify actual DOL XML capture on approved transport; verify dated release
    comparison for exactly the expected two weeks, reject revised or stale snapshots,
    preserve bounded retries and source lineage.
@@ -79,6 +76,6 @@ source rows to the existing indicator without changing its methodology.
    private parity and rollback. Release only with exact-main artifact approval
    and implemented release gates; verify PROD receipt, freshness, and consumer read.
 
-The current main release gate is explicitly and unconditionally blocked by policy.
-Do not use a direct MCP deployment to work around it. No status is promoted by
-this document alone.
+Package-scoped production promotion requires actual protected CD and release
+qualification. Do not deploy through MCP or a feature branch. This document
+is not release authorization.
