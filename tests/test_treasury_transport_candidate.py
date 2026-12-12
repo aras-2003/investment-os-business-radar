@@ -51,7 +51,7 @@ class TreasuryTransportTests(unittest.TestCase):
         self.response = self.conn.getresponse.return_value
         self.response.status = 200
         self.headers = {"Content-Type": "application/xml"}
-        self.response.getheader.side_effect = self.headers.get
+        self.response.getheader.side_effect = lambda key: self.headers.get(key)
         self.response.read.return_value = b"<QR_BC_CM/>"
 
     def test_exact_request_and_budget(self):
