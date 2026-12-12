@@ -3,7 +3,10 @@
 import unittest
 
 from scripts.check_bronze_schema import (
+    CONTROL_IDENTITY,
+    CONTROL_PROFILE,
     EXPECTED,
+    EXPECTED_CONTROL,
     EXPECTED_SCOPE,
     IDENTITY,
     PROFILE,
@@ -57,6 +60,29 @@ class BronzeSchemaGateTest(unittest.TestCase):
             row = contract()
             row[key] = value
             self.assertTrue(check_schema(EXPECTED, row))
+
+    def test_control_execution_create_only(self):
+        row = contract()
+        row.update(
+            test_profile=CONTROL_PROFILE,
+            layer="control-plane",
+            implementation=CONTROL_IDENTITY,
+            side_effects=["create_execution_table"],
+        )
+        self.assertEqual(check_schema(EXPECTED_CONTROL, row), [])
+        for changed in (
+            EXPECTED_CONTROL.replace("15 minutes", "30 minutes"),
+            EXPECTED_CONTROL.replace(
+                "request_id bigint NOT NULL UNIQUE", "request_id bigint NOT NULL"
+            ),
+            EXPECTED_CONTROL.replace("ENABLE ROW LEVEL SECURITY", "DISABLE ROW LEVEL SECURITY"),
+            EXPECTED_CONTROL
+            + "GRANT SELECT ON investment_os_internal.br_control_execution_v1 TO anon;",
+        ):
+            with self.subTest(changed=changed):
+                self.assertTrue(check_schema(changed, row))
+        row["side_effects"].append("grant_access")
+        self.assertTrue(check_schema(EXPECTED_CONTROL, row))
 
     def test_exact_dol_scope(self):
         row = contract()

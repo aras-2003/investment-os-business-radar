@@ -156,6 +156,34 @@ class ReleaseEvidenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             make_bundle(COMMIT, read_file)
 
+    def test_control_execution_schema_bundle(self):
+        from scripts.check_bronze_schema import CONTROL_IDENTITY, CONTROL_PROFILE
+        from scripts.release_evidence import valid_bundle_scope
+
+        path = "business-radar/control-plane/audit/execution_schema_v1.sql"
+        contract = {
+            "id": "C.SHARED.EXECUTION.001",
+            "source": path,
+            "layer": "control-plane",
+            "class": "atomic",
+            "type": "SCHEMA",
+            "implementation": CONTROL_IDENTITY,
+            "test_profile": CONTROL_PROFILE,
+            "status": "PILOT_NOT_CONNECTED",
+            "depends_on": [],
+            "side_effects": ["create_execution_table"],
+            "resource_budget": {
+                "max_formatted_loc": 100,
+                "relation_reads": 0,
+                "writes": 0,
+                "network_calls": 0,
+            },
+        }
+        entry = {"path": path, "process_id": contract["id"], "contract": contract}
+        self.assertTrue(valid_bundle_scope(entry))
+        contract["side_effects"].append("grant_access")
+        self.assertFalse(valid_bundle_scope(entry))
+
     def test_modified_migration_bytes(self):
         with self.assertRaises(ValueError):
             make_bundle(
