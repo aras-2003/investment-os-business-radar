@@ -37,7 +37,7 @@ class PackageReleaseTests(unittest.TestCase):
                     self.check(package, commit, digest)
 
     def test_unadmitted_package_and_path_injection(self):
-        for package in ("BLS", "TREASURY", "DOL", "../scripts/deploy_nbp_cutover"):
+        for package in ("TREASURY", "DOL", "../scripts/deploy_nbp_cutover"):
             with self.subTest(package=package):
                 with self.assertRaises(ValueError):
                     verify_artifact(package, "owner/repo", COMMIT, "1")
@@ -50,6 +50,14 @@ class PackageReleaseTests(unittest.TestCase):
             verify.assert_called_once_with("owner/repo", COMMIT, "1")
         with patch("scripts.deploy_nbp_cutover.main", return_value=0) as execute:
             self.assertEqual(execute_package("NBP"), 0)
+            execute.assert_called_once_with()
+
+    def test_bls_public_verify_does_not_claim_private_artifact(self):
+        with patch("scripts.release_evidence.verify_main") as verify:
+            self.assertIsNone(verify_artifact("BLS", "owner/repo", COMMIT, "1"))
+            verify.assert_called_once_with("owner/repo", COMMIT, "1")
+        with patch("scripts.deploy_bls_cutover.main", return_value=0) as execute:
+            self.assertEqual(execute_package("BLS"), 0)
             execute.assert_called_once_with()
 
     def test_schema_version_and_scope(self):

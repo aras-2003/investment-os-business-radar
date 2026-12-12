@@ -5,9 +5,9 @@ Package-scoped promotion under SDLC v2; this is not a relaxation of the gate.
 
 - `package-production.yml` replaces `nbp-production.yml`. Package is a choice
   and a code allowlist, not a path, shell command or arbitrary module.
-- NBP is the first admitted executor; BLS, Treasury and DOL are NOT admitted
-  by this refactor. Each later package supplies its own immutable artifact
-  verifier, private evidence validator and executor, with tests and review.
+- NBP and BLS are scoped executor candidates; Treasury and DOL remain unadmitted.
+  BLS verifies public CI first; the private artifact is rebuilt only after
+  protected owner approval. Actual release qualification remains mandatory.
 - Shared verify and approval controls bind exact package, current main,
   authoritative CI and candidate digest, actual owner approval and private
   ruleset review. Unknown packages and cross-package evidence fail closed.
@@ -39,5 +39,6 @@ The initial refactor does not add a database table or secret store.
 Select package, verify or deploy, CI run ID and candidate SHA256 in Business
 Radar protected package deployment. Owner approval comment is
 PACKAGE + space + exact main SHA + space + inner candidate SHA256.
-Only deploy job receives private evidence and database connection secrets.
+For BLS the approval additionally binds private main: `BLS PUBLIC_SHA PRIVATE_SHA CANDIDATE_SHA256`.
+See [BLS CD](BLS-PRODUCTION-CD.md). Only deploy job receives private evidence and database connection secrets.
 No change to the whole-platform release gate, scheduler or production data.
