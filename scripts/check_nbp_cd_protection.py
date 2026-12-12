@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import subprocess
+import zipfile
 
 from scripts.release_evidence import JOBS, api
 from scripts.verify_nbp_cutover import verify
@@ -97,10 +98,10 @@ def verify_protection(repo, reviewed=None):
     check_rules(rules, rulesets, reviewed)
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--approved", action="store_true")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     try:
         repo = os.environ["GITHUB_REPOSITORY"]
         commit = os.environ["GITHUB_SHA"]
@@ -124,7 +125,7 @@ def main():
         if args.approved:
             reviews = json.loads(api(repo, f"actions/runs/{os.environ['GITHUB_RUN_ID']}/approvals"))
             check_approval(reviews, repo.split("/")[0], commit, candidate)
-    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
+    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError, zipfile.BadZipFile):
         print("BLOCKED: NBP protected CD evidence failed (details redacted)")
         return 1
     print("PASS: main, visible protection and immutable candidate evidence")
