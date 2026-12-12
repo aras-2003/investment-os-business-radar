@@ -9,6 +9,10 @@ from pglast.parser import parse_plpgsql_json, parse_sql_json
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG_EXPORTS = {"scripts/export_function_manifest.sql", "scripts/export_schema_manifest.sql"}
+ADAPTER_FIXTURES = {
+    "tests/fixtures/nbp_adapter_candidate.sql",
+    "tests/fixtures/nbp_adapter_mock.sql",
+}
 CLOCKS = {
     "now",
     "clock_timestamp",
@@ -90,6 +94,8 @@ def main():
     errors = []
     count = 0
     for name in paths:
+        if name in ADAPTER_FIXTURES:
+            continue  # Exact TEST fixtures, validated below by their dedicated gate.
         if name in CATALOG_EXPORTS:
             continue  # psql template; executed by isolated integration tests.
         if not name.lower().endswith(".sql"):
@@ -105,6 +111,9 @@ def main():
             errors.extend(analyze((ROOT / name).read_text()))
         except Exception:
             errors.append("SQL parser/formatter rejected artifact (redacted)")
+    from scripts.check_adapter_candidate import validate
+
+    errors.extend(validate())
     for error in errors:
         print("FAIL:", error)
     print(f"SQL artifacts checked: {count}; production contract reconciliation UNVERIFIED")

@@ -9,7 +9,7 @@ from pathlib import Path
 from pglast import prettify
 from pglast.parser import parse_sql_json
 
-from scripts.check_sql import CATALOG_EXPORTS, strings, walk
+from scripts.check_sql import ADAPTER_FIXTURES, CATALOG_EXPORTS, strings, walk
 
 ROOT = Path(__file__).resolve().parents[1]
 COUNTS = {
@@ -92,7 +92,7 @@ def main():
     paths = [
         ROOT / name
         for name in tracked
-        if name.lower().endswith(".sql") and name not in CATALOG_EXPORTS
+        if name.lower().endswith(".sql") and name not in (CATALOG_EXPORTS | ADAPTER_FIXTURES)
     ]
     try:
         result = summarize([p.read_text() for p in paths])
