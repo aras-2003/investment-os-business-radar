@@ -69,3 +69,14 @@ cutover is a separate protected release, not a direct SQL production change.
 
 Status: **ACTIVATION BLOCKED pending monitoring/archival compatibility and
 protected activation qualification.** No production mutations by this PR.
+
+## Hosted TEST preparation rehearsal
+
+The rollback-only fixture scripts/templates/nbp_daily_activation_prepare.sql.in
+runs against the installed core and actual source/cron/Vault catalogs. It stages
+five synthetic daily providers and the USD marker, checks blocked dispatch with
+the route disabled, then enables the existing TEST cron and route inside the
+transaction and invokes the tick only while no NBP occurrence is due. No network
+or new data. The test is not a production switch: TEST has no legacy NBP cron.
+The caller must wrap the fixture in BEGIN/ROLLBACK and verify independent
+readback. Sequence gaps from rolled-back source candidate IDs are harmless.
