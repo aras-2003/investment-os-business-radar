@@ -152,3 +152,26 @@ The next implementation step is reuse of an admitted external worker context,
 with actual target evidence, one bounded due occurrence, durable capture
 identity and the previously validated atomic legacy writer handoff.
 No shared runtime or production changes are included here.
+
+## Production source-role reconciliation — 2026-12-12
+
+Read-only production inspection identified an existing H.15 source family
+for nominal and real yield occurrences. The currently registered Treasury-like
+business indicators are owned by Federal Reserve H.15, not the static US
+Treasury contracts. No separate Treasury schedule exists. Existing resolved
+occurrences must not be relabeled or duplicated. Static Treasury evidence is
+a candidate independent Bronze source for reconciliation or a separately
+approved fallback, not an automatic replacement for H.15.
+
+The existing platform already runs external Edge workers with redirect:error,
+bounded streaming, deadlines and one-time authenticated claims. Reuse that
+runtime pattern rather than introduce a Python scheduler or a second macro
+worker. The TEST environment currently lacks those deployed Edge dependencies.
+A Treasury-specific invocation would require an admitted Edge source profile,
+a reviewed bounded claim/receipt interface and TEST deployment; no public
+unauthenticated fetch endpoint and no reusable secrets in pg_net. The Python
+direct transport is an offline reference, not the chosen production runtime.
+
+No change to the authoritative indicator mapping, scheduler, PIT rules or
+production data is made by this candidate. Confirm the business role before
+creating canonical Treasury occurrences or altering H.15 failover rules.
