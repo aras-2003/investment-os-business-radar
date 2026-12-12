@@ -70,3 +70,9 @@ No change to the whole-platform release gate, scheduler or production data.
 Protected preflight reports fixed missing/invalid credential and private evidence
 stage codes without logging values. Both checks run before database connection.
 Do not retry ambiguous production outcomes automatically.
+
+For BLS, mode `preflight` resolves the private main and exact ZIP digest
+using the existing protected environment and read-only token. Leave both
+identity inputs empty. It receives no database credentials, does not execute
+SQL and cannot trigger deploy. Approval of this run is not release approval.
+NBP's existing verify/deploy and evidence registry paths remain unchanged.
