@@ -15,6 +15,9 @@ FAMILIES = {
         ("GET", "https://api.nbp.pl/api/exchangerates/rates/a/usd/?format=json"),
     },
     "BLS_EMP": {("POST", "https://api.bls.gov/publicAPI/v1/timeseries/data/")},
+    "US_TREASURY_STATIC": {
+        ("GET", "https://home.treasury.gov/sites/default/files/interest-rates/yield.xml"),
+    },
 }
 TREASURY_FAMILY = "US_TREASURY"
 TREASURY_URL_PREFIX = (
