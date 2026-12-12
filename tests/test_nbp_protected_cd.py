@@ -3,7 +3,12 @@ import unittest
 from datetime import datetime, timezone
 
 from scripts.check_nbp_cd_protection import check_approval, check_environment, check_rules
-from scripts.deploy_nbp_cutover import DEPENDENCIES, REVIEW_ITEMS, dependency_guard, validate_evidence
+from scripts.deploy_nbp_cutover import (
+    DEPENDENCIES,
+    REVIEW_ITEMS,
+    dependency_guard,
+    validate_evidence,
+)
 
 COMMIT = "a" * 40
 DIGEST = "b" * 64
