@@ -2,12 +2,12 @@ import base64
 import unittest
 from datetime import datetime, timezone
 
+from scripts.check_package_cd_protection import check_approval
 from scripts.deploy_bls_cutover import (
     BASELINE,
     PRIVATE,
     PUBLIC,
     REVIEWS,
-    check_approval,
     dependency_guard,
     exact_private_main,
     private_file,
@@ -47,13 +47,15 @@ def evidence():
 
 class BLSCDTests(unittest.TestCase):
     def test_exact_owner_approval(self):
-        check_approval([approval()], PUBLIC_SHA, PRIVATE_SHA, CANDIDATE)
+        check_approval([approval()], PUBLIC.split("/")[0], PUBLIC_SHA, CANDIDATE, "BLS", PRIVATE_SHA)
         for rows in ([], [approval(), approval()], [approval() | {"state": "rejected"}]):
             with self.assertRaises(ValueError):
-                check_approval(rows, PUBLIC_SHA, PRIVATE_SHA, CANDIDATE)
+                check_approval(
+                    rows, PUBLIC.split("/")[0], PUBLIC_SHA, CANDIDATE, "BLS", PRIVATE_SHA
+                )
         wrong = approval() | {"comment": f"BLS {PUBLIC_SHA} {PUBLIC_SHA} {CANDIDATE}"}
         with self.assertRaises(ValueError):
-            check_approval([wrong], PUBLIC_SHA, PRIVATE_SHA, CANDIDATE)
+            check_approval([wrong], PUBLIC.split("/")[0], PUBLIC_SHA, CANDIDATE, "BLS", PRIVATE_SHA)
 
     def test_private_main_identity(self):
         def fetch(path):

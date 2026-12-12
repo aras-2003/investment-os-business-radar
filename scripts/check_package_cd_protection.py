@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import re
 import subprocess
 import zipfile
 
@@ -58,9 +59,16 @@ def check_rules(rules, rulesets, reviewed=None):
                 raise ValueError("main ruleset bypass not privately verified")
 
 
-def check_approval(reviews, owner, commit, candidate, package="NBP"):
+def check_approval(reviews, owner, commit, candidate, package="NBP", private=""):
     require_package(package)
-    expected = f"{package} {commit} {candidate}"
+    if package == "BLS":
+        if not re.fullmatch(r"[0-9a-f]{40}", private):
+            raise ValueError("invalid private commit")
+        expected = f"{package} {commit} {private} {candidate}"
+    else:
+        if private:
+            raise ValueError("unexpected private commit")
+        expected = f"{package} {commit} {candidate}"
     matching = [
         row
         for row in reviews
@@ -108,11 +116,15 @@ def main(argv=None):
         commit = os.environ["GITHUB_SHA"]
         package = require_package(os.environ["BR_RELEASE_PACKAGE"])
         requested_digest = os.environ["CANDIDATE_SHA256"]
+        private = os.environ.get("PRIVATE_SHA", "")
         if (
             os.environ["GITHUB_REF"] != "refs/heads/main"
             or os.environ["GITHUB_EVENT_NAME"] != "workflow_dispatch"
             or os.environ["GITHUB_ACTOR"] != repo.split("/")[0]
             or os.environ["GITHUB_RUN_ATTEMPT"] != "1"
+            or not re.fullmatch(r"[0-9a-f]{64}", requested_digest)
+            or (package == "BLS" and not re.fullmatch(r"[0-9a-f]{40}", private))
+            or (package != "BLS" and private != "")
         ):
             raise ValueError("invalid run origin")
         exact_main(commit)
@@ -121,16 +133,21 @@ def main(argv=None):
             evidence = unwrap_evidence(
                 os.environ["BR_RELEASE_EVIDENCE"], package, commit, requested_digest
             )
+            if package == "BLS" and evidence.get("private_commit") != private:
+                raise ValueError("private release commit mismatch")
             reviewed = evidence["rulesets"]
             if not isinstance(reviewed, dict):
                 raise ValueError("missing private ruleset review")
         verify_protection(repo, reviewed)
         candidate = verify_artifact(package, repo, commit, os.environ["CI_RUN_ID"])
-        if candidate != requested_digest:
+        if package == "BLS":
+            if candidate is not None:
+                raise ValueError("unexpected public-only verification result")
+        elif candidate != requested_digest:
             raise ValueError("candidate digest mismatch")
         if args.approved:
             reviews = json.loads(api(repo, f"actions/runs/{os.environ['GITHUB_RUN_ID']}/approvals"))
-            check_approval(reviews, repo.split("/")[0], commit, candidate, package)
+            check_approval(reviews, repo.split("/")[0], commit, requested_digest, package, private)
     except (
         ValueError,
         KeyError,
@@ -141,7 +158,10 @@ def main(argv=None):
     ):
         print("BLOCKED: protected package CD evidence failed (details redacted)")
         return 1
-    print("PASS: main, visible protection and immutable candidate evidence")
+    if package == "BLS":
+        print("PASS: public CI and visible protection; private ZIP verification pending")
+    else:
+        print("PASS: main, visible protection and immutable candidate evidence")
     if not args.approved:
         print("Private bypass review and owner approval still required")
     if args.approved:

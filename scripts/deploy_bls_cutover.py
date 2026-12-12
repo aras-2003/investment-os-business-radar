@@ -13,9 +13,11 @@ from pathlib import Path
 
 from scripts.build_bls_cutover import ATOM, make_candidate
 from scripts.check_managed_egress_scope import assess_scope
-from scripts.check_nbp_cd_protection import exact_main, verify_protection
+from scripts.check_package_cd_protection import exact_main
+from scripts.check_package_cd_protection import main as protection_main
 from scripts.deploy_nbp_cutover import database_env, psql
-from scripts.release_evidence import SHA, api, digest, read_commit_file, verify_main
+from scripts.release_evidence import SHA, digest, read_commit_file
+from scripts.release_packages import unwrap_evidence
 
 PUBLIC = "aras-2003/investment-os-business-radar"
 PRIVATE = PUBLIC + "-private"
@@ -109,28 +111,11 @@ def private_file(commit, path, fetch=private_api):
     return raw
 
 
-def check_approval(reviews, commit, private, candidate):
-    expected = f"BLS {commit} {private} {candidate}"
-    matching = [
-        row
-        for row in reviews
-        if row.get("state") == "approved"
-        and row.get("user", {}).get("login") == PUBLIC.split("/")[0]
-        and any(env.get("name") == "production" for env in row.get("environments", []))
-        and row.get("comment", "").strip() == expected
-    ]
-    if len(matching) != 1 or any(
-        row.get("state") == "rejected"
-        and any(env.get("name") == "production" for env in row.get("environments", []))
-        for row in reviews
-    ):
-        raise ValueError("missing exact owner approval")
-
-
 def validate_evidence(evidence, commit, private, candidate, now):
     if (
         evidence["scope"] != "BLS_PRODUCTION_RELEASE_V1"
         or evidence["commit"] != commit
+        or not SHA.fullmatch(private)
         or evidence["private_commit"] != private
         or evidence["candidate_sha256"] != candidate
         or not re.fullmatch(r"[a-z0-9]{20}", evidence["project_ref"])
@@ -257,19 +242,10 @@ def main():
     write_started = False
     try:
         commit, private, candidate = check_origin()
-        exact_main(commit)
-        verify_main(PUBLIC, commit, os.environ["CI_RUN_ID"])
-        if os.environ.get("BLS_MODE") == "verify":
-            verify_protection(PUBLIC)
-            print("PASS: public CI and visible protection; private candidate NOT verified")
-            return 0
-        if os.environ.get("BLS_MODE") != "deploy":
-            raise ValueError("invalid release mode")
-        evidence = json.loads(os.environ["BR_BLS_RELEASE_EVIDENCE"])
+        if os.environ.get("BR_RELEASE_PACKAGE") != "BLS" or protection_main(["--approved"]) != 0:
+            return 1
+        evidence = unwrap_evidence(os.environ["BR_RELEASE_EVIDENCE"], "BLS", commit, candidate)
         validate_evidence(evidence, commit, private, candidate, datetime.now(timezone.utc))
-        verify_protection(PUBLIC, evidence["rulesets"])
-        reviews = json.loads(api(PUBLIC, f"actions/runs/{os.environ['GITHUB_RUN_ID']}/approvals"))
-        check_approval(reviews, commit, private, candidate)
         exact_private_main(private)
         forward, worker_sha, expected = prepare(commit, private, evidence)
         with tempfile.TemporaryDirectory() as directory:

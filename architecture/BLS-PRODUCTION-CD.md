@@ -1,6 +1,6 @@
 # BLS protected production CD
 
-The manually dispatched public workflow is scoped to the existing BLS
+The existing shared manually dispatched public package workflow is scoped to the existing BLS
 request-body cutover. It reuses the NBP protection checks, exact-main CI
 verification, database TLS configuration and production concurrency group.
 It does not replace the generic blocked whole-system release gate.
@@ -15,7 +15,7 @@ Contents access to that private repository, with expiration. Store it
 only as the public production environment secret BR_PRIVATE_READ_TOKEN.
 Existing DB secrets remain in that environment. No private Actions needed.
 
-BR_BLS_RELEASE_EVIDENCE is a separate private, reviewed record. It binds
+BR_RELEASE_EVIDENCE is the shared slot, with package BLS and its private reviewed record. It binds
 scope BLS_PRODUCTION_RELEASE_V1, public and private commits, ZIP digest,
 project ref, review timestamp, inventory/Gold/rehearsal manifest SHA256,
 ruleset review, actual managed-egress evidence and review references
@@ -31,7 +31,7 @@ automatic rollback or retry after an uncertain write. Rollback requires
 a separately reviewed corrective main release. Natural cycle remains
 required after DDL verification.
 
-Current status: CD candidate only. Actual target qualification, private
+Current status: scoped CD candidate only. Actual target qualification, private
 read token, reviewed release evidence, ZIP digest, owner approval and
 live workflow verification remain required. Do not run deploy until all
 conditions have been met.
