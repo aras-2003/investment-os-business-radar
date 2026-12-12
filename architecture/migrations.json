@@ -1219,7 +1219,7 @@
       "process_id": "B.SHARED.CAPTURE.001",
       "version": "5.0.0",
       "path": "business-radar/bronze/shared/capture_schema_v5.sql",
-      "sha256": "61769da1d04a6c545b0ea161fcab376d2b87087a2547f0f941ed6d8bfd00a238",
+      "sha256": "7a4b7ceedb07a1085cc61d2b2b2142e52eb73834ae2a8b7f5fc5042d03a5223e",
       "depends_on": [
         "BR-B-SHARED-04"
       ],
