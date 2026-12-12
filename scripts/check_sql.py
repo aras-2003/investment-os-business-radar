@@ -112,6 +112,7 @@ def main():
             "business-radar/bronze/nbp/dispatch_status_v1.sql",
             "business-radar/bronze/nbp/capture_hash_v1.sql",
             "business-radar/bronze/nbp/capture_evidence_v1.sql",
+            "business-radar/bronze/bls/request_body_v1.sql",
         }:
             errors.append("Unreconciled SQL artifact (redacted)")
         try:

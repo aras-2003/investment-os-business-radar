@@ -52,3 +52,14 @@ with synthetic tables; it is not the canonical writer or production code.
 The dispatch/transport boundary, actual TEST schema parity, archival handoff
 and exact-main production promotion remain unqualified. No live request,
 new production table, scheduler, or release-policy change.
+
+## BR-B-BLS-01: registered request body
+
+Extract the fixed JSON request body into the actual Bronze application tree and
+register it under the existing pure SQL profile and TEST-only ledger. This is
+the first BLS application artifact; it has no transport or persistence side
+effects. Compare all 396 month ends across 1999--2031 against the legacy
+expression, independent year-boundary cases, null and API role privileges.
+The caller still owns source approval, due scope, quota, fixed URL, headers,
+timeout and log reservation. Do not connect this artifact to the production
+worker until the scoped managed-egress and exact-main release gates pass.
