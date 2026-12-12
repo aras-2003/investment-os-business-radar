@@ -1,0 +1,71 @@
+# NBP daily operational cutover — acceptance gates
+
+The disabled NBP daily core is deployed on TEST and PROD. The first operational
+cutover is a separate protected release, not a direct SQL production change.
+
+## Scope of source authority
+
+- Personal, noncommercial use only, attribute Narodowy Bank Polski and link
+  https://www.nbp.pl; never republish raw responses.
+- Official Table A date-specific API and official Table A HTML only.
+- Private decoded original bodies (64 KiB JSON, 512 KiB HTML per capture),
+  only on successful six-currency parity. No retention of failed bodies
+  beyond the platform's existing transient transport handling.
+- One pair per Warsaw slot, maximum two pairs/day across the legacy/new
+  cutover. No simultaneous TEST and PROD live fetches.
+- Use the existing canonical publication calendar and latest matching table;
+  do not backdate observed or publication timestamps.
+- Existing historical providers remain NEEDS_VALIDATION; add separate
+  daily provider only for five siblings and preserve the USD provider identity.
+- Official terms: https://static.nbp.pl/dokumenty/regulaminy/regulamin_nbppl.pdf
+  paragraphs 1.6–8 and 5.1; API documentation https://api.nbp.pl/en.html.
+  These permit personal noncommercial copies and require attribution and
+  avoidance of excessive load. Exact owner approval and private managed
+  egress review still required.
+
+## Observed prerequisites, 12 December 2026 UTC
+
+- Production disabled core CD 49037131388 PASS; installed target verified.
+- Existing USD legacy cron active; shared cron inactive; zero pending work
+  and zero due/retry/review-due NBP occurrences. Five sibling indicators
+  disabled and no new provider or route configuration. Next registered
+  occurrence: 14 December 2026 at 20:00 Europe/Warsaw.
+- Treasury route disabled. No other source may be implicitly enabled.
+- Both legacy and new paths must share existing advisory lock and request
+  allowance. Switch atomically, not by running both schedulers.
+- Production runtime_health_v1 still maps NBP exclusively to its legacy
+  cron and legacy fetch log. record_report_slot_v1 counts pending legacy
+  fetches but not shared execution rows. Both functions are absent on hosted
+  TEST. These are affected dependencies: qualify the narrow compatibility
+  change using isolated fixtures and exact target definitions; do not copy
+  unrelated private runtime bodies into public GitHub. Preserve all other
+  source mappings, grants, report schedule and single canonical archive.
+- Shared cron replaces the old five-minute NBP job, not an added recurring
+  job. Existing cron history has no verified retention job. Measure storage
+  growth under the existing capacity guard; no deletions authorized here.
+
+## Acceptance and sequence
+
+1. Qualify managed egress with the separate NBP_FX_DAILY scope and exact
+   target/commit evidence; the old NBP_FX URL allowlist remains unchanged.
+2. Rehearse source registry/configuration plus switch on TEST in a rollback
+   transaction, with no network. Prove report and health compatibility
+   (pending-first archive, active shared job, shared success/failure status).
+3. Admit a protected activation package on exact main with separate owner
+   approval. Guard exact installed core, existing legacy and shared jobs,
+   empty pending queues, no active other shared route, no unresolved due
+   NBP occurrences and capacity. Register five source rows, enable five
+   indicators, append the explicit USD scope marker, create approved private
+   route and switch the two existing job flags in one transaction. Do not
+   modify existing historical rows or unrelated jobs. Verify first in
+   ROLLBACK and then after COMMIT; no manual production workaround.
+4. First genuine publication: one bounded HTTP pair, six verified facts,
+   six bound receipts, exact two Bronze captures, resolved USD occurrence,
+   zero duplicate archive, report visibility and no pending work.
+5. On defect, disable new dispatch, drain pending work, and use an approved
+   corrective release to restore legacy schedule. Preserve captured data and
+   receipts. Never run both active paths. Do not blindly retry after an
+   ambiguous outcome.
+
+Status: **ACTIVATION BLOCKED pending monitoring/archival compatibility and
+protected activation qualification.** No production mutations by this PR.

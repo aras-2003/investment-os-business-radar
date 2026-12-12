@@ -3,7 +3,15 @@ import unittest
 from datetime import datetime, timedelta, timezone
 
 from scripts.check_managed_egress import REVIEWS
-from scripts.check_managed_egress_scope import FAMILIES, PROFILE, TREASURY_URL_PREFIX, assess_scope
+from scripts.check_managed_egress_scope import (
+    FAMILIES,
+    NBP_DAILY_API_PREFIX,
+    NBP_DAILY_FAMILY,
+    NBP_DAILY_HTML,
+    PROFILE,
+    TREASURY_URL_PREFIX,
+    assess_scope,
+)
 
 
 class ScopedManagedEgressTests(unittest.TestCase):
@@ -167,3 +175,49 @@ class ScopedManagedEgressTests(unittest.TestCase):
         self.evidence["requests"] = [{"method": method, "url": url}]
         self.evidence["api_config"]["exposed_schemas"].append("net")
         self.assertEqual(self.check(family=family), "BLOCKED")
+
+    def nbp_daily(self, day="2026-01-02", end=None):
+        self.evidence["source_group"] = NBP_DAILY_FAMILY
+        self.evidence["requests"] = [
+            {"method": "GET", "url": NBP_DAILY_HTML},
+            {"method": "GET", "url": NBP_DAILY_API_PREFIX + day + "/" + (end or day) + "/?format=json"},
+        ]
+
+    def test_nbp_daily_exact_pair(self):
+        for day in ("2025-12-26", "2026-01-02"):
+            with self.subTest(day=day):
+                self.nbp_daily(day)
+                self.assertEqual(self.check(family=NBP_DAILY_FAMILY), "READY_FOR_SCOPED_REVIEW")
+        self.assertEqual(self.check(), "BLOCKED")
+
+    def test_nbp_daily_invalid_dates_and_range(self):
+        for day, end in (
+            ("2025-12-25", None),
+            ("2026-01-03", None),
+            ("2026-01-05", None),
+            ("2026-02-30", None),
+            ("2026-01-01", "2026-01-02"),
+        ):
+            with self.subTest(day=day, end=end):
+                self.nbp_daily(day, end)
+                self.assertEqual(self.check(family=NBP_DAILY_FAMILY), "BLOCKED")
+
+    def test_nbp_daily_cannot_expand(self):
+        self.nbp_daily()
+        original = copy.deepcopy(self.evidence["requests"])
+        for url in (
+            original[1]["url"] + "&x=1",
+            original[1]["url"] + "#fragment",
+            original[1]["url"].replace("https:", "http:"),
+            original[1]["url"].replace("api.nbp.pl", "api.nbp.pl.example.invalid"),
+        ):
+            with self.subTest(url=url):
+                self.evidence["requests"] = [original[0], {"method": "GET", "url": url}]
+                self.assertEqual(self.check(family=NBP_DAILY_FAMILY), "BLOCKED")
+        self.evidence["requests"] = [original[0], dict(original[1], method="POST")]
+        self.assertEqual(self.check(family=NBP_DAILY_FAMILY), "BLOCKED")
+        self.evidence["requests"] = original[:1]
+        self.assertEqual(self.check(family=NBP_DAILY_FAMILY), "BLOCKED")
+        self.evidence["requests"] = original
+        self.evidence["api_config"]["exposed_schemas"].append("net")
+        self.assertEqual(self.check(family=NBP_DAILY_FAMILY), "BLOCKED")
