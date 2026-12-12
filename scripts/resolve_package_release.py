@@ -11,7 +11,6 @@ from scripts.build_nbp_cutover import make_candidate
 from scripts.release_evidence import RUN_ID, SHA, api, digest
 from scripts.release_packages import require_package
 
-
 CI_POLLS = 19
 CI_POLL_SECONDS = 5
 PENDING_CI_STATES = {"queued", "in_progress", "requested", "waiting", "pending"}
