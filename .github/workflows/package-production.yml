@@ -125,7 +125,7 @@ jobs:
         run: python3 -m scripts.candidate_private_preflight
 
   reject-unadmitted-mode:
-    if: (inputs.package == 'NBP' && inputs.mode == 'preflight') || (inputs.package != 'NBP' && inputs.package != 'BLS' && inputs.mode != 'preflight')
+    if: github.ref != 'refs/heads/main' || (inputs.package == 'NBP' && inputs.mode == 'preflight') || (inputs.package != 'NBP' && inputs.package != 'BLS' && inputs.mode != 'preflight')
     runs-on: ubuntu-24.04
     steps:
       - run: |
