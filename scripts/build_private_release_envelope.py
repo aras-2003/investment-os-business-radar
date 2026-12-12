@@ -75,6 +75,10 @@ def build(package, record, commit, candidate):
         from scripts.treasury_edge_release import validate_evidence
 
         validate_evidence(evidence, commit, candidate, datetime.now(timezone.utc))
+    elif package == "DOL":
+        from scripts.dol_activation_release import validate_evidence
+
+        validate_evidence(evidence, commit, candidate, datetime.now(timezone.utc))
     else:
         raise ValueError("Package validator not admitted")
     return raw
