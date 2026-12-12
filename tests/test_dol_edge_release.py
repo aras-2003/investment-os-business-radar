@@ -83,6 +83,7 @@ class DolEdgeTests(unittest.TestCase):
             ci.assert_called_once_with("owner/repo", COMMIT, "1")
         with patch("scripts.deploy_dol_edge.main", return_value=0) as execute:
             self.assertEqual(execute_package(PACKAGE), 0)
+            execute.assert_called_once_with()
 
     def test_first_deployment_and_unauthenticated_rejection(self):
         row = {
