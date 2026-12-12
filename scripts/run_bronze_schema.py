@@ -8,6 +8,7 @@ from pathlib import Path
 
 from scripts.check_bronze_schema import EXPECTED_BY_PROFILE, schema_paths, schema_profile_valid
 from scripts.check_control_claim import SHA256, claim_paths, claim_profile_valid
+from scripts.check_control_runtime import PROFILES, runtime_paths, runtime_profile_valid
 from scripts.run_control_claim import concurrent_claim
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -60,6 +61,31 @@ def run(container):
         subprocess.run(cmd, input=raw, check=True, timeout=30)
         subprocess.run(cmd, input=(ROOT / contract["test"]).read_bytes(), check=True, timeout=30)
         concurrent_claim(cmd)
+    runtimes = runtime_paths(ledger)
+    if runtimes:
+        for entry in ledger["migrations"]:
+            if entry["id"] in {"BR-C-SHARED-01", "BR-B-TREASURY-01"}:
+                raw = (ROOT / entry["path"]).read_bytes()
+                if hashlib.sha256(raw).hexdigest() != entry["sha256"]:
+                    raise ValueError("Unverified runtime dependency")
+                subprocess.run(cmd, input=raw, check=True, timeout=30)
+        for path, contract in runtimes.items():
+            entry = next(row for row in ledger["migrations"] if row["path"] == path)
+            raw = (ROOT / path).read_bytes()
+            if (
+                not runtime_profile_valid(contract)
+                or hashlib.sha256(raw).hexdigest() != entry["sha256"]
+                or entry["sha256"] != PROFILES[contract["test_profile"]]["sha256"]
+            ):
+                raise ValueError("Unverified runtime artifact")
+            if "dependency_fixture" in contract:
+                fixture = (ROOT / contract["dependency_fixture"]).read_bytes()
+                if hashlib.sha256(fixture).hexdigest() != contract["dependency_fixture_sha256"]:
+                    raise ValueError("Unverified runtime dependency fixture")
+                subprocess.run(cmd, input=fixture, check=True, timeout=30)
+            subprocess.run(cmd, input=raw, check=True, timeout=30)
+            subprocess.run(cmd, input=(ROOT / contract["test"]).read_bytes(), check=True, timeout=30)
+        print("PASS: registered Bronze capture and shared atomic dispatcher")
 
 
 if __name__ == "__main__":

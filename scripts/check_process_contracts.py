@@ -10,11 +10,13 @@ from pathlib import Path, PurePosixPath
 if __package__:
     from scripts.check_bronze_schema import schema_profile_valid
     from scripts.check_control_claim import claim_profile_valid
+    from scripts.check_control_runtime import runtime_profile_valid
     from scripts.process_profiles import append_profile_valid, pure_profile_valid
     from scripts.repository_layout import application_source_paths
 else:
     from check_bronze_schema import schema_profile_valid
     from check_control_claim import claim_profile_valid
+    from check_control_runtime import runtime_profile_valid
     from process_profiles import append_profile_valid, pure_profile_valid
     from repository_layout import application_source_paths
 
@@ -129,6 +131,9 @@ def validate_processes(registry, tracked):
             errors.append("Process exceeds architecture LOC budget")
         if append_profile_valid(row) and row["dependency_fixture"] not in tracked:
             errors.append("Missing tracked append dependency fixture")
+        if runtime_profile_valid(row) and "dependency_fixture" in row:
+            if row["dependency_fixture"] not in tracked:
+                errors.append("Missing runtime dependency fixture")
         if layer == "control-plane" and not (
             (
                 row.get("test_profile") == "pure_plpgsql_v1"
@@ -137,6 +142,7 @@ def validate_processes(registry, tracked):
             )
             or schema_profile_valid(row)
             or claim_profile_valid(row)
+            or runtime_profile_valid(row)
         ):
             errors.append("Unqualified control-plane effect profile")
         if not (
