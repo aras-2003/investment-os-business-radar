@@ -233,7 +233,7 @@
       "process_id": "B.BLS.REQUEST.001",
       "version": "1.0.0",
       "path": "business-radar/bronze/bls/request_body_v1.sql",
-      "sha256": "90eb5855b0d62b9445036533378213a882ae24cade1389246c6ce974468a77c3",
+      "sha256": "9a8a1d08cb4487b1c9cee78b1eb119f41dc0059d1c02547c6489699852d50f67",
       "depends_on": [],
       "status": "TEST_ONLY",
       "rollback": "Transactional rollback before commit; remove exact unconnected signature through reviewed corrective migration on main. No production authorization.",
