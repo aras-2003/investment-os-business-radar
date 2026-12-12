@@ -97,7 +97,7 @@ def run(container):
     sql(
         f"""INSERT INTO investment_os_internal.br_bronze_capture_v1
             (source_profile,source_url,retrieved_at,media_type,parser_version,body)
-        VALUES ('NBP_FX_DAILY_API_V1','{daily_url(DAY).replace('/2024-01-02/?', '/2024-01-03/?')}',
+        VALUES ('NBP_FX_DAILY_API_V1','{daily_url(DAY).replace("/2024-01-02/?", "/2024-01-03/?")}',
                 '{STAMP}','application/json','1.0.0',decode('7b7d','hex'));""",
         "capture_source_scope",
     )
