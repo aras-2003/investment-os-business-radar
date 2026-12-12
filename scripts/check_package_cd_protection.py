@@ -189,7 +189,7 @@ def main(argv=None):
             run = json.loads(api(repo, f"actions/runs/{run_id}"))
             jobs = json.loads(api(repo, f"actions/runs/{run_id}/attempts/1/jobs?per_page=100"))
             check_verified_job(run, jobs, repo, commit, run_id)
-            if package in {"BLS", "BRONZE"} and run.get("display_title") != f"{package} deploy":
+            if package in {"BLS", "BRONZE", "BLS_HISTORY"} and run.get("display_title") != f"{package} deploy":
                 raise ValueError("Unexpected deployment run")
             check_approval(
                 reviews,
