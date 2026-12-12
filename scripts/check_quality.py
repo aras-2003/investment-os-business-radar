@@ -7,17 +7,17 @@ import subprocess
 from pathlib import Path
 
 if __package__:
+    from scripts.check_bls_silver import PATH as silver_path
+    from scripts.check_bls_silver import validate_identity as validate_silver
     from scripts.check_bronze_schema import schema_paths
     from scripts.process_profiles import procedural_paths
     from scripts.repository_layout import LAYOUT_DOCS, validate_layout
-    from scripts.check_bls_silver import PATH as silver_path
-    from scripts.check_bls_silver import validate_identity as validate_silver
 else:
+    from check_bls_silver import PATH as silver_path
+    from check_bls_silver import validate_identity as validate_silver
     from check_bronze_schema import schema_paths
     from process_profiles import procedural_paths
     from repository_layout import LAYOUT_DOCS, validate_layout
-    from check_bls_silver import PATH as silver_path
-    from check_bls_silver import validate_identity as validate_silver
 
 ROOT = Path(__file__).resolve().parents[1]
 AR_IDS = {f"AR{i:02d}" for i in range(1, 19)}

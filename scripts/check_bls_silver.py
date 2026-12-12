@@ -34,3 +34,21 @@ def validate():
         return ["BLS Silver statement scope"]
     print("PASS: exact scoped BLS Silver view and revoke only")
     return []
+
+
+def profile_valid(row):
+    return (
+        row.get("test_profile") == "bls_research_view_v1"
+        and row.get("id") == "S.BLS.HISTORY.001"
+        and row.get("layer") == "silver"
+        and row.get("type") == "RESEARCH_VIEW"
+        and row.get("class") == "domain"
+        and row.get("source") == PATH
+        and row.get("implementation") == "investment_os_internal.br_bls_history_silver_v1"
+        and row.get("depends_on") == ["B.SHARED.CAPTURE.001"]
+        and row.get("side_effects") == []
+        and row.get("status") == "PILOT_NOT_CONNECTED"
+        and row.get("resource_budget")
+        == {"max_formatted_loc": 200, "relation_reads": 3, "writes": 0, "network_calls": 0}
+        and row.get("test") == "tests/fixtures/bls_silver_research_parity.sql"
+    )

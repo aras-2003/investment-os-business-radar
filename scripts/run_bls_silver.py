@@ -24,6 +24,7 @@ def run(container):
     fingerprint = sql("SET search_path=pg_catalog;\n" + CATALOG + ";")
     forward = render(Path(DDL).read_text(), captures(), fingerprint)
     sql(forward)
+    sql(Path("tests/fixtures/bls_silver_research_parity.sql").read_text())
     first = sql(READBACK)
     if not parity(json.loads(first), make_candidate(captures())):
         raise ValueError("Silver readback")

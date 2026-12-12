@@ -16,3 +16,7 @@ outcome. This is a fixed batch research reader, not a live publication pipeline.
 
 Static admission binds the exact reviewed SQL template SHA256 and parses the
 rendered view/revoke statement pair. No general view profile or path waiver.
+
+Registered process S.BLS.HISTORY.001 and append-only migration BR-S-BLS-01
+bind the exact read-only profile, shared Bronze dependency and SQL fixture.
+The profile does not admit any other view or canonical writer.
