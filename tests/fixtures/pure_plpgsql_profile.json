@@ -1,0 +1,13 @@
+{
+  "contract": {
+    "implementation": "investment_os_internal.example_pure_profile_v1",
+    "resource_budget": {
+      "max_formatted_loc": 100,
+      "relation_reads": 0,
+      "writes": 0,
+      "network_calls": 0
+    }
+  },
+  "source": "CREATE FUNCTION investment_os_internal.example_pure_profile_v1(value integer)\nRETURNS integer\nLANGUAGE plpgsql\nIMMUTABLE\nSECURITY INVOKER\nSET search_path = ''\nAS $$\nBEGIN\n    IF value IS NULL THEN\n        RETURN NULL;\n    END IF;\n    RETURN abs(value);\nEND;\n$$;\nREVOKE ALL ON FUNCTION investment_os_internal.example_pure_profile_v1(integer)\nFROM PUBLIC, anon, authenticated;\n",
+  "test": "DO $$\nBEGIN\n    IF investment_os_internal.example_pure_profile_v1(-7) IS DISTINCT FROM 7\n       OR investment_os_internal.example_pure_profile_v1(NULL) IS NOT NULL THEN\n        RAISE EXCEPTION 'Synthetic pure profile mismatch';\n    END IF;\nEND;\n$$;\n"
+}
