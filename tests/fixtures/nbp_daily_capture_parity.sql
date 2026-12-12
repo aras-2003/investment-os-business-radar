@@ -25,9 +25,11 @@ BEGIN
     IF first IS DISTINCT FROM second OR jsonb_array_length(first->'facts')<>6
        OR (SELECT count(*) FROM investment_os_internal.br_bronze_capture_v1)<>before_rows+2
        OR NOT EXISTS (SELECT 1 FROM investment_os_internal.br_bronze_capture_v1
-           WHERE capture_id=(first->>'api_id')::uuid AND body=convert_to(api,'UTF8') AND body_sha256=first->>'api_sha256')
+           WHERE capture_id=(first->>'api_id')::uuid AND body=convert_to(api,'UTF8')
+             AND body_sha256=first->>'api_sha256')
        OR NOT EXISTS (SELECT 1 FROM investment_os_internal.br_bronze_capture_v1
-           WHERE capture_id=(first->>'html_id')::uuid AND body=convert_to(html,'UTF8') AND body_sha256=first->>'html_sha256')
+           WHERE capture_id=(first->>'html_id')::uuid AND body=convert_to(html,'UTF8')
+             AND body_sha256=first->>'html_sha256')
     THEN RAISE EXCEPTION 'NBP_DAILY_CAPTURE_RESULT'; END IF;
     BEGIN
         PERFORM investment_os_internal.br_bronze_nbp_capture_daily_pair_v1(
@@ -38,7 +40,9 @@ BEGIN
     END;
     IF NOT rejected OR (SELECT count(*) FROM investment_os_internal.br_bronze_capture_v1)<>before_rows+2
        OR EXISTS (SELECT 1 FROM pg_roles WHERE rolname IN ('anon','authenticated','service_role')
-           AND has_function_privilege(oid,'investment_os_internal.br_bronze_nbp_capture_daily_pair_v1(date,text,text,timestamptz)','EXECUTE'))
+           AND has_function_privilege(oid,
+               'investment_os_internal.br_bronze_nbp_capture_daily_pair_v1(date,text,text,timestamptz)',
+               'EXECUTE'))
     THEN RAISE EXCEPTION 'NBP_DAILY_CAPTURE_ATOMICITY'; END IF;
 END
 $test$;
