@@ -1,8 +1,8 @@
 # DOL Silver publication candidate v1
 
-Status: DRAFT / NOT ADMITTED / no production write authority.
+Status: Registered TEST candidate / no production write authority.
 
-## Process contract (proposed)
+## Process contract (registered TEST candidate)
 
 - ID: S.DOL.PUBLISH.001, version 1.0.0, Silver domain, maximum 200 formatted LOC,
   maximum nesting 3, at most two observation inserts and one receipt insert,
@@ -46,14 +46,13 @@ reuse the existing occurrence queue and bounded retries.
 
 `tests/fixtures/dol_silver_dependencies.sql` defines synthetic tables and a
 mock trusted capture/receipt binding, never to be installed on a real target.
-The actual candidate file is exercised by `run_postgres_smoke.sh` with
+The registered append profile runner exercises the actual candidate file with
 `dol_silver_publication_tests.sql` in a fresh offline database. Tests cover
 first pair, idempotent replay, revision retention, queue resolution, missing
 receipt binding rollback, bad expected pair, conflicting replay and ACL.
 
-Current main admits no bounded-write application profile. This branch is
-intentionally a draft; the mandatory application/contract/SQL gates remain
-in force. The integration test must not be interpreted as migration
-admission, private dependency qualification, release permission or a PROD
-receipt. Do not merge until the separate scoped persistence gate is approved
-and executable, the process and ledger are registered, and full CI passes.
+The bounded append profile was merged in PR #39. The process and migration
+are registered with exact source and fixture digests; full candidate CI is
+required. The synthetic dependency is not a deployable capture implementation.
+Do not interpret CI as private dependency qualification, release permission,
+or a PROD receipt. Merge only as a disconnected TEST candidate after full CI.
