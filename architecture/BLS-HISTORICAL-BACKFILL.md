@@ -25,7 +25,9 @@ Bronze: retain exact actual response bytes, capture timestamps, SHA256 and
 request identity in the authorized private evidence store until the shared
 Bronze table is admitted on PROD. Silver: offline normalize exact monthly
 coverage and reconcile overlaps; derive changes from consecutive levels.
-Expected 323 months × three series = 969 observations. Mark all outputs
+Expected 969 possible monthly facts, 968 numeric observations and one documented
+missing October 2025 unemployment rate (CPS not collected). No interpolation.
+Official explanation: https://www.bls.gov/cps/methods/2025-federal-government-shutdown-impact-cps.htm. Mark all outputs
 LATEST_VINTAGE_RESEARCH_ONLY, never original release vintages. Capture time
 must be actual, not backdated. No canonical receipts or occurrences; no
 Gold recalculation or point-in-time model promotion. Preserve existing
@@ -39,7 +41,7 @@ source and egress gates.
 1. Synthetic CI: exact plan, full coverage, identical overlap, deterministic
    replay, gap/conflict/invalid value/status/duplicate/timestamp rejection.
 2. Actual TEST capture: exact authorized three request bodies, response
-   evidence and all 969 normalized observations; no secret or public payload.
+   evidence and 968 normalized observations and one documented gap; no secret or public payload.
 3. Production: reuse existing shared Bronze/Silver contracts when admitted.
    No duplicate table or scheduler; isolate latest vintage from PIT, retain
    exact lineage and read-only review. Explicit exact-main protected release

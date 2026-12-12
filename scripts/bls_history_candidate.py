@@ -18,6 +18,8 @@ MAX_BYTES = 262144
 START = date(2000, 1, 31)
 END = date(2026, 11, 30)
 SCOPE = "BLS_LATEST_VINTAGE_RESEARCH_ONLY"
+KNOWN_GAP = (UNEMP, date(2025, 10, 31))
+GAP_SOURCE = "https://www.bls.gov/cps/methods/2025-federal-government-shutdown-impact-cps.htm"
 
 
 def request_plan():
@@ -66,6 +68,9 @@ def decode_window(raw, start, end):
                 continue
             if not isinstance(period, str) or not re.fullmatch(r"M(0[1-9]|1[0-2])", period):
                 raise ValueError("Invalid period")
+            key = (code, month_end(int(year), int(period[1:])))
+            if key == KNOWN_GAP and value in {"-", "—", ""}:
+                continue
             if not isinstance(value, str) or not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", value):
                 raise ValueError("Invalid value")
             number = Decimal(value)
@@ -73,7 +78,6 @@ def decode_window(raw, start, end):
                 raise ValueError("Invalid payroll level")
             if code == UNEMP and not 0 <= number <= 100:
                 raise ValueError("Invalid unemployment rate")
-            key = (code, month_end(int(year), int(period[1:])))
             if key in points:
                 raise ValueError("Duplicate observation")
             points[key] = number
@@ -91,7 +95,8 @@ def make_candidate(captures):
             raise ValueError("Invalid actual capture timestamp")
         expected = set(months(month_end(start, 1), min(month_end(end, 12), END)))
         result = decode_window(raw, start, end)
-        if set(result) != {(series, day) for series in SERIES for day in expected}:
+        expected_keys = {(series, day) for series in SERIES for day in expected} - {KNOWN_GAP}
+        if set(result) != expected_keys:
             raise ValueError("Incomplete or unexpected window coverage")
         fingerprint = sha(raw)
         metadata.append(
@@ -115,8 +120,10 @@ def make_candidate(captures):
                 level - old,
                 [(PAYROLL, day), (PAYROLL, previous)],
             ),
-            ("DR_RAW_UNEMP_RATE", "PERCENT", points[UNEMP, day], [(UNEMP, day)]),
+            ("DR_RAW_UNEMP_RATE", "PERCENT", points.get((UNEMP, day)), [(UNEMP, day)]),
         ):
+            if value is None:
+                continue
             output.append(
                 {
                     "indicator_code": code,
@@ -133,6 +140,14 @@ def make_candidate(captures):
         "canonical_ingest_authorized": False,
         "source_url": URL,
         "captures": metadata,
+        "documented_gaps": [
+            {
+                "indicator_code": "DR_RAW_UNEMP_RATE",
+                "observation_date": KNOWN_GAP[1].isoformat(),
+                "reason": "NOT_COLLECTED",
+                "evidence_url": GAP_SOURCE,
+            }
+        ],
         "observations": output,
     }
 

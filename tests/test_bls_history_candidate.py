@@ -3,6 +3,7 @@ import unittest
 
 from scripts.bls_history_candidate import (
     END,
+    KNOWN_GAP,
     PAYROLL,
     SERIES,
     WINDOWS,
@@ -20,6 +21,8 @@ def fixture(start, end):
     for code in SERIES:
         data = []
         for day in months(month_end(start, 1), min(month_end(end, 12), END)):
+            if (code, day) == KNOWN_GAP:
+                continue
             value = str(100000 + (day.year - 1999) * 12 + day.month) if code == PAYROLL else "4.2"
             data.append({"year": str(day.year), "period": f"M{day.month:02}", "value": value})
         rows.append({"seriesID": code, "data": data})
@@ -36,7 +39,8 @@ class BLSHistoryTests(unittest.TestCase):
         self.assertEqual(len(plan), 3)
         self.assertTrue(all(int(p["endyear"]) - int(p["startyear"]) == 9 for p in plan))
         result = make_candidate(captures())
-        self.assertEqual(len(result["observations"]), 969)
+        self.assertEqual(len(result["observations"]), 968)
+        self.assertEqual(len(result["documented_gaps"]), 1)
         self.assertFalse(result["point_in_time"])
         self.assertFalse(result["canonical_ingest_authorized"])
         self.assertEqual(result["observations"][1]["value"], "1")
