@@ -49,7 +49,7 @@ BEGIN
             );
         END IF;
         IF scenario='revoked' THEN
-            UPDATE public.market_source_candidates SET automation_status='HOLD'
+            UPDATE public.market_source_candidates SET automation_status='NEEDS_PERMISSION'
             WHERE indicator_code='DR_RAW_NBP_USDPLN_MID';
         ELSIF scenario='resolved' THEN
             UPDATE radar_runtime.mock_occurrence SET status='RESOLVED';
