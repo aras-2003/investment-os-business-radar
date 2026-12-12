@@ -102,6 +102,10 @@ def resolve(repo, commit, package):
         from scripts.treasury_core_release import candidate_digest
 
         return run_id, "", candidate_digest(commit), ""
+    if package == "DOL_EDGE":
+        from scripts.dol_edge_release import CANDIDATE_SHA256
+
+        return run_id, "", CANDIDATE_SHA256, ""
     private, candidate, preflight = resolve_preflight(repo, commit)
     return run_id, private, candidate, preflight
 
