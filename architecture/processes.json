@@ -352,17 +352,17 @@
       "layer": "bronze",
       "type": "SCHEMA",
       "class": "atomic",
-      "purpose": "Extend the shared private content-addressed Bronze evidence relation to the exact DOL numbered PDF source while preserving Treasury.",
-      "algorithm": "Replace only capture_source_scope atomically, retaining exact Treasury predicates and permitting numbered DOL PDF with signature, version, media and 1 MiB bound. Preserve RLS, ACL, digest, deduplication and timestamps.",
-      "version": "2.0.0",
+      "purpose": "Extend shared private content-addressed Bronze evidence to bounded BLS historical JSON while preserving Treasury and DOL.",
+      "algorithm": "Replace only capture_source_scope atomically, retaining exact Treasury/DOL predicates and permitting exact BLS history endpoint, JSON, version and 256 KiB bound. Validate response and request identity in the admitted importer, not in this storage contract.",
+      "version": "3.0.0",
       "depends_on": [],
-      "source": "business-radar/bronze/shared/capture_schema_v2.sql",
+      "source": "business-radar/bronze/shared/capture_schema_v3.sql",
       "implementation": "investment_os_internal.br_bronze_capture_v1",
       "input_contract": {
-        "schema": "Exact v1 shared capture table and existing managed client roles."
+        "schema": "Exact v2 shared capture table and existing managed client roles."
       },
       "output_contract": {
-        "relation": "Same private capture table; Treasury 64 KiB, DOL numbered PDF 1 MiB; existing generated identity/digest and timestamps."
+        "relation": "Same private capture table; Treasury 64 KiB, DOL 1 MiB, BLS historical JSON 256 KiB; existing generated identity/digest and timestamps."
       },
       "scope": "Exact constraint replacement, no runtime grant, provider registration, network or canonical data write.",
       "trigger": "Reviewed TEST migration only; not connected to worker.",
@@ -370,17 +370,17 @@
         "extend_capture_scope"
       ],
       "lineage": "Response bytes and generated SHA-256; source profile and URL, retrieval time, server-recorded time and first parser version.",
-      "idempotency": "Versioned successor to exact v1; execute only after baseline verification under migration ledger.",
+      "idempotency": "Versioned successor to exact v2; execute only after baseline verification under migration ledger.",
       "resource_budget": {
         "max_formatted_loc": 100,
         "relation_reads": 0,
         "writes": 0,
         "network_calls": 0
       },
-      "test": "tests/fixtures/bronze_capture_dol_scope_parity.sql",
+      "test": "tests/fixtures/bronze_capture_bls_scope_parity.sql",
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "Atomic constraint replacement, tested rollback; no runtime grants; preserve existing captures.",
-      "test_profile": "bronze_capture_schema_scope_v2"
+      "test_profile": "bronze_capture_schema_scope_v3"
     },
     {
       "id": "C.SHARED.PLAN.001",
