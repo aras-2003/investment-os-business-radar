@@ -9,7 +9,10 @@ from pathlib import Path
 from pglast import prettify
 from pglast.parser import parse_sql_json
 
+from scripts.check_plpgsql import format_function, inspect_function
+from scripts.check_pure_plpgsql import function_body, options
 from scripts.check_sql import ADAPTER_FIXTURES, CATALOG_EXPORTS, strings, walk
+from scripts.process_profiles import plpgsql_paths
 
 ROOT = Path(__file__).resolve().parents[1]
 COUNTS = {
@@ -87,22 +90,40 @@ def summarize(artifacts):
     return totals
 
 
+def measure_procedural(sql):
+    formatted = format_function(sql)
+    node = json.loads(parse_sql_json(formatted))["stmts"][0]["stmt"]["CreateFunctionStmt"]
+    body = function_body(options(node))
+    return {
+        **inspect_function(sql),
+        "formatted_loc": sum(bool(line.strip()) for line in body.splitlines()),
+    }
+
+
 def main():
     tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
+    ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
+    procedural = plpgsql_paths(ledger)
     paths = [
         ROOT / name
         for name in tracked
-        if name.lower().endswith(".sql") and name not in (CATALOG_EXPORTS | ADAPTER_FIXTURES)
+        if name.lower().endswith(".sql")
+        and name not in (CATALOG_EXPORTS | ADAPTER_FIXTURES)
+        and name not in procedural
     ]
     try:
         result = summarize([p.read_text() for p in paths])
+        measurements = [measure_procedural((ROOT / name).read_text()) for name in procedural]
+        result["procedural_definitions_measured"] = len(measurements)
+        result["max_procedural_nesting"] = max((m["nesting"] for m in measurements), default=0)
+        result["max_procedural_formatted_loc"] = max(
+            (m["formatted_loc"] for m in measurements), default=0
+        )
     except Exception:
         print("FAIL: SQL metric extraction failed (redacted)")
         return 1
     print(json.dumps(result, sort_keys=True))
-    print(
-        "UNVERIFIED: actual production functions, runtime calls, semantic layer mapping and PL/pgSQL"
-    )
+    print("UNVERIFIED: actual production functions, runtime calls and semantic layer mapping")
     return int(bool(result["unsupported_definitions"]))
 
 
