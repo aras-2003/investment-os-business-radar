@@ -19,7 +19,9 @@ def fetch_static():
     )
     try:
         connection.request(
-            "GET", PATH, headers={"Accept": "application/xml, text/xml", "Accept-Encoding": "identity"}
+            "GET",
+            PATH,
+            headers={"Accept": "application/xml, text/xml", "Accept-Encoding": "identity"},
         )
         response = connection.getresponse()
         if response.status != 200 or response.getheader("Location") is not None:
@@ -61,7 +63,9 @@ class TreasuryTransportTests(unittest.TestCase):
         self.assertEqual(self.factory.call_args.kwargs["timeout"], TIMEOUT)
         self.assertTrue(self.factory.call_args.kwargs["context"].check_hostname)
         self.conn.request.assert_called_once_with(
-            "GET", PATH, headers={"Accept": "application/xml, text/xml", "Accept-Encoding": "identity"}
+            "GET",
+            PATH,
+            headers={"Accept": "application/xml, text/xml", "Accept-Encoding": "identity"},
         )
         self.response.read.assert_called_once_with(MAX_BYTES + 1)
         self.conn.close.assert_called_once()
