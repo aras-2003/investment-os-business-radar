@@ -203,6 +203,7 @@ def main(argv=None):
                     "SHARED_SCHEDULER",
                     "DOL_EDGE",
                     "TREASURY_EDGE",
+                    "TREASURY_BRIDGE",
                     "NBP_HISTORY",
                 }
                 and run.get("display_title") != f"{package} deploy"

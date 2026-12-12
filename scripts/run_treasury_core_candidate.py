@@ -5,6 +5,9 @@ import time
 
 from scripts.release_evidence import read_commit_file
 from scripts.shared_bronze_release import PATHS
+from scripts.shared_scheduler_release import CORE_CATALOG, LEGACY_CATALOG
+from scripts.treasury_bridge_release import make_forward as bridge_forward
+from scripts.treasury_bridge_release import make_readback as bridge_readback
 from scripts.treasury_core_candidate import BRONZE_CATALOG, make_forward
 
 NAME = "radar-ci-treasury-core"
@@ -16,8 +19,8 @@ def run():
     cmd = ["docker", "exec", "-i", NAME, "psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1"]
     cmd += ["-U", "postgres", "-d", "postgres"]
 
-    def sql(body, expected=None, *, fingerprint=None, failure=None):
-        args = cmd.copy()
+    def sql(body, expected=None, *, fingerprint=None, failure=None, extra=()):
+        args = cmd.copy() + list(extra)
         if fingerprint is not None:
             args += ["-v", f"expected_bronze={fingerprint}"]
         result = subprocess.run(
@@ -98,6 +101,34 @@ def run():
         sql("SELECT count(*) FROM investment_os_internal.br_control_execution_v1;", "0")
         sql("SELECT count(*) FROM net.mock_queue;", "0")
         print("PASS: Treasury exact disabled core, rollback, catalog parity and replay denial")
+        # Signature-compatible inactive scheduler fixture, no real cron/network.
+        sql(
+            "CREATE SCHEMA cron; CREATE TABLE cron.job("
+            "jobid bigint, jobname text, schedule text, command text, "
+            "username text, database text, active boolean);"
+            "INSERT INTO cron.job VALUES (1,'business-radar-control-plane','*/5 * * * *',"
+            "'SELECT investment_os_internal.br_control_tick_v1();','postgres','postgres',false);"
+            "GRANT USAGE ON SCHEMA investment_os_internal TO service_role;"
+        )
+        core = sql("SET search_path=pg_catalog;\n" + CORE_CATALOG + ";")
+        legacy = sql("SET search_path=pg_catalog;\n" + LEGACY_CATALOG + ";")
+        extra = ("-v", f"expected_core={core}", "-v", f"expected_legacy={legacy}")
+        bridge = bridge_forward(commit)
+        absent_bridge = (
+            "SELECT to_regnamespace('br_worker_private') IS NULL "
+            "AND to_regprocedure('public.br_worker_claim_treasury_v1(uuid,text)') IS NULL;"
+        )
+        sql(bridge, fingerprint="0" * 64, extra=extra, failure="TREASURY_BRIDGE_BASELINE")
+        sql(bridge.removesuffix("COMMIT;\n") + "ROLLBACK;\n", fingerprint=expected, extra=extra)
+        sql(absent_bridge, "t")
+        sql(bridge, fingerprint=expected, extra=extra)
+        sql(absent_bridge, "f")
+        sql(bridge_readback(), fingerprint=expected, extra=extra)
+        sql(bridge, fingerprint=expected, extra=extra, failure="TREASURY_BRIDGE_EXISTS_OR_LOCKED")
+        sql("SELECT has_schema_privilege('service_role','investment_os_internal','USAGE');", "t")
+        sql("SELECT count(*) FROM investment_os_internal.br_control_execution_v1;", "0")
+        sql("SELECT count(*) FROM net.mock_queue;", "0")
+        print("PASS: exact bridge release, rollback, disabled claim, ACL and replay rejection")
     finally:
         subprocess.run(["docker", "rm", "-f", NAME], capture_output=True, timeout=15)
 
