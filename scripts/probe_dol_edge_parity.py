@@ -31,11 +31,9 @@ def main():
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "release.pdf"
             path.write_bytes(pdf)
-            lock_args = (
-                ["--frozen", f"--lock={LOCK}"]
-                if LOCK.exists()
-                else [f"--lock={Path(directory) / 'candidate.lock'}"]
-            )
+            if not LOCK.is_file():
+                raise ValueError("DOL_EDGE_LOCK_REQUIRED")
+            lock_args = ["--frozen", f"--lock={LOCK}"]
             result = subprocess.run(
                 [
                     "deno",
@@ -54,9 +52,6 @@ def main():
                 timeout=30,
             )
             evidence = json.loads(result.stdout)
-            if not LOCK.exists():
-                # Public dependency metadata only; never output captured observations.
-                print("LOCK_CANDIDATE:", (Path(directory) / "candidate.lock").read_text())
         if evidence["rows"] != reference:
             raise ValueError("DOL_EDGE_REFERENCE_MISMATCH")
         print(f"PASS: Deno / Poppler exact pair parity; elapsed_ms={evidence['elapsed_ms']}")
