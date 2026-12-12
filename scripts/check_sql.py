@@ -103,6 +103,8 @@ def main():
     from scripts.check_bounded_append import check_function as check_append
     from scripts.check_bronze_schema import check_schema, schema_paths
     from scripts.check_control_claim import check_claim, claim_paths
+    from scripts.check_worker_claim_bridge import PATH as bridge_path
+    from scripts.check_worker_claim_bridge import validate as validate_bridge
     from scripts.check_control_runtime import check_runtime, runtime_paths
     from scripts.check_pure_plpgsql import check_function
     from scripts.check_treasury_control_candidate import FIXTURES as treasury_fixtures
@@ -119,6 +121,8 @@ def main():
     errors = []
     count = 0
     for name in paths:
+        if name == bridge_path:
+            continue  # Dedicated exact security bridge gate below.
         if name in fixtures:
             continue  # Validated with digest and isolated runtime by append profile.
         if name in ADAPTER_FIXTURES or name in treasury_fixtures:
@@ -180,6 +184,7 @@ def main():
 
     errors.extend(validate_bls())
     errors.extend(validate_treasury())
+    errors.extend(validate_bridge())
     for error in errors:
         print("FAIL:", error)
     print(f"SQL artifacts checked: {count}; production contract reconciliation UNVERIFIED")

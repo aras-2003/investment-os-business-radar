@@ -1,6 +1,6 @@
 # Treasury worker claim boundary — proposed security decision
 
-Status: SCOPE APPROVED 2026-12-12 / NOT DEPLOYED. The Control Plane is
+Status: SCOPE APPROVED 2026-12-12 / IMPLEMENTED CANDIDATE / NOT DEPLOYED. The Control Plane is
 already installed in TEST. The exact Edge worker source and entrypoint are
 versioned platform transport artifacts, not a new data layer or a scheduler.
 They use only the fixed project-local claim RPC and fixed credential-free
@@ -26,7 +26,12 @@ Bronze, Vault or arbitrary internal RPCs. Existing server-only Edge service
 credential is used only for the project-local claim request, never queued or
 sent to Treasury. Exact ownership and ACL must be reviewed before activation.
 This is a deliberate security boundary change, not a workaround for permission
-denial. Owner approval is required before creating or granting it.
+denial. The owner approved this exact limited scope on 2026-12-12. Installation
+remains blocked until target boundary qualification. The versioned private
+implementation is SECURITY DEFINER, owned by the migration owner; its fixed
+body checks the effective role and server JWT role, current source approval,
+and delegates one atomic claim. The public wrapper is SECURITY INVOKER.
+No broader table or internal schema privileges are added.
 
 ## TEST activation blocker
 

@@ -110,6 +110,8 @@ def validate(matrix):
 
 
 def allowed_bootstrap_path(name, procedural_paths=()):
+    if name == "infrastructure/security/treasury_claim_bridge_v1.sql":
+        return True  # Exact bridge, dedicated security and integration gate.
     if name in DOL_EDGE_DIAGNOSTIC or name in EDGE_TRANSPORT_CANDIDATES:
         return True  # Exact TEST fixture; integrity checked below.
     if name in procedural_paths:
