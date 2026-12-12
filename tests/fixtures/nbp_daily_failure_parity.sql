@@ -1,19 +1,3 @@
--- Exercise terminal failures after successful isolated lifecycle; not production data.
-CREATE TABLE public.decision_radar_occurrence_attempts (
-    occurrence_id bigint NOT NULL,slot_at timestamptz NOT NULL,run_key text NOT NULL,
-    receipt_id uuid NOT NULL REFERENCES public.decision_radar_ingestion_receipts,
-    checked_at timestamptz NOT NULL,reason text NOT NULL,binding_kind text NOT NULL,
-    PRIMARY KEY(occurrence_id,slot_at)
-);
-DROP TRIGGER ci_bind_pair ON public.decision_radar_ingestion_receipts;
-CREATE TRIGGER ci_bind_pair BEFORE INSERT ON public.decision_radar_ingestion_receipts
-FOR EACH ROW WHEN (NEW.run_key LIKE 'AUTO-NBP-PAIR-%' AND NEW.status<>'FAILED')
-EXECUTE FUNCTION investment_os_internal.br_nbp_bind_pair_receipt_v1();
-CREATE TRIGGER ci_bind_pair_failure BEFORE INSERT ON public.decision_radar_ingestion_receipts
-FOR EACH ROW WHEN (NEW.run_key LIKE 'AUTO-NBP-PAIR-%' AND NEW.status='FAILED')
-EXECUTE FUNCTION investment_os_internal.br_nbp_bind_pair_failure_v1();
--- Successful receipt fixture resolves only on success, never failure.
-DROP TRIGGER ci_nbp_resolve ON public.decision_radar_ingestion_receipts;
 DO $test$
 DECLARE
     e uuid;

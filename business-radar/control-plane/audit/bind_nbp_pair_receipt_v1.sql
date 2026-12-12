@@ -18,7 +18,8 @@ DECLARE
     expected_url text;
     scopes jsonb;
 BEGIN
-    IF NEW.run_key !~ '^AUTO-NBP-PAIR-[0-9a-f-]{36}$'
+    IF current_user<>'postgres'
+       OR NEW.run_key !~ '^AUTO-NBP-PAIR-[0-9a-f-]{36}$'
        OR NEW.status IS DISTINCT FROM 'SAVED_VERIFIED'
        OR cardinality(NEW.observation_ids) IS DISTINCT FROM 1
        OR cardinality(NEW.scoped_fact_ids) IS DISTINCT FROM 0 THEN
@@ -58,6 +59,7 @@ BEGIN
        OR o.observation_date IS DISTINCT FROM (ready->>'expected_date')::date
        OR o.observed_value IS DISTINCT FROM f.value OR o.quality_status IS DISTINCT FROM 'VERIFIED'
        OR o.source_provider IS DISTINCT FROM expected_provider OR o.source_url IS DISTINCT FROM expected_url
+       OR o.metadata->>'pair_execution_id' IS DISTINCT FROM e::text
        OR o.metadata->>'unit' IS DISTINCT FROM f.unit
        OR o.metadata->>'release_reference' IS DISTINCT FROM parsed->>'table_number'
        OR o.metadata->>'api_capture_id' IS DISTINCT FROM a.capture_id::text

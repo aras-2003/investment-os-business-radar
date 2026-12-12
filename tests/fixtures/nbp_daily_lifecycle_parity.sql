@@ -1,7 +1,3 @@
--- Success-path integration on the disposable database, not actual source admission.
-CREATE TRIGGER ci_bind_pair BEFORE INSERT ON public.decision_radar_ingestion_receipts
-FOR EACH ROW WHEN (NEW.run_key LIKE 'AUTO-NBP-PAIR-%')
-EXECUTE FUNCTION investment_os_internal.br_nbp_bind_pair_receipt_v1();
 DO $test$
 DECLARE
     e investment_os_internal.br_control_execution_v1%ROWTYPE;

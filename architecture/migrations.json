@@ -1514,6 +1514,274 @@
         "transaction_boundary": "Row lock held by caller through capture and finalization.",
         "test_profile": "bounded_control_nbp_response_v1"
       }
+    },
+    {
+      "id": "BR-C-NBP-03",
+      "process_id": "C.NBP.RECEIPT.001",
+      "version": "1.0.0",
+      "path": "business-radar/control-plane/audit/bind_nbp_pair_receipt_v1.sql",
+      "sha256": "54e61f3d6d97a77cd184a92cf3e6239c9ad79e82a47e51b0485465e57974c235",
+      "depends_on": [
+        "BR-C-NBP-02",
+        "BR-B-NBP-DAILY-02"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; corrective reviewed migration after commit only, preserve existing evidence.",
+      "test": "tests/fixtures/nbp_daily_lifecycle_parity.sql",
+      "contract": {
+        "id": "C.NBP.RECEIPT.001",
+        "layer": "control-plane",
+        "type": "RECEIPT",
+        "class": "atomic",
+        "purpose": "Verify one successful receipt against the locked execution, exact Bronze bodies and matching observation.",
+        "algorithm": "Verify one successful receipt against the locked execution, exact Bronze bodies and matching observation. Fail closed on identity, authority, parity or state mismatch.",
+        "version": "1.0.0",
+        "depends_on": [
+          "C.NBP.RESPONSE.001",
+          "B.NBP.PARSE.001",
+          "B.NBP.CAPTURE.001"
+        ],
+        "source": "business-radar/control-plane/audit/bind_nbp_pair_receipt_v1.sql",
+        "implementation": "investment_os_internal.br_nbp_bind_pair_receipt_v1",
+        "input_contract": {
+          "scope": "Private bound execution/receipt or exact existing trigger baseline."
+        },
+        "output_contract": {
+          "result": "Bound receipt, qualified terminal outcome, or exact disjoint trigger routing; no client invocation."
+        },
+        "scope": "NBP six-currency route only; no source activation, scheduler or production grants.",
+        "trigger": "Reviewed TEST-only private runtime or migration.",
+        "side_effects": [
+          "bind_success_receipt"
+        ],
+        "lineage": "Exact execution, occurrence, source response digests and durable receipt identities.",
+        "idempotency": "Terminal executions replay without duplicate writes; route DDL fails closed if baseline differs.",
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 20,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/nbp_daily_lifecycle_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Caller transaction; all publication effects roll back on failure.",
+        "test_profile": "bounded_nbp_receipt_bind_v1",
+        "dependency_fixture": "tests/fixtures/nbp_daily_lifecycle_dependencies.sql.in",
+        "dependency_fixture_sha256": "286b6bc36a651717d03e821214502bdb49aa8226e2bd4321459634e204987020"
+      }
+    },
+    {
+      "id": "BR-C-NBP-04",
+      "process_id": "C.NBP.FAILURE.001",
+      "version": "1.0.0",
+      "path": "business-radar/control-plane/audit/bind_nbp_pair_failure_v1.sql",
+      "sha256": "bc1416a50357b0a03c54dd21c5f10586cbd81d65bfe7809cb650e85fd3ebef50",
+      "depends_on": [
+        "BR-C-NBP-02"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; corrective reviewed migration after commit only, preserve existing evidence.",
+      "test": "tests/fixtures/nbp_daily_failure_parity.sql",
+      "contract": {
+        "id": "C.NBP.FAILURE.001",
+        "layer": "control-plane",
+        "type": "RECEIPT",
+        "class": "atomic",
+        "purpose": "Verify one failure receipt against a bound due execution and its transport state; no fabricated observation.",
+        "algorithm": "Verify one failure receipt against a bound due execution and its transport state; no fabricated observation. Fail closed on identity, authority, parity or state mismatch.",
+        "version": "1.0.0",
+        "depends_on": [
+          "C.NBP.RESPONSE.001"
+        ],
+        "source": "business-radar/control-plane/audit/bind_nbp_pair_failure_v1.sql",
+        "implementation": "investment_os_internal.br_nbp_bind_pair_failure_v1",
+        "input_contract": {
+          "scope": "Private bound execution/receipt or exact existing trigger baseline."
+        },
+        "output_contract": {
+          "result": "Bound receipt, qualified terminal outcome, or exact disjoint trigger routing; no client invocation."
+        },
+        "scope": "NBP six-currency route only; no source activation, scheduler or production grants.",
+        "trigger": "Reviewed TEST-only private runtime or migration.",
+        "side_effects": [
+          "bind_failure_receipt"
+        ],
+        "lineage": "Exact execution, occurrence, source response digests and durable receipt identities.",
+        "idempotency": "Terminal executions replay without duplicate writes; route DDL fails closed if baseline differs.",
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 15,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/nbp_daily_failure_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Caller transaction; all publication effects roll back on failure.",
+        "test_profile": "bounded_nbp_failure_bind_v1"
+      }
+    },
+    {
+      "id": "BR-C-NBP-05",
+      "process_id": "C.NBP.FINALIZE.001",
+      "version": "1.0.0",
+      "path": "business-radar/control-plane/orchestration/finalize_nbp_pair_v1.sql",
+      "sha256": "202df5d6c11e9249cb1f80a34f9859d589e581cc6522a954c15eb11ec982c112",
+      "depends_on": [
+        "BR-C-NBP-03",
+        "BR-B-NBP-DAILY-02"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; corrective reviewed migration after commit only, preserve existing evidence.",
+      "test": "tests/fixtures/nbp_daily_lifecycle_parity.sql",
+      "contract": {
+        "id": "C.NBP.FINALIZE.001",
+        "layer": "control-plane",
+        "type": "FINALIZE",
+        "class": "orchestration",
+        "purpose": "Atomically coordinate paired Bronze capture, six qualified Silver observations and receipts, resolve USD occurrence and mark success.",
+        "algorithm": "Atomically coordinate paired Bronze capture, six qualified Silver observations and receipts, resolve USD occurrence and mark success. Fail closed on identity, authority, parity or state mismatch.",
+        "version": "1.0.0",
+        "depends_on": [
+          "C.NBP.RESPONSE.001",
+          "B.NBP.CAPTURE.001",
+          "C.NBP.RECEIPT.001"
+        ],
+        "source": "business-radar/control-plane/orchestration/finalize_nbp_pair_v1.sql",
+        "implementation": "investment_os_internal.br_control_finalize_nbp_pair_v1",
+        "input_contract": {
+          "scope": "Private bound execution/receipt or exact existing trigger baseline."
+        },
+        "output_contract": {
+          "result": "Bound receipt, qualified terminal outcome, or exact disjoint trigger routing; no client invocation."
+        },
+        "scope": "NBP six-currency route only; no source activation, scheduler or production grants.",
+        "trigger": "Reviewed TEST-only private runtime or migration.",
+        "side_effects": [
+          "append_bronze_capture",
+          "append_observations",
+          "append_receipt",
+          "finalize_execution"
+        ],
+        "lineage": "Exact execution, occurrence, source response digests and durable receipt identities.",
+        "idempotency": "Terminal executions replay without duplicate writes; route DDL fails closed if baseline differs.",
+        "resource_budget": {
+          "max_formatted_loc": 150,
+          "relation_reads": 180,
+          "writes": 15,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/nbp_daily_lifecycle_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Caller transaction; all publication effects roll back on failure.",
+        "test_profile": "bounded_nbp_pair_finalize_v1"
+      }
+    },
+    {
+      "id": "BR-C-NBP-06",
+      "process_id": "C.NBP.FINISH.001",
+      "version": "1.0.0",
+      "path": "business-radar/control-plane/orchestration/finish_nbp_pair_v1.sql",
+      "sha256": "55738254e8d7e8fcba9439dac36f81b2cf7b1f54c8e05ac9583da0265336dab9",
+      "depends_on": [
+        "BR-C-NBP-05",
+        "BR-C-NBP-04"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; corrective reviewed migration after commit only, preserve existing evidence.",
+      "test": "tests/fixtures/nbp_daily_failure_parity.sql",
+      "contract": {
+        "id": "C.NBP.FINISH.001",
+        "layer": "control-plane",
+        "type": "FINALIZE",
+        "class": "orchestration",
+        "purpose": "Coordinate success or terminal failure with one bound failure receipt and retry accounting, or close revoked work without a fake attempt.",
+        "algorithm": "Coordinate success or terminal failure with one bound failure receipt and retry accounting, or close revoked work without a fake attempt. Fail closed on identity, authority, parity or state mismatch.",
+        "version": "1.0.0",
+        "depends_on": [
+          "C.NBP.FINALIZE.001",
+          "C.NBP.FAILURE.001"
+        ],
+        "source": "business-radar/control-plane/orchestration/finish_nbp_pair_v1.sql",
+        "implementation": "investment_os_internal.br_control_finish_nbp_pair_v1",
+        "input_contract": {
+          "scope": "Private bound execution/receipt or exact existing trigger baseline."
+        },
+        "output_contract": {
+          "result": "Bound receipt, qualified terminal outcome, or exact disjoint trigger routing; no client invocation."
+        },
+        "scope": "NBP six-currency route only; no source activation, scheduler or production grants.",
+        "trigger": "Reviewed TEST-only private runtime or migration.",
+        "side_effects": [
+          "coordinate_finalize",
+          "append_failure_receipt",
+          "append_occurrence_attempt",
+          "finalize_execution"
+        ],
+        "lineage": "Exact execution, occurrence, source response digests and durable receipt identities.",
+        "idempotency": "Terminal executions replay without duplicate writes; route DDL fails closed if baseline differs.",
+        "resource_budget": {
+          "max_formatted_loc": 150,
+          "relation_reads": 200,
+          "writes": 15,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/nbp_daily_failure_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Caller transaction; all publication effects roll back on failure.",
+        "test_profile": "bounded_nbp_pair_finish_v1"
+      }
+    },
+    {
+      "id": "BR-C-NBP-07",
+      "process_id": "C.NBP.ROUTE.001",
+      "version": "1.0.0",
+      "path": "business-radar/control-plane/audit/route_nbp_pair_receipts_v1.sql",
+      "sha256": "98c3b204ceb52b001d0b89e61b1c894057f80ad8b94e25006c59cf97edef2228",
+      "depends_on": [
+        "BR-C-NBP-03",
+        "BR-C-NBP-04"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; corrective reviewed migration after commit only, preserve existing evidence.",
+      "test": "tests/fixtures/nbp_daily_receipt_route_parity.sql",
+      "contract": {
+        "id": "C.NBP.ROUTE.001",
+        "layer": "control-plane",
+        "type": "ROUTE",
+        "class": "atomic",
+        "purpose": "Install three mutually exclusive receipt routes with exact prior-trigger guard; preserve the legacy function for all other run keys.",
+        "algorithm": "Install three mutually exclusive receipt routes with exact prior-trigger guard; preserve the legacy function for all other run keys. Fail closed on identity, authority, parity or state mismatch.",
+        "version": "1.0.0",
+        "depends_on": [
+          "C.NBP.RECEIPT.001",
+          "C.NBP.FAILURE.001"
+        ],
+        "source": "business-radar/control-plane/audit/route_nbp_pair_receipts_v1.sql",
+        "implementation": "public.decision_radar_ingestion_receipts",
+        "input_contract": {
+          "scope": "Private bound execution/receipt or exact existing trigger baseline."
+        },
+        "output_contract": {
+          "result": "Bound receipt, qualified terminal outcome, or exact disjoint trigger routing; no client invocation."
+        },
+        "scope": "NBP six-currency route only; no source activation, scheduler or production grants.",
+        "trigger": "Reviewed TEST-only private runtime or migration.",
+        "side_effects": [
+          "route_receipt_triggers"
+        ],
+        "lineage": "Exact execution, occurrence, source response digests and durable receipt identities.",
+        "idempotency": "Terminal executions replay without duplicate writes; route DDL fails closed if baseline differs.",
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 2,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/nbp_daily_receipt_route_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Caller transaction; all publication effects roll back on failure.",
+        "test_profile": "bounded_nbp_receipt_route_v1"
+      }
     }
   ]
 }

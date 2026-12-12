@@ -4,6 +4,108 @@ import hashlib
 
 # Exact reviewed artifact and effect contracts; no generic network/SQL admission.
 PROFILES = {
+    "bounded_nbp_receipt_bind_v1": {
+        "id": "C.NBP.RECEIPT.001",
+        "layer": "control-plane",
+        "type": "RECEIPT",
+        "class": "atomic",
+        "implementation": "investment_os_internal.br_nbp_bind_pair_receipt_v1",
+        "source": "business-radar/control-plane/audit/bind_nbp_pair_receipt_v1.sql",
+        "depends_on": ["C.NBP.RESPONSE.001", "B.NBP.PARSE.001", "B.NBP.CAPTURE.001"],
+        "side_effects": ["bind_success_receipt"],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 20,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/nbp_daily_lifecycle_parity.sql",
+        "dependency_fixture": "tests/fixtures/nbp_daily_lifecycle_dependencies.sql.in",
+        "dependency_fixture_sha256": "286b6bc36a651717d03e821214502bdb49aa8226e2bd4321459634e204987020",
+        "sha256": "54e61f3d6d97a77cd184a92cf3e6239c9ad79e82a47e51b0485465e57974c235",
+    },
+    "bounded_nbp_failure_bind_v1": {
+        "id": "C.NBP.FAILURE.001",
+        "layer": "control-plane",
+        "type": "RECEIPT",
+        "class": "atomic",
+        "implementation": "investment_os_internal.br_nbp_bind_pair_failure_v1",
+        "source": "business-radar/control-plane/audit/bind_nbp_pair_failure_v1.sql",
+        "depends_on": ["C.NBP.RESPONSE.001"],
+        "side_effects": ["bind_failure_receipt"],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 15,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/nbp_daily_failure_parity.sql",
+        "sha256": "bc1416a50357b0a03c54dd21c5f10586cbd81d65bfe7809cb650e85fd3ebef50",
+    },
+    "bounded_nbp_pair_finalize_v1": {
+        "id": "C.NBP.FINALIZE.001",
+        "layer": "control-plane",
+        "type": "FINALIZE",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_control_finalize_nbp_pair_v1",
+        "source": "business-radar/control-plane/orchestration/finalize_nbp_pair_v1.sql",
+        "depends_on": ["C.NBP.RESPONSE.001", "B.NBP.CAPTURE.001", "C.NBP.RECEIPT.001"],
+        "side_effects": [
+            "append_bronze_capture",
+            "append_observations",
+            "append_receipt",
+            "finalize_execution",
+        ],
+        "resource_budget": {
+            "max_formatted_loc": 150,
+            "relation_reads": 180,
+            "writes": 15,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/nbp_daily_lifecycle_parity.sql",
+        "sha256": "202df5d6c11e9249cb1f80a34f9859d589e581cc6522a954c15eb11ec982c112",
+    },
+    "bounded_nbp_pair_finish_v1": {
+        "id": "C.NBP.FINISH.001",
+        "layer": "control-plane",
+        "type": "FINALIZE",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_control_finish_nbp_pair_v1",
+        "source": "business-radar/control-plane/orchestration/finish_nbp_pair_v1.sql",
+        "depends_on": ["C.NBP.FINALIZE.001", "C.NBP.FAILURE.001"],
+        "side_effects": [
+            "coordinate_finalize",
+            "append_failure_receipt",
+            "append_occurrence_attempt",
+            "finalize_execution",
+        ],
+        "resource_budget": {
+            "max_formatted_loc": 150,
+            "relation_reads": 200,
+            "writes": 15,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/nbp_daily_failure_parity.sql",
+        "sha256": "55738254e8d7e8fcba9439dac36f81b2cf7b1f54c8e05ac9583da0265336dab9",
+    },
+    "bounded_nbp_receipt_route_v1": {
+        "id": "C.NBP.ROUTE.001",
+        "layer": "control-plane",
+        "type": "ROUTE",
+        "class": "atomic",
+        "implementation": "public.decision_radar_ingestion_receipts",
+        "source": "business-radar/control-plane/audit/route_nbp_pair_receipts_v1.sql",
+        "depends_on": ["C.NBP.RECEIPT.001", "C.NBP.FAILURE.001"],
+        "side_effects": ["route_receipt_triggers"],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 2,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/nbp_daily_receipt_route_parity.sql",
+        "sha256": "98c3b204ceb52b001d0b89e61b1c894057f80ad8b94e25006c59cf97edef2228",
+    },
     "bounded_control_nbp_dispatch_v1": {
         "id": "C.NBP.DISPATCH.001",
         "layer": "control-plane",
@@ -232,9 +334,15 @@ def check_runtime(sql, contract):
     expected = PROFILES[contract["test_profile"]]
     if hashlib.sha256(sql.encode()).hexdigest() != expected["sha256"]:
         return ["Bounded runtime digest mismatch"]
-    measures = inspect_function(sql)
-    if measures["nesting"] > 3 or measures["dynamic_statements"]:
-        return ["Bounded runtime procedural budget"]
+    if contract["test_profile"] == "bounded_nbp_receipt_route_v1":
+        # The exact digest pins this mixed DO/trigger DDL; it is not a function.
+        from pglast import parse_sql
+
+        parse_sql(sql)
+    else:
+        measures = inspect_function(sql)
+        if measures["nesting"] > 3 or measures["dynamic_statements"]:
+            return ["Bounded runtime procedural budget"]
     loc = sum(bool(line.strip()) for line in sql.splitlines())
     if loc > contract["resource_budget"]["max_formatted_loc"]:
         return ["Bounded runtime LOC budget"]

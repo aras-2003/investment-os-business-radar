@@ -13,12 +13,14 @@ FILES = (
     "business-radar/bronze/nbp/parse_daily_pair_v1.sql",
     "business-radar/bronze/nbp/capture_daily_pair_v1.sql",
     "tests/fixtures/nbp_daily_lifecycle_dependencies.sql.in",
-    "scripts/templates/nbp_daily_receipt_bind.sql.in",
-    "scripts/templates/nbp_daily_finalize.sql.in",
-    "tests/fixtures/nbp_daily_lifecycle_test.sql.in",
-    "scripts/templates/nbp_daily_failure_bind.sql.in",
-    "scripts/templates/nbp_daily_finish.sql.in",
-    "tests/fixtures/nbp_daily_failure_test.sql.in",
+    "business-radar/control-plane/audit/bind_nbp_pair_receipt_v1.sql",
+    "business-radar/control-plane/audit/bind_nbp_pair_failure_v1.sql",
+    "business-radar/control-plane/orchestration/finalize_nbp_pair_v1.sql",
+    "business-radar/control-plane/orchestration/finish_nbp_pair_v1.sql",
+    "business-radar/control-plane/audit/route_nbp_pair_receipts_v1.sql",
+    "tests/fixtures/nbp_daily_receipt_route_parity.sql",
+    "tests/fixtures/nbp_daily_lifecycle_parity.sql",
+    "tests/fixtures/nbp_daily_failure_parity.sql",
 )
 
 

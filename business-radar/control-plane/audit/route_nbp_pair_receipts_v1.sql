@@ -6,7 +6,9 @@ BEGIN
         WHERE tgrelid='public.decision_radar_ingestion_receipts'::regclass
           AND tgname='decision_radar_bind_auto_worker_receipt_v1' AND tgenabled='O'
           AND pg_get_triggerdef(oid) =
-              'CREATE TRIGGER decision_radar_bind_auto_worker_receipt_v1 BEFORE INSERT ON public.decision_radar_ingestion_receipts FOR EACH ROW EXECUTE FUNCTION radar_runtime.bind_worker_receipt_v1()'
+              ('CREATE TRIGGER decision_radar_bind_auto_worker_receipt_v1 BEFORE INSERT '
+               ||'ON public.decision_radar_ingestion_receipts FOR EACH ROW '
+               ||'EXECUTE FUNCTION radar_runtime.bind_worker_receipt_v1()')
     ) OR EXISTS (
         SELECT 1 FROM public.decision_radar_ingestion_receipts
         WHERE run_key LIKE 'AUTO-NBP-PAIR-%'
