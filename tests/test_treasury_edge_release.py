@@ -11,8 +11,8 @@ from urllib.error import HTTPError
 
 from scripts.deploy_dol_edge import multipart
 from scripts.deploy_treasury_edge import main
-from scripts.release_packages import execute_package, verify_artifact
 from scripts.qualify_treasury_edge_api import preflight, qualify
+from scripts.release_packages import execute_package, verify_artifact
 from scripts.treasury_edge_release import (
     CANDIDATE_SHA256,
     ENTRYPOINT,
