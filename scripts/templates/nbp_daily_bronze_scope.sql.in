@@ -54,7 +54,7 @@ ALTER TABLE investment_os_internal.br_bronze_capture_v1
         )
         OR (
             source_profile = 'NBP_FX_DAILY_API_V1'
-            AND source_url ~ '^https://api[.]nbp[.]pl/api/exchangerates/tables/a/[0-9]{4}-[0-9]{2}-[0-9]{2}/[0-9]{4}-[0-9]{2}-[0-9]{2}/[?]format=json
+            AND source_url ~ '^https://api[.]nbp[.]pl/api/exchangerates/tables/a/[0-9]{4}-[0-9]{2}-[0-9]{2}/[0-9]{4}-[0-9]{2}-[0-9]{2}/[?]format=json$'
             AND split_part(source_url,'/',8) = split_part(source_url,'/',9)
             AND media_type = 'application/json'
             AND parser_version = '1.0.0'
