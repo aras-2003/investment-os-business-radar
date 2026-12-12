@@ -90,4 +90,10 @@ class DOLReleaseTests(unittest.TestCase):
         self.assertEqual(evidence["rows"], EXPECTED)
         self.assertEqual(evidence["sha256"], hashlib.sha256(pdf).hexdigest())
         self.assertEqual(evidence["source_url"], URL)
-        self.assertEqual(evidence["status"], "CAPTURED_NOT_INGESTED")
+        self.assertEqual(evidence["status"], "LOCAL_FIXTURE_NOT_LIVE_EVIDENCE")
+        with (
+            patch("scripts.dol_release_capture.fetch_pdf", return_value=pdf),
+            patch("scripts.dol_release_capture.extract_text", return_value=TEXT),
+        ):
+            live = capture(URL, RELEASE, DATES)
+        self.assertEqual(live["status"], "CAPTURED_NOT_INGESTED")
