@@ -110,7 +110,7 @@ BEGIN
         END IF;
         result := investment_os_internal.br_bronze_nbp_finish_due_v1(s,t+interval '601 seconds');
         IF result IS DISTINCT FROM 'NOT_REQUESTED'
-            OR (SELECT COUNT(*) FROM radar_runtime.ci_receipt) <> CASE WHEN expected='SKIPPED' THEN 0 ELSE 1 END
+            OR (SELECT COUNT(*) FROM radar_runtime.ci_receipt) <> (CASE WHEN expected='SKIPPED' THEN 0 ELSE 1 END)
             OR (SELECT COUNT(*) FROM net.mock_queue) <> 2 THEN
             RAISE EXCEPTION 'Completion replay created an effect';
         END IF;
