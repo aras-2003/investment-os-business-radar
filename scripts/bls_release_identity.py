@@ -2,6 +2,7 @@
 
 import json
 import re
+import subprocess
 
 from scripts.release_evidence import RUN_ID, SHA, api
 
@@ -12,6 +13,22 @@ JOBS = {
     "deploy-package": "skipped",
 }
 MAX_LOG_BYTES = 1024 * 1024
+
+
+def preflight_api(repo, suffix):
+    """Capture raw job logs privately; never print terminal escape sequences."""
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
+        raise ValueError("Invalid repository")
+    if re.fullmatch(r"actions/jobs/[1-9][0-9]*/logs", suffix):
+        # gh rejects ANSI in hosted runner logs by default. Allow it only for
+        # this fixed read endpoint, with captured stdout and suppressed stderr.
+        # parse_identity accepts only unique, strictly typed plain output lines.
+        return subprocess.check_output(
+            ["gh", "api", "--allow-escape-sequences", f"repos/{repo}/{suffix}"],
+            stderr=subprocess.DEVNULL,
+            timeout=30,
+        )
+    return api(repo, suffix)
 
 
 def valid_run(run, repo, commit):
@@ -57,7 +74,7 @@ def parse_identity(raw, commit):
     return private, digest
 
 
-def verify_preflight(repo, commit, run_id, fetch=api):
+def verify_preflight(repo, commit, run_id, fetch=preflight_api):
     if not SHA.fullmatch(commit) or not RUN_ID.fullmatch(run_id):
         raise ValueError("Invalid preflight request")
     run = json.loads(fetch(repo, f"actions/runs/{run_id}"))

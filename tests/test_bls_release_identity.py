@@ -1,8 +1,15 @@
 import json
+import subprocess
 import unittest
 from unittest.mock import patch
 
-from scripts.bls_release_identity import JOBS, parse_identity, resolve_preflight, verify_preflight
+from scripts.bls_release_identity import (
+    JOBS,
+    parse_identity,
+    preflight_api,
+    resolve_preflight,
+    verify_preflight,
+)
 from scripts.resolve_package_release import resolve
 
 REPO = "owner/repo"
@@ -126,3 +133,33 @@ class BLSReleaseIdentityTests(unittest.TestCase):
             ci, private, digest, preflight = resolve(REPO, SHA, "NBP")
             self.assertEqual((ci, private, preflight), ("1", "", ""))
             self.assertEqual(len(digest), 64)
+
+    def test_raw_log_capture_handles_hosted_runner_ansi(self):
+        raw = (STAMP + "\x1b[36;1mcheckout\x1b[0m\n").encode() + log()
+        with (
+            patch(
+                "scripts.bls_release_identity.subprocess.check_output", return_value=raw
+            ) as cmd,
+            patch("builtins.print") as output,
+        ):
+            self.assertEqual(
+                parse_identity(preflight_api(REPO, "actions/jobs/20/logs"), SHA),
+                (PRIVATE, DIGEST),
+            )
+            cmd.assert_called_once_with(
+                ["gh", "api", "--allow-escape-sequences", f"repos/{REPO}/actions/jobs/20/logs"],
+                stderr=subprocess.DEVNULL,
+                timeout=30,
+            )
+            output.assert_not_called()
+
+    def test_ansi_exception_is_limited_to_job_log_endpoint(self):
+        with (
+            patch("scripts.bls_release_identity.api", return_value=b"metadata") as api,
+            patch("scripts.bls_release_identity.subprocess.check_output") as cmd,
+        ):
+            self.assertEqual(preflight_api(REPO, "actions/runs/10"), b"metadata")
+            api.assert_called_once_with(REPO, "actions/runs/10")
+            cmd.assert_not_called()
+            with self.assertRaises(ValueError):
+                preflight_api("../bad", "actions/jobs/20/logs")
