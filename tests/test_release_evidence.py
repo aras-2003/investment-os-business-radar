@@ -108,6 +108,54 @@ class ReleaseEvidenceTests(unittest.TestCase):
     def test_deterministic_bundle(self):
         self.assertEqual(self.bundle, make_bundle(COMMIT, source))
 
+    def test_control_plane_test_bundle_scope(self):
+        path = "business-radar/control-plane/orchestration/plan.sql"
+        contract = {
+            "id": "C.SHARED.PLAN.001",
+            "source": path,
+            "layer": "control-plane",
+            "test_profile": "pure_plpgsql_v1",
+            "type": "PLAN",
+            "class": "atomic",
+            "status": "PILOT_NOT_CONNECTED",
+            "side_effects": [],
+            "depends_on": [],
+        }
+        entry = {
+            "path": path,
+            "status": "TEST_ONLY",
+            "sha256": digest(SQL),
+            "process_id": contract["id"],
+            "contract": contract,
+        }
+
+        def read_file(commit, name):
+            if name == LEDGER:
+                return json.dumps(
+                    {"scope": "PUBLIC_TEST_REHEARSAL_ONLY", "migrations": [entry]}
+                ).encode()
+            if name == entry["path"]:
+                return SQL
+            raise ValueError("Unexpected path")
+
+        with zipfile.ZipFile(io.BytesIO(make_bundle(COMMIT, read_file))) as archive:
+            self.assertEqual(archive.read(path), SQL)
+        for key, invalid in (
+            ("test_profile", "unqualified"),
+            ("type", "DISPATCH"),
+            ("side_effects", ["network"]),
+            ("layer", "gold"),
+            ("source", "business-radar/control-plane/other.sql"),
+        ):
+            old = contract[key]
+            contract[key] = invalid
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                make_bundle(COMMIT, read_file)
+            contract[key] = old
+        entry["status"] = "PROD"
+        with self.assertRaises(ValueError):
+            make_bundle(COMMIT, read_file)
+
     def test_modified_migration_bytes(self):
         with self.assertRaises(ValueError):
             make_bundle(

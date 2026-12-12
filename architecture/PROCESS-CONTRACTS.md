@@ -114,3 +114,6 @@ scheduler changes, dispatch, network calls, persistence, new credentials,
 permissions or production activation. Stateful control-plane profiles require
 separate bounded qualification and review. Do not fork the process registry or
 create a fourth data layer.
+
+The deterministic TEST bundle admits this same C.* pure planning scope only;
+no effectful control-plane artifact or production release permission is added.
