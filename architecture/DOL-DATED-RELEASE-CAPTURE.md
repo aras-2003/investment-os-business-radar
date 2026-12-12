@@ -30,10 +30,22 @@ python3 -m scripts.dol_release_capture \
   --expected-dates "$PRIOR_SATURDAY" "$LATEST_SATURDAY"
 ```
 
-All inputs originate from approved source discovery and the existing queue.
-The PDF archive URL must be resolved from an official dated release or archive
-listing; no speculative ID enumeration, and no substituting the mutable
-`/ui/data.pdf` link. Automated archive discovery is not implemented here.
+All inputs originate from the existing queue. Without `--url`, the worker
+derives the date-keyed official ETA archive path
+`https://oui.doleta.gov/press/YYYY/MMDDYY.pdf` from the exact release date.
+It validates the first four pages and extracts the unique USDL release number
+within the first twelve pages. The number resolves the existing numbered
+DOL archive URL; a second bounded GET independently verifies both values
+and dates. Retain the numbered PDF SHA256, plus date-keyed discovery URL,
+hash and byte size in the capture envelope. No speculative ID enumeration,
+mutable latest-report fallback, or claim that two mirrors constitute independent
+economic sources. Existing Silver receipt contract is unchanged.
+
+Official format evidence: the ETA weekly claims archive links to dated PDF
+files, whose technical notes identify the USDL release number. The separate
+`DOL live source qualification` workflow performs read-only, secret-free
+probes on GitHub runners; logs contain status only, no source values, bytes,
+or capture hashes. It is not a runtime scheduler or production proof.
 
 ## Remaining integration and acceptance
 
