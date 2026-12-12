@@ -112,3 +112,21 @@ docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 --single-transaction -U postgr
 docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
     < tests/fixtures/nbp_capture_evidence_parity.sql
 echo "PASS: NBP completed response evidence and composed capture chain"
+
+# Whole NBP DUE lifecycle in a fresh database on the existing offline runner.
+docker exec "$name" createdb -U postgres nbp_lifecycle
+for file in \
+    business-radar/bronze/nbp/transport_status_v1.sql \
+    business-radar/bronze/nbp/dispatch_status_v1.sql \
+    business-radar/bronze/nbp/capture_hash_v1.sql \
+    business-radar/bronze/nbp/capture_evidence_v1.sql \
+    tests/fixtures/nbp_adapter_mock.sql \
+    tests/fixtures/nbp_adapter_candidate.sql \
+    tests/fixtures/nbp_authority_mock.sql \
+    tests/fixtures/nbp_authority_candidate.sql \
+    tests/fixtures/nbp_completion_dependencies.sql \
+    tests/fixtures/nbp_completion_candidate.sql \
+    tests/fixtures/nbp_lifecycle_tests.sql; do
+    docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d nbp_lifecycle < "$file"
+done
+echo "PASS: NBP DUE lifecycle from dispatch through constrained capture and receipt handoff"

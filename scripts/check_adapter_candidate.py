@@ -17,6 +17,10 @@ AUTHORITY = "tests/fixtures/nbp_authority_candidate.sql"
 AUTHORITY_MOCK = "tests/fixtures/nbp_authority_mock.sql"
 AUTHORITY_SHA256 = "1bee6d1439fef2bf0bdcaa0e3b3a00adaa942b1925be7acc9a4a188b7087fdbe"
 AUTHORITY_MOCK_SHA256 = "253cf9f66092920accb248a7621c0a159a20f0cb7c23a5b5c26278617a27b0ed"
+COMPLETION = "tests/fixtures/nbp_completion_candidate.sql"
+COMPLETION_DEPS = "tests/fixtures/nbp_completion_dependencies.sql"
+COMPLETION_SHA256 = "bd5a7e578c9f31a20f4e0d60d012c9e417899c936018a1763f55275a4da67177"
+COMPLETION_DEPS_SHA256 = "52e98cff440a8f2350762aa57ee7e71c160e22e62a49c85ac093e71ac8c7577a"
 MOCK_SHA256 = "d76985b6372ff88856f476feb5ebf5c10c842cde1b4b7769bda04cd6c838a1a4"
 
 
@@ -36,11 +40,14 @@ def lexical_tokens(sql):
     return [[part[token.start : token.end + 1] for token in scan(part)] for part in sections]
 
 
-def validate_candidate(sql, *, authority=False):
+def validate_candidate(sql, *, authority=False, completion=False):
     expected_digest = AUTHORITY_SHA256 if authority else CANDIDATE_SHA256
     expected_name = (
         "br_bronze_nbp_dispatch_authorized_v1" if authority else "br_bronze_nbp_enqueue_pair_v1"
     )
+    if completion:
+        expected_digest = COMPLETION_SHA256
+        expected_name = "br_bronze_nbp_finish_due_v1"
     errors = []
     if hashlib.sha256(sql.encode()).hexdigest() != expected_digest:
         errors.append("Candidate bytes differ from reviewed fixture")
@@ -69,8 +76,9 @@ def validate_candidate(sql, *, authority=False):
     if inspect_function(formatted) != measures:
         errors.append("Formatting changed procedural structure")
     body = strings(opts["as"]["List"]["items"])[0]
-    if sum(bool(line.strip()) for line in body.splitlines()) > 100:
-        errors.append("Candidate body exceeds 100 LOC")
+    limit = 150 if completion else 100
+    if sum(bool(line.strip()) for line in body.splitlines()) > limit:
+        errors.append("Candidate body exceeds declared LOC")
     return errors
 
 
@@ -97,4 +105,10 @@ def validate():
         errors.append("Authority mock differs from reviewed fixture")
     if any(key == "CreateExtensionStmt" for key, _ in walk(json.loads(parse_sql_json(mock)))):
         errors.append("Authority mock must never enable networking")
+    errors.extend(validate_candidate((ROOT / COMPLETION).read_text(), completion=True))
+    deps = (ROOT / COMPLETION_DEPS).read_text()
+    if hashlib.sha256(deps.encode()).hexdigest() != COMPLETION_DEPS_SHA256:
+        errors.append("Completion dependencies differ from reviewed fixture")
+    if any(key == "CreateExtensionStmt" for key, _ in walk(json.loads(parse_sql_json(deps)))):
+        errors.append("Completion fixtures must not enable networking")
     return errors
