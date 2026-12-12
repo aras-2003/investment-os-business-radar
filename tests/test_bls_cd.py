@@ -47,7 +47,9 @@ def evidence():
 
 class BLSCDTests(unittest.TestCase):
     def test_exact_owner_approval(self):
-        check_approval([approval()], PUBLIC.split("/")[0], PUBLIC_SHA, CANDIDATE, "BLS", PRIVATE_SHA)
+        check_approval(
+            [approval()], PUBLIC.split("/")[0], PUBLIC_SHA, CANDIDATE, "BLS", PRIVATE_SHA
+        )
         for rows in ([], [approval(), approval()], [approval() | {"state": "rejected"}]):
             with self.assertRaises(ValueError):
                 check_approval(
