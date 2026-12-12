@@ -38,6 +38,7 @@ BUILTINS = {
     "array_position",
     "cardinality",
     "clock_timestamp",
+    "extract",
     "hashtextextended",
     "jsonb_array_elements",
     "jsonb_array_length",
@@ -45,6 +46,7 @@ BUILTINS = {
     "jsonb_build_object",
     "jsonb_typeof",
     "pg_advisory_xact_lock",
+    "timezone",
     "trunc",
     "unnest",
     "upper",
@@ -110,6 +112,8 @@ def check_sql_tree(tree):
         if kind == "TypeName":
             names = strings(node.get("names", []))
             if names not in (
+                ["pg_catalog", "time"],
+                ["time"],
                 ["pg_catalog", "timestamptz"],
                 ["timestamptz"],
                 ["uuid"],
