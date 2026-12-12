@@ -1,7 +1,8 @@
-# Managed Egress Profile v1.1 — conditional public-source qualification
+# Managed Egress Profile v1.2 — conditional public-source qualification
 
 Status: OWNER-APPROVED POLICY SCOPE / TARGET NOT YET QUALIFIED.
-The alternative evidence route is limited to NBP_FX, BLS_EMP and US_TREASURY, with fixed
+The alternative evidence route is limited to NBP_FX, BLS_EMP, US_TREASURY and
+US_TREASURY_STATIC, with fixed
 credential-free public endpoints. All other families retain the strict gate.
 This does not admit an application migration, authorize HTTP requests or approve
 a production deployment. The exact-main release policy remains unchanged.
@@ -74,6 +75,21 @@ controls must be demonstrated by the actual transport, not inferred from the
 URL checker. Month-specific source rights, payload shape/size, due occurrence
 and retry limits remain separate gates. The checker retains the same profile
 identifier for compatibility; old family checks are unchanged.
+
+The owner also approved the separate exact static nominal feed on 2026-12-12
+to preserve the existing four approved nominal series and legacy parser.
+US_TREASURY_STATIC permits only one credential-free GET:
+
+```text
+https://home.treasury.gov/sites/default/files/interest-rates/yield.xml
+```
+
+The static family is separate from the monthly family for evidence binding.
+No query parameters, fragments, other paths, real-yield XML, TIC or mixed
+static/monthly requests. Existing storage contracts, PIT quality and vintage
+rules remain unchanged. The monthly family is reserved for separately
+qualified backfill; this policy does not grant monthly storage rights.
+Actual transport controls and target evidence are still mandatory.
 
 Review headers, query parameters, BLS body fields and exact source approval
 separately. Review shared queue/response traffic across all workers: a
