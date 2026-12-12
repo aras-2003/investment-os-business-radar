@@ -112,8 +112,9 @@ class DOLReleaseTests(unittest.TestCase):
         numbered = b"%PDF-1.7 synthetic numbered"
         archive_text = TEXT + "\fRelease Number: USDL 24-0001-NAT\n"
         with (
-            patch("scripts.dol_release_capture.fetch_bounded_pdf", side_effect=[archive, numbered])
-            as fetch,
+            patch(
+                "scripts.dol_release_capture.fetch_bounded_pdf", side_effect=[archive, numbered]
+            ) as fetch,
             patch("scripts.dol_release_capture.extract_text", side_effect=[archive_text, TEXT]),
         ):
             result = capture_dated(RELEASE, DATES)
