@@ -59,3 +59,10 @@ The CSV parser compares independent dates and exact unit-normalized decimal
 values. The actual header and transport shape must pass the live probe.
 Raw captures are ephemeral in this diagnostic; it does not establish durable
 Bronze provenance. Keep any later authoritative capture and evidence private.
+
+Observed 2024 archive structure: 36-column header and 252 dated rows,
+plus four nondate rows of width 34 after trimming trailing blank fields.
+The parser treats only this distinct bounded nondate shape as metadata outside
+the daily block; embedded metadata or malformed dates fail. API/archive exact
+publication-date and selected-rate equality is still required. No aggregate
+metadata values are treated as daily observations.

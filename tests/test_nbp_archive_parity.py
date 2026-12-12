@@ -23,6 +23,19 @@ class ArchiveTests(unittest.TestCase):
         raw = (HEADER + ";\n" + ROW + ";;\n").encode("cp1250")
         self.assertEqual(decode_archive(raw, 2025), decode_archive(capture([ROW]), 2025))
 
+    def test_metadata_shape_is_not_a_daily_observation(self):
+        summary = "minimum;4,1000;4,2000;5,0000;4,3000;2,7100"
+        self.assertEqual(
+            decode_archive(capture([ROW, summary]), 2025),
+            decode_archive(capture([ROW]), 2025),
+        )
+        with self.assertRaises(ValueError):
+            decode_archive(capture([ROW, summary, ROW.replace("20251231", "20251230")]), 2025)
+        with self.assertRaises(ValueError):
+            decode_archive(capture([ROW, *([summary] * 5)]), 2025)
+        with self.assertRaises(ValueError):
+            decode_archive(capture([ROW, summary.replace("minimum", "20251230")]), 2025)
+
     def test_reject_duplicate_invalid_and_wrong_year(self):
         for rows in (
             [ROW, ROW],

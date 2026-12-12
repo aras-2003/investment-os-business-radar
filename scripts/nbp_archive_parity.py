@@ -90,6 +90,18 @@ def archive_shape(raw):
     return {"header_width": header_width, "row_width_counts": widths, "nondate_rows": nondates}
 
 
+def is_archive_metadata(row, header_width):
+    # Observed annual CSV metadata has a different width, no date in column one.
+    # This is not permission to discard malformed dates or embedded data rows.
+    label = row[0].strip()
+    return (
+        len(row) == header_width - 2
+        and len(label) <= 80
+        and (not label or any(char.isalpha() for char in label))
+        and not any(char.isdigit() for char in label)
+    )
+
+
 def decode_archive(raw, year):
     archive_url(year)
     reader = csv.reader(io.StringIO(archive_text(raw)), delimiter=";", strict=True)
@@ -97,11 +109,20 @@ def decode_archive(raw, year):
     columns = header_columns(header)
     tables = {}
     seen = set()
+    metadata_count = 0
+    trailing_metadata = False
     for original in reader:
         row = trim_trailing_blanks(original)
         if not row:
             continue
-        if len(row) != len(header):
+        if is_archive_metadata(row, len(header)):
+            metadata_count += 1
+            if metadata_count > 4:
+                raise ValueError("NBP_ARCHIVE_METADATA_COUNT")
+            if seen:
+                trailing_metadata = True
+            continue
+        if trailing_metadata or len(row) != len(header):
             raise ValueError("NBP_ARCHIVE_ROW_SHAPE")
         day = archive_date(row[0])
         if day.year != year or day.weekday() >= 5 or day in seen:
