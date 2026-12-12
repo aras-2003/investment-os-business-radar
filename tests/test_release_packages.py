@@ -37,7 +37,7 @@ class PackageReleaseTests(unittest.TestCase):
                     self.check(package, commit, digest)
 
     def test_unadmitted_package_and_path_injection(self):
-        for package in ("TREASURY", "DOL", "../scripts/deploy_nbp_cutover"):
+        for package in ("DOL", "BEA", "../scripts/deploy_nbp_cutover"):
             with self.subTest(package=package):
                 with self.assertRaises(ValueError):
                     verify_artifact(package, "owner/repo", COMMIT, "1")
