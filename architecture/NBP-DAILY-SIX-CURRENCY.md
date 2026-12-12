@@ -31,3 +31,18 @@ candidate, not the runtime adapter. No invented intraday publication times.
   No writes to production from this candidate.
 
 The existing history release and scheduler are unchanged.
+
+## Silver transactional candidate
+
+The tracked SQL template and renderer are exercised on a disposable PostgreSQL
+database using synthetic captures. The renderer validates both response bodies
+and emits their hashes, IDs and timestamps; the SQL rechecks capture identity,
+API values, approvals, exact canonical USD and prior fact conflicts. It appends
+only the other five currencies and retains both Bronze references. The existing
+qualified USD writer must be invoked in the same outer transaction for atomic
+six-currency publication; this orchestration is not implemented here.
+
+No new rights, real daily capture admission, live receipt, or Gold/PIT admission.
+TEST v4 still rejects the new daily profiles. Runtime activation is prohibited
+until the scoped source/retention, Bronze profile and scheduler/receipt gates
+are passed. The isolated test is not a real TEST deployment.
