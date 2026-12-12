@@ -1,0 +1,70 @@
+name: NBP protected production deployment
+run-name: NBP ${{ inputs.mode }} / CI ${{ inputs.ci_run_id }}
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Verify settings and candidate, or deploy after owner review
+        required: true
+        type: choice
+        options: [verify, deploy]
+        default: verify
+      ci_run_id:
+        description: Successful exact-main push CI run ID
+        required: true
+        type: string
+      candidate_sha256:
+        description: SHA256 of inner NBP candidate ZIP
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: business-radar-production
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify live protections and exact-main CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_RUN_ID: ${{ inputs.ci_run_id }}
+          CANDIDATE_SHA256: ${{ inputs.candidate_sha256 }}
+        run: |
+          python3 -m scripts.check_nbp_cd_protection
+          printf 'Owner approval comment: NBP %s %s\n' "$GITHUB_SHA" "$CANDIDATE_SHA256"
+
+  deploy-nbp:
+    needs: verify
+    if: inputs.mode == 'deploy' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    environment: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Execute reviewed NBP package (forward only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_RUN_ID: ${{ inputs.ci_run_id }}
+          CANDIDATE_SHA256: ${{ inputs.candidate_sha256 }}
+          BR_NBP_RELEASE_EVIDENCE: ${{ secrets.BR_NBP_RELEASE_EVIDENCE }}
+          BR_PROD_DB_HOST: ${{ secrets.BR_PROD_DB_HOST }}
+          BR_PROD_DB_PASSWORD: ${{ secrets.BR_PROD_DB_PASSWORD }}
+          BR_PROD_DB_CA: ${{ secrets.BR_PROD_DB_CA }}
+        run: |
+          command -v psql >/dev/null
+          python3 -m scripts.deploy_nbp_cutover
