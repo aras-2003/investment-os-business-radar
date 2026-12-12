@@ -242,3 +242,16 @@ transport mismatches and duplicate pending rows fail closed. No activation,
 new cron, source permissions or production write is included. The isolated
 lifecycle runner uses actual Treasury and NBP functions over synthetic
 transport and calendar dependencies.
+
+## Disabled-core package candidate
+
+The incremental candidate pins the 11 registered NBP daily migrations
+and exact dependency identities. Cumulative Bronze v5 and the existing shared
+execution/tick are prerequisites, not replayed. A guarded transaction requires
+an exact privately reviewed catalog baseline, the one existing inactive shared
+cron, no pending work, no NBP route configuration and no enabled Treasury
+route. It checks preserved prior executions, data, source registry, Bronze
+bodies and cron definitions plus unchanged legacy functions, private ACL and
+an idle tick. This is a package generator, not an admitted production executor.
+Source approvals, active scheduling, actual successful hosted publication and
+protected deployment qualification remain separate gates.
