@@ -16,6 +16,12 @@ are not reconciled. Production releases are blocked.
 The control plane coordinates dependencies, retries and audit evidence.
 It is not a fourth data layer.
 
+## Repository layout
+
+See [component inventory](architecture/repository-layout.json) and the
+[business-radar tree](business-radar/README.md). Planned directories contain
+only reviewed documentation; they are not implemented or released components.
+
 ## Engineering entry points
 
 - [Agent instructions](AGENTS.md)
