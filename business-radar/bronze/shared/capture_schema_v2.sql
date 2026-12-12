@@ -11,7 +11,15 @@ ALTER TABLE investment_os_internal.br_bronze_capture_v1
         )
         OR (
             source_profile = 'DOL_CLAIMS_PDF'
-            AND source_url ~ '^https://www[.]dol[.]gov/sites/dolgov/files/OPA/newsreleases/ui-claims/[0-9]{8}[.]pdf$'
+            AND source_url ~ ('^https://www[.]dol[.]gov/sites/dolgov/files/OPA/newsreleases/ui-claims/'
+                || '[0-9]{8}[.]pdf
+            AND media_type = 'application/pdf'
+            AND parser_version = '1.0.0'
+            AND octet_length(body) BETWEEN 5 AND 1048576
+            AND substring(body FROM 1 FOR 5) = decode('255044462d', 'hex')
+        )
+    );
+)
             AND media_type = 'application/pdf'
             AND parser_version = '1.0.0'
             AND octet_length(body) BETWEEN 5 AND 1048576
