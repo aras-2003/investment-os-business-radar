@@ -143,8 +143,9 @@ the protected executor rechecks that exact preflight and rebuilt ZIP.
 
 ## Historical scanner adjudication
 
-The sole reviewed historical exception is one immutable commit-scoped
-fingerprint for ordinary NBP parser test prose (PR #102). The exact file,
+The reviewed historical exceptions are two immutable commit-scoped
+fingerprints: ordinary NBP parser test prose and the explanatory comment in
+an earlier exception file (PR #102). Neither contained a credential. The exact file,
 including its terminating newline, is checked before invoking the pinned
 scanner. Additional entries, a commit-independent entry, a missing file,
 or a symlink fail the gate. All refs and all built-in rules remain in scope.

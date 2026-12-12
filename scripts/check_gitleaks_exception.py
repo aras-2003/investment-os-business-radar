@@ -1,4 +1,4 @@
-"""Validate the one reviewed historical prose fingerprint; fail closed on additions."""
+"""Validate two reviewed historical prose fingerprints; fail closed on additions."""
 
 from pathlib import Path
 
@@ -6,7 +6,9 @@ ROOT = Path(__file__).resolve().parents[1]
 REVIEWED = (
     "9752a5aaa447e27138f0021bd6f911845baeffe4:"
     "architecture/NBP-DAILY-SIX-CURRENCY.md:"
-    "generic-api-key:111"
+    "generic-api-key:111\n"
+    "eebcdf413c54966cd53538203b9e2d1d83e423ba:"
+    ".gitleaksignore:generic-api-key:1"
 )
 
 
@@ -22,7 +24,7 @@ def main():
     if not valid_ignore(ROOT / ".gitleaksignore"):
         print("FAIL: historical scanner exception file differs from reviewed exact scope")
         return 1
-    print("PASS: one reviewed commit-scoped fingerprint")
+    print("PASS: two reviewed commit-scoped fingerprints")
     return 0
 
 

@@ -64,6 +64,8 @@ class QualityTests(unittest.TestCase):
             self.assertFalse(valid_ignore(path))
             path.write_text(REVIEWED + "\n", encoding="ascii")
             self.assertTrue(valid_ignore(path))
+            path.write_text(REVIEWED.splitlines()[0] + "\n", encoding="ascii")
+            self.assertFalse(valid_ignore(path))
             path.write_text(REVIEWED + "\nother:rule:1\n", encoding="ascii")
             self.assertFalse(valid_ignore(path))
             path.write_text(REVIEWED.split(":", 1)[1] + "\n", encoding="ascii")
