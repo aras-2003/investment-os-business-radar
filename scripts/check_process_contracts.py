@@ -223,10 +223,7 @@ def main():
     ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
     errors = validate_processes(registry, tracked)
     if not errors:
-        contents = {
-            name: (ROOT / name).read_bytes()
-            for name in application_source_paths(tracked)
-        }
+        contents = {name: (ROOT / name).read_bytes() for name in application_source_paths(tracked)}
         errors.extend(validate_migrations(ledger, registry, contents, tracked))
     if args.base_sha:
         if not re.fullmatch(r"[0-9a-f]{40}", args.base_sha):
