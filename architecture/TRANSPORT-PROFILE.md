@@ -69,3 +69,8 @@ retention and capacity separately before connecting the worker.
 Production remains blocked under RELEASE-POLICY.md. An actual production
 promotion needs the full source-family cutover, rollback and owner approval
 for exact protected main SHA and artifact.
+
+## NBP candidate
+
+See [NBP-ADAPTER-CANDIDATE.md](NBP-ADAPTER-CANDIDATE.md) for the next scoped
+fixture and acceptance gate. This is not application admission or production approval.

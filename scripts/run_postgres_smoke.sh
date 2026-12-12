@@ -87,3 +87,6 @@ echo "PASS: NBP capture fingerprint migration and parity rehearsal"
 
 # Qualify transactional behavior offline; no application or transport admission.
 python3 scripts/run_transport_profile.py --container "$name"
+
+# Execute exact non-deployable candidate against signature-compatible offline stub.
+python3 -m scripts.run_nbp_adapter
