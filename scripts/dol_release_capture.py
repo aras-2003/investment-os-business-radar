@@ -38,6 +38,19 @@ def validate_url(url):
 
 def fetch_pdf(url):
     validate_url(url)
+    return fetch_bounded_pdf(url)
+
+
+def fetch_bounded_pdf(url):
+    """Bounded GET to one of the two official archive address formats."""
+    dated = re.fullmatch(r"https://oui\.doleta\.gov/press/(\d{4})/(\d{6})\.pdf", url)
+    if not ARCHIVE.fullmatch(url):
+        if not dated:
+            raise ValueError("DOL_UNAPPROVED_ARCHIVE")
+        year, stamp = dated.groups()
+        day = date(int(year), int(stamp[:2]), int(stamp[2:4]))
+        if stamp[4:] != year[-2:] or dated_archive_url(day) != url:
+            raise ValueError("DOL_UNAPPROVED_ARCHIVE")
     opener = build_opener(NoRedirect())
     request = Request(url, headers={"Accept": "application/pdf", "User-Agent": "BusinessRadar/1.0"})
     with opener.open(request, timeout=20) as response:
@@ -53,10 +66,12 @@ def validate_pdf(pdf):
         raise ValueError("DOL_PDF_SIZE_OR_SIGNATURE")
 
 
-def extract_text(pdf):
+def extract_text(pdf, *, pages=4):
     validate_pdf(pdf)
+    if pages not in (4, 12):
+        raise ValueError("DOL_PAGE_BOUND")
     result = subprocess.run(
-        ["pdftotext", "-layout", "-f", "1", "-l", "4", "-", "-"],
+        ["pdftotext", "-layout", "-f", "1", "-l", str(pages), "-", "-"],
         input=pdf,
         capture_output=True,
         check=True,
@@ -170,15 +185,61 @@ def capture(url, release_date, expected_dates, *, pdf=None):
     }
 
 
+def dated_archive_url(release_date):
+    if type(release_date) is not date:
+        raise ValueError("DOL_TYPED_RELEASE_DATE")
+    return f"https://oui.doleta.gov/press/{release_date.year}/{release_date:%m%d%y}.pdf"
+
+
+def numbered_url(text, release_date):
+    match = one(
+        r"Release Number:\s*USDL\s+(\d{2})-(\d{4})-NAT\b",
+        text,
+        "DOL_RELEASE_NUMBER_MISSING_OR_AMBIGUOUS",
+    )
+    if match[1] != f"{release_date.year % 100:02d}":
+        raise ValueError("DOL_RELEASE_NUMBER_YEAR")
+    return (
+        "https://www.dol.gov/sites/dolgov/files/OPA/newsreleases/ui-claims/"
+        f"{release_date.year}{match[2]}.pdf"
+    )
+
+
+def capture_dated(release_date, expected_dates):
+    """Resolve the actual edition with two bounded GETs, no latest-PDF fallback."""
+    discovery_url = dated_archive_url(release_date)
+    archive_pdf = fetch_bounded_pdf(discovery_url)
+    archive_text = extract_text(archive_pdf, pages=12)
+    archive_rows = parse_release(
+        "\f".join(archive_text.split("\f")[:4]), release_date, expected_dates
+    )
+    url = numbered_url(archive_text, release_date)
+    result = capture(url, release_date, expected_dates)
+    if result["rows"] != archive_rows:
+        raise ValueError("DOL_ARCHIVE_MIRROR_PAIR_MISMATCH")
+    result["archive_discovery"] = {
+        "source_url": discovery_url,
+        "sha256": hashlib.sha256(archive_pdf).hexdigest(),
+        "bytes": len(archive_pdf),
+        "pair_parity": True,
+    }
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--url", required=True)
+    parser.add_argument("--url", help="Exact numbered PDF; omit for dated archive discovery.")
     parser.add_argument("--release-date", type=date.fromisoformat, required=True)
     parser.add_argument("--expected-dates", nargs=2, type=date.fromisoformat, required=True)
     parser.add_argument("--pdf", type=Path, help="Local TEST fixture; never proof of live capture.")
     args = parser.parse_args()
-    pdf = args.pdf.read_bytes() if args.pdf else None
-    result = capture(args.url, args.release_date, args.expected_dates, pdf=pdf)
+    if args.pdf and not args.url:
+        parser.error("--pdf requires --url for local fixture identification")
+    if args.url:
+        pdf = args.pdf.read_bytes() if args.pdf else None
+        result = capture(args.url, args.release_date, args.expected_dates, pdf=pdf)
+    else:
+        result = capture_dated(args.release_date, args.expected_dates)
     print(json.dumps(result, sort_keys=True))
 
 
