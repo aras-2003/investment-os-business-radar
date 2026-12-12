@@ -76,6 +76,7 @@ BEGIN
                 'source_attribution','Narodowy Bank Polski https://www.nbp.pl',
                 'secondary_crosscheck',api_url,'capture_method','automated_nbp_table_a_pair_v2',
                 'capture_time_basis','FIRST_DATABASE_OBSERVATION','point_in_time_certified',false,
+                'pair_execution_id',e.execution_id,
                 'api_capture_id',captured->>'api_id','api_sha256',captured->>'api_sha256',
                 'html_capture_id',captured->>'html_id','html_sha256',captured->>'html_sha256')
         ) RETURNING observation_id INTO obs_id;
