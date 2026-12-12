@@ -7,6 +7,11 @@ import re
 import subprocess
 from pathlib import Path, PurePosixPath
 
+if __package__:
+    from scripts.repository_layout import application_source_paths
+else:
+    from repository_layout import application_source_paths
+
 ROOT = Path(__file__).resolve().parents[1]
 LIMITS = {"atomic": 100, "domain": 200, "orchestration": 150}
 LAYERS = {"bronze": "B", "silver": "S", "gold": "G"}
@@ -220,8 +225,7 @@ def main():
     if not errors:
         contents = {
             name: (ROOT / name).read_bytes()
-            for name in tracked
-            if name.startswith("business-radar/")
+            for name in application_source_paths(tracked)
         }
         errors.extend(validate_migrations(ledger, registry, contents, tracked))
     if args.base_sha:
