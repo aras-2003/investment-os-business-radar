@@ -100,6 +100,11 @@ def analyze(sql, kind="atomic"):
 
 def main():
     paths = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
+    from scripts.check_pure_plpgsql import check_function
+    from scripts.process_profiles import plpgsql_paths
+
+    ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
+    procedural = plpgsql_paths(ledger)
     errors = []
     count = 0
     for name in paths:
@@ -110,6 +115,12 @@ def main():
         if not name.lower().endswith(".sql"):
             continue
         count += 1
+        if name in procedural:
+            try:
+                errors.extend(check_function((ROOT / name).read_text(), procedural[name]))
+            except Exception:
+                errors.append("Registered procedural profile failed (redacted)")
+            continue
         if not name.startswith("tests/fixtures/") and name not in {
             "business-radar/bronze/nbp/transport_status_v1.sql",
             "business-radar/bronze/nbp/dispatch_status_v1.sql",

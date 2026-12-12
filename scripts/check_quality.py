@@ -6,8 +6,10 @@ import subprocess
 from pathlib import Path
 
 if __package__:
+    from scripts.process_profiles import plpgsql_paths
     from scripts.repository_layout import LAYOUT_DOCS, validate_layout
 else:
+    from process_profiles import plpgsql_paths
     from repository_layout import LAYOUT_DOCS, validate_layout
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -80,7 +82,9 @@ def validate(matrix):
     return errors
 
 
-def allowed_bootstrap_path(name):
+def allowed_bootstrap_path(name, procedural_paths=()):
+    if name in procedural_paths:
+        return True  # Contract, static and isolated PostgreSQL gates still mandatory.
     if name in LAYOUT_DOCS:
         return True  # Exact documentation-only paths, verified below.
     if name in {
@@ -104,11 +108,13 @@ def main():
     args = parser.parse_args()
     matrix = json.loads((ROOT / "architecture/quality-matrix.json").read_text())
     errors = validate(matrix)
+    ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
+    procedural = plpgsql_paths(ledger)
     tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
     errors.extend(
         "Unreconciled application source path (redacted)"
         for name in tracked
-        if name and not allowed_bootstrap_path(name)
+        if name and not allowed_bootstrap_path(name, procedural)
     )
     errors.extend(validate_layout(set(tracked)))
     if args.release:

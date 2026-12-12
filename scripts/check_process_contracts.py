@@ -8,8 +8,10 @@ import subprocess
 from pathlib import Path, PurePosixPath
 
 if __package__:
+    from scripts.process_profiles import pure_profile_valid
     from scripts.repository_layout import application_source_paths
 else:
+    from process_profiles import pure_profile_valid
     from repository_layout import application_source_paths
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -121,15 +123,7 @@ def validate_processes(registry, tracked):
             errors.append("Invalid resource budget")
         elif not 0 < budget["max_formatted_loc"] <= LIMITS[kind]:
             errors.append("Process exceeds architecture LOC budget")
-        # Only the existing pure SQL profile is qualified; never infer support for others.
-        if (
-            row.get("test_profile") != "pure_sql_atom_v1"
-            or kind != "atomic"
-            or effects != []
-            or not isinstance(budget, dict)
-            or any(budget.get(k) != 0 for k in ("relation_reads", "writes", "network_calls"))
-            or row.get("status") != "PILOT_NOT_CONNECTED"
-        ):
+        if not pure_profile_valid(row):
             errors.append("Unqualified process profile or status")
     return errors
 
