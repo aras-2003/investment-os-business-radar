@@ -46,3 +46,11 @@ source and egress gates.
    No duplicate table or scheduler; isolate latest vintage from PIT, retain
    exact lineage and read-only review. Explicit exact-main protected release
    and separate data operation required. No manual PROD DDL or data load.
+
+## Shared Bronze v3 candidate
+
+The historical capture uses the existing shared capture relation, not another
+provider table. BR-B-SHARED-03 extends only the exact source constraint for
+BLS_EMP_HISTORY_V1; TEST-only admission is separate from the shared production
+schema and source qualification. The historical data remain private research
+until a qualified shared persistence/reader path is promoted.

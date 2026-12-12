@@ -866,6 +866,54 @@
         "dependency_fixture": "tests/fixtures/control_finalize_dependencies.sql",
         "dependency_fixture_sha256": "54ad0cb9a46281531f593702f1ae21006d4ab1095b1528713ee04c7478b4834c"
       }
+    },
+    {
+      "id": "BR-B-SHARED-03",
+      "process_id": "B.SHARED.CAPTURE.001",
+      "version": "3.0.0",
+      "path": "business-radar/bronze/shared/capture_schema_v3.sql",
+      "sha256": "d9c80b4cc206f7308b9483dad42b4aa2d05d2374356fd66e6bda8ea15915106c",
+      "depends_on": [
+        "BR-B-SHARED-02"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit. After commit preserve evidence; restore v2 only if no BLS history rows through a reviewed corrective migration.",
+      "test": "tests/fixtures/bronze_capture_bls_scope_parity.sql",
+      "contract": {
+        "id": "B.SHARED.CAPTURE.001",
+        "layer": "bronze",
+        "type": "SCHEMA",
+        "class": "atomic",
+        "purpose": "Extend the shared private Bronze evidence relation to bounded BLS latest-vintage historical JSON, preserving Treasury and DOL.",
+        "algorithm": "Replace only capture_source_scope atomically, retaining exact Treasury and DOL predicates; admit the fixed BLS history URL, media, parser version and 256 KiB body bound. Preserve RLS, ACL, digest, deduplication and timestamps.",
+        "version": "3.0.0",
+        "depends_on": [],
+        "source": "business-radar/bronze/shared/capture_schema_v3.sql",
+        "implementation": "investment_os_internal.br_bronze_capture_v1",
+        "input_contract": {
+          "schema": "Exact v2 shared capture relation and existing managed client roles."
+        },
+        "output_contract": {
+          "relation": "Same private capture table; Treasury 64 KiB, DOL numbered PDF 1 MiB, BLS historical JSON 256 KiB; existing generated identity/digest and timestamps."
+        },
+        "scope": "Exact constraint replacement, no runtime grant, source registration, network or canonical data write.",
+        "trigger": "Reviewed TEST migration only; not connected to worker.",
+        "side_effects": [
+          "extend_capture_scope"
+        ],
+        "lineage": "Response bytes and generated SHA-256; source profile and URL, retrieval time, server-recorded time and first parser version.",
+        "idempotency": "Versioned successor to exact v2; execute once after baseline verification under migration ledger.",
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 0,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/bronze_capture_bls_scope_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Atomic constraint replacement, tested rollback; no runtime grants; preserve existing captures.",
+        "test_profile": "bronze_capture_schema_scope_v3"
+      }
     }
   ]
 }
