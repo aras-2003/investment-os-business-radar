@@ -64,6 +64,15 @@ DOL_EDGE_DIAGNOSTIC = {
         "f27784c76e632a2abab026953dffaee3b23c8d4118db6974ec61be0d0f188468"
     ),
 }
+# Versioned Edge transport candidate; not an authorized runtime grant or release.
+EDGE_TRANSPORT_CANDIDATES = {
+    "infrastructure/supabase/treasury_worker_v1.ts": (
+        "3025caf70690ac73e46eedab42e1d1c042403b413a27cc193a61a24b3cda5330"
+    ),
+    "infrastructure/supabase/treasury_worker_entrypoint_v1.ts": (
+        "117a1f2798310b71b394a88b3df643213305265bdd92da340d247e41d9c52370"
+    ),
+}
 BOOTSTRAP_FILES = {
     "README.md",
     "AGENTS.md",
@@ -101,7 +110,7 @@ def validate(matrix):
 
 
 def allowed_bootstrap_path(name, procedural_paths=()):
-    if name in DOL_EDGE_DIAGNOSTIC:
+    if name in DOL_EDGE_DIAGNOSTIC or name in EDGE_TRANSPORT_CANDIDATES:
         return True  # Exact TEST fixture; integrity checked below.
     if name in procedural_paths:
         return True  # Contract, static and isolated PostgreSQL gates still mandatory.
@@ -137,7 +146,7 @@ def main():
         if name and not allowed_bootstrap_path(name, procedural)
     )
     errors.extend(validate_layout(set(tracked)))
-    for path, digest in DOL_EDGE_DIAGNOSTIC.items():
+    for path, digest in (DOL_EDGE_DIAGNOSTIC | EDGE_TRANSPORT_CANDIDATES).items():
         artifact = ROOT / path
         if (
             path not in tracked
@@ -145,7 +154,7 @@ def main():
             or artifact.is_symlink()
             or hashlib.sha256(artifact.read_bytes()).hexdigest() != digest
         ):
-            errors.append("DOL diagnostic fixture identity mismatch")
+            errors.append("Exact Edge artifact identity mismatch")
     if args.release:
         errors.append("RELEASE BLOCKED: executable production evidence gates not implemented")
     for error in errors:

@@ -1,0 +1,50 @@
+# Treasury worker claim boundary — proposed security decision
+
+Status: PROPOSED / NOT AUTHORIZED / NOT DEPLOYED. The Control Plane is
+already installed in TEST. The exact Edge worker source and entrypoint are
+versioned platform transport artifacts, not a new data layer or a scheduler.
+They use only the fixed project-local claim RPC and fixed credential-free
+Treasury GET. No third-party package; no retries, arbitrary URL or logs
+containing credentials/payloads. Total worker deadline 18 seconds, claim
+deadline 3 seconds, source deadline 15 seconds, XML bound 64 KiB.
+
+## Proposed narrow bridge
+
+Use a dedicated non-exposed schema for the privileged implementation, with
+a fixed Treasury process ID and current approved route check. It consumes only
+a matching pending execution's unexpired one-time claim through the installed
+Control Plane atom. No caller-supplied process, arbitrary SQL, data access,
+publication, or source URL. Return one boolean only. Expose a single public
+SECURITY INVOKER wrapper `br_worker_claim_treasury_v1(uuid,text)`, revoke
+PUBLIC/anon/authenticated and explicitly grant EXECUTE only to service_role.
+The private implementation has an empty search_path, exact reviewed privileges
+and checks the verified server-side caller; never expose its schema through
+the Data API. The dedicated schema USAGE and exact function EXECUTE must be
+the only new privileges for service_role. Do not grant the service role
+USAGE on investment_os_internal, SELECT/UPDATE on the execution register,
+Bronze, Vault or arbitrary internal RPCs. Existing server-only Edge service
+credential is used only for the project-local claim request, never queued or
+sent to Treasury. Exact ownership and ACL must be reviewed before activation.
+This is a deliberate security boundary change, not a workaround for permission
+denial. Owner approval is required before creating or granting it.
+
+## Admission sequence
+
+1. Approve exact bridge scope and review effective exposed schemas, role paths,
+   indirect calls, and shared pg_net queue/response integrity against managed
+   egress requirements. The one-time token alone is not caller authentication.
+2. Version and test bridge and exact ACL; deny wrong role, process, expiry,
+   revoked authority, repeated claim; prove no broader privileges.
+3. Deploy exact worker to TEST with gateway JWT verification enabled; provision
+   a disabled, target-bound private route with verified project public anon JWT.
+   Enable only after approved boundary review; perform one real dispatch,
+   committed claim and finalization; repeat/replay must not duplicate capture.
+4. Disable test route and verify response cleanup and evidence. Only then
+   consider shared scheduling and protected package promotion.
+
+No production, runtime grant, live request, private configuration, schedule or
+change to H.15 is authorized by this PR. No new secrets or paid infrastructure
+are required for the proposed worker; existing server credential must remain
+server-only. If the private RPC boundary cannot be proven, stop rather than
+grant broader access. First production cutover requires separate exact-main
+approval and protected CD.
