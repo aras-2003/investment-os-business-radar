@@ -1,0 +1,34 @@
+"""Execute exact registered Bronze schema in an isolated disposable database."""
+
+import argparse
+import hashlib
+import json
+import subprocess
+from pathlib import Path
+
+from scripts.check_bronze_schema import check_schema, schema_paths
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def run(container):
+    ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
+    for path, contract in schema_paths(ledger).items():
+        entry = next(row for row in ledger["migrations"] if row["path"] == path)
+        raw = (ROOT / path).read_bytes()
+        if hashlib.sha256(raw).hexdigest() != entry["sha256"] or check_schema(raw.decode(), contract):
+            raise ValueError("Unverified Bronze schema bytes")
+        db = "bronze_schema_admission"
+        subprocess.run(["docker", "exec", container, "createdb", "-U", "postgres", db], check=True)
+        cmd = ["docker", "exec", "-i", container, "psql", "-X", "-v", "ON_ERROR_STOP=1",
+               "--single-transaction", "-U", "postgres", "-d", db]
+        subprocess.run(cmd, input=b"CREATE SCHEMA investment_os_internal;", check=True)
+        subprocess.run(cmd, input=raw, check=True)
+        subprocess.run(cmd, input=(ROOT / contract["test"]).read_bytes(), check=True)
+        print("PASS: exact registered Bronze schema, constraints and target ACL rehearsal")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--container", required=True)
+    run(parser.parse_args().container)
