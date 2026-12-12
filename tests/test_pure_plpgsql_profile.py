@@ -3,7 +3,7 @@ import json
 import unittest
 from pathlib import Path
 
-from scripts.check_pure_plpgsql import check_function, check_tokens
+from scripts.check_pure_plpgsql import check_expressions, check_function, check_tokens
 from scripts.process_profiles import PURE_PLPGSQL, plpgsql_paths, pure_profile_valid
 
 SAMPLE = json.loads(
@@ -53,6 +53,23 @@ class PureProfileTests(unittest.TestCase):
         ):
             with self.subTest(body=body):
                 self.assertTrue(check_tokens(body))
+
+    def test_embedded_relation_and_clock(self):
+        for body in (
+            "SELECT 1 FROM example",
+            "SELECT current_date",
+        ):
+            sql = SAMPLE["source"].replace("RETURN abs(value);", f"RETURN ({body});")
+            self.assertTrue(check_expressions(sql))
+
+    def test_acl_scope(self):
+        sql = SAMPLE["source"].replace(
+            "FROM PUBLIC, anon, authenticated", "FROM PUBLIC"
+        )
+        self.assertIn(
+            "ACL revoke must match exact function signature and roles",
+            check_function(sql, SAMPLE["contract"]),
+        )
 
     def test_reject_unsafe_function_options(self):
         for text in (
