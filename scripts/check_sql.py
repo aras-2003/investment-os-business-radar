@@ -100,14 +100,19 @@ def analyze(sql, kind="atomic"):
 
 def main():
     paths = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
+    from scripts.check_bounded_append import check_function as check_append
     from scripts.check_pure_plpgsql import check_function
-    from scripts.process_profiles import plpgsql_paths
+    from scripts.process_profiles import append_paths, dependency_fixtures, plpgsql_paths
 
     ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
     procedural = plpgsql_paths(ledger)
+    append = append_paths(ledger)
+    fixtures = dependency_fixtures(ledger)
     errors = []
     count = 0
     for name in paths:
+        if name in fixtures:
+            continue  # Validated with digest and isolated runtime by append profile.
         if name in ADAPTER_FIXTURES:
             continue  # Exact TEST fixtures, validated below by their dedicated gate.
         if name in CATALOG_EXPORTS:
@@ -115,6 +120,15 @@ def main():
         if not name.lower().endswith(".sql"):
             continue
         count += 1
+        if name in append:
+            try:
+                errors.extend(check_append((ROOT / name).read_text(), append[name]))
+                from scripts.run_bounded_append import verify_fixture
+
+                verify_fixture(append[name])
+            except Exception:
+                errors.append("Registered append profile failed (redacted)")
+            continue
         if name in procedural:
             try:
                 errors.extend(check_function((ROOT / name).read_text(), procedural[name]))
