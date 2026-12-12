@@ -16,6 +16,9 @@ LEDGER = json.loads((ROOT / "architecture/migrations.json").read_text())
 SOURCE = REGISTRY["processes"][0]["source"]
 TEST = REGISTRY["processes"][0]["test"]
 TRACKED = {row[key] for row in REGISTRY["processes"] for key in ("source", "test")}
+TRACKED.update(
+    row["dependency_fixture"] for row in REGISTRY["processes"] if "dependency_fixture" in row
+)
 CONTENTS = {row["path"]: (ROOT / row["path"]).read_bytes() for row in LEDGER["migrations"]}
 
 
@@ -31,6 +34,14 @@ class ProcessContractTests(unittest.TestCase):
 
     def test_missing_test(self):
         self.assertTrue(validate_processes(REGISTRY, {SOURCE}))
+
+    def test_missing_append_fixture(self):
+        for row in REGISTRY["processes"]:
+            if "dependency_fixture" in row:
+                with self.subTest(process=row["id"]):
+                    self.assertTrue(
+                        validate_processes(REGISTRY, TRACKED - {row["dependency_fixture"]})
+                    )
 
     def test_unregistered_source(self):
         extra = "business-radar/bronze/x.sql"
