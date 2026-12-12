@@ -4,13 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       package:
-        description: Qualified release package
+        description: Release package (new packages preflight only)
         required: true
         type: choice
-        options: [NBP, BLS, BRONZE]
+        options: [NBP, BLS, BRONZE, DOL, TREASURY, SHARED_FINALIZER, BEA, FED, CENSUS, ETFIQ]
         default: NBP
       mode:
-        description: Verify, BLS private read-only preflight, or deploy
+        description: Verify, protected private read-only preflight, or deploy
         required: true
         type: choice
         options: [verify, preflight, deploy]
@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   verify:
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && (inputs.mode != 'preflight' || inputs.package != 'BLS')
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && (inputs.package == 'NBP' || inputs.package == 'BLS' || inputs.package == 'BRONZE') && inputs.mode != 'preflight'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -60,7 +60,7 @@ jobs:
 
   deploy-package:
     needs: verify
-    if: inputs.mode == 'deploy' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    if: inputs.mode == 'deploy' && (inputs.package == 'NBP' || inputs.package == 'BLS' || inputs.package == 'BRONZE') && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     environment: production
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -105,3 +105,29 @@ jobs:
           BR_RELEASE_MODE: ${{ inputs.mode }}
           BR_PRIVATE_READ_TOKEN: ${{ secrets.BR_PRIVATE_READ_TOKEN }}
         run: python3 -m scripts.bls_private_preflight
+
+  candidate-private-preflight:
+    if: inputs.mode == 'preflight' && inputs.package != 'NBP' && inputs.package != 'BLS' && inputs.package != 'BRONZE' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    environment: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Validate immutable private package (no database credentials)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BR_RELEASE_PACKAGE: ${{ inputs.package }}
+          BR_RELEASE_MODE: ${{ inputs.mode }}
+          BR_PRIVATE_READ_TOKEN: ${{ secrets.BR_PRIVATE_READ_TOKEN }}
+        run: python3 -m scripts.candidate_private_preflight
+
+  reject-unadmitted-mode:
+    if: github.ref != 'refs/heads/main' || ((inputs.package == 'NBP' || inputs.package == 'BRONZE') && inputs.mode == 'preflight') || (inputs.package != 'NBP' && inputs.package != 'BLS' && inputs.package != 'BRONZE' && inputs.mode != 'preflight')
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          echo 'BLOCKED: package or mode not admitted'
+          exit 1

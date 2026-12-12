@@ -1,0 +1,68 @@
+import base64
+import hashlib
+import json
+import unittest
+
+from scripts.candidate_private_preflight import CANDIDATES, FILES, read_file, verify_candidate
+from scripts.release_packages import require_package
+
+PRIVATE = "a" * 40
+
+
+class CandidatePreflightTests(unittest.TestCase):
+    def setUp(self):
+        self.data = {name: name.encode() for name in FILES}
+        self.manifest = {
+            "schema_version": 1,
+            "package": "DOL",
+            "scope": "TEST_REHEARSED_CANDIDATE",
+            "files": {name: hashlib.sha256(raw).hexdigest() for name, raw in self.data.items()},
+        }
+
+    def read(self, package, private, name):
+        self.assertEqual(private, PRIVATE)
+        if name == "manifest.json":
+            return json.dumps(self.manifest).encode()
+        return self.data[name]
+
+    def test_exact_package_and_digest(self):
+        self.assertRegex(verify_candidate("DOL", PRIVATE, self.read), r"^[a-f0-9]{64}$")
+        self.data["forward.sql"] = b"changed"
+        with self.assertRaises(ValueError):
+            verify_candidate("DOL", PRIVATE, self.read)
+
+    def test_cross_package_and_wrong_scope(self):
+        with self.assertRaises(ValueError):
+            verify_candidate("TREASURY", PRIVATE, self.read)
+        self.manifest["scope"] = "PRODUCTION_AUTHORIZED"
+        with self.assertRaises(ValueError):
+            verify_candidate("DOL", PRIVATE, self.read)
+
+    def test_no_production_executor_admission(self):
+        for package in CANDIDATES:
+            with self.subTest(package=package):
+                with self.assertRaises(ValueError):
+                    require_package(package)
+
+    def test_fixed_private_path(self):
+        path = "releases/packages/dol/candidate-v1/forward.sql"
+        raw = b"test"
+
+        def fetch(endpoint):
+            self.assertEqual(endpoint, f"contents/{path}?ref={PRIVATE}")
+            return {
+                "type": "file",
+                "path": path,
+                "encoding": "base64",
+                "size": len(raw),
+                "content": base64.b64encode(raw).decode(),
+            }
+
+        self.assertEqual(read_file("DOL", PRIVATE, "forward.sql", fetch), raw)
+        for package, filename in (("../DOL", "forward.sql"), ("DOL", "../forward.sql")):
+            with self.assertRaises(ValueError):
+                read_file(package, PRIVATE, filename, fetch)
+
+
+if __name__ == "__main__":
+    unittest.main()
