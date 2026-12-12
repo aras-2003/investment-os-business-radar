@@ -10,14 +10,14 @@ CREATE TABLE public.ci_nbp_occurrence(
     occurrence_id bigint,source_group text,source_date date,indicator_code text,source_provider text,
     status text,next_check_at timestamptz,expected_dates date[]);
 CREATE FUNCTION public.decision_radar_occurrence_queue_v1(timestamptz)
-RETURNS SETOF public.ci_nbp_occurrence LANGUAGE sql AS $
+RETURNS SETOF public.ci_nbp_occurrence LANGUAGE sql AS $fixture$
     SELECT *
     FROM public.ci_nbp_occurrence
-$;
+$fixture$;
 CREATE FUNCTION public.decision_radar_warsaw_slot_v1(timestamptz,text)
-RETURNS timestamptz LANGUAGE sql AS $
+RETURNS timestamptz LANGUAGE sql AS $fixture$
     SELECT date_trunc('day', $1, 'Europe/Warsaw')
-$;
+$fixture$;
 CREATE FUNCTION net.http_get(text,jsonb,jsonb,integer)
 RETURNS bigint
 LANGUAGE sql
@@ -25,5 +25,5 @@ VOLATILE
 SECURITY INVOKER
 SET search_path = ''
 AS $mock$
-    SELECT net.http_post($1, '{}'::jsonb, $2, $3, $4)
+    SELECT net.http_post($1, '{}', $2, $3, $4)
 $mock$;
