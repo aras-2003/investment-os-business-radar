@@ -38,7 +38,7 @@ The production runner supports two explicit evidence sources:
   BR_PRIVATE_READ_TOKEN as a fine-grained read-only Contents token for the
   private companion repository, with expiry. No per-package secret.
 
-Only the protected deployment job receives the token. The reader verifies
+Only the protected deployment or preflight job receives the token. The reader verifies
 private repository identity, resolves the registry branch once, fetches the
 fixed package path at that exact commit, bounds file size and validates the
 envelope. Existing package validators still check freshness, candidate,
@@ -56,14 +56,17 @@ Select package and verify or deploy. The workflow resolves successful exact-main
 CI automatically. NBP also resolves and verifies its candidate digest. No manual
 hash or approval comment for NBP: the actual owner review of the same immutable
 workflow run is required, with successful verify job and revalidation on deploy.
-BLS still requires its private SHA and private candidate digest and exact comment.
+BLS automatically resolves its private SHA and candidate digest from the
+successful exact-main protected preflight. Both packages require owner
+approval of the same immutable deploy run with successful verify job.
 Fresh NBP evidence may be rebound only across explicitly reviewed non-runtime
 changes, after baseline artifact identity, unchanged forward/rollback bytes and
 ancestry verification. Original review age and private fingerprints remain intact.
 Unknown changes or expired reviews block. Automatic evidence generation for new
 runtime changes and standing routine deployment authorization are not yet active.
 No automatic first cutover or bypass of environment approval.
-For BLS the approval additionally binds private main: `BLS PUBLIC_SHA PRIVATE_SHA CANDIDATE_SHA256`.
+For BLS, immutable verify outputs additionally pin the private main, ZIP digest
+and preflight run ID; deploy rechecks that exact identity before rebuilding.
 See [BLS CD](BLS-PRODUCTION-CD.md). Only deploy job receives private evidence and database connection secrets.
 No change to the whole-platform release gate, scheduler or production data.
 
@@ -72,7 +75,6 @@ stage codes without logging values. Both checks run before database connection.
 Do not retry ambiguous production outcomes automatically.
 
 For BLS, mode `preflight` resolves the private main and exact ZIP digest
-using the existing protected environment and read-only token. Leave both
-identity inputs empty. It receives no database credentials, does not execute
+using the existing protected environment and read-only token. It receives no database credentials, does not execute
 SQL and cannot trigger deploy. Approval of this run is not release approval.
 NBP's existing verify/deploy and evidence registry paths remain unchanged.

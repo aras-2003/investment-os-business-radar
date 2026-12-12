@@ -15,16 +15,6 @@ on:
         type: choice
         options: [verify, preflight, deploy]
         default: verify
-      private_sha:
-        description: Exact private main commit for BLS; leave empty for NBP
-        required: false
-        type: string
-        default: ''
-      candidate_sha256:
-        description: BLS private candidate SHA256 only; leave empty for NBP
-        required: false
-        type: string
-        default: ''
 
 permissions:
   contents: read
@@ -42,6 +32,8 @@ jobs:
     outputs:
       ci_run_id: ${{ steps.resolve.outputs.ci_run_id }}
       candidate_sha256: ${{ steps.resolve.outputs.candidate_sha256 }}
+      private_sha: ${{ steps.resolve.outputs.private_sha }}
+      preflight_run_id: ${{ steps.resolve.outputs.preflight_run_id }}
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -52,8 +44,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           BR_RELEASE_PACKAGE: ${{ inputs.package }}
-          PRIVATE_SHA: ${{ inputs.private_sha }}
-          REQUESTED_CANDIDATE: ${{ inputs.candidate_sha256 }}
           BR_RELEASE_MODE: ${{ inputs.mode }}
         run: python3 -m scripts.resolve_package_release
       - name: Verify live protections and exact-main CI
@@ -61,15 +51,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BR_RELEASE_PACKAGE: ${{ inputs.package }}
           CI_RUN_ID: ${{ steps.resolve.outputs.ci_run_id }}
-          PRIVATE_SHA: ${{ inputs.private_sha }}
+          PRIVATE_SHA: ${{ steps.resolve.outputs.private_sha }}
+          BLS_PREFLIGHT_RUN_ID: ${{ steps.resolve.outputs.preflight_run_id }}
           CANDIDATE_SHA256: ${{ steps.resolve.outputs.candidate_sha256 }}
         run: |
           python3 -m scripts.package_cd verify
-          if [ "$BR_RELEASE_PACKAGE" = BLS ]; then
-            printf 'Owner approval comment: BLS %s %s %s\n' "$GITHUB_SHA" "$PRIVATE_SHA" "$CANDIDATE_SHA256"
-          else
-            printf 'Owner approval identity (no comment required): %s %s %s\n' "$BR_RELEASE_PACKAGE" "$GITHUB_SHA" "$CANDIDATE_SHA256"
-          fi
+          printf 'Owner approval identity (no comment required): %s %s %s %s\n' "$BR_RELEASE_PACKAGE" "$GITHUB_SHA" "$PRIVATE_SHA" "$CANDIDATE_SHA256"
 
   deploy-package:
     needs: verify
@@ -88,7 +75,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BR_RELEASE_PACKAGE: ${{ inputs.package }}
           CI_RUN_ID: ${{ needs.verify.outputs.ci_run_id }}
-          PRIVATE_SHA: ${{ inputs.private_sha }}
+          PRIVATE_SHA: ${{ needs.verify.outputs.private_sha }}
+          BLS_PREFLIGHT_RUN_ID: ${{ needs.verify.outputs.preflight_run_id }}
           CANDIDATE_SHA256: ${{ needs.verify.outputs.candidate_sha256 }}
           BR_RELEASE_EVIDENCE_SOURCE: ${{ vars.BR_RELEASE_EVIDENCE_SOURCE || 'secret' }}
           BR_RELEASE_EVIDENCE: ${{ vars.BR_RELEASE_EVIDENCE_SOURCE != 'private_git' && secrets.BR_RELEASE_EVIDENCE || '' }}
@@ -115,7 +103,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BR_RELEASE_PACKAGE: ${{ inputs.package }}
           BR_RELEASE_MODE: ${{ inputs.mode }}
-          PRIVATE_SHA: ${{ inputs.private_sha }}
-          REQUESTED_CANDIDATE: ${{ inputs.candidate_sha256 }}
           BR_PRIVATE_READ_TOKEN: ${{ secrets.BR_PRIVATE_READ_TOKEN }}
         run: python3 -m scripts.bls_private_preflight
