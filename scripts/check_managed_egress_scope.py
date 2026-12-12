@@ -1,0 +1,113 @@
+"""Check scoped managed egress evidence; never authorize deployment."""
+
+import argparse
+import json
+import re
+import sys
+from datetime import datetime, timedelta, timezone
+
+from scripts.check_managed_egress import assess, string_set
+
+PROFILE = "managed_egress_public_v1"
+FAMILIES = {
+    "NBP_FX": {
+        ("GET", "https://nbp.pl/statystyka-i-sprawozdawczosc/kursy/tabela-a/"),
+        ("GET", "https://api.nbp.pl/api/exchangerates/rates/a/usd/?format=json"),
+    },
+    "BLS_EMP": {("POST", "https://api.bls.gov/publicAPI/v1/timeseries/data/")},
+}
+PRIVATE_SCHEMAS = {
+    "net",
+    "radar_runtime",
+    "radar_census_runtime",
+    "radar_eodhd_http",
+    "investment_os_internal",
+}
+
+
+def scoped_requests(rows):
+    if not isinstance(rows, list) or not rows:
+        return None
+    if not all(
+        isinstance(row, dict)
+        and set(row) == {"method", "url"}
+        and isinstance(row["method"], str)
+        and isinstance(row["url"], str)
+        for row in rows
+    ):
+        return None
+    result = {(row["method"], row["url"]) for row in rows}
+    return result if len(result) == len(rows) else None
+
+
+def assess_scope(catalog, evidence, *, family, target_ref, commit, now):
+    """Require private reviewed evidence bound to one family, target and commit."""
+    if family not in FAMILIES:
+        return "BLOCKED", ["unsupported_source_family"]
+    status, reasons = assess(catalog, evidence)
+    if not isinstance(evidence, dict):
+        return "UNVERIFIED", reasons
+    failures = list(reasons) if status == "BLOCKED" else []
+    missing = list(reasons) if status == "UNVERIFIED" else []
+    identity = {
+        "profile": PROFILE,
+        "source_group": family,
+        "target_ref": target_ref,
+        "commit_sha": commit,
+    }
+    if not target_ref or not re.fullmatch(r"[0-9a-f]{40}", commit):
+        failures.append("invalid_expected_identity")
+    for key, value in identity.items():
+        if key not in evidence:
+            missing.append(key)
+        elif evidence[key] != value:
+            failures.append(f"{key}_mismatch")
+    try:
+        reviewed = datetime.fromisoformat(evidence["reviewed_at"])
+        if reviewed.tzinfo is None or now.tzinfo is None:
+            raise ValueError("timezone required")
+        if not timedelta(0) <= now - reviewed <= timedelta(hours=24):
+            failures.append("stale_or_future_review")
+    except (KeyError, TypeError, ValueError):
+        missing.append("reviewed_at")
+    requests = scoped_requests(evidence.get("requests"))
+    if requests is None:
+        missing.append("requests")
+    elif requests != FAMILIES[family]:
+        failures.append("request_scope_mismatch")
+    api = evidence.get("api_config")
+    if isinstance(api, dict):
+        schemas = string_set(api.get("exposed_schemas"))
+        if schemas is not None and schemas & PRIVATE_SCHEMAS:
+            failures.append("private_schema_exposed")
+    if failures:
+        return "BLOCKED", failures + missing
+    if missing:
+        return "UNVERIFIED", missing
+    return "READY_FOR_SCOPED_REVIEW", []
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--family", choices=sorted(FAMILIES), required=True)
+    parser.add_argument("--target-ref", required=True)
+    parser.add_argument("--commit", required=True)
+    args = parser.parse_args()
+    try:
+        document = json.load(sys.stdin)
+        status, reasons = assess_scope(
+            document["catalog"],
+            document["evidence"],
+            family=args.family,
+            target_ref=args.target_ref,
+            commit=args.commit,
+            now=datetime.now(timezone.utc),
+        )
+    except (ValueError, KeyError, TypeError):
+        status, reasons = "UNVERIFIED", ["invalid input"]
+    print(json.dumps({"status": status, "reasons": reasons, "release_authorized": False}))
+    return 0 if status == "READY_FOR_SCOPED_REVIEW" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
