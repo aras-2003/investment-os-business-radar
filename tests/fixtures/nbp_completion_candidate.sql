@@ -131,6 +131,13 @@ BEGIN
             'https://nbp.pl/statystyka-i-sprawozdawczosc/kursy/tabela-a/',
             v_failure, v_detail
         );
+        SELECT r.recorded_at INTO STRICT v_receipt_at
+        FROM public.decision_radar_ingestion_receipts r
+        WHERE r.run_key = j.run_key AND r.indicator_code = 'DR_RAW_NBP_USDPLN_MID'
+            AND r.source_provider = 'NBP official Table A HTML manual' AND r.status = 'FAILED';
+        IF v_receipt_at IS NULL THEN
+            RAISE EXCEPTION 'Missing failure receipt timestamp';
+        END IF;
         v_status := 'FAILED';
     END IF;
 
