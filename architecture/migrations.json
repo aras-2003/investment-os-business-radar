@@ -339,7 +339,7 @@
       "process_id": "B.TREASURY.PARSE.001",
       "version": "1.0.0",
       "path": "business-radar/bronze/treasury/parse_snapshot_v1.sql",
-      "sha256": "c4cdc6f44385cd5bb12c56e55e5f6f273a4f91b952cd805fad2d3c834dc1f655",
+      "sha256": "027639edcbeb1896cdb09daf3059df6b60c272f475e42d1ef529b0ee3705855c",
       "depends_on": [],
       "status": "TEST_ONLY",
       "rollback": "Transactional rollback before commit; remove exact new signature via corrective migration on protected main after commit. No production authorization.",
