@@ -32,10 +32,13 @@ def main():
     stage = "RUN_ORIGIN"
     try:
         commit = check_origin(os.environ)
-        stage = "PUBLIC_MAIN_CI_PROTECTION"
+        stage = "PUBLIC_MAIN_DRIFT"
         exact_main(commit)
+        stage = "PUBLIC_PROTECTION"
         verify_protection(PUBLIC)
+        stage = "PUBLIC_CI_NOT_READY_OR_FAILED"
         run_id = resolve_ci_run(PUBLIC, commit)
+        stage = "PUBLIC_CI_ARTIFACT"
         verify_main(PUBLIC, commit, run_id)
         stage = "PRIVATE_TOKEN_OR_MAIN"
         branch = private_api("branches/main")

@@ -1,7 +1,9 @@
+import json
 import unittest
+from unittest.mock import patch
 
 from scripts.check_package_cd_protection import check_approval, check_verified_job
-from scripts.resolve_package_release import select_run
+from scripts.resolve_package_release import resolve_ci_run, select_run
 
 SHA = "a" * 40
 DIGEST = "b" * 64
@@ -57,3 +59,48 @@ class ResolveReleaseTests(unittest.TestCase):
         for changed in (dict(job, conclusion="failure"), dict(job, run_id=11)):
             with self.assertRaises(ValueError):
                 check_verified_job(run, {"jobs": [changed]}, REPO, SHA, "10")
+
+    def test_wait_for_pending_exact_main_ci(self):
+        pending = dict(self.row, status="in_progress", conclusion=None)
+        with (
+            patch(
+                "scripts.resolve_package_release.api",
+                side_effect=[
+                    json.dumps({"workflow_runs": []}),
+                    json.dumps({"workflow_runs": [pending]}),
+                    json.dumps({"workflow_runs": [self.row]}),
+                ],
+            ) as fetch,
+            patch("scripts.resolve_package_release.time.sleep") as sleep,
+        ):
+            self.assertEqual(resolve_ci_run(REPO, SHA), "10")
+            self.assertEqual(fetch.call_count, 3)
+            self.assertEqual(sleep.call_count, 2)
+            self.assertTrue(all("status=success" not in x.args[1] for x in fetch.call_args_list))
+
+    def test_fail_without_wait_on_terminal_ci_failure(self):
+        failed = dict(self.row, id=11, conclusion="failure")
+        with (
+            patch(
+                "scripts.resolve_package_release.api",
+                return_value=json.dumps({"workflow_runs": [self.row, failed]}),
+            ),
+            patch("scripts.resolve_package_release.time.sleep") as sleep,
+        ):
+            with self.assertRaisesRegex(ValueError, "Exact-main CI failed"):
+                resolve_ci_run(REPO, SHA)
+            sleep.assert_not_called()
+
+    def test_wait_is_bounded_and_never_uses_old_main(self):
+        old = dict(self.row, head_sha="c" * 40)
+        with (
+            patch(
+                "scripts.resolve_package_release.api",
+                return_value=json.dumps({"workflow_runs": [old]}),
+            ),
+            patch("scripts.resolve_package_release.CI_POLLS", 3),
+            patch("scripts.resolve_package_release.time.sleep") as sleep,
+        ):
+            with self.assertRaisesRegex(ValueError, "wait exhausted"):
+                resolve_ci_run(REPO, SHA)
+            self.assertEqual(sleep.call_count, 2)

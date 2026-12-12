@@ -78,3 +78,11 @@ For BLS, mode `preflight` resolves the private main and exact ZIP digest
 using the existing protected environment and read-only token. It receives no database credentials, does not execute
 SQL and cannot trigger deploy. Approval of this run is not release approval.
 NBP's existing verify/deploy and evidence registry paths remain unchanged.
+
+Exact-main CI resolution waits for a missing or pending authoritative push run
+with at most 19 polls and 90 seconds of sleep. A completed unsuccessful latest
+run, unexpected state, invalid provenance or exhausted wait blocks; no CI is
+rerun and no earlier commit or successful run superseded by a failed one is used.
+BLS preflight distinguishes main drift, protection, CI readiness and artifact
+failure in fixed diagnostic codes. All original artifact and approval checks
+remain mandatory. The workflow retains its existing timeouts.
