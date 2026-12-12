@@ -79,9 +79,12 @@ BEGIN
     IF total <> 12 THEN
         RAISE EXCEPTION 'BLS negative test inventory incomplete';
     END IF;
-    IF has_function_privilege('anon', 'investment_os_internal.br_bronze_bls_parse_current_v1(text,date)', 'EXECUTE')
-        OR has_function_privilege('authenticated', 'investment_os_internal.br_bronze_bls_parse_current_v1(text,date)', 'EXECUTE')
-        OR has_function_privilege('service_role', 'investment_os_internal.br_bronze_bls_parse_current_v1(text,date)', 'EXECUTE') THEN
+    IF has_function_privilege('anon',
+            'investment_os_internal.br_bronze_bls_parse_current_v1(text,date)', 'EXECUTE')
+        OR has_function_privilege('authenticated',
+            'investment_os_internal.br_bronze_bls_parse_current_v1(text,date)', 'EXECUTE')
+        OR has_function_privilege('service_role',
+            'investment_os_internal.br_bronze_bls_parse_current_v1(text,date)', 'EXECUTE') THEN
         RAISE EXCEPTION 'BLS parser exposed to API role';
     END IF;
     RAISE NOTICE 'PASS: 7 observations, deterministic replay, 12 rejection cases and API ACL';
