@@ -5,8 +5,8 @@ import unittest
 from scripts.check_bronze_schema import (
     BLS_SCOPE_PROFILE,
     CONTROL_IDENTITY,
-    CURRENT_SCOPE_PROFILE,
     CONTROL_PROFILE,
+    CURRENT_SCOPE_PROFILE,
     EXPECTED,
     EXPECTED_BLS_SCOPE,
     EXPECTED_CONTROL,
@@ -147,6 +147,8 @@ class BronzeSchemaGateTest(unittest.TestCase):
             EXPECTED_CURRENT_SCOPE.replace("200000", "200001"),
             EXPECTED_CURRENT_SCOPE.replace("BLS_EMP_HISTORY_V1", "UNAPPROVED"),
             EXPECTED_CURRENT_SCOPE.replace("NBP_FX_DAILY_HTML_V1", "UNAPPROVED"),
-            EXPECTED_CURRENT_SCOPE.replace("split_part(source_url,'/',9)", "split_part(source_url,'/',8)"),
+            EXPECTED_CURRENT_SCOPE.replace(
+                "split_part(source_url,'/',9)", "split_part(source_url,'/',8)"
+            ),
         ):
             self.assertTrue(check_schema(changed, row))
