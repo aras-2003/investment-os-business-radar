@@ -1,6 +1,6 @@
--- BR-B-DOL-01: isolated TEST candidate; not an admitted migration.
+-- BR-B-DOL-01: registered pure PL/pgSQL TEST migration candidate.
 -- Decode an already acquired national claims XML snapshot. No I/O or persistence.
-CREATE OR REPLACE FUNCTION investment_os_internal.br_bronze_dol_parse_snapshot_v1(
+CREATE FUNCTION investment_os_internal.br_bronze_dol_parse_snapshot_v1(
     p_body text,
     p_observed_date date
 )
@@ -49,9 +49,13 @@ BEGIN
         RAISE EXCEPTION 'DOL_NATIONAL_ROOT_OR_SCOPE';
     END IF;
     parts := regexp_match(root.run_text, '^([0-9]{1,2})/([0-9]{1,2})/([0-9]{4})$');
-    IF parts IS NULL THEN RAISE EXCEPTION 'DOL_RUN_DATE'; END IF;
+    IF parts IS NULL THEN
+        RAISE EXCEPTION 'DOL_RUN_DATE';
+    END IF;
     run_date := make_date(parts[3]::integer, parts[1]::integer, parts[2]::integer);
-    IF run_date > p_observed_date THEN RAISE EXCEPTION 'DOL_FUTURE_RUN_DATE'; END IF;
+    IF run_date > p_observed_date THEN
+        RAISE EXCEPTION 'DOL_FUTURE_RUN_DATE';
+    END IF;
 
     FOR week IN
         SELECT * FROM xmltable('/r539cyNational/week' PASSING doc COLUMNS
@@ -72,7 +76,9 @@ BEGIN
             RAISE EXCEPTION 'DOL_DUPLICATE_OR_MISSING_FIELD';
         END IF;
         parts := regexp_match(week.week_text, '^([0-9]{2})/([0-9]{2})/([0-9]{4})$');
-        IF parts IS NULL THEN RAISE EXCEPTION 'DOL_WEEK_DATE'; END IF;
+        IF parts IS NULL THEN
+            RAISE EXCEPTION 'DOL_WEEK_DATE';
+        END IF;
         week_date := make_date(parts[3]::integer, parts[1]::integer, parts[2]::integer);
         IF extract(isodow FROM week_date) <> 6
            OR (previous_date IS NOT NULL AND week_date - previous_date <> 7) THEN
@@ -86,8 +92,12 @@ BEGIN
             empty_weeks := empty_weeks + 1;
             CONTINUE;
         END IF;
-        IF empty_weeks > 0 THEN RAISE EXCEPTION 'DOL_POPULATED_AFTER_EMPTY_WEEK'; END IF;
-        IF week_date > run_date THEN RAISE EXCEPTION 'DOL_FUTURE_POPULATED_WEEK'; END IF;
+        IF empty_weeks > 0 THEN
+            RAISE EXCEPTION 'DOL_POPULATED_AFTER_EMPTY_WEEK';
+        END IF;
+        IF week_date > run_date THEN
+            RAISE EXCEPTION 'DOL_FUTURE_POPULATED_WEEK';
+        END IF;
         IF week.initial_count <> 1 OR week.avg_count <> 1
            OR week.sa_count <> 1 OR week.nsa_count <> 1 THEN
             RAISE EXCEPTION 'DOL_MISSING_POPULATED_FIELD';
@@ -112,7 +122,9 @@ BEGIN
             'source_field', 'InitialClaims/SA4WK'
         ));
     END LOOP;
-    IF populated_weeks < 2 THEN RAISE EXCEPTION 'DOL_INSUFFICIENT_POPULATED_WEEKS'; END IF;
+    IF populated_weeks < 2 THEN
+        RAISE EXCEPTION 'DOL_INSUFFICIENT_POPULATED_WEEKS';
+    END IF;
     RETURN jsonb_build_object(
         'contract', 'dol_bronze_snapshot_v1',
         'run_date', run_date,
