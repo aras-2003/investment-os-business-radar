@@ -51,6 +51,9 @@ RELEASE_GATES = {
 BOOTSTRAP_PREFIXES = ("architecture/", "scripts/", "tests/", ".github/", ".githooks/")
 # Exact, non-deployable Deno diagnostic fixture; not a TypeScript application profile.
 DOL_EDGE_DIAGNOSTIC = {
+    "tests/fixtures/treasury_hosted_edge_probe.ts": (
+        "a122e84811f04e98591ed6163ffac0f1d0ddf129cf42b831fb15e192cc462c81"
+    ),
     "tests/fixtures/dol_hosted_edge_probe.ts": (
         "fc4d79ca4d9aa8fc9eeeed14e24adc30fb38d7b6e00184071014b97e7fde6ecd"
     ),
