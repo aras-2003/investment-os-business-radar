@@ -43,3 +43,15 @@ The existing TEST worker is never overwritten; no source is fetched or DB
 written. Report the JSON result only, never the token. On partial failure,
 reconcile the temporary slug before a new test. Production still requires a
 separate scoped credential in the existing protected production environment.
+
+## Management API source multipart correction
+
+The owner's actual TEST attempt passed GitHub/package validation and the
+Functions list read, then returned HTTP 400 on POST deploy. Independent
+inventory showed the temporary slug absent. Supabase CLI source deploy
+uses separate source files in the multipart request; the public changelog
+also documents direct source-file upload. The executor now expands only
+the fixed five source members of the verified in-memory bundle into
+individual file parts, with explicit entrypoint/import-map paths and JWT.
+No archive member is extracted onto disk. Added MIME shape and exact byte
+regression; the revised live API qualification remains required.

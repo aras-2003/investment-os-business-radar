@@ -34,14 +34,29 @@ def qualify(private, project, token, call=request, prepare_bundle=prepare):
 
 
 def main():
+    stage = "PRIVATE_ARTIFACT"
+
+    def traced(url, **kwargs):
+        method = kwargs.get("method", "GET")
+        endpoint = url.rsplit("/", 1)[-1]
+        print(f"{method} {endpoint}", flush=True)
+        try:
+            result = request(url, **kwargs)
+        except HTTPError as error:
+            print(f"HTTP {error.code}", flush=True)
+            raise
+        print(f"HTTP {result[0]}", flush=True)
+        return result
+
     try:
         private = os.environ["BR_DOL_EDGE_PRIVATE_SHA"]
         project = os.environ["BR_TEST_PROJECT_REF"]
         token = os.environ["BR_TEST_EDGE_ACCESS_TOKEN"]
         exact_private_main(private)
-        digest = qualify(private, project, token)
+        stage = "TEST_TRANSPORT"
+        digest = qualify(private, project, token, call=traced)
     except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
-        print("BLOCKED: TEST Edge API qualification failed; reconcile temporary slug, no retry")
+        print(f"BLOCKED: {stage}; reconcile temporary slug, no automatic retry")
         return 1
     print(
         json.dumps(

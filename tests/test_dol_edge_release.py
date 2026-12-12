@@ -4,16 +4,19 @@ import json
 import unittest
 import zipfile
 from datetime import datetime, timezone
+from email import policy
+from email.parser import BytesParser
 from unittest.mock import patch
 from urllib.error import HTTPError
 
-from scripts.deploy_dol_edge import deploy, validate_metadata
+from scripts.deploy_dol_edge import deploy, multipart, validate_metadata
 from scripts.dol_edge_release import (
     CANDIDATE_SHA256,
     FILES,
     PACKAGE,
     REVIEWS,
     SLUG,
+    SOURCE,
     TEST_SLUG,
     prepare,
     validate_evidence,
@@ -23,6 +26,16 @@ from scripts.release_packages import execute_package, verify_artifact
 
 COMMIT = "a" * 40
 PROJECT = "x" * 20
+
+
+def source_bundle(extra=None):
+    stream = io.BytesIO()
+    with zipfile.ZipFile(stream, "w") as archive:
+        for name in (*SOURCE, "worker_config.ts"):
+            archive.writestr(name, name.encode())
+        if extra:
+            archive.writestr(extra, b"unexpected")
+    return stream.getvalue()
 
 
 class DolEdgeTests(unittest.TestCase):
@@ -109,7 +122,7 @@ class DolEdgeTests(unittest.TestCase):
             self.assertNotIn("token", kwargs)
             raise HTTPError(url, 401, "unauthorized", {}, None)
 
-        self.assertEqual(deploy(PROJECT, b"zip", "synthetic-token", call), "b" * 64)
+        self.assertEqual(deploy(PROJECT, source_bundle(), "synthetic-token", call), "b" * 64)
         self.assertEqual(len(calls), 4)
         row["verify_jwt"] = False
         with self.assertRaises(ValueError):
@@ -181,3 +194,35 @@ class DolEdgeTests(unittest.TestCase):
             "b" * 64,
         )
         self.assertEqual(len(calls), 7)
+
+    def test_api_receives_separate_exact_source_files(self):
+        raw, content_type = multipart(source_bundle(), TEST_SLUG)
+        message = BytesParser(policy=policy.default).parsebytes(
+            ("Content-Type: " + content_type + "\r\nMIME-Version: 1.0\r\n\r\n").encode() + raw
+        )
+        parts = list(message.iter_parts())
+        self.assertEqual(len(parts), 6)
+        self.assertEqual(parts[0].get_param("name", header="content-disposition"), "metadata")
+        metadata = json.loads(parts[0].get_payload(decode=True))
+        self.assertEqual(
+            metadata,
+            {
+                "entrypoint_path": "index.ts",
+                "import_map_path": "deno.json",
+                "name": TEST_SLUG,
+                "verify_jwt": True,
+                "static_patterns": [],
+            },
+        )
+        self.assertEqual(
+            {
+                part.get_filename(): part.get_payload(decode=True)
+                for part in parts[1:]
+                if part.get_param("name", header="content-disposition") == "file"
+            },
+            {name: name.encode() for name in (*SOURCE, "worker_config.ts")},
+        )
+        with self.assertRaises(ValueError):
+            multipart(source_bundle("../unexpected.ts"), TEST_SLUG)
+        with self.assertRaises(ValueError):
+            multipart(b"invalid archive", TEST_SLUG)

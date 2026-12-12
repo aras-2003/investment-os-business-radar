@@ -109,7 +109,11 @@ def prepare(private, project, read=read_file, *, qualification=False):
             raise ValueError("Not the qualified TEST project")
         slug = TEST_SLUG
     url = f"https://{project}.supabase.co"
-    config = {"enabled": not qualification, "projectUrl": url, "audience": f"{url}/functions/v1/{slug}"}
+    config = {
+        "enabled": not qualification,
+        "projectUrl": url,
+        "audience": f"{url}/functions/v1/{slug}",
+    }
     sources = {name: files[name] for name in SOURCE}
     sources["worker_config.ts"] = (
         "export const config = " + json.dumps(config, separators=(",", ":")) + ";\n"

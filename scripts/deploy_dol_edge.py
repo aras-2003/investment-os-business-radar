@@ -1,11 +1,13 @@
 """Protected first deployment of DOL Edge, without SQL or secret provisioning."""
 
+import io
 import json
 import os
 import re
 import secrets
 import subprocess
 import tempfile
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.error import HTTPError
@@ -15,7 +17,7 @@ from scripts.check_package_cd_protection import exact_main
 from scripts.check_package_cd_protection import main as protection_main
 from scripts.deploy_bls_cutover import exact_private_main
 from scripts.deploy_nbp_cutover import database_env, psql
-from scripts.dol_edge_release import PACKAGE, SLUG, TEST_SLUG, prepare, validate_evidence
+from scripts.dol_edge_release import PACKAGE, SLUG, SOURCE, TEST_SLUG, prepare, validate_evidence
 from scripts.release_packages import unwrap_evidence
 
 API = "https://api.supabase.com/v1/projects/"
@@ -42,20 +44,54 @@ def request(url, method="GET", token=None, data=None, content_type=None):
 
 
 def multipart(bundle, slug=SLUG):
-    boundary = "br-" + secrets.token_hex(24)
+    """Expand only the fixed verified sources into separate multipart file parts."""
     if slug not in {SLUG, TEST_SLUG}:
         raise ValueError("Unknown worker slug")
-    metadata = json.dumps({"entrypoint_path": "index.ts", "name": slug, "verify_jwt": True})
-    prefix = (
-        f"--{boundary}\r\n"
-        'Content-Disposition: form-data; name="metadata"\r\n\r\n'
-        f"{metadata}\r\n--{boundary}\r\n"
-        'Content-Disposition: form-data; name="file"; filename="function.zip"\r\n'
-        "Content-Type: application/zip\r\n\r\n"
-    ).encode()
-    return prefix + bundle + f"\r\n--{boundary}--\r\n".encode(), (
-        f"multipart/form-data; boundary={boundary}"
+    names = (*SOURCE, "worker_config.ts")
+    if len(bundle) > 1024 * 1024:
+        raise ValueError("Oversized Edge source bundle")
+    try:
+        with zipfile.ZipFile(io.BytesIO(bundle)) as archive:
+            members = archive.infolist()
+            if (
+                len(members) != len(names)
+                or {member.filename for member in members} != set(names)
+                or any(not 0 < member.file_size <= 128 * 1024 for member in members)
+            ):
+                raise ValueError("Unexpected Edge source members")
+            files = {name: archive.read(name) for name in names}
+    except zipfile.BadZipFile as error:
+        raise ValueError("Invalid Edge source bundle") from error
+    boundary = "br-" + secrets.token_hex(24)
+    if any(boundary.encode() in raw for raw in files.values()):
+        raise ValueError("Multipart boundary collision")
+    metadata = json.dumps(
+        {
+            "entrypoint_path": "index.ts",
+            "import_map_path": "deno.json",
+            "name": slug,
+            "verify_jwt": True,
+            "static_patterns": [],
+        }
     )
+    parts = [
+        (
+            f"--{boundary}\r\n"
+            'Content-Disposition: form-data; name="metadata"\r\n\r\n'
+            f"{metadata}\r\n"
+        ).encode()
+    ]
+    for name in names:
+        parts.append(
+            (
+                f"--{boundary}\r\n"
+                f'Content-Disposition: form-data; name="file"; filename="{name}"\r\n'
+                "Content-Type: application/octet-stream\r\n\r\n"
+            ).encode()
+        )
+        parts.extend((files[name], b"\r\n"))
+    parts.append(f"--{boundary}--\r\n".encode())
+    return b"".join(parts), f"multipart/form-data; boundary={boundary}"
 
 
 def validate_metadata(row, slug=SLUG):
@@ -72,7 +108,11 @@ def validate_metadata(row, slug=SLUG):
 
 
 def deploy(project, bundle, token, call=request, before_write=lambda: None, *, slug=SLUG):
-    if slug not in {SLUG, TEST_SLUG} or not re.fullmatch(r"[a-z0-9]{20}", project) or not token.strip():
+    if (
+        slug not in {SLUG, TEST_SLUG}
+        or not re.fullmatch(r"[a-z0-9]{20}", project)
+        or not token.strip()
+    ):
         raise ValueError("Missing or invalid Edge target/credential")
     endpoint = API + project + "/functions/"
     try:
