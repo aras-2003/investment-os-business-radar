@@ -37,6 +37,10 @@ def build(package, record, commit, candidate):
 
         spec = json.loads(read_commit_file(commit, SPEC))
         validate_evidence(evidence, commit, candidate, datetime.now(timezone.utc), spec)
+    elif package == "SHARED_FINALIZER":
+        from scripts.shared_finalizer_release import validate_evidence
+
+        validate_evidence(evidence, commit, candidate, datetime.now(timezone.utc))
     else:
         raise ValueError("Package validator not admitted")
     return raw
