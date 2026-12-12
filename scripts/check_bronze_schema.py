@@ -64,11 +64,13 @@ def schema_profile_valid(row):
         and row.get("status") == "PILOT_NOT_CONNECTED"
         and row.get("depends_on") == []
         and row.get("side_effects")
-        == (["create_capture_table"] if row["test_profile"] == PROFILE else ["extend_capture_scope"])
+        == (
+            ["create_capture_table"] if row["test_profile"] == PROFILE else ["extend_capture_scope"]
+        )
         and isinstance(budget, dict)
         and all(budget.get(k) == 0 for k in ("relation_reads", "writes", "network_calls"))
         and type(budget.get("max_formatted_loc")) is int
-        and 1 <= budget["max_formatted_loc"] <= 100
+        and (26 if row["test_profile"] == PROFILE else 1) <= budget["max_formatted_loc"] <= 100
     )
 
 
