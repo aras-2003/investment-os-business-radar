@@ -38,3 +38,17 @@ The candidate is intentionally excluded from the deployable migration ledger.
 No new scheduler, shared worker rewrite, production DDL, or live requests.
 Do not advance to source cutover without qualified transport, persistence,
 actual TEST parity, main CI, rollback and explicit production approval.
+
+## BR-BLS-04/05 candidate: completion lifecycle
+
+Compose the existing parser with one completed request and three due series.
+The offline fixture binds the request ID, response timestamp and content hash;
+rejects unavailable responses, incomplete or revoked scope and expired
+release windows; and writes seven facts plus three receipts in a transaction.
+It exercises pending response, duplicate replay, same-release conflict,
+first-observed lineage, failure after fact insertion and new-release revisions.
+The candidate deliberately models the existing writer/occurrence interfaces
+with synthetic tables; it is not the canonical writer or production code.
+The dispatch/transport boundary, actual TEST schema parity, archival handoff
+and exact-main production promotion remain unqualified. No live request,
+new production table, scheduler, or release-policy change.
