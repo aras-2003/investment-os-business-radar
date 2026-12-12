@@ -12,9 +12,10 @@ from pathlib import Path
 
 from scripts.build_nbp_cutover import SOURCES, WRAPPER_BODY, make_candidate
 from scripts.check_managed_egress_scope import assess_scope
-from scripts.check_nbp_cd_protection import exact_main
-from scripts.check_nbp_cd_protection import main as protection_main
+from scripts.check_package_cd_protection import exact_main
+from scripts.check_package_cd_protection import main as protection_main
 from scripts.release_evidence import digest, read_commit_file
+from scripts.release_packages import unwrap_evidence
 
 MD5 = re.compile(r"[0-9a-f]{32}")
 DEPENDENCIES = (
@@ -173,7 +174,7 @@ def main():
             return 1
         commit = os.environ["GITHUB_SHA"]
         candidate = os.environ["CANDIDATE_SHA256"]
-        evidence = json.loads(os.environ["BR_NBP_RELEASE_EVIDENCE"])
+        evidence = unwrap_evidence(os.environ["BR_RELEASE_EVIDENCE"], "NBP", commit, candidate)
         validate_evidence(evidence, commit, candidate, datetime.now(timezone.utc))
         raw = make_candidate(commit)
         if digest(raw) != candidate:
