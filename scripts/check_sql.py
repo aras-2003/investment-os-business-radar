@@ -10,6 +10,7 @@ from pglast.parser import parse_plpgsql_json, parse_sql_json
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG_EXPORTS = {"scripts/export_function_manifest.sql", "scripts/export_schema_manifest.sql"}
 ADAPTER_FIXTURES = {
+    "tests/fixtures/bls_employment_candidate.sql",
     "tests/fixtures/nbp_adapter_candidate.sql",
     "tests/fixtures/nbp_adapter_mock.sql",
     "tests/fixtures/nbp_authority_candidate.sql",
@@ -119,6 +120,9 @@ def main():
     from scripts.check_adapter_candidate import validate
 
     errors.extend(validate())
+    from scripts.check_bls_candidate import validate as validate_bls
+
+    errors.extend(validate_bls())
     for error in errors:
         print("FAIL:", error)
     print(f"SQL artifacts checked: {count}; production contract reconciliation UNVERIFIED")
