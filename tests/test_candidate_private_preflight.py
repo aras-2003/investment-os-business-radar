@@ -47,12 +47,17 @@ class CandidatePreflightTests(unittest.TestCase):
     def test_fixed_private_path(self):
         path = "releases/packages/dol/candidate-v1/forward.sql"
         raw = b"test"
+
         def fetch(endpoint):
             self.assertEqual(endpoint, f"contents/{path}?ref={PRIVATE}")
             return {
-                "type": "file", "path": path, "encoding": "base64",
-                "size": len(raw), "content": base64.b64encode(raw).decode(),
+                "type": "file",
+                "path": path,
+                "encoding": "base64",
+                "size": len(raw),
+                "content": base64.b64encode(raw).decode(),
             }
+
         self.assertEqual(read_file("DOL", PRIVATE, "forward.sql", fetch), raw)
         for package, filename in (("../DOL", "forward.sql"), ("DOL", "../forward.sql")):
             with self.assertRaises(ValueError):
