@@ -16,8 +16,18 @@ SAMPLE = ROOT / "tests/fixtures/pure_plpgsql_profile.json"
 def psql(container, database, sql):
     subprocess.run(
         [
-            "docker", "exec", "-i", container, "psql", "-X", "-v", "ON_ERROR_STOP=1",
-            "-U", "postgres", "-d", database,
+            "docker",
+            "exec",
+            "-i",
+            container,
+            "psql",
+            "-X",
+            "-v",
+            "ON_ERROR_STOP=1",
+            "-U",
+            "postgres",
+            "-d",
+            database,
         ],
         input=sql,
         text=True,
@@ -39,7 +49,11 @@ def exercise(container, index, source, fixture, identity):
     try:
         schema, name = identity.split(".")
         psql(container, database, "CREATE SCHEMA investment_os_internal;")
-        psql(container, database, "BEGIN;\nSET LOCAL statement_timeout = '10s';\n" + source + "\nCOMMIT;")
+        psql(
+            container,
+            database,
+            "BEGIN;\nSET LOCAL statement_timeout = '10s';\n" + source + "\nCOMMIT;",
+        )
         psql(
             container,
             database,
@@ -84,7 +98,9 @@ def main():
     parser.add_argument("--container", required=True)
     args = parser.parse_args()
     sample = json.loads(SAMPLE.read_text())
-    exercise(args.container, 0, sample["source"], sample["test"], sample["contract"]["implementation"])
+    exercise(
+        args.container, 0, sample["source"], sample["test"], sample["contract"]["implementation"]
+    )
     ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
     contracts = plpgsql_paths(ledger)
     entries = {entry["path"]: entry for entry in ledger["migrations"]}
@@ -99,7 +115,9 @@ def main():
             (ROOT / contract["test"]).read_text(),
             contract["implementation"],
         )
-    print(f"PASS: pure PL/pgSQL sample and {len(contracts)} registered artifacts (isolated TEST only)")
+    print(
+        f"PASS: pure PL/pgSQL sample and {len(contracts)} registered artifacts (isolated TEST only)"
+    )
 
 
 if __name__ == "__main__":
