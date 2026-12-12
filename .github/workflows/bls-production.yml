@@ -1,0 +1,79 @@
+name: BLS protected production deployment
+run-name: BLS ${{ inputs.mode }} / CI ${{ inputs.ci_run_id }}
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Verify public readiness or deploy after exact owner approval
+        required: true
+        type: choice
+        options: [verify, deploy]
+        default: verify
+      ci_run_id:
+        description: Successful exact-main push CI run ID
+        required: true
+        type: string
+      private_sha:
+        description: Exact reviewed private main commit
+        required: true
+        type: string
+      candidate_sha256:
+        description: SHA256 of privately rebuilt BLS candidate ZIP
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: business-radar-production
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify public protection and CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_RUN_ID: ${{ inputs.ci_run_id }}
+          PRIVATE_SHA: ${{ inputs.private_sha }}
+          CANDIDATE_SHA256: ${{ inputs.candidate_sha256 }}
+          BLS_MODE: verify
+        run: |
+          python3 -m scripts.deploy_bls_cutover
+          printf 'Owner approval comment: BLS %s %s %s\n' "$GITHUB_SHA" "$PRIVATE_SHA" "$CANDIDATE_SHA256"
+
+  deploy-bls:
+    needs: verify
+    if: inputs.mode == 'deploy' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    environment: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Execute reviewed BLS forward only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_RUN_ID: ${{ inputs.ci_run_id }}
+          PRIVATE_SHA: ${{ inputs.private_sha }}
+          CANDIDATE_SHA256: ${{ inputs.candidate_sha256 }}
+          BLS_MODE: deploy
+          BR_PRIVATE_READ_TOKEN: ${{ secrets.BR_PRIVATE_READ_TOKEN }}
+          BR_BLS_RELEASE_EVIDENCE: ${{ secrets.BR_BLS_RELEASE_EVIDENCE }}
+          BR_PROD_DB_HOST: ${{ secrets.BR_PROD_DB_HOST }}
+          BR_PROD_DB_PASSWORD: ${{ secrets.BR_PROD_DB_PASSWORD }}
+          BR_PROD_DB_CA: ${{ secrets.BR_PROD_DB_CA }}
+        run: |
+          command -v psql >/dev/null
+          python3 -m scripts.deploy_bls_cutover
