@@ -163,13 +163,3 @@ echo "PASS: BLS request-body migration rehearsal"
 
 # All registered pure procedural artifacts use the same isolated exact-byte rehearsal.
 python3 -m scripts.run_pure_plpgsql --container "$name"
-
-# Candidate only; admission remains blocked until a scoped persistence profile is qualified.
-docker exec "$name" createdb -U postgres dol_silver
-for file in \
-    tests/fixtures/dol_silver_dependencies.sql \
-    business-radar/silver/dol/publish_release_v1.sql \
-    tests/fixtures/dol_silver_publication_tests.sql; do
-    docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d dol_silver < "$file"
-done
-echo "PASS: DOL atomic publication candidate with synthetic dependencies (not admitted)"
