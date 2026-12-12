@@ -12,7 +12,8 @@ from pathlib import Path
 
 from scripts.build_nbp_cutover import SOURCES, WRAPPER_BODY, make_candidate
 from scripts.check_managed_egress_scope import assess_scope
-from scripts.check_nbp_cd_protection import exact_main, main as protection_main
+from scripts.check_nbp_cd_protection import exact_main
+from scripts.check_nbp_cd_protection import main as protection_main
 from scripts.release_evidence import digest, read_commit_file
 
 MD5 = re.compile(r"[0-9a-f]{32}")
