@@ -1,0 +1,95 @@
+-- Candidate read-only handoff: completed control execution -> canonical-shaped Silver envelope.
+-- Never writes canonical facts, resolves occurrences, or manufactures legacy worker evidence.
+CREATE FUNCTION investment_os_internal.br_silver_bls_prepare_current_v1(
+    p_execution_id uuid, p_release_date date, p_as_of timestamptz
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY INVOKER
+SET search_path = ''
+AS $function$
+DECLARE
+    e investment_os_internal.br_control_execution_v1%ROWTYPE;
+    b investment_os_internal.br_bronze_capture_v1%ROWTYPE;
+    scope_ids bigint[];
+    periods date[];
+    refs text[];
+    expected_period date;
+    authorized integer;
+    rows jsonb;
+BEGIN
+    IF p_execution_id IS NULL OR p_release_date IS NULL OR p_as_of IS NULL
+       OR p_as_of > statement_timestamp()
+       OR (p_as_of AT TIME ZONE 'America/New_York')::date-p_release_date NOT BETWEEN 0 AND 7 THEN
+        RAISE EXCEPTION 'BLS_SILVER_INPUT';
+    END IF;
+    SELECT * INTO STRICT e FROM investment_os_internal.br_control_execution_v1
+    WHERE execution_id=p_execution_id;
+    IF e.process_id <> 'B.BLS.CAPTURE.001' OR e.state <> 'SUCCEEDED'
+       OR e.result_ref IS NULL OR e.claimed_at IS NULL OR e.finished_at IS NULL
+       OR e.finished_at > p_as_of THEN
+        RAISE EXCEPTION 'BLS_SILVER_EXECUTION';
+    END IF;
+    SELECT * INTO STRICT b FROM investment_os_internal.br_bronze_capture_v1
+    WHERE capture_id=e.result_ref;
+    IF b.source_profile <> 'BLS_EMP_CURRENT_V1'
+       OR b.source_url <> 'https://api.bls.gov/publicAPI/v1/timeseries/data/'
+       OR b.media_type <> 'application/json' OR b.parser_version <> '1.0.0'
+       OR b.retrieved_at NOT BETWEEN e.claimed_at AND least(e.expires_at,e.finished_at)
+       OR b.body_sha256 IS DISTINCT FROM encode(sha256(b.body),'hex') THEN
+        RAISE EXCEPTION 'BLS_SILVER_CAPTURE';
+    END IF;
+    -- The complete registered group is checked, not just its approved subset.
+    SELECT array_agg(o.occurrence_id ORDER BY o.occurrence_id),
+        array_agg(DISTINCT o.expected_dates[1]), array_agg(DISTINCT o.expected_release_reference),
+        count(*) FILTER (WHERE
+            o.indicator_code IN ('DR_RAW_PAYROLL_LEVEL','DR_RAW_PAYROLL_CHANGE','DR_RAW_UNEMP_RATE')
+            AND o.source_provider='BLS Employment Situation HTML'
+            AND cardinality(o.expected_dates)=1 AND o.expected_dates[1] IS NOT NULL
+            AND o.expected_release_reference IS NOT NULL
+            AND o.scope_kind='GLOBAL' AND o.timing_basis='OFFICIAL_SCHEDULE'
+            AND greatest(o.ready_after,o.first_slot,o.registered_at)<=e.requested_at
+            AND i.is_enabled AND c.automation_status='APPROVED' AND c.access_cost_pln=0
+            AND c.restriction_note LIKE '%BLS_API_V1_AUTO_20261205%')
+    INTO scope_ids,periods,refs,authorized
+    FROM public.decision_radar_source_occurrences o
+    JOIN public.market_indicators i USING(indicator_code)
+    JOIN public.market_source_candidates c
+        ON c.indicator_code=o.indicator_code AND c.provider=o.source_provider
+    WHERE o.source_group='BLS_EMP' AND o.source_date=p_release_date;
+    IF cardinality(scope_ids) IS DISTINCT FROM 3 OR authorized<>3
+       OR cardinality(periods) IS DISTINCT FROM 1 OR cardinality(refs) IS DISTINCT FROM 1
+       OR periods[1] IS NULL OR refs[1] IS NULL
+       OR EXISTS (SELECT 1 FROM public.decision_radar_source_occurrences o
+           WHERE o.source_group='BLS_EMP' AND o.source_date>p_release_date AND o.ready_after<=p_as_of)
+       OR (SELECT count(DISTINCT indicator_code) FROM public.decision_radar_source_occurrences
+           WHERE occurrence_id=ANY(scope_ids))<>3 THEN
+        RAISE EXCEPTION 'BLS_SILVER_SCOPE';
+    END IF;
+    expected_period := periods[1];
+    rows := investment_os_internal.br_bronze_bls_parse_current_v1(
+        convert_from(b.body,'UTF8'),expected_period);
+    IF jsonb_array_length(rows) IS DISTINCT FROM 7
+       OR (SELECT count(DISTINCT (x->>'code',x->>'date')) FROM jsonb_array_elements(rows) x)<>7
+       OR EXISTS (
+           SELECT 1 FROM jsonb_array_elements(rows) x
+           LEFT JOIN public.market_indicators i ON i.indicator_code=x->>'code'
+           WHERE i.indicator_code IS NULL OR i.unit IS DISTINCT FROM x->>'unit'
+              OR i.source_series_code IS DISTINCT FROM x->>'series'
+       ) THEN
+        RAISE EXCEPTION 'BLS_SILVER_ROWS';
+    END IF;
+    RETURN jsonb_build_object(
+        'contract','BLS_CURRENT_SILVER_ENVELOPE_V1',
+        'execution_id',e.execution_id,'request_id',e.request_id,
+        'capture_id',b.capture_id,'capture_sha256',b.body_sha256,
+        'source_url',b.source_url,'retrieved_at',b.retrieved_at,
+        'release_date',p_release_date,'expected_period',expected_period,
+        'release_reference',refs[1],'occurrence_ids',scope_ids,'rows',rows,
+        'timestamp_basis','FIRST_OBSERVED_AFTER_SCHEDULED_RELEASE',
+        'point_in_time_certified',false,'canonical_ingest_authorized',false);
+END;
+$function$;
+REVOKE ALL ON FUNCTION investment_os_internal.br_silver_bls_prepare_current_v1(uuid,date,timestamptz)
+    FROM PUBLIC, anon, authenticated, service_role;

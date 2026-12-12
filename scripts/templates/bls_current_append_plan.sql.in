@@ -1,0 +1,72 @@
+-- Read-only canonical append plan. No writes or authorization to publish.
+CREATE FUNCTION investment_os_internal.br_silver_bls_plan_append_v1(
+    p_execution_id uuid, p_release_date date, p_as_of timestamptz
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY INVOKER
+SET search_path = ''
+AS $function$
+DECLARE
+    env jsonb;
+    x jsonb;
+    prior public.market_observations%ROWTYPE;
+    ready timestamptz;
+    observed timestamptz;
+    provider constant text := 'BLS Employment Situation HTML';
+    ref text;
+    plan jsonb := '[]'::jsonb;
+    action text;
+    next_revision integer;
+    previous_id bigint;
+BEGIN
+    env := investment_os_internal.br_silver_bls_prepare_current_v1(
+        p_execution_id,p_release_date,p_as_of);
+    observed := (env->>'retrieved_at')::timestamptz;
+    ref := env->>'release_reference';
+    FOR x IN SELECT value FROM jsonb_array_elements(env->'rows') LOOP
+        SELECT ready_after INTO STRICT ready FROM public.decision_radar_source_occurrences
+        WHERE occurrence_id IN (SELECT z::bigint FROM jsonb_array_elements_text(env->'occurrence_ids') z)
+          AND indicator_code=x->>'code' AND source_provider=provider;
+        SELECT * INTO prior FROM public.market_observations o
+        WHERE o.indicator_code=x->>'code' AND o.observation_date=(x->>'date')::date
+          AND o.source_provider=provider
+        ORDER BY o.revision_number DESC LIMIT 1;
+        previous_id := NULL;
+        next_revision := 1;
+        action := 'INSERT_FIRST';
+        IF FOUND THEN
+            previous_id := prior.observation_id;
+            IF prior.quality_status <> 'VERIFIED'
+               OR prior.source_series_code IS DISTINCT FROM x->>'series'
+               OR prior.published_at IS NULL OR prior.published_at > observed
+               OR prior.retrieved_at > p_as_of THEN
+                RAISE EXCEPTION 'BLS_APPEND_INCOMPATIBLE_PRIOR';
+            END IF;
+            IF prior.observed_value=(x->>'value')::numeric THEN
+                action := 'MATCH_EXISTING';
+                next_revision := prior.revision_number;
+            ELSE
+                IF prior.published_at >= ready
+                   OR prior.metadata->>'release_reference'=ref
+                   OR prior.revision_number=2147483647 THEN
+                    RAISE EXCEPTION 'BLS_APPEND_SAME_VINTAGE_OR_REVISION_LIMIT';
+                END IF;
+                action := 'INSERT_REVISION';
+                next_revision := prior.revision_number+1;
+            END IF;
+        END IF;
+        plan := plan||jsonb_build_array(x||jsonb_build_object(
+            'action',action,'revision_number',next_revision,'previous_observation_id',previous_id,
+            'source_provider',provider,'capture_id',env->'capture_id',
+            'capture_sha256',env->'capture_sha256','first_observed_at',observed,
+            'release_reference',ref));
+    END LOOP;
+    RETURN env||jsonb_build_object('append_plan',plan,
+        'plan_scope','READ_ONLY_RECHECK_UNDER_CANONICAL_LOCK_REQUIRED',
+        'canonical_ingest_authorized',false);
+END;
+$function$;
+REVOKE ALL ON FUNCTION investment_os_internal.br_silver_bls_plan_append_v1(uuid,date,timestamptz)
+    FROM PUBLIC, anon, authenticated, service_role;

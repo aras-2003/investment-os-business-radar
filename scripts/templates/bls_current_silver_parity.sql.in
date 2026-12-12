@@ -1,0 +1,162 @@
+-- Synthetic execution and release evidence; all writes are rolled back by caller.
+DO $test$
+DECLARE
+    ts timestamptz := statement_timestamp()-interval '5 minutes';
+    rd date := ((statement_timestamp()-interval '5 minutes') AT TIME ZONE 'America/New_York')::date;
+    pd date;
+    body jsonb;
+    capture uuid;
+    exec uuid := gen_random_uuid();
+    actual jsonb;
+    observations_before bigint;
+    receipts_before bigint;
+    rejected integer := 0;
+    failure boolean;
+    code text;
+    mode text;
+    n int;
+BEGIN
+    pd := date_trunc('month',rd)::date-1;
+    SELECT count(*) INTO observations_before FROM public.market_observations;
+    SELECT count(*) INTO receipts_before FROM public.decision_radar_ingestion_receipts;
+    IF EXISTS (SELECT 1 FROM public.market_indicators WHERE indicator_code IN
+        ('DR_RAW_PAYROLL_LEVEL','DR_RAW_PAYROLL_CHANGE','DR_RAW_UNEMP_RATE')) THEN
+        RAISE EXCEPTION 'FIXTURE_REQUIRES_EMPTY_BLS_REGISTRY';
+    END IF;
+    INSERT INTO public.market_indicators(indicator_code,display_name,domain,unit,frequency,
+        max_age_days,source_series_code,is_enabled)
+    VALUES ('DR_RAW_PAYROLL_LEVEL','Synthetic payroll level','MACRO_EARNINGS',
+        'THOUSAND_PERSONS','MONTHLY',60,'CES0000000001',true),
+        ('DR_RAW_PAYROLL_CHANGE','Synthetic payroll change','MACRO_EARNINGS',
+        'THOUSAND_PERSONS','MONTHLY',60,'CES0000000001_CHANGE',true),
+        ('DR_RAW_UNEMP_RATE','Synthetic unemployment','MACRO_EARNINGS',
+        'PERCENT','MONTHLY',60,'LNS14000000',true);
+    INSERT INTO public.market_source_candidates(indicator_code,provider,source_url,access_cost_pln,
+        access_type,automation_status,methodology_quality,automation_quality,restriction_note)
+    SELECT indicator_code,'BLS Employment Situation HTML','https://api.bls.gov/publicAPI/v1/timeseries/data/',
+        0,'OPEN_DATA','APPROVED',8,8,'Synthetic BLS_API_V1_AUTO_20261205'
+    FROM public.market_indicators WHERE indicator_code IN
+        ('DR_RAW_PAYROLL_LEVEL','DR_RAW_PAYROLL_CHANGE','DR_RAW_UNEMP_RATE');
+    INSERT INTO public.decision_radar_source_occurrences(source_group,source_date,indicator_code,
+        source_provider,expected_dates,expected_release_reference,ready_after,first_slot,calendar_url,
+        timing_basis,scope_kind,registered_at)
+    SELECT 'BLS_EMP',rd,indicator_code,provider,ARRAY[pd],'SYNTHETIC BLS '||rd::text,
+        ts-interval '2 minutes',ts-interval '1 minute','https://example.invalid/synthetic-calendar',
+        'OFFICIAL_SCHEDULE','GLOBAL',ts-interval '3 minutes'
+    FROM public.market_source_candidates WHERE indicator_code IN
+        ('DR_RAW_PAYROLL_LEVEL','DR_RAW_PAYROLL_CHANGE','DR_RAW_UNEMP_RATE');
+    WITH p AS (
+        SELECT jsonb_agg(jsonb_build_object('year',to_char(d,'YYYY'),
+            'period','M'||to_char(d,'MM'),'periodName',to_char(d,'FMMonth'),
+            'value',(100000-i*10)::text,'latest',CASE WHEN i=0 THEN 'true' ELSE 'false' END)
+            ORDER BY i) j
+        FROM generate_series(0,3) i
+        CROSS JOIN LATERAL (
+            SELECT (date_trunc('month',pd)-i*interval '1 month')::date d
+        ) dates
+    ), u AS (
+        SELECT jsonb_build_array(jsonb_build_object('year',to_char(pd,'YYYY'),
+            'period','M'||to_char(pd,'MM'),'periodName',to_char(pd,'FMMonth'),
+            'value','4.2','latest','true')) j
+    )
+    SELECT jsonb_build_object('status','REQUEST_SUCCEEDED','message','[]'::jsonb,
+        'Results',jsonb_build_object('series',jsonb_build_array(
+            jsonb_build_object('seriesID','CES0000000001','data',p.j),
+            jsonb_build_object('seriesID','LNS14000000','data',u.j)))) INTO body FROM p,u;
+    capture := investment_os_internal.br_bronze_bls_capture_current_v1(
+        convert_to(body::text,'UTF8'),'application/json',ts+interval '2 seconds',pd);
+    INSERT INTO investment_os_internal.br_control_execution_v1(
+        execution_id,process_id,slot_at,request_id,claim_sha256,requested_at,expires_at,
+        claimed_at,finished_at,state,result_ref)
+    VALUES(exec,'B.BLS.CAPTURE.001',ts-interval '1 minute',9223372036854775800,
+        encode(sha256(convert_to(exec::text,'UTF8')),'hex'),ts,ts+interval '2 minutes',
+        ts+interval '1 second',ts+interval '3 seconds','SUCCEEDED',capture);
+    actual := investment_os_internal.br_silver_bls_prepare_current_v1(exec,rd,ts+interval '4 seconds');
+    IF jsonb_array_length(actual->'rows')<>7 OR jsonb_array_length(actual->'occurrence_ids')<>3
+       OR actual->>'execution_id'<>exec::text OR actual->>'capture_id'<>capture::text
+       OR actual->>'capture_sha256'<>encode(sha256(convert_to(body::text,'UTF8')),'hex')
+       OR actual->>'timestamp_basis'<>'FIRST_OBSERVED_AFTER_SCHEDULED_RELEASE'
+       OR actual->>'canonical_ingest_authorized'<>'false' OR actual->>'point_in_time_certified'<>'false'
+       OR actual IS DISTINCT FROM investment_os_internal.br_silver_bls_prepare_current_v1(
+            exec,rd,ts+interval '4 seconds') THEN
+        RAISE EXCEPTION 'BLS_SILVER_ENVELOPE_PARITY';
+    END IF;
+    SELECT count(*) INTO n FROM jsonb_array_elements(actual->'rows') x
+    WHERE (x->>'code'='DR_RAW_PAYROLL_CHANGE' AND (x->>'value')::numeric=10)
+        OR (x->>'code'='DR_RAW_PAYROLL_LEVEL' AND (x->>'value')::numeric IN (100000,99990,99980))
+        OR (x->>'code'='DR_RAW_UNEMP_RATE' AND (x->>'value')::numeric=4.2);
+    IF n<>7 THEN RAISE EXCEPTION 'BLS_SILVER_VALUES'; END IF;
+    -- Each injected failure uses a subtransaction; mutations must be rolled back.
+    FOREACH mode IN ARRAY ARRAY['wrong_execution','wrong_release','future_as_of','unapproved',
+        'disabled','wrong_unit','incomplete','unregistered_at_dispatch','later_release','old_capture',
+        'wrong_route','wrong_series'] LOOP
+        failure := false;
+        BEGIN
+            CASE mode
+                WHEN 'unapproved' THEN
+                    UPDATE public.market_source_candidates SET automation_status='NEEDS_VALIDATION'
+                    WHERE indicator_code='DR_RAW_UNEMP_RATE';
+                WHEN 'disabled' THEN
+                    UPDATE public.market_indicators SET is_enabled=false
+                    WHERE indicator_code='DR_RAW_UNEMP_RATE';
+                WHEN 'wrong_unit' THEN
+                    UPDATE public.market_indicators SET unit='THOUSAND_PERSONS'
+                    WHERE indicator_code='DR_RAW_UNEMP_RATE';
+                WHEN 'wrong_series' THEN
+                    UPDATE public.market_indicators SET source_series_code='OTHER'
+                    WHERE indicator_code='DR_RAW_UNEMP_RATE';
+                WHEN 'incomplete' THEN
+                    DELETE FROM public.decision_radar_source_occurrences
+                    WHERE source_group='BLS_EMP' AND source_date=rd AND indicator_code='DR_RAW_UNEMP_RATE';
+                WHEN 'unregistered_at_dispatch' THEN
+                    UPDATE public.decision_radar_source_occurrences SET registered_at=ts+interval '1 second'
+                    WHERE source_group='BLS_EMP' AND source_date=rd AND indicator_code='DR_RAW_UNEMP_RATE';
+                WHEN 'later_release' THEN
+                    INSERT INTO public.decision_radar_source_occurrences(source_group,source_date,
+                        indicator_code,source_provider,expected_dates,expected_release_reference,
+                        ready_after,first_slot,calendar_url,timing_basis,scope_kind,registered_at)
+                    SELECT source_group,rd+1,indicator_code,source_provider,expected_dates,
+                        expected_release_reference,ts,first_slot,calendar_url,timing_basis,
+                        scope_kind,registered_at
+                    FROM public.decision_radar_source_occurrences WHERE source_group='BLS_EMP'
+                        AND source_date=rd AND indicator_code='DR_RAW_UNEMP_RATE';
+                WHEN 'old_capture' THEN
+                    UPDATE investment_os_internal.br_control_execution_v1
+                    SET claimed_at=ts+interval '3 seconds' WHERE execution_id=exec;
+                WHEN 'wrong_route' THEN
+                    UPDATE investment_os_internal.br_control_execution_v1
+                    SET process_id='B.TREASURY.CAPTURE.001' WHERE execution_id=exec;
+                ELSE NULL;
+            END CASE;
+            PERFORM investment_os_internal.br_silver_bls_prepare_current_v1(
+                CASE WHEN mode='wrong_execution' THEN gen_random_uuid() ELSE exec END,
+                CASE WHEN mode='wrong_release' THEN rd-8 ELSE rd END,
+                CASE WHEN mode='future_as_of' THEN statement_timestamp()+interval '1 day'
+                     ELSE ts+interval '4 seconds' END);
+            -- If the call returned, roll back and report an unexpected pass.
+            RAISE EXCEPTION 'UNEXPECTED_ACCEPTANCE' USING ERRCODE='P0002';
+        EXCEPTION WHEN OTHERS THEN
+            IF SQLERRM='UNEXPECTED_ACCEPTANCE' THEN
+                RAISE EXCEPTION 'BLS_SILVER_NEGATIVE_ACCEPTED: %',mode;
+            END IF;
+            IF SQLERRM NOT LIKE 'BLS_SILVER_%' AND NOT
+                (mode='wrong_execution' AND SQLSTATE='P0002') THEN
+                RAISE;
+            END IF;
+            failure := true;
+        END;
+        IF NOT failure THEN RAISE EXCEPTION 'BLS_SILVER_NEGATIVE_NOT_REJECTED'; END IF;
+        rejected := rejected+1;
+    END LOOP;
+    IF rejected<>12 OR (SELECT count(*) FROM public.market_observations)<>observations_before
+       OR (SELECT count(*) FROM public.decision_radar_ingestion_receipts)<>receipts_before
+       OR EXISTS (SELECT 1 FROM pg_roles WHERE rolname IN ('anon','authenticated','service_role')
+           AND has_function_privilege(oid,
+              'investment_os_internal.br_silver_bls_prepare_current_v1(uuid,date,timestamptz)','EXECUTE'))
+       OR actual IS DISTINCT FROM investment_os_internal.br_silver_bls_prepare_current_v1(
+           exec,rd,ts+interval '4 seconds') THEN
+        RAISE EXCEPTION 'BLS_SILVER_NO_WRITE_OR_REPLAY';
+    END IF;
+    RAISE NOTICE 'PASS: Silver envelope, 7 values, 3 occurrence IDs, 12 rejection cases, replay and no canonical writes';
+END;
+$test$;
