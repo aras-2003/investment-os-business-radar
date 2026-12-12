@@ -76,9 +76,7 @@ def multipart(bundle, slug=SLUG):
     )
     parts = [
         (
-            f"--{boundary}\r\n"
-            'Content-Disposition: form-data; name="metadata"\r\n\r\n'
-            f"{metadata}\r\n"
+            f'--{boundary}\r\nContent-Disposition: form-data; name="metadata"\r\n\r\n{metadata}\r\n'
         ).encode()
     ]
     for name in names:
