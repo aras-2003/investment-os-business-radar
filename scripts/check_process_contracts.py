@@ -127,12 +127,15 @@ def validate_processes(registry, tracked):
             errors.append("Process exceeds architecture LOC budget")
         if append_profile_valid(row) and row["dependency_fixture"] not in tracked:
             errors.append("Missing tracked append dependency fixture")
-        if layer == "control-plane" and (
-            row.get("test_profile") != "pure_plpgsql_v1"
-            or row.get("type") != "PLAN"
-            or kind != "atomic"
+        if layer == "control-plane" and not (
+            (
+                row.get("test_profile") == "pure_plpgsql_v1"
+                and row.get("type") == "PLAN"
+                and kind == "atomic"
+            )
+            or schema_profile_valid(row)
         ):
-            errors.append("Only pure atomic control-plane planning is admitted")
+            errors.append("Unqualified control-plane effect profile")
         if not (pure_profile_valid(row) or append_profile_valid(row) or schema_profile_valid(row)):
             errors.append("Unqualified process profile or status")
     return errors

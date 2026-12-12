@@ -38,19 +38,29 @@ def valid_bundle_scope(entry):
     path = entry["path"]
     if re.fullmatch(r"business-radar/(bronze|silver|gold)/[a-zA-Z0-9_./-]+\.sql", path):
         return True
+    from scripts.check_bronze_schema import CONTROL_PROFILE, schema_profile_valid
+
     contract = entry.get("contract", {})
+    control_schema = (
+        contract.get("test_profile") == CONTROL_PROFILE and schema_profile_valid(contract)
+    )
     return (
         bool(re.fullmatch(r"business-radar/control-plane/[a-zA-Z0-9_./-]+\.sql", path))
         and contract.get("layer") == "control-plane"
         and contract.get("id") == entry.get("process_id")
         and bool(re.fullmatch(r"C\.[A-Z0-9_]+\.[A-Z0-9_]+\.[0-9]+", contract.get("id", "")))
         and contract.get("source") == path
-        and contract.get("test_profile") == "pure_plpgsql_v1"
-        and contract.get("type") == "PLAN"
-        and contract.get("class") == "atomic"
-        and contract.get("status") == "PILOT_NOT_CONNECTED"
-        and contract.get("side_effects") == []
-        and contract.get("depends_on") == []
+        and (
+            control_schema
+            or (
+                contract.get("test_profile") == "pure_plpgsql_v1"
+                and contract.get("type") == "PLAN"
+                and contract.get("class") == "atomic"
+                and contract.get("status") == "PILOT_NOT_CONNECTED"
+                and contract.get("side_effects") == []
+                and contract.get("depends_on") == []
+            )
+        )
     )
 
 

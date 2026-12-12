@@ -117,3 +117,16 @@ create a fourth data layer.
 
 The deterministic TEST bundle admits this same C.* pure planning scope only;
 no effectful control-plane artifact or production release permission is added.
+
+## Non-activating shared execution schema
+
+`control_execution_schema_v1` admits only the exact create-only DDL for
+`investment_os_internal.br_control_execution_v1` under Control Plane audit.
+Reuse the existing exact schema AST, migration digest and offline PostgreSQL
+runner; no duplicate schema gate. Store generic process/slot, unique request
+identity, unique claim digest, bounded expiry and terminal state. No source
+bytes, business metrics, token plaintext, provider routing or grants. A row is
+not authority to dispatch; a separately admitted coordinator must enforce
+actual process registration, source authorization, slot budget and atomic enqueue.
+The schema itself cannot enforce one-use claims or transitions; those require
+reviewed effectful functions before any runtime grant or activation.
