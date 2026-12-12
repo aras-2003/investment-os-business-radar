@@ -57,3 +57,8 @@ run ID and private SHA/ZIP digest in verify outputs, and rechecks the same
 preflight identity after owner approval. No manual hash or comment. If either
 main advances, rerun preflight and requalify evidence. Existing database guards,
 reviewed evidence and private ZIP verification are unchanged.
+
+The resolver captures hosted job logs in memory. GitHub CLI may reject ANSI
+escape sequences in runner logs; the explicit allowance applies only to the
+fixed job-log read endpoint, never to terminal output. Raw logs are not printed.
+The existing size, provenance and unique plain identity-line checks remain.
