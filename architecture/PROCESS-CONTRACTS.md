@@ -60,3 +60,26 @@ conservative and requires review of types and expressions; static checks are not
 a general SQL sandbox. Transport, persistence and orchestration are distinct
 profiles; admit their actual bounded effects before use. Python and Edge runtime
 profiles are supported design directions but not yet executable admission gates.
+
+## Bounded canonical append profile v1
+
+`bounded_canonical_append_v1` admits only reviewed Silver domain functions
+with a registered append-only ledger, zero network calls, a declared maximum
+of three inserted rows, and at most 30 relation reads per invocation.
+The static checker allows only the canonical observation and receipt inserts
+(one VALUES row per statement, no conflict action), scoped registry/queue reads,
+explicitly allowlisted trusted dependencies, create-only invoker DDL and
+exact ACL revocation from PUBLIC, anon, authenticated and service_role.
+Dynamic SQL, updates/deletes and unbounded procedural loop constructs are
+rejected; bounded query loops require exact cardinality tests and review.
+The static checker is not a general SQL sandbox and does not prove runtime
+cardinality or the behavior of triggers and dependencies. Test these separately.
+
+Every registered function is installed by exact ledger digest in offline
+PostgreSQL with a digest-bound synthetic dependency fixture, tested for
+functional and transaction/rollback behavior, and independently checked for
+effective ACL. The fixtures are not deployable dependencies. For production
+require actual private dispatch/capture binding, dependency and privilege
+parity, measured row/latency budgets, TEST queue resolution, rollback and
+protected exact-main CD. No synthetic evidence or caller-supplied provenance
+can authorize a production release. The existing pure profiles are unchanged.
