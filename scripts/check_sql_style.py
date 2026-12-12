@@ -11,6 +11,7 @@ from pglast import prettify
 from pglast.parser import parse_sql_json
 
 from scripts.check_sql import ADAPTER_FIXTURES, CATALOG_EXPORTS, strings, walk
+from scripts.check_treasury_control_candidate import FIXTURES as TREASURY_CONTROL_FIXTURES
 from scripts.process_profiles import dependency_fixtures, procedural_paths
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -64,7 +65,7 @@ def main():
         procedural = procedural_paths(ledger)
         fixtures = dependency_fixtures(ledger)
         for name in tracked:
-            if name in procedural or name in fixtures:
+            if name in procedural or name in fixtures or name in TREASURY_CONTROL_FIXTURES:
                 continue  # Dedicated procedural formatter gate in check_sql.
             if name.lower().endswith(".sql") and name not in (CATALOG_EXPORTS | ADAPTER_FIXTURES):
                 errors.extend(check_bodies((ROOT / name).read_text()))

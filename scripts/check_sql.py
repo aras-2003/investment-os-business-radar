@@ -103,6 +103,8 @@ def main():
     from scripts.check_bounded_append import check_function as check_append
     from scripts.check_bronze_schema import check_schema, schema_paths
     from scripts.check_pure_plpgsql import check_function
+    from scripts.check_treasury_control_candidate import FIXTURES as treasury_fixtures
+    from scripts.check_treasury_control_candidate import validate as validate_treasury
     from scripts.process_profiles import append_paths, dependency_fixtures, plpgsql_paths
 
     ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
@@ -115,7 +117,7 @@ def main():
     for name in paths:
         if name in fixtures:
             continue  # Validated with digest and isolated runtime by append profile.
-        if name in ADAPTER_FIXTURES:
+        if name in ADAPTER_FIXTURES or name in treasury_fixtures:
             continue  # Exact TEST fixtures, validated below by their dedicated gate.
         if name in CATALOG_EXPORTS:
             continue  # psql template; executed by isolated integration tests.
@@ -161,6 +163,7 @@ def main():
     from scripts.check_bls_candidate import validate as validate_bls
 
     errors.extend(validate_bls())
+    errors.extend(validate_treasury())
     for error in errors:
         print("FAIL:", error)
     print(f"SQL artifacts checked: {count}; production contract reconciliation UNVERIFIED")
