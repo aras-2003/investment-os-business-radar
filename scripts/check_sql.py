@@ -103,10 +103,9 @@ def main():
     from scripts.check_bounded_append import check_function as check_append
     from scripts.check_bronze_schema import check_schema, schema_paths
     from scripts.check_pure_plpgsql import check_function
-    from scripts.process_profiles import append_paths, dependency_fixtures, plpgsql_paths
-
     from scripts.check_treasury_control_candidate import FIXTURES as treasury_fixtures
     from scripts.check_treasury_control_candidate import validate as validate_treasury
+    from scripts.process_profiles import append_paths, dependency_fixtures, plpgsql_paths
 
     ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
     procedural = plpgsql_paths(ledger)
