@@ -22,7 +22,9 @@ def run(container):
         (ROOT / path).read_text(encoding="utf-8") for path in (SCHEMA, CLAIM, CANDIDATE, TEST)
     )
     subprocess.run(cmd, input=sql + "\nROLLBACK;\n", text=True, check=True, timeout=30)
-    print("PASS: shared direct pair reservation shape, cross-role uniqueness and legacy claim parity")
+    print(
+        "PASS: shared direct pair reservation shape, cross-role uniqueness and legacy claim parity"
+    )
 
 
 if __name__ == "__main__":
