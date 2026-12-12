@@ -7,6 +7,7 @@ import re
 import subprocess
 import zipfile
 
+from scripts.bls_release_identity import verify_preflight
 from scripts.release_evidence import JOBS, api
 from scripts.release_packages import require_package, unwrap_evidence, verify_artifact
 
@@ -77,7 +78,7 @@ def check_approval(
         if row.get("state") == "approved"
         and row.get("user", {}).get("login") == owner
         and any(env.get("name") == "production" for env in row.get("environments", []))
-        and ((bound_run and package == "NBP") or row.get("comment", "").strip() == expected)
+        and (bound_run or row.get("comment", "").strip() == expected)
     ]
     if len(matching) != 1:
         raise ValueError("missing exact owner approval")
@@ -110,7 +111,7 @@ def verify_protection(repo, reviewed=None):
 
 
 def check_verified_job(run, jobs, repo, commit, run_id):
-    """NBP approval is attached to the same immutable workflow run and verify job."""
+    """Approval is attached to the same immutable workflow run and verify job."""
     if (
         str(run.get("id")) != run_id
         or run.get("head_sha") != commit
@@ -175,16 +176,21 @@ def main(argv=None):
         if package == "BLS":
             if candidate is not None:
                 raise ValueError("unexpected public-only verification result")
+            stage = "BLS_PREFLIGHT_IDENTITY"
+            verified = verify_preflight(repo, commit, os.environ["BLS_PREFLIGHT_RUN_ID"])
+            if verified != (private, requested_digest):
+                raise ValueError("Preflight identity mismatch")
         elif candidate != requested_digest:
             raise ValueError("candidate digest mismatch")
         if args.approved:
             stage = "OWNER_APPROVAL"
             run_id = os.environ["GITHUB_RUN_ID"]
             reviews = json.loads(api(repo, f"actions/runs/{run_id}/approvals"))
-            if package == "NBP":
-                run = json.loads(api(repo, f"actions/runs/{run_id}"))
-                jobs = json.loads(api(repo, f"actions/runs/{run_id}/attempts/1/jobs?per_page=100"))
-                check_verified_job(run, jobs, repo, commit, run_id)
+            run = json.loads(api(repo, f"actions/runs/{run_id}"))
+            jobs = json.loads(api(repo, f"actions/runs/{run_id}/attempts/1/jobs?per_page=100"))
+            check_verified_job(run, jobs, repo, commit, run_id)
+            if package == "BLS" and run.get("display_title") != "BLS deploy":
+                raise ValueError("Unexpected BLS deployment run")
             check_approval(
                 reviews,
                 repo.split("/")[0],
@@ -192,7 +198,7 @@ def main(argv=None):
                 requested_digest,
                 package,
                 private,
-                bound_run=package == "NBP",
+                bound_run=True,
             )
     except (
         ValueError,
@@ -205,7 +211,7 @@ def main(argv=None):
         print(f"BLOCKED: {stage} (details redacted)")
         return 1
     if package == "BLS":
-        print("PASS: public CI and visible protection; private ZIP verification pending")
+        print("PASS: public CI, protection and exact protected preflight identity")
     else:
         print("PASS: main, visible protection and immutable candidate evidence")
     if not args.approved:

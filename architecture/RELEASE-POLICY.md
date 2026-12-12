@@ -137,4 +137,6 @@ verified immutable run; a redundant typed hash comment is unnecessary when the
 protected workflow checks the run, successful verification and identical artifact.
 Do not enable unattended production execution until a tested standing-authority
 executor and environment protection boundary exist. NBP first cutover remains
-protected by the existing environment reviewer; BLS private identity is unchanged.
+protected by the existing environment reviewer. BLS uses exact-main protected
+preflight evidence to resolve the private identity before the same-run approval;
+the protected executor rechecks that exact preflight and rebuilt ZIP.
