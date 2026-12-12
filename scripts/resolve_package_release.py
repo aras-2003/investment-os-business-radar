@@ -86,6 +86,10 @@ def resolve(repo, commit, package):
         from scripts.bls_history_replay import candidate_digest
 
         return run_id, "", candidate_digest(commit), ""
+    if package == "SHARED_FINALIZER":
+        from scripts.shared_finalizer_release import CANDIDATE_SHA256
+
+        return run_id, "", CANDIDATE_SHA256, ""
     private, candidate, preflight = resolve_preflight(repo, commit)
     return run_id, private, candidate, preflight
 

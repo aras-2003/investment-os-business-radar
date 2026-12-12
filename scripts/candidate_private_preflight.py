@@ -115,7 +115,7 @@ def main():
     print(f"Public main: {commit}")
     print(f"Private main: {private}")
     print(f"Manifest SHA256: {candidate}")
-    print("NOT DEPLOYABLE: review evidence, runtime rehearsal and executor admission separately")
+    print("PREFLIGHT ONLY: separate release review and deployment approval required")
     return 0
 
 
