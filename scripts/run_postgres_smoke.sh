@@ -176,3 +176,19 @@ echo "PASS: shared Bronze evidence, source scope, content digest, replay, rollba
 
 # Registered Bronze DDL: exact ledger bytes, isolated database and ACL tests.
 python3 -m scripts.run_bronze_schema --container "$name"
+
+# Treasury durable control completion: exact merged parser and shared capture schema, no network.
+docker exec "$name" createdb -U postgres treasury_control
+docker exec "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d treasury_control \
+    -c 'CREATE SCHEMA investment_os_internal;'
+for file in \
+    business-radar/bronze/treasury/parse_snapshot_v1.sql \
+    business-radar/bronze/shared/capture_schema_v1.sql \
+    business-radar/bronze/shared/capture_schema_v2.sql \
+    tests/fixtures/treasury_control_response_mock.sql \
+    tests/fixtures/bronze_control_attempt_candidate.sql \
+    tests/fixtures/treasury_control_finalize_candidate.sql \
+    tests/fixtures/treasury_control_finalize_tests.sql; do
+    docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d treasury_control < "$file"
+done
+echo "PASS: Treasury durable response finalization, replay and bounded daily attempt"
