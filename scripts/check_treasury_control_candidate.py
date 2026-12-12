@@ -6,7 +6,7 @@ from pathlib import Path
 
 from pglast.parser import parse_sql_json
 
-from scripts.check_plpgsql import inspect_function
+from scripts.check_plpgsql import format_function, inspect_function
 from scripts.check_sql import strings, walk
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -56,6 +56,8 @@ def validate():
             ):
                 errors.append("Treasury finalizer identity or ACL mismatch")
             measures = inspect_function(sql)
+            if inspect_function(format_function(sql)) != measures:
+                errors.append("Treasury finalizer formatter changed procedural structure")
             if measures["nesting"] > 3 or measures["dynamic_statements"]:
                 errors.append("Treasury finalizer nesting or dynamic SQL rejected")
             body = strings(opts["as"]["List"]["items"])[0]
