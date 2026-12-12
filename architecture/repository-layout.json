@@ -1,0 +1,270 @@
+{
+  "schema_version": 1,
+  "scope": "DOCUMENTATION_ONLY",
+  "directories": {
+    "architecture/decisions": {
+      "status": "PLANNED",
+      "purpose": "Technical architecture decision records."
+    },
+    "business-radar": {
+      "status": "PLANNED",
+      "purpose": "Component map; three data layers and supporting runtime components."
+    },
+    "business-radar/bronze": {
+      "status": "PLANNED",
+      "purpose": "Authorized acquisition, transport, capture and technical source evidence."
+    },
+    "business-radar/bronze/bea": {
+      "status": "PLANNED",
+      "purpose": "BEA acquisition and source evidence."
+    },
+    "business-radar/bronze/bls": {
+      "status": "PLANNED",
+      "purpose": "BLS acquisition and source evidence."
+    },
+    "business-radar/bronze/market-prices": {
+      "status": "PLANNED",
+      "purpose": "Market-price source adapters; group by provider when admitted."
+    },
+    "business-radar/bronze/nbp": {
+      "status": "PILOT",
+      "purpose": "NBP acquisition and capture; existing registered pilot atoms remain unchanged."
+    },
+    "business-radar/bronze/sec": {
+      "status": "PLANNED",
+      "purpose": "SEC acquisition and source evidence."
+    },
+    "business-radar/bronze/shared": {
+      "status": "PLANNED",
+      "purpose": "Shared Bronze mechanisms without provider-specific business logic."
+    },
+    "business-radar/control-plane": {
+      "status": "PLANNED",
+      "purpose": "Cross-cutting runtime coordination; not a fourth data layer."
+    },
+    "business-radar/control-plane/audit": {
+      "status": "PLANNED",
+      "purpose": "Operational traceability and execution receipts."
+    },
+    "business-radar/control-plane/monitoring": {
+      "status": "PLANNED",
+      "purpose": "Runtime health, freshness and operational evidence."
+    },
+    "business-radar/control-plane/orchestration": {
+      "status": "PLANNED",
+      "purpose": "Dependency-aware coordination of processing units."
+    },
+    "business-radar/control-plane/recovery": {
+      "status": "PLANNED",
+      "purpose": "Bounded retry, failure handling and recovery."
+    },
+    "business-radar/control-plane/scheduling": {
+      "status": "PLANNED",
+      "purpose": "Runtime schedule definitions and trigger coordination."
+    },
+    "business-radar/delivery": {
+      "status": "PLANNED",
+      "purpose": "Consumers of validated products; no recalculation of unrelated business logic."
+    },
+    "business-radar/delivery/api": {
+      "status": "PLANNED",
+      "purpose": "Read interfaces for validated products."
+    },
+    "business-radar/delivery/dashboard": {
+      "status": "PLANNED",
+      "purpose": "Dashboard consumer and presentation integration."
+    },
+    "business-radar/delivery/morning-coffee": {
+      "status": "PLANNED",
+      "purpose": "Morning Coffee publication and rendering."
+    },
+    "business-radar/gold": {
+      "status": "PLANNED",
+      "purpose": "Consolidated business states and decision-support products."
+    },
+    "business-radar/gold/decision-radar": {
+      "status": "PLANNED",
+      "purpose": "Decision Radar model families and consolidation."
+    },
+    "business-radar/gold/decision-radar/consolidation": {
+      "status": "PLANNED",
+      "purpose": "Consolidate validated model results; preserve missingness and lineage."
+    },
+    "business-radar/gold/decision-radar/dr01": {
+      "status": "PLANNED",
+      "purpose": "Reserved for the corresponding reviewed Decision Radar model family; methodology is not defined by this placeholder."
+    },
+    "business-radar/gold/decision-radar/dr02": {
+      "status": "PLANNED",
+      "purpose": "Reserved for the corresponding reviewed Decision Radar model family; methodology is not defined by this placeholder."
+    },
+    "business-radar/gold/decision-radar/dr03": {
+      "status": "PLANNED",
+      "purpose": "Reserved for the corresponding reviewed Decision Radar model family; methodology is not defined by this placeholder."
+    },
+    "business-radar/gold/decision-radar/dr04": {
+      "status": "PLANNED",
+      "purpose": "Reserved for the corresponding reviewed Decision Radar model family; methodology is not defined by this placeholder."
+    },
+    "business-radar/gold/decision-radar/dr05": {
+      "status": "PLANNED",
+      "purpose": "Reserved for the corresponding reviewed Decision Radar model family; methodology is not defined by this placeholder."
+    },
+    "business-radar/gold/decision-radar/dr06": {
+      "status": "PLANNED",
+      "purpose": "Reserved for the corresponding reviewed Decision Radar model family; methodology is not defined by this placeholder."
+    },
+    "business-radar/gold/decision-radar/dr07": {
+      "status": "PLANNED",
+      "purpose": "Reserved for the corresponding reviewed Decision Radar model family; methodology is not defined by this placeholder."
+    },
+    "business-radar/gold/decision-radar/dr08": {
+      "status": "PLANNED",
+      "purpose": "Reserved for the corresponding reviewed Decision Radar model family; methodology is not defined by this placeholder."
+    },
+    "business-radar/gold/decision-radar/dr09": {
+      "status": "PLANNED",
+      "purpose": "Reserved for the corresponding reviewed Decision Radar model family; methodology is not defined by this placeholder."
+    },
+    "business-radar/gold/decision-radar/dr10": {
+      "status": "PLANNED",
+      "purpose": "Reserved for the corresponding reviewed Decision Radar model family; methodology is not defined by this placeholder."
+    },
+    "business-radar/gold/portfolio-risk": {
+      "status": "PLANNED",
+      "purpose": "Consolidated portfolio risk and exposure states."
+    },
+    "business-radar/gold/recommendations": {
+      "status": "PLANNED",
+      "purpose": "Rule-based decision-support outputs with evidence and conditions."
+    },
+    "business-radar/gold/system-risk": {
+      "status": "PLANNED",
+      "purpose": "Consolidated market and system risk states."
+    },
+    "business-radar/gold/timing": {
+      "status": "PLANNED",
+      "purpose": "Business timing states and classifications."
+    },
+    "business-radar/gold/valuation": {
+      "status": "PLANNED",
+      "purpose": "Business valuation states and classifications."
+    },
+    "business-radar/silver": {
+      "status": "PLANNED",
+      "purpose": "Canonical qualified facts and elementary metrics; no decision scores."
+    },
+    "business-radar/silver/fundamentals": {
+      "status": "PLANNED",
+      "purpose": "Qualified issuer financial facts and elementary metrics."
+    },
+    "business-radar/silver/instruments": {
+      "status": "PLANNED",
+      "purpose": "Canonical instrument identity and related facts."
+    },
+    "business-radar/silver/macroeconomics": {
+      "status": "PLANNED",
+      "purpose": "Qualified economic observations and elementary metrics."
+    },
+    "business-radar/silver/market-data": {
+      "status": "PLANNED",
+      "purpose": "Qualified price, FX and other market facts."
+    },
+    "business-radar/silver/portfolio": {
+      "status": "PLANNED",
+      "purpose": "Qualified position and exposure inputs; no personal records in Git."
+    },
+    "business-radar/silver/shared": {
+      "status": "PLANNED",
+      "purpose": "Shared Silver normalization and qualification mechanisms."
+    },
+    "docs": {
+      "status": "PLANNED",
+      "purpose": "Human-readable public documentation; no private project records."
+    },
+    "docs/business": {
+      "status": "PLANNED",
+      "purpose": "Public-safe business behavior and definitions."
+    },
+    "docs/operations": {
+      "status": "PLANNED",
+      "purpose": "Public-safe operational guidance."
+    },
+    "docs/runbooks": {
+      "status": "PLANNED",
+      "purpose": "Sanitized engineering and operational procedures."
+    },
+    "docs/technical": {
+      "status": "PLANNED",
+      "purpose": "Technical guides; architecture contracts remain in architecture."
+    },
+    "infrastructure": {
+      "status": "PLANNED",
+      "purpose": "Platform configuration and deployment code, sanitized for public Git."
+    },
+    "infrastructure/deployment": {
+      "status": "PLANNED",
+      "purpose": "Release packaging and deployment mechanisms."
+    },
+    "infrastructure/security": {
+      "status": "PLANNED",
+      "purpose": "Platform access and security controls; no credentials."
+    },
+    "infrastructure/supabase": {
+      "status": "PLANNED",
+      "purpose": "Supabase platform integration; no duplicate source migrations."
+    },
+    "scripts/ci": {
+      "status": "PLANNED",
+      "purpose": "CI support tooling."
+    },
+    "scripts/deployment": {
+      "status": "PLANNED",
+      "purpose": "Development-time release tooling; no production authorization."
+    },
+    "scripts/diagnostics": {
+      "status": "PLANNED",
+      "purpose": "Engineering diagnostics; not runtime business processing."
+    },
+    "scripts/validation": {
+      "status": "PLANNED",
+      "purpose": "Development-time validation tooling."
+    },
+    "tests/architecture": {
+      "status": "PLANNED",
+      "purpose": "Architecture and boundary tests."
+    },
+    "tests/bronze": {
+      "status": "PLANNED",
+      "purpose": "Bronze-focused tests; existing test locations remain supported."
+    },
+    "tests/control-plane": {
+      "status": "PLANNED",
+      "purpose": "Control-plane tests."
+    },
+    "tests/delivery": {
+      "status": "PLANNED",
+      "purpose": "Delivery consumer and interface tests."
+    },
+    "tests/end-to-end": {
+      "status": "PLANNED",
+      "purpose": "End-to-end tests with synthetic or authorized isolated evidence."
+    },
+    "tests/fixtures": {
+      "status": "EXISTING",
+      "purpose": "Synthetic fixtures only; preserve existing fixture paths."
+    },
+    "tests/gold": {
+      "status": "PLANNED",
+      "purpose": "Gold-focused tests."
+    },
+    "tests/integration": {
+      "status": "PLANNED",
+      "purpose": "Cross-component integration tests."
+    },
+    "tests/silver": {
+      "status": "PLANNED",
+      "purpose": "Silver-focused tests."
+    }
+  }
+}

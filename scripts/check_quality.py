@@ -5,6 +5,11 @@ import json
 import subprocess
 from pathlib import Path
 
+if __package__:
+    from scripts.repository_layout import LAYOUT_DOCS, validate_layout
+else:
+    from repository_layout import LAYOUT_DOCS, validate_layout
+
 ROOT = Path(__file__).resolve().parents[1]
 AR_IDS = {f"AR{i:02d}" for i in range(1, 19)}
 DR_IDS = {f"DR{i:02d}" for i in range(1, 11)}
@@ -76,6 +81,8 @@ def validate(matrix):
 
 
 def allowed_bootstrap_path(name):
+    if name in LAYOUT_DOCS:
+        return True  # Exact documentation-only paths, verified below.
     if name in {
         "business-radar/bronze/nbp/transport_status_v1.sql",
         "business-radar/bronze/nbp/dispatch_status_v1.sql",
@@ -102,6 +109,7 @@ def main():
         for name in tracked
         if name and not allowed_bootstrap_path(name)
     )
+    errors.extend(validate_layout(set(tracked)))
     if args.release:
         errors.append("RELEASE BLOCKED: executable production evidence gates not implemented")
     for error in errors:

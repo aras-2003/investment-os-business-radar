@@ -80,43 +80,42 @@ BEGIN
     IF NOT FOUND THEN
         v_status := 'SKIPPED';
         v_detail := 'Occurrence no longer due';
-    ELSE
-        IF v_failure IS NULL AND q.expected_dates IS DISTINCT FROM ARRAY[(v_parsed ->> 'date')::date] THEN
-            v_failure := 'STALE_VINTAGE';
-            v_detail := 'NBP release date differs from due occurrence';
+    END IF;
+    IF v_status IS NULL AND v_failure IS NULL
+        AND q.expected_dates IS DISTINCT FROM ARRAY[(v_parsed ->> 'date')::date] THEN
+        v_failure := 'STALE_VINTAGE';
+        v_detail := 'NBP release date differs from due occurrence';
+    END IF;
+    IF v_status IS NULL AND v_failure IS NULL AND NOT EXISTS (
+        SELECT 1 FROM public.market_source_candidates
+        WHERE indicator_code = 'DR_RAW_NBP_USDPLN_MID'
+            AND provider = 'NBP official Table A HTML manual'
+            AND automation_status = 'APPROVED' AND access_cost_pln = 0
+            AND restriction_note LIKE '%NBP_AUTO_DUAL_V1%'
+    ) THEN
+        v_failure := 'CONFLICTING_VALUES';
+        v_detail := 'Automatic profile not authorized';
+    END IF;
+    IF v_status IS NULL AND v_failure IS NULL THEN
+        PERFORM public.decision_radar_ingest_qualified_global_v1(
+            j.run_key, 'NBP_FX', pg_catalog.jsonb_build_array(v_parsed)
+        );
+        IF NOT EXISTS (
+            SELECT 1 FROM public.decision_radar_occurrence_queue_v1(p_as_of) x
+            WHERE x.occurrence_id = j.occurrence_id AND x.status = 'RESOLVED'
+        ) THEN
+            RAISE EXCEPTION 'Receipt did not resolve occurrence';
         END IF;
-        IF v_failure IS NULL THEN
-            IF NOT EXISTS (
-                SELECT 1 FROM public.market_source_candidates
-                WHERE indicator_code = 'DR_RAW_NBP_USDPLN_MID'
-                    AND provider = 'NBP official Table A HTML manual'
-                    AND automation_status = 'APPROVED' AND access_cost_pln = 0
-                    AND restriction_note LIKE '%NBP_AUTO_DUAL_V1%'
-            ) THEN
-                v_failure := 'CONFLICTING_VALUES';
-                v_detail := 'Automatic profile not authorized';
-            ELSE
-                PERFORM public.decision_radar_ingest_qualified_global_v1(
-                    j.run_key, 'NBP_FX', pg_catalog.jsonb_build_array(v_parsed)
-                );
-                IF NOT EXISTS (
-                    SELECT 1 FROM public.decision_radar_occurrence_queue_v1(p_as_of) x
-                    WHERE x.occurrence_id = j.occurrence_id AND x.status = 'RESOLVED'
-                ) THEN
-                    RAISE EXCEPTION 'Receipt did not resolve occurrence';
-                END IF;
-                v_status := 'VERIFIED';
-                v_detail := 'Qualified NBP observation and receipt recorded';
-            END IF;
-        END IF;
-        IF v_failure IS NOT NULL THEN
-            PERFORM public.decision_radar_record_due_failure_v1(
-                j.run_key, ARRAY[j.occurrence_id],
-                'https://nbp.pl/statystyka-i-sprawozdawczosc/kursy/tabela-a/',
-                v_failure, v_detail
-            );
-            v_status := 'FAILED';
-        END IF;
+        v_status := 'VERIFIED';
+        v_detail := 'Qualified NBP observation and receipt recorded';
+    END IF;
+    IF v_status IS NULL AND v_failure IS NOT NULL THEN
+        PERFORM public.decision_radar_record_due_failure_v1(
+            j.run_key, ARRAY[j.occurrence_id],
+            'https://nbp.pl/statystyka-i-sprawozdawczosc/kursy/tabela-a/',
+            v_failure, v_detail
+        );
+        v_status := 'FAILED';
     END IF;
 
     UPDATE radar_runtime.nbp_fetch_log
