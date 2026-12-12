@@ -1,7 +1,10 @@
-# Managed PostgreSQL egress boundary — proposed qualification
+# Managed Egress Profile v1.0 — conditional public-source qualification
 
-Status: PROPOSED / NOT ADMITTED. The existing strict ACL probe and release
-policy remain unchanged. This alternative cannot authorize any deployment.
+Status: OWNER-APPROVED POLICY SCOPE / TARGET NOT YET QUALIFIED.
+The alternative evidence route is limited to NBP_FX and BLS_EMP, with fixed
+credential-free public endpoints. All other families retain the strict gate.
+This does not admit an application migration, authorize HTTP requests or approve
+a production deployment. The exact-main release policy remains unchanged.
 
 ## Platform constraint
 
@@ -13,7 +16,7 @@ Preserve existing workers. A private schema alone is not proof of isolation.
 
 ## Conditional boundary
 
-For public credential-free source requests, qualify the existing transport
+For the two approved public credential-free source families, qualify the existing transport
 under explicitly approved compensating controls instead of assuming that
 platform-managed grants can be removed.
 
@@ -52,8 +55,39 @@ using a private JSON document on stdin with top-level catalog and evidence.
 Never store actual target catalog/evidence, tokens or secrets in this public
 repository. CI uses synthetic records only.
 
-Only the owner can approve replacing the strict grant-denial requirement with
-a scoped managed boundary after verified evidence and risk review. Approval
-for NBP would not automatically admit other transport families. If the boundary
-cannot be established, qualify transport outside the database without dropping
-working extensions or adding schedules/costs without authorization.
+## Scoped evidence route
+
+The owner approved conditional qualification for NBP_FX and BLS_EMP only.
+Allowed requests are the two fixed NBP GET endpoints and the official BLS v1
+POST endpoint; no reusable secrets, arbitrary URLs or expanded quota. Review
+headers, query parameters, BLS body fields and exact source approval separately.
+Review shared queue/response traffic across all workers: a credential-free
+NBP request alone does not establish that other requests in the queue are safe.
+Preserve the strict ACL probe as a diagnostic and mandatory gate for all other
+families.
+
+Use the existing catalog and review evidence, then run:
+
+```sh
+python3 -m scripts.check_managed_egress_scope \
+  --family NBP_FX --target-ref "$PRIVATE_PROJECT_REF" --commit "$REVIEWED_SHA" \
+  < "$PRIVATE_EVIDENCE_FILE"
+```
+
+The evidence object adds profile `managed_egress_public_v1`, source_group,
+target_ref, commit_sha, reviewed_at (offset-aware ISO timestamp), and requests
+(a list of exact method/URL objects). The private review must include effective
+Data API schemas and any role-level overrides, GraphQL/indirect paths, and
+server-side credentials. Evidence expires after 24 hours or any material drift.
+The checker rejects cross-family, cross-target, cross-commit, expired and
+unexpected endpoint evidence. READY_FOR_SCOPED_REVIEW is a review result, not
+an authorization, signed attestation or production gate PASS. The unscoped
+legacy evaluator is diagnostic only and cannot qualify a target.
+
+Before enabling pg_net on TEST, confirm effective API exposure and review
+credential holders and indirect paths. After installation, verify dependency
+and worker regression; the scope checker remains UNVERIFIED until all checks
+are satisfied. Do not copy real evidence to GitHub. If the boundary cannot be
+established, qualify transport outside the database without adding schedules
+or costs or dropping working extensions. Exact-main production approval remains
+separate.
