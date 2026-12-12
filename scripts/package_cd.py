@@ -7,6 +7,7 @@ import zipfile
 
 from scripts.check_package_cd_protection import main as verify_protection
 from scripts.check_release_credentials import credential_errors
+from scripts.private_release_registry import prepare_evidence
 from scripts.release_packages import execute_package, require_package
 
 
@@ -21,6 +22,11 @@ def main():
         return 1
     if args.mode == "verify":
         return verify_protection([])
+    try:
+        prepare_evidence(os.environ, package)
+    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
+        print("BLOCKED: PRIVATE_RELEASE_REGISTRY_UNAVAILABLE_OR_INVALID")
+        return 1
     errors = credential_errors(os.environ)
     if package == "NBP" and "EVIDENCE_MISSING" not in errors:
         from scripts.rebind_nbp_release_evidence import EvidenceError, prepare_environment

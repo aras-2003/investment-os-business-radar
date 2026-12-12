@@ -15,7 +15,9 @@ Contents access to that private repository, with expiration. Store it
 only as the public production environment secret BR_PRIVATE_READ_TOKEN.
 Existing DB secrets remain in that environment. No private Actions needed.
 
-BR_RELEASE_EVIDENCE is the shared slot, with package BLS and its private reviewed record. It binds
+The evidence source is the shared secret or the private Git registry (see
+[shared CD](PACKAGE-PRODUCTION-CD.md)), with package BLS and its actual reviewed
+record. The registry branch is separate from the private source main. It binds
 scope BLS_PRODUCTION_RELEASE_V1, public and private commits, ZIP digest,
 project ref, review timestamp, inventory/Gold/rehearsal manifest SHA256,
 ruleset review, actual managed-egress evidence and review references
