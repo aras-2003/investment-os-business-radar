@@ -1,6 +1,7 @@
 """One bounded read-only public source diagnostic; never log source payloads."""
 
 from datetime import datetime, timezone
+from urllib.error import HTTPError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from scripts.nbp_archive_parity import MAX_ARCHIVE_BYTES, YEARS, archive_url, reconcile
@@ -25,19 +26,28 @@ def fetch(url, limit, media):
 
 
 def main():
-    stage = "API_TRANSPORT"
+    stage = "ARCHIVE_TRANSPORT"
     try:
+        # Qualify the failed path first; do not repeat successful API calls if blocked.
+        archives = {}
+        for year in YEARS:
+            stage = f"ARCHIVE_TRANSPORT_{year}"
+            archives[year] = fetch(
+                archive_url(year), MAX_ARCHIVE_BYTES, "text/csv,application/octet-stream,*/*"
+            )[0]
+        print(f"PASS: NBP annual archive transport, captures={len(archives)}")
+        stage = "API_TRANSPORT"
         captures = [fetch(url, MAX_BYTES, "application/json") for _, _, url in request_plan()]
         print(f"PASS: NBP API transport, captures={len(captures)}")
-        stage = "ARCHIVE_TRANSPORT"
-        archives = {year: fetch(archive_url(year), MAX_ARCHIVE_BYTES, "text/csv")[0] for year in YEARS}
-        print(f"PASS: NBP annual archive transport, captures={len(archives)}")
         stage = "PARITY"
         result = reconcile(captures, archives)
         print(
             f"PASS: NBP archive parity, publications={result['publication_count']}, "
             f"observations={len(result['observations'])}, currencies=6"
         )
+    except HTTPError as exc:
+        print(f"BLOCKED: NBP_HISTORY_{stage} HTTP_STATUS_{exc.code}")
+        return 1
     except Exception as exc:
         # Fixed stage and known code only, never provider body or exception URL.
         reason = str(exc)
