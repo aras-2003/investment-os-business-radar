@@ -11,7 +11,13 @@ from pglast import parse_sql
 from pglast.parser import parse_plpgsql_json, parse_sql_json
 
 from scripts.check_plpgsql import format_function, inspect_function
-from scripts.check_pure_plpgsql import builtin_type, function_body, normalize_tokens, options, tokens
+from scripts.check_pure_plpgsql import (
+    builtin_type,
+    function_body,
+    normalize_tokens,
+    options,
+    tokens,
+)
 from scripts.check_sql import strings, walk
 
 READS = {
