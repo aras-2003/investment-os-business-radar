@@ -62,3 +62,17 @@ are required for the proposed worker; existing server credential must remain
 server-only. If the private RPC boundary cannot be proven, stop rather than
 grant broader access. First production cutover requires separate exact-main
 approval and protected CD.
+
+## Protected disabled installation
+
+TREASURY_BRIDGE admits only the pinned existing SQL artifact. The exact
+transaction requires the inactive scheduler, no route or execution rows,
+current core/Bronze/legacy fingerprints and no client data or control
+function access. Existing service-role internal schema USAGE on PROD is
+preserved, not added by this release. Rollback rehearsal, negative claim
+under service_role, exact narrow ACL checks and committed readback are
+mandatory. Existing bridge or catalog drift fails closed. Fresh actual
+Data API exposure evidence is required before promotion; the private
+schema and Vault must not be exposed. No new scheduler or route, no
+external HTTP calls, no secret writes, no activation. Existing legacy
+grants are not changed. Activation remains a separate release.

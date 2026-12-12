@@ -203,6 +203,8 @@ def main(argv=None):
                     "SHARED_SCHEDULER",
                     "DOL_EDGE",
                     "TREASURY_EDGE",
+                    "TREASURY_BRIDGE",
+                    "SHARED_TICK_V3",
                     "NBP_HISTORY",
                     "NBP_DAILY_CORE",
                 }

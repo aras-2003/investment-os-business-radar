@@ -19,6 +19,8 @@ PACKAGES = {
     "SHARED_SCHEDULER": "SHARED_SCHEDULER_DISABLED_PRODUCTION_RELEASE_V1",
     "DOL_EDGE": "DOL_EDGE_TRANSPORT_PRODUCTION_RELEASE_V1",
     "TREASURY_EDGE": "TREASURY_EDGE_TRANSPORT_PRODUCTION_RELEASE_V1",
+    "TREASURY_BRIDGE": "TREASURY_DISABLED_CLAIM_BRIDGE_PRODUCTION_RELEASE_V1",
+    "SHARED_TICK_V3": "SHARED_TICK_V3_DISABLED_PRODUCTION_RELEASE_V1",
 }
 
 
@@ -113,6 +115,14 @@ def verify_artifact(package, repo, commit, run_id):
         from scripts.treasury_edge_release import verify
 
         return verify(repo, commit, run_id)
+    if package == "TREASURY_BRIDGE":
+        from scripts.treasury_bridge_release import verify
+
+        return verify(repo, commit, run_id)
+    if package == "SHARED_TICK_V3":
+        from scripts.shared_tick_v3_release import verify
+
+        return verify(repo, commit, run_id)
     raise ValueError("No qualified package verifier")
 
 
@@ -172,6 +182,14 @@ def execute_package(package):
         return main()
     if package == "TREASURY_EDGE":
         from scripts.deploy_treasury_edge import main
+
+        return main()
+    if package == "TREASURY_BRIDGE":
+        from scripts.deploy_treasury_bridge import main
+
+        return main()
+    if package == "SHARED_TICK_V3":
+        from scripts.deploy_shared_tick_v3 import main
 
         return main()
     raise ValueError("No qualified package executor")
