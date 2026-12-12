@@ -352,35 +352,35 @@
       "layer": "bronze",
       "type": "SCHEMA",
       "class": "atomic",
-      "purpose": "Provide one private shared content-addressed Bronze evidence relation for the first exact Treasury static profile.",
-      "algorithm": "Create a new RLS-enabled table, constrain source identity/media/parser/size/time, generate capture ID and SHA-256, enforce unique source/content digest, revoke API-role access. No runtime grant or data writes.",
-      "version": "1.0.0",
+      "purpose": "Extend the shared private content-addressed Bronze evidence relation to the exact DOL numbered PDF source while preserving Treasury.",
+      "algorithm": "Replace only capture_source_scope atomically, retaining exact Treasury predicates and permitting numbered DOL PDF with signature, version, media and 1 MiB bound. Preserve RLS, ACL, digest, deduplication and timestamps.",
+      "version": "2.0.0",
       "depends_on": [],
-      "source": "business-radar/bronze/shared/capture_schema_v1.sql",
+      "source": "business-radar/bronze/shared/capture_schema_v2.sql",
       "implementation": "investment_os_internal.br_bronze_capture_v1",
       "input_contract": {
-        "schema": "Existing private investment_os_internal schema and managed client roles; no role provisioning."
+        "schema": "Exact v1 shared capture table and existing managed client roles."
       },
       "output_contract": {
-        "relation": "Private empty capture table with unique source/body digest, immutable caller-visible capture identity, 64 KiB maximum body and explicit UTC acquisition and recording timestamps."
+        "relation": "Same private capture table; Treasury 64 KiB, DOL numbered PDF 1 MiB; existing generated identity/digest and timestamps."
       },
-      "scope": "Create-only DDL; one exact first source; no provider registration or canonical fact qualification.",
+      "scope": "Exact constraint replacement, no runtime grant, provider registration, network or canonical data write.",
       "trigger": "Reviewed TEST migration only; not connected to worker.",
       "side_effects": [
-        "create_capture_table"
+        "extend_capture_scope"
       ],
       "lineage": "Response bytes and generated SHA-256; source profile and URL, retrieval time, server-recorded time and first parser version.",
-      "idempotency": "Create-only migration executes exactly once under ledger; existing relation is a hard conflict, not silently replaced.",
+      "idempotency": "Versioned successor to exact v1; execute only after baseline verification under migration ledger.",
       "resource_budget": {
         "max_formatted_loc": 100,
         "relation_reads": 0,
         "writes": 0,
         "network_calls": 0
       },
-      "test": "tests/fixtures/bronze_capture_schema_parity.sql",
+      "test": "tests/fixtures/bronze_capture_dol_scope_parity.sql",
       "status": "PILOT_NOT_CONNECTED",
-      "transaction_boundary": "Atomic DDL transaction; no runtime grants; rollback before commit.",
-      "test_profile": "bronze_capture_schema_v1"
+      "transaction_boundary": "Atomic constraint replacement, tested rollback; no runtime grants; preserve existing captures.",
+      "test_profile": "bronze_capture_schema_scope_v2"
     }
   ],
   "contract_schema_version": 1

@@ -16,8 +16,11 @@ LEDGER = json.loads((ROOT / "architecture/migrations.json").read_text())
 SOURCE = REGISTRY["processes"][0]["source"]
 TEST = REGISTRY["processes"][0]["test"]
 TRACKED = {row[key] for row in REGISTRY["processes"] for key in ("source", "test")}
+TRACKED.update(row[key] for row in LEDGER["migrations"] for key in ("path", "test"))
 TRACKED.update(
-    row["dependency_fixture"] for row in REGISTRY["processes"] if "dependency_fixture" in row
+    row["contract"]["dependency_fixture"]
+    for row in LEDGER["migrations"]
+    if "dependency_fixture" in row["contract"]
 )
 CONTENTS = {row["path"]: (ROOT / row["path"]).read_bytes() for row in LEDGER["migrations"]}
 
