@@ -17,10 +17,10 @@ PROFILES = {
             "max_formatted_loc": 150,
             "relation_reads": 0,
             "writes": 0,
-            "network_calls": 0
+            "network_calls": 0,
         },
         "test": "tests/fixtures/nbp_daily_parser_parity.sql",
-        "sha256": "2fcdcfaf45137b7090b54fa656e6d70e500f5589296c7d7ab10ce522c8fbf736"
+        "sha256": "2fcdcfaf45137b7090b54fa656e6d70e500f5589296c7d7ab10ce522c8fbf736",
     },
     "bounded_nbp_daily_capture_v1": {
         "id": "B.NBP.CAPTURE.001",
@@ -29,21 +29,16 @@ PROFILES = {
         "class": "atomic",
         "implementation": "investment_os_internal.br_bronze_nbp_capture_daily_pair_v1",
         "source": "business-radar/bronze/nbp/capture_daily_pair_v1.sql",
-        "depends_on": [
-            "B.NBP.PARSE.001",
-            "B.SHARED.CAPTURE.001"
-        ],
-        "side_effects": [
-            "append_bronze_capture"
-        ],
+        "depends_on": ["B.NBP.PARSE.001", "B.SHARED.CAPTURE.001"],
+        "side_effects": ["append_bronze_capture"],
         "resource_budget": {
             "max_formatted_loc": 100,
             "relation_reads": 2,
             "writes": 1,
-            "network_calls": 0
+            "network_calls": 0,
         },
         "test": "tests/fixtures/nbp_daily_capture_parity.sql",
-        "sha256": "4a306bf334389c1271adaa6c93aaa336c1db6a03f1131a458b3cf8cf98354e11"
+        "sha256": "4a306bf334389c1271adaa6c93aaa336c1db6a03f1131a458b3cf8cf98354e11",
     },
     "bounded_bls_current_parser_v1": {
         "id": "B.BLS.PARSE.001",

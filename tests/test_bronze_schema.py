@@ -146,7 +146,9 @@ class BronzeSchemaGateTest(unittest.TestCase):
         for changed in (
             EXPECTED_NBP_DAILY_SCOPE.replace("65536", "65537"),
             EXPECTED_NBP_DAILY_SCOPE.replace("NBP_FX_DAILY_HTML_V1", "UNAPPROVED"),
-            EXPECTED_NBP_DAILY_SCOPE.replace("split_part(source_url,'/',9)", "split_part(source_url,'/',8)"),
+            EXPECTED_NBP_DAILY_SCOPE.replace(
+                "split_part(source_url,'/',9)", "split_part(source_url,'/',8)"
+            ),
             EXPECTED_NBP_DAILY_SCOPE
             + "GRANT SELECT ON investment_os_internal.br_bronze_capture_v1 TO anon;",
         ):
