@@ -177,7 +177,12 @@ def prepare_candidate(commit, private, read=private_file, build=make_candidate):
                 raise ValueError("rehearsed SQL drift")
             if digest(actual) != json.loads(rehearsal)["files"][name]:
                 raise ValueError("rehearsal digest mismatch")
-        return archive.read("forward.sql").decode(), manifest["candidate_sha256"], expected, metadata
+        return (
+            archive.read("forward.sql").decode(),
+            manifest["candidate_sha256"],
+            expected,
+            metadata,
+        )
 
 
 def prepare(commit, private, evidence, read=private_file):
