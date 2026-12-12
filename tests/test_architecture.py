@@ -36,6 +36,20 @@ class ArchitectureTests(unittest.TestCase):
         ]
         self.assertEqual(validate(POLICY, {"processes": nodes}), [])
 
+    def test_control_plane_is_not_a_data_layer(self):
+        nodes = [
+            process("b", "bronze", []),
+            process("c", "control-plane", ["b"]),
+        ]
+        self.assertEqual(validate(POLICY, {"processes": nodes}), [])
+        nodes[0]["depends_on"] = ["c"]
+        self.assertIn(
+            "Data processing cannot depend on orchestration",
+            validate(POLICY, {"processes": nodes}),
+        )
+        policy = {**POLICY, "layers": [*POLICY["layers"], "control-plane"]}
+        self.assertIn("Exactly Bronze/Silver/Gold required", validate(policy, {"processes": nodes}))
+
     def test_reverse_dependency(self):
         nodes = [process("b", "bronze", ["g"]), process("g", "gold", [])]
         self.assertIn("Reverse layer dependency", validate(POLICY, {"processes": nodes}))
