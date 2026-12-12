@@ -59,7 +59,9 @@ def verify(repo, commit, run_id):
     ):
         raise ValueError("Invalid NBP artifact metadata")
     raw = api(repo, f"actions/artifacts/{artifact['id']}/zip")
-    return validate_candidate_archive(raw, artifact, commit, run_id, attempt, make_candidate(commit))
+    return validate_candidate_archive(
+        raw, artifact, commit, run_id, attempt, make_candidate(commit)
+    )
 
 
 def main():
