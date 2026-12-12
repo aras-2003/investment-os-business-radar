@@ -130,3 +130,10 @@ for file in \
     docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d nbp_lifecycle < "$file"
 done
 echo "PASS: NBP DUE lifecycle from dispatch through constrained capture and receipt handoff"
+
+# BLS current-snapshot parser replay: separate disposable database, no network.
+docker exec "$name" createdb -U postgres bls_employment
+for file in tests/fixtures/bls_employment_candidate.sql tests/fixtures/bls_employment_tests.sql; do
+    docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d bls_employment < "$file"
+done
+echo "PASS: BLS current-snapshot candidate replay (offline only)"
