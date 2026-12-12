@@ -81,6 +81,17 @@ def run(container):
     sql(scope.read_text(encoding="utf-8"))
     parser = root / "scripts/templates/nbp_daily_parse_pair.sql.in"
     sql(parser.read_text(encoding="utf-8"))
+    capture = root / "scripts/templates/nbp_daily_capture_pair.sql.in"
+    sql(capture.read_text(encoding="utf-8"))
+    # Rehearse exact two-body persistence independently; leave no fixture rows behind.
+    capture_call = f"""
+        SELECT investment_os_internal.br_bronze_nbp_capture_daily_pair_v1(
+            DATE '{DAY}',convert_from(decode('{api.hex()}','hex'),'UTF8'),
+            convert_from(decode('{html.hex()}','hex'),'UTF8'),TIMESTAMPTZ '{STAMP}');
+    """
+    sql("BEGIN;\n" + capture_call + "\n" + capture_call + "\nROLLBACK;")
+    if sql("SELECT count(*) FROM investment_os_internal.br_bronze_capture_v1;") != "0":
+        raise ValueError("Capture rehearsal did not roll back")
     sql(f"""
         INSERT INTO investment_os_internal.br_bronze_capture_v1
             (capture_id,source_profile,source_url,retrieved_at,media_type,parser_version,body)

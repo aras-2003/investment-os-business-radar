@@ -127,3 +127,12 @@ The next implementation must bind both request IDs to the expected calendar
 occurrence, preserve canonical USD receipt/provenance and atomicity, and
 publish only after valid source authorization and all six values agree.
 This PR does not deploy or activate a new runtime profile.
+
+## Native paired Bronze writer
+
+The candidate re-derives six matching facts before inserting both decoded
+bodies as a single atomic operation. It retains original capture identity
+and first observation time on identical replay; it verifies exact URLs,
+body digests and bytes. A trusted caller must bind the bodies to a locked
+shared execution. The recorded time is the database observation time, not
+provider publication time. No change to source approvals or Gold admission.
