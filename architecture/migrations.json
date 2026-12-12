@@ -1017,6 +1017,109 @@
         "transaction_boundary": "Execution lock, Bronze append and terminal update are atomic; rollback on unexpected database errors.",
         "test_profile": "bounded_control_finalize_v2"
       }
+    },
+    {
+      "id": "BR-C-SHARED-07",
+      "process_id": "C.SHARED.TICK.001",
+      "version": "1.0.0",
+      "path": "business-radar/control-plane/orchestration/tick_v1.sql",
+      "sha256": "20b86c5733223c538c70ede74b4f3742a9cee241245eb2abb9562acd85dc5926",
+      "depends_on": [
+        "BR-C-SHARED-02",
+        "BR-C-SHARED-04",
+        "BR-C-SHARED-06"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; reviewed corrective removal only when no dependent schedule or caller, preserve prior execution evidence.",
+      "test": "tests/fixtures/control_tick_parity.sql",
+      "contract": {
+        "id": "C.SHARED.TICK.001",
+        "layer": "control-plane",
+        "type": "TICK",
+        "class": "orchestration",
+        "purpose": "Provide one scheduler-independent entrypoint for the first admitted processing route.",
+        "algorithm": "Take existing process advisory lock, inspect at most two pending executions, reject inconsistent multiple pending state, finalize a pending attempt before dispatch or delegate to the registered dispatcher.",
+        "version": "1.0.0",
+        "depends_on": [
+          "C.SHARED.EXECUTION.001",
+          "C.SHARED.DISPATCH.001",
+          "C.SHARED.FINALIZE.001"
+        ],
+        "source": "business-radar/control-plane/orchestration/tick_v1.sql",
+        "implementation": "investment_os_internal.br_control_tick_v1",
+        "input_contract": {
+          "scope": "No caller arguments; exact first admitted Treasury process."
+        },
+        "output_contract": {
+          "type": "jsonb",
+          "meaning": "Busy, pending, terminal finalization or bounded dispatch status from admitted dependencies."
+        },
+        "scope": "One shared scheduler entrypoint; first route only, no direct network, permissions, cron creation or legacy modifications.",
+        "trigger": "Future trusted shared scheduler, proposed five-minute tick; manual TEST with route disabled.",
+        "side_effects": [
+          "coordinate_dispatch_or_finalize"
+        ],
+        "lineage": "Execution ledger and exact dispatch/finalization dependencies; no additional source payload or log.",
+        "idempotency": "Shared advisory lock, pending-first ordering and existing unique daily slot; at most one action per tick.",
+        "resource_budget": {
+          "max_formatted_loc": 150,
+          "relation_reads": 5,
+          "writes": 2,
+          "network_calls": 1
+        },
+        "test": "tests/fixtures/control_tick_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "One tick transaction; existing dispatcher/finalizer atomic effects; unexpected errors propagate and roll back.",
+        "test_profile": "bounded_control_tick_v1"
+      }
+    },
+    {
+      "id": "BR-S-BLS-01",
+      "process_id": "S.BLS.HISTORY.001",
+      "version": "1.0.0",
+      "path": "business-radar/silver/macroeconomics/bls/history_research_v1.sql",
+      "sha256": "260ba82700781fd6636d6e40b2f3c683412ad254c6bfae3d527568c13778409a",
+      "depends_on": [
+        "BR-B-SHARED-04"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; no automatic removal after commit.",
+      "test": "tests/fixtures/bls_silver_research_parity.sql",
+      "contract": {
+        "id": "S.BLS.HISTORY.001",
+        "layer": "silver",
+        "type": "RESEARCH_VIEW",
+        "class": "domain",
+        "purpose": "Read normalized BLS latest-vintage research observations from one fixed verified Bronze batch.",
+        "algorithm": "Select exact three content hashes, reconcile monthly overlaps, derive consecutive payroll changes, preserve missing CPS month and exact hash/ID lineage.",
+        "version": "1.0.0",
+        "depends_on": [
+          "B.SHARED.CAPTURE.001"
+        ],
+        "source": "business-radar/silver/macroeconomics/bls/history_research_v1.sql",
+        "implementation": "investment_os_internal.br_bls_history_silver_v1",
+        "input_contract": {
+          "captures": "Three exact BLS history capture hashes and immutable source bytes"
+        },
+        "output_contract": {
+          "facts": "968 unique indicator/date/value/unit rows, actual retrieved_at, null published_at, lineage IDs and hashes, research-only flags"
+        },
+        "scope": "Private invoker research view only; no canonical, PIT, live source rights or Gold.",
+        "trigger": "Explicit protected installation, read on demand.",
+        "side_effects": [],
+        "lineage": "Exact Bronze SHA256 and capture IDs for each input month, including preceding payroll level.",
+        "idempotency": "Deterministic reads; create-only release rejects an existing view.",
+        "resource_budget": {
+          "max_formatted_loc": 200,
+          "relation_reads": 3,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/bls_silver_research_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Create/revoke and actual source parity verified in one locked transaction; read only afterwards.",
+        "test_profile": "bls_research_view_v1"
+      }
     }
   ]
 }

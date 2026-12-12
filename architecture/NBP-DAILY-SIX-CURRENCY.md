@@ -46,3 +46,15 @@ No new rights, real daily capture admission, live receipt, or Gold/PIT admission
 TEST v4 still rejects the new daily profiles. Runtime activation is prohibited
 until the scoped source/retention, Bronze profile and scheduler/receipt gates
 are passed. The isolated test is not a real TEST deployment.
+
+## Source terms reviewed 2026-12-12
+
+Official public API documents complete dated tables and HTTPS GET, including
+same-day date ranges: https://api.nbp.pl/en.html. NBP website rules §1.6–8
+permit noncommercial personal copies with attribution; §5 warns against
+excessive automated load:
+https://static.nbp.pl/dokumenty/regulaminy/regulamin_nbppl.pdf.
+Personal-use source terms are compatible with the proposed bounded paired
+request. This is not transport, retention budget, or registry activation proof.
+Measure actual HTML bytes and database footprint before durable daily scope;
+keep private and never publish raw captures in GitHub.

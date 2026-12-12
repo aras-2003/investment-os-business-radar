@@ -1,0 +1,106 @@
+"""Rehearse the complete disabled core on a fresh isolated PostgreSQL target."""
+
+import subprocess
+import time
+
+from scripts.release_evidence import read_commit_file
+from scripts.shared_bronze_release import PATHS
+from scripts.treasury_core_candidate import BRONZE_CATALOG, make_forward
+
+NAME = "radar-ci-treasury-core"
+IMAGE = "postgres:17.12-bookworm"
+
+
+def run():
+    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    cmd = ["docker", "exec", "-i", NAME, "psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1"]
+    cmd += ["-U", "postgres", "-d", "postgres"]
+
+    def sql(body, expected=None, *, fingerprint=None, failure=None):
+        args = cmd.copy()
+        if fingerprint is not None:
+            args += ["-v", f"expected_bronze={fingerprint}"]
+        result = subprocess.run(
+            args, input=body, text=True, capture_output=True, check=False, timeout=30
+        )
+        if failure is not None:
+            if result.returncode == 0 or failure not in result.stderr:
+                raise ValueError("Treasury core expected rejection missing")
+        elif result.returncode:
+            raise ValueError("Treasury core isolated SQL failed: " + result.stderr[-2000:])
+        if expected is not None and result.stdout.strip() != expected:
+            raise ValueError("Treasury core readback mismatch")
+        return result.stdout.strip()
+
+    subprocess.run(
+        [
+            "docker",
+            "run",
+            "--detach",
+            "--rm",
+            "--name",
+            NAME,
+            "--network",
+            "none",
+            "--env",
+            "POSTGRES_HOST_AUTH_METHOD=trust",
+            IMAGE,
+        ],
+        check=True,
+        capture_output=True,
+        timeout=30,
+    )
+    try:
+        for _ in range(60):
+            ready = subprocess.run(
+                ["docker", "exec", NAME, "pg_isready", "-h", "127.0.0.1", "-U", "postgres"],
+                capture_output=True,
+                timeout=5,
+            )
+            if ready.returncode == 0:
+                break
+            time.sleep(1)
+        else:
+            raise ValueError("Treasury isolated PostgreSQL not ready")
+        sql(
+            "CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN;"
+            "CREATE ROLE service_role NOLOGIN; CREATE SCHEMA investment_os_internal;"
+        )
+        for path in PATHS:
+            sql(read_commit_file(commit, path).decode())
+        for path in (
+            "tests/fixtures/control_dispatch_dependencies.sql",
+            "tests/fixtures/control_finalize_dependencies.sql",
+        ):
+            sql(read_commit_file(commit, path).decode())
+        sql("CREATE TABLE vault.secrets(name text NOT NULL);")
+        catalog = "SET search_path=pg_catalog;\n" + BRONZE_CATALOG + ";"
+        expected = sql(catalog)
+        forward = make_forward(commit)
+        absent = (
+            "SELECT to_regclass('investment_os_internal.br_control_execution_v1') IS NULL"
+            " AND to_regprocedure('investment_os_internal.br_control_tick_v1()') IS NULL;"
+        )
+        sql(forward, fingerprint="0" * 64, failure="TREASURY_CORE_TARGET_DRIFT")
+        sql(absent, "t")
+        # Full DDL and in-transaction postconditions; roll back rather than commit.
+        sql(forward.removesuffix("COMMIT;\n") + "ROLLBACK;\n", fingerprint=expected)
+        sql(absent, "t")
+        sql(catalog, expected)
+        sql(forward, fingerprint=expected)
+        sql(absent, "f")
+        sql(catalog, expected)
+        sql(
+            "SELECT investment_os_internal.br_control_tick_v1()->>'status';",
+            "BLOCKED_CONFIGURATION",
+        )
+        sql(forward, fingerprint=expected, failure="TREASURY_CORE_TARGET_DRIFT")
+        sql("SELECT count(*) FROM investment_os_internal.br_control_execution_v1;", "0")
+        sql("SELECT count(*) FROM net.mock_queue;", "0")
+        print("PASS: Treasury exact disabled core, rollback, catalog parity and replay denial")
+    finally:
+        subprocess.run(["docker", "rm", "-f", NAME], capture_output=True, timeout=15)
+
+
+if __name__ == "__main__":
+    run()
