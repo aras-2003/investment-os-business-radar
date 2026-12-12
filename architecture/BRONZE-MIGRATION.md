@@ -77,3 +77,13 @@ profile: exact dependency and ACL, synthetic transport stub, duplicate preventio
 rollback before commit, failure between requests, log reservation and recovery.
 No live fetch or profile expansion in 03A. Full NBP-03 remains open until 03B
 is qualified and integrated. No progression to NBP-04 on a partial PASS.
+
+## BR-B-NBP-03C — completed response evidence
+
+Deliver typed status, distinct role-specific IDs, explicit ordered timestamps,
+HTTP statuses and existing fingerprints for a completed pair. Reject pending
+or malformed identity inputs by returning zero rows. Failure evidence retains
+available hashes without claiming source success. No raw bodies or data writes.
+Compose with the existing transport classifier in the integration fixture.
+This functional slice can be promoted to TEST independently of the blocked
+network admission. NBP-03B managed boundary and NBP-04 persistence remain open.

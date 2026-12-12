@@ -124,6 +124,58 @@
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "No writes; caller must preserve transaction and retention policy.",
       "test_profile": "pure_sql_atom_v1"
+    },
+    {
+      "id": "B.NBP.EVIDENCE.006",
+      "layer": "bronze",
+      "type": "TRANSFORM",
+      "class": "atomic",
+      "purpose": "Construct typed constrained evidence for a completed paired NBP transport attempt without retaining response bodies.",
+      "algorithm": "Emit one row only for READY or SOURCE_UNAVAILABLE, positive distinct request IDs, non-null ordered dispatch/finish timestamps, and HTTP 200 on both responses when READY. Preserve explicit status, IDs, timestamps and status codes, compute each compatible fingerprint with the registered capture atom. Pending, inconsistent or missing identity inputs yield zero rows. Missing body hashes remain NULL; no source-value qualification.",
+      "version": "1.0.0",
+      "depends_on": [
+        "B.NBP.CAPTURE.003"
+      ],
+      "source": "business-radar/bronze/nbp/capture_evidence_v1.sql",
+      "implementation": "investment_os_internal.br_bronze_nbp_capture_evidence_v1",
+      "input_contract": {
+        "transport_status": "Explicit output of the existing transport classifier, not arbitrary business qualification.",
+        "request_ids": "Two positive distinct bigint IDs from the existing log.",
+        "times": "Explicit timestamptz dispatch and finish, finish >= dispatch.",
+        "http_status": "Nullable integer for each response; READY requires both 200.",
+        "bodies": "Nullable decoded text of each response; never stored here."
+      },
+      "output_contract": {
+        "type": "TABLE",
+        "cardinality": "0 or 1",
+        "fields": [
+          "transport_status text",
+          "html_request_id bigint",
+          "api_request_id bigint",
+          "dispatched_at timestamptz",
+          "finished_at timestamptz",
+          "html_status integer",
+          "api_status integer",
+          "html_hash text",
+          "api_hash text"
+        ],
+        "empty": "No admissible completed evidence. Caller must not treat as success or persist a completed attempt."
+      },
+      "scope": "One completed paired attempt. Preserve legacy hashes even for failed transport. No parser or receipt writes.",
+      "trigger": "Existing response lifecycle after transport classification; pilot not connected.",
+      "side_effects": [],
+      "lineage": "Role-specific IDs and timestamps retain attribution to the existing log; parser and receipt linkage handled by subsequent caller.",
+      "idempotency": "Pure immutable output from explicit inputs.",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/nbp_capture_evidence_parity.sql",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "No writes; caller must preserve log/receipt transaction and reject zero-row completion.",
+      "test_profile": "pure_sql_atom_v1"
     }
   ],
   "contract_schema_version": 1

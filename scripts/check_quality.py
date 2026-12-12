@@ -80,6 +80,7 @@ def allowed_bootstrap_path(name):
         "business-radar/bronze/nbp/transport_status_v1.sql",
         "business-radar/bronze/nbp/dispatch_status_v1.sql",
         "business-radar/bronze/nbp/capture_hash_v1.sql",
+        "business-radar/bronze/nbp/capture_evidence_v1.sql",
     }:
         return True  # Explicitly bounded Bronze pilot, not production release.
     if name.lower().endswith((".sql", ".ts", ".js", ".sh", ".py", ".ipynb")):
