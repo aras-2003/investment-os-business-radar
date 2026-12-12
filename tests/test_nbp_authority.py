@@ -22,4 +22,6 @@ class AuthorityTests(unittest.TestCase):
         )
 
     def test_application_still_blocked(self):
-        self.assertFalse(allowed_bootstrap_path("business-radar/bronze/nbp/dispatch_authorized_v1.sql"))
+        self.assertFalse(
+            allowed_bootstrap_path("business-radar/bronze/nbp/dispatch_authorized_v1.sql")
+        )
