@@ -47,6 +47,35 @@ ALTER TABLE investment_os_internal.br_bronze_capture_v1
         )
     );
 """
+EXPECTED_BLS_SCOPE = """-- Admit bounded BLS historical JSON; preserve Treasury, DOL, RLS and ACL.
+ALTER TABLE investment_os_internal.br_bronze_capture_v1
+    DROP CONSTRAINT capture_source_scope,
+    ADD CONSTRAINT capture_source_scope CHECK (
+        (
+            source_profile = 'US_TREASURY_STATIC'
+            AND source_url = 'https://home.treasury.gov/sites/default/files/interest-rates/yield.xml'
+            AND media_type IN ('application/xml', 'text/xml')
+            AND parser_version = '1.0.0'
+            AND octet_length(body) BETWEEN 1 AND 65536
+        )
+        OR (
+            source_profile = 'DOL_CLAIMS_PDF'
+            AND source_url ~ ('^https://www[.]dol[.]gov/sites/dolgov/files/OPA/newsreleases/ui-claims/'
+                || '[0-9]{8}[.]pdf$')
+            AND media_type = 'application/pdf'
+            AND parser_version = '1.0.0'
+            AND octet_length(body) BETWEEN 5 AND 1048576
+            AND substring(body FROM 1 FOR 5) = decode('255044462d', 'hex')
+        )
+        OR (
+            source_profile = 'BLS_EMP_HISTORY_V1'
+            AND source_url = 'https://api.bls.gov/publicAPI/v1/timeseries/data/'
+            AND media_type = 'application/json'
+            AND parser_version = '1.0.0'
+            AND octet_length(body) BETWEEN 1 AND 262144
+        )
+    );
+"""
 EXPECTED_CONTROL = """-- Shared execution metadata only; no source payloads, grants or active scheduler.
 CREATE TABLE investment_os_internal.br_control_execution_v1 (
     execution_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -82,9 +111,11 @@ CONTROL_PROFILE = "control_execution_schema_v1"
 CONTROL_IDENTITY = "investment_os_internal.br_control_execution_v1"
 PROFILE = "bronze_capture_schema_v1"
 SCOPE_PROFILE = "bronze_capture_schema_scope_v2"
+BLS_SCOPE_PROFILE = "bronze_capture_schema_scope_v3"
 EXPECTED_BY_PROFILE = {
     PROFILE: EXPECTED,
     SCOPE_PROFILE: EXPECTED_SCOPE,
+    BLS_SCOPE_PROFILE: EXPECTED_BLS_SCOPE,
     CONTROL_PROFILE: EXPECTED_CONTROL,
 }
 IDENTITY = "investment_os_internal.br_bronze_capture_v1"
