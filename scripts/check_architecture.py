@@ -39,7 +39,9 @@ def validate(policy, registry):
         ):
             errors.append("Invalid process field")
             continue
-        if node["layer"] not in [*LAYERS, CONTROL_SCOPE] or not isinstance(node["depends_on"], list):
+        if node["layer"] not in [*LAYERS, CONTROL_SCOPE] or not isinstance(
+            node["depends_on"], list
+        ):
             errors.append("Invalid process layer/dependencies")
             continue
         if any(not isinstance(dep, str) or not dep.strip() for dep in node["depends_on"]):
