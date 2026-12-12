@@ -24,7 +24,7 @@ class ArchiveTests(unittest.TestCase):
         self.assertEqual(decode_archive(raw, 2025), decode_archive(capture([ROW]), 2025))
 
     def test_metadata_shape_is_not_a_daily_observation(self):
-        summary = "minimum;4,1000;4,2000;5,0000;4,3000;2,7100"
+        summary = "minimum;4,1000;4,2000;5,0000;4,3000;2,7100;0,5500"
         self.assertEqual(
             decode_archive(capture([ROW, summary]), 2025),
             decode_archive(capture([ROW]), 2025),

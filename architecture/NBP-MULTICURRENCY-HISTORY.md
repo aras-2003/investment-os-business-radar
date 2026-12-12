@@ -66,3 +66,14 @@ The parser treats only this distinct bounded nondate shape as metadata outside
 the daily block; embedded metadata or malformed dates fail. API/archive exact
 publication-date and selected-rate equality is still required. No aggregate
 metadata values are treated as daily observations.
+
+## Actual source qualification receipt
+
+Run 49010686925, PR #76 head 2fd1d7b0e8939f48838f2c092deef875404728fe:
+3/3 CSV archives and 8/8 API windows returned successfully; 504 daily
+publications and 3024 exact selected-currency values matched. The test only
+retained sanitized counts, not source bodies. The live diagnostic is now
+manual dispatch only to avoid repeat historical requests on unrelated commits.
+The parser and live probe are unchanged from the successful run; this final
+change corrects the synthetic metadata fixture width and stops automatic
+source qualification repeats. No durable Bronze capture or Silver facts yet.
