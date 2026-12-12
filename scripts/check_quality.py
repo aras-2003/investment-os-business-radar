@@ -152,7 +152,7 @@ def main():
         if name and not allowed_bootstrap_path(name, procedural)
     )
     errors.extend(validate_layout(set(tracked)))
-    from scripts.check_bls_silver import validate as validate_silver
+    from scripts.check_bls_silver import validate_identity as validate_silver
 
     errors.extend(validate_silver())
     for path, digest in (DOL_EDGE_DIAGNOSTIC | EDGE_TRANSPORT_CANDIDATES).items():
