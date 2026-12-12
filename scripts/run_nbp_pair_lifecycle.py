@@ -29,6 +29,8 @@ FILES = (
     "business-radar/control-plane/orchestration/tick_v1.sql",
     "business-radar/control-plane/orchestration/tick_v2.sql",
     "tests/fixtures/control_tick_two_routes_parity.sql",
+    "business-radar/control-plane/orchestration/tick_v3.sql",
+    "tests/fixtures/control_tick_pending_transport_parity.sql",
 )
 
 
