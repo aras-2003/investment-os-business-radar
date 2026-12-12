@@ -166,3 +166,10 @@ python3 -m scripts.run_pure_plpgsql --container "$name"
 
 # Registered append-only publication candidates: exact ledger bytes and offline dependency fixtures.
 python3 -m scripts.run_bounded_append --container "$name"
+
+# Shared Bronze capture qualification; no network, real source or deployment admission.
+docker exec "$name" createdb -U postgres bronze_evidence
+for file in tests/fixtures/bronze_evidence_candidate.sql tests/fixtures/bronze_evidence_tests.sql; do
+    docker exec -i "$name" psql -X -v ON_ERROR_STOP=1 -U postgres -d bronze_evidence < "$file"
+done
+echo "PASS: shared Bronze evidence, source scope, content digest, replay, rollback and ACL"
