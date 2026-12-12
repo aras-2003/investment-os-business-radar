@@ -10,12 +10,13 @@ DECLARE
     xml text;
     body bytea;
     receipt jsonb;
+    expected_digest text;
     failed boolean;
     day_label text;
     n int;
 BEGIN
     -- Stable historical slots relative to the test clock; no reliance on network or publication.
-    ts := date_trunc('day',now_at AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' - interval '1 day';
+    ts := date_trunc('day',now_at AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' - interval '2 days';
     day_label := upper(to_char((ts AT TIME ZONE 'UTC')::date,'DD-MON-YY'));
     xml := '<QR_BC_CM><LIST_G_WEEK_OF_MONTH><G_WEEK_OF_MONTH><LIST_G_NEW_DATE>'
         || '<G_NEW_DATE><BID_CURVE_DATE>' || day_label || '</BID_CURVE_DATE>'
@@ -24,6 +25,7 @@ BEGIN
         || '</G_BC_CAT></LIST_G_BC_CAT></G_NEW_DATE>'
         || '</LIST_G_NEW_DATE></G_WEEK_OF_MONTH></LIST_G_WEEK_OF_MONTH></QR_BC_CM>';
     body := convert_to(xml,'UTF8');
+    expected_digest := encode(sha256(body),'hex');
     receipt := jsonb_build_object(
         'status','PASS','source_url','https://home.treasury.gov/sites/default/files/interest-rates/yield.xml',
         'media_type','application/xml','body_bytes',octet_length(body),
@@ -40,7 +42,7 @@ BEGIN
     IF out IS DISTINCT FROM investment_os_internal.br_bronze_treasury_finalize_control_v1(aid)
        OR (SELECT count(*) FROM investment_os_internal.br_bronze_capture_v1) <> 1
        OR NOT EXISTS (SELECT 1 FROM investment_os_internal.br_bronze_capture_v1
-           WHERE capture_id=cid AND body_sha256=encode(sha256(body),'hex') AND retrieved_at=ts)
+           WHERE capture_id=cid AND body_sha256=expected_digest AND retrieved_at=ts)
     THEN RAISE EXCEPTION 'TEST_REPLAY'; END IF;
 
     failed := false;
@@ -82,9 +84,21 @@ BEGIN
         out := investment_os_internal.br_bronze_treasury_finalize_control_v1(other_id);
         IF out->>'status' IS DISTINCT FROM 'FAILED'
            OR out->>'reason' IS DISTINCT FROM
-              CASE WHEN n=3 THEN 'RESPONSE_EXPIRED' ELSE 'RESPONSE_INVALID' END
+              (CASE WHEN n=3 THEN 'RESPONSE_EXPIRED' ELSE 'RESPONSE_INVALID' END)
         THEN RAISE EXCEPTION 'TEST_INVALID_RESPONSE'; END IF;
     END LOOP;
+    -- One fresh slot stays pending until an actual response or expiry.
+    ts := clock_timestamp();
+    INSERT INTO investment_os_internal.br_bronze_control_attempt_v1
+        (source_profile,slot_date,request_id,requested_at,expires_at)
+    VALUES ('US_TREASURY_STATIC',(ts AT TIME ZONE 'UTC')::date,300,ts,ts+interval '2 minutes')
+    RETURNING attempt_id INTO other_id;
+    out := investment_os_internal.br_bronze_treasury_finalize_control_v1(other_id);
+    IF out->>'status' IS DISTINCT FROM 'PENDING'
+       OR investment_os_internal.br_bronze_treasury_finalize_control_v1(gen_random_uuid())->>'status'
+           IS DISTINCT FROM 'UNKNOWN_ATTEMPT'
+    THEN RAISE EXCEPTION 'TEST_PENDING_OR_UNKNOWN'; END IF;
+
     IF (SELECT count(*) FROM investment_os_internal.br_bronze_capture_v1) <> 1
        OR has_function_privilege('anon',
            'investment_os_internal.br_bronze_treasury_finalize_control_v1(uuid)','EXECUTE')
