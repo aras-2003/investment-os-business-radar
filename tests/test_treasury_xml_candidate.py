@@ -79,9 +79,7 @@ def synthetic_entry(day="2024-02-02", short="4.25", long="3.75"):
 
 def feed(*entries):
     return (
-        f'<feed xmlns="{ATOM}" xmlns:d="{DATA}" xmlns:m="{META}">'
-        + "".join(entries)
-        + "</feed>"
+        f'<feed xmlns="{ATOM}" xmlns:d="{DATA}" xmlns:m="{META}">' + "".join(entries) + "</feed>"
     ).encode()
 
 
@@ -90,9 +88,7 @@ class TreasuryXmlCandidateTest(unittest.TestCase):
         return parse_candidate(payload, date(2024, 2, 1), date(2024, 2, 10))
 
     def test_exact_decimal_and_null(self):
-        expected = (
-            (date(2024, 2, 2), (Decimal("4.25"), Decimal("4.00"), Decimal("3.75"), None)),
-        )
+        expected = ((date(2024, 2, 2), (Decimal("4.25"), Decimal("4.00"), Decimal("3.75"), None)),)
         self.assertEqual(self.parse(feed(synthetic_entry())), expected)
 
     def test_order_and_replay(self):
