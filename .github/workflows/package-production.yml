@@ -1,5 +1,5 @@
 name: Business Radar protected package deployment
-run-name: ${{ inputs.package }} ${{ inputs.mode }} / CI ${{ inputs.ci_run_id }}
+run-name: ${{ inputs.package }} ${{ inputs.mode }}
 on:
   workflow_dispatch:
     inputs:
@@ -15,19 +15,16 @@ on:
         type: choice
         options: [verify, deploy]
         default: verify
-      ci_run_id:
-        description: Successful exact-main push CI run ID
-        required: true
-        type: string
       private_sha:
         description: Exact private main commit for BLS; leave empty for NBP
         required: false
         type: string
         default: ''
       candidate_sha256:
-        description: SHA256 of inner package candidate ZIP
-        required: true
+        description: BLS private candidate SHA256 only; leave empty for NBP
+        required: false
         type: string
+        default: ''
 
 permissions:
   contents: read
@@ -42,24 +39,35 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    outputs:
+      ci_run_id: ${{ steps.resolve.outputs.ci_run_id }}
+      candidate_sha256: ${{ steps.resolve.outputs.candidate_sha256 }}
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - name: Resolve release identity
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BR_RELEASE_PACKAGE: ${{ inputs.package }}
+          PRIVATE_SHA: ${{ inputs.private_sha }}
+          REQUESTED_CANDIDATE: ${{ inputs.candidate_sha256 }}
+        run: python3 -m scripts.resolve_package_release
       - name: Verify live protections and exact-main CI
         env:
           GH_TOKEN: ${{ github.token }}
           BR_RELEASE_PACKAGE: ${{ inputs.package }}
-          CI_RUN_ID: ${{ inputs.ci_run_id }}
+          CI_RUN_ID: ${{ steps.resolve.outputs.ci_run_id }}
           PRIVATE_SHA: ${{ inputs.private_sha }}
-          CANDIDATE_SHA256: ${{ inputs.candidate_sha256 }}
+          CANDIDATE_SHA256: ${{ steps.resolve.outputs.candidate_sha256 }}
         run: |
           python3 -m scripts.package_cd verify
           if [ "$BR_RELEASE_PACKAGE" = BLS ]; then
             printf 'Owner approval comment: BLS %s %s %s\n' "$GITHUB_SHA" "$PRIVATE_SHA" "$CANDIDATE_SHA256"
           else
-            printf 'Owner approval comment: %s %s %s\n' "$BR_RELEASE_PACKAGE" "$GITHUB_SHA" "$CANDIDATE_SHA256"
+            printf 'Owner approval identity (no comment required): %s %s %s\n' "$BR_RELEASE_PACKAGE" "$GITHUB_SHA" "$CANDIDATE_SHA256"
           fi
 
   deploy-package:
@@ -72,14 +80,15 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           ref: ${{ github.sha }}
+          fetch-depth: 0
           persist-credentials: false
       - name: Execute reviewed package (forward only)
         env:
           GH_TOKEN: ${{ github.token }}
           BR_RELEASE_PACKAGE: ${{ inputs.package }}
-          CI_RUN_ID: ${{ inputs.ci_run_id }}
+          CI_RUN_ID: ${{ needs.verify.outputs.ci_run_id }}
           PRIVATE_SHA: ${{ inputs.private_sha }}
-          CANDIDATE_SHA256: ${{ inputs.candidate_sha256 }}
+          CANDIDATE_SHA256: ${{ needs.verify.outputs.candidate_sha256 }}
           BR_RELEASE_EVIDENCE: ${{ secrets.BR_RELEASE_EVIDENCE }}
           BR_PRIVATE_READ_TOKEN: ${{ inputs.package == 'BLS' && secrets.BR_PRIVATE_READ_TOKEN || '' }}
           BR_PROD_DB_HOST: ${{ secrets.BR_PROD_DB_HOST }}

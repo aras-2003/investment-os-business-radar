@@ -127,3 +127,14 @@ Only public sanitized code and reports are bundled. Whole-system release remains
 blocked; the optional NBP candidate verification returns its scoped result without
 requiring whole-system reconciliation. It never deploys. Additional package
 executors must implement equivalent or stronger actual evidence checks.
+
+## Operator interaction
+
+Owner-approved direction: routine admitted releases shall use standing authority
+and automatic resolution of exact-main CI and artifact identity. No operator hash
+entry. First cutovers and escalations require a real owner approval of the exact
+verified immutable run; a redundant typed hash comment is unnecessary when the
+protected workflow checks the run, successful verification and identical artifact.
+Do not enable unattended production execution until a tested standing-authority
+executor and environment protection boundary exist. NBP first cutover remains
+protected by the existing environment reviewer; BLS private identity is unchanged.

@@ -36,9 +36,17 @@ The initial refactor does not add a database table or secret store.
 
 ## Run
 
-Select package, verify or deploy, CI run ID and candidate SHA256 in Business
-Radar protected package deployment. Owner approval comment is
-PACKAGE + space + exact main SHA + space + inner candidate SHA256.
+Select package and verify or deploy. The workflow resolves successful exact-main
+CI automatically. NBP also resolves and verifies its candidate digest. No manual
+hash or approval comment for NBP: the actual owner review of the same immutable
+workflow run is required, with successful verify job and revalidation on deploy.
+BLS still requires its private SHA and private candidate digest and exact comment.
+Fresh NBP evidence may be rebound only across explicitly reviewed non-runtime
+changes, after baseline artifact identity, unchanged forward/rollback bytes and
+ancestry verification. Original review age and private fingerprints remain intact.
+Unknown changes or expired reviews block. Automatic evidence generation for new
+runtime changes and standing routine deployment authorization are not yet active.
+No automatic first cutover or bypass of environment approval.
 For BLS the approval additionally binds private main: `BLS PUBLIC_SHA PRIVATE_SHA CANDIDATE_SHA256`.
 See [BLS CD](BLS-PRODUCTION-CD.md). Only deploy job receives private evidence and database connection secrets.
 No change to the whole-platform release gate, scheduler or production data.

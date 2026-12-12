@@ -59,7 +59,7 @@ def check_rules(rules, rulesets, reviewed=None):
                 raise ValueError("main ruleset bypass not privately verified")
 
 
-def check_approval(reviews, owner, commit, candidate, package="NBP", private=""):
+def check_approval(reviews, owner, commit, candidate, package="NBP", private="", *, bound_run=False):
     require_package(package)
     if package == "BLS":
         if not re.fullmatch(r"[0-9a-f]{40}", private):
@@ -75,7 +75,7 @@ def check_approval(reviews, owner, commit, candidate, package="NBP", private="")
         if row.get("state") == "approved"
         and row.get("user", {}).get("login") == owner
         and any(env.get("name") == "production" for env in row.get("environments", []))
-        and row.get("comment", "").strip() == expected
+        and ((bound_run and package == "NBP") or row.get("comment", "").strip() == expected)
     ]
     if len(matching) != 1:
         raise ValueError("missing exact owner approval")
@@ -107,10 +107,36 @@ def verify_protection(repo, reviewed=None):
     check_rules(rules, rulesets, reviewed)
 
 
+def check_verified_job(run, jobs, repo, commit, run_id):
+    """NBP approval is attached to the same immutable workflow run and verify job."""
+    if (
+        str(run.get("id")) != run_id
+        or run.get("head_sha") != commit
+        or run.get("head_branch") != "main"
+        or run.get("event") != "workflow_dispatch"
+        or run.get("path") != ".github/workflows/package-production.yml"
+        or run.get("repository", {}).get("full_name") != repo
+        or run.get("run_attempt") != 1
+        or run.get("actor", {}).get("login") != repo.split("/")[0]
+    ):
+        raise ValueError("Unexpected approval run identity")
+    rows = [job for job in jobs["jobs"] if job.get("name") == "verify"]
+    if (
+        len(rows) != 1
+        or rows[0].get("head_sha") != commit
+        or rows[0].get("status") != "completed"
+        or rows[0].get("conclusion") != "success"
+        or str(rows[0].get("run_id")) != run_id
+        or rows[0].get("run_attempt") != 1
+    ):
+        raise ValueError("Missing same-run verification")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--approved", action="store_true")
     args = parser.parse_args(argv)
+    stage = "RUN_ORIGIN"
     try:
         repo = os.environ["GITHUB_REPOSITORY"]
         commit = os.environ["GITHUB_SHA"]
@@ -127,7 +153,9 @@ def main(argv=None):
             or (package != "BLS" and private != "")
         ):
             raise ValueError("invalid run origin")
+        stage = "MAIN_DRIFT"
         exact_main(commit)
+        stage = "PRIVATE_EVIDENCE"
         reviewed = None
         if args.approved:
             evidence = unwrap_evidence(
@@ -138,7 +166,9 @@ def main(argv=None):
             reviewed = evidence["rulesets"]
             if not isinstance(reviewed, dict):
                 raise ValueError("missing private ruleset review")
+        stage = "PROTECTION"
         verify_protection(repo, reviewed)
+        stage = "CI_OR_ARTIFACT"
         candidate = verify_artifact(package, repo, commit, os.environ["CI_RUN_ID"])
         if package == "BLS":
             if candidate is not None:
@@ -146,8 +176,17 @@ def main(argv=None):
         elif candidate != requested_digest:
             raise ValueError("candidate digest mismatch")
         if args.approved:
-            reviews = json.loads(api(repo, f"actions/runs/{os.environ['GITHUB_RUN_ID']}/approvals"))
-            check_approval(reviews, repo.split("/")[0], commit, requested_digest, package, private)
+            stage = "OWNER_APPROVAL"
+            run_id = os.environ["GITHUB_RUN_ID"]
+            reviews = json.loads(api(repo, f"actions/runs/{run_id}/approvals"))
+            if package == "NBP":
+                run = json.loads(api(repo, f"actions/runs/{run_id}"))
+                jobs = json.loads(api(repo, f"actions/runs/{run_id}/attempts/1/jobs?per_page=100"))
+                check_verified_job(run, jobs, repo, commit, run_id)
+            check_approval(
+                reviews, repo.split("/")[0], commit, requested_digest, package, private,
+                bound_run=package == "NBP",
+            )
     except (
         ValueError,
         KeyError,
@@ -156,7 +195,7 @@ def main(argv=None):
         subprocess.SubprocessError,
         zipfile.BadZipFile,
     ):
-        print("BLOCKED: protected package CD evidence failed (details redacted)")
+        print(f"BLOCKED: {stage} (details redacted)")
         return 1
     if package == "BLS":
         print("PASS: public CI and visible protection; private ZIP verification pending")
