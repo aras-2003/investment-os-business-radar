@@ -8,7 +8,7 @@ from email.parser import BytesParser
 from urllib.error import HTTPError
 
 from scripts.deploy_dol_edge import multipart
-from scripts.qualify_treasury_edge_api import qualify
+from scripts.qualify_treasury_edge_api import preflight, qualify
 from scripts.treasury_edge_release import (
     CANDIDATE_SHA256,
     ENTRYPOINT,
@@ -95,3 +95,33 @@ class TreasuryEdgeReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             qualify(COMMIT, "y" * 20, "synthetic-token", record, call, lambda _: synthetic_bundle())
         self.assertEqual(len(calls), 9)
+
+    def test_preflight_has_no_write(self):
+        record = {
+            "scope": "TREASURY_EDGE_TEST_TARGET_ONLY",
+            "test_project_ref": PROJECT,
+            "candidate_sha256": CANDIDATE_SHA256,
+            "existing_worker_slug": SLUG,
+            "existing_bundle_sha256": "b" * 64,
+            "production_changes": False,
+        }
+        calls = []
+
+        def call(url, **kwargs):
+            calls.append(url)
+            self.assertEqual(kwargs.get("method", "GET"), "GET")
+            if url.endswith("/" + TEST_SLUG):
+                raise HTTPError(url, 404, "absent", {}, None)
+            return 200, {
+                "slug": SLUG,
+                "status": "ACTIVE",
+                "verify_jwt": True,
+                "version": 1,
+                "ezbr_sha256": "b" * 64,
+            }
+
+        preflight(COMMIT, PROJECT, "synthetic-token", record, call, lambda _: synthetic_bundle())
+        self.assertEqual(len(calls), 2)
+        with self.assertRaises(ValueError):
+            preflight(COMMIT, "y" * 20, "synthetic-token", record, call)
+        self.assertEqual(len(calls), 2)

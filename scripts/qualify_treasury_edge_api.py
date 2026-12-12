@@ -1,5 +1,6 @@
 """Owner-run TEST-only API qualification of the exact Treasury source profile."""
 
+import argparse
 import base64
 import json
 import os
@@ -41,7 +42,7 @@ def target_record(fetch=private_api):
     return json.loads(raw)
 
 
-def qualify(commit, project, token, record, call=request, prepare_bundle=prepare):
+def validate_target(project, record):
     if (
         record["scope"] != "TREASURY_EDGE_TEST_TARGET_ONLY"
         or record["test_project_ref"] != project
@@ -50,11 +51,33 @@ def qualify(commit, project, token, record, call=request, prepare_bundle=prepare
         or record["production_changes"] is not False
     ):
         raise ValueError("Not the qualified TEST target")
-    bundle = prepare_bundle(commit)
+
+
+def verify_original(project, token, record, call):
     existing = API + project + "/functions/" + SLUG
     status, original = call(existing, token=token)
     if status != 200 or validate_metadata(original, SLUG) != record["existing_bundle_sha256"]:
         raise ValueError("Existing TEST worker changed")
+    return existing
+
+
+def preflight(commit, project, token, record, call=request, prepare_bundle=prepare):
+    validate_target(project, record)
+    prepare_bundle(commit)
+    verify_original(project, token, record, call)
+    try:
+        call(API + project + "/functions/" + TEST_SLUG, token=token)
+    except HTTPError as error:
+        if error.code != 404:
+            raise
+    else:
+        raise ValueError("Temporary worker already exists")
+
+
+def qualify(commit, project, token, record, call=request, prepare_bundle=prepare):
+    validate_target(project, record)
+    bundle = prepare_bundle(commit)
+    existing = verify_original(project, token, record, call)
     deployed = deploy(project, bundle, token, call, slug=TEST_SLUG)
     url = API + project + "/functions/" + TEST_SLUG
     status, actual = call(url, token=token)
@@ -77,13 +100,57 @@ def qualify(commit, project, token, record, call=request, prepare_bundle=prepare
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--preflight", action="store_true", help="Read-only diagnostics")
+    args = parser.parse_args()
+    required = ("BR_PRIVATE_READ_TOKEN", "BR_TEST_PROJECT_REF", "BR_TEST_EDGE_ACCESS_TOKEN")
+    missing = [key for key in required if not os.environ.get(key, "").strip()]
+    if missing:
+        print("BLOCKED: ENVIRONMENT missing " + ", ".join(missing))
+        return 1
+    stage = "LOCAL_SOURCE"
+
+    def traced(url, **kwargs):
+        nonlocal stage
+        method = kwargs.get("method", "GET")
+        if "/functions/v1/" in url:
+            target = "TEMPORARY_GATEWAY"
+        elif "/deploy?" in url:
+            target = "TEMPORARY_DEPLOY"
+        elif url.endswith("/" + TEST_SLUG):
+            target = "TEMPORARY_METADATA"
+        else:
+            target = "ORIGINAL_METADATA"
+        stage = method + " " + target
+        print(stage, flush=True)
+        try:
+            result = request(url, **kwargs)
+        except HTTPError as error:
+            print(f"HTTP {error.code}", flush=True)
+            raise
+        print(f"HTTP {result[0]}", flush=True)
+        return result
+
     try:
         commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
         project = os.environ["BR_TEST_PROJECT_REF"]
         token = os.environ["BR_TEST_EDGE_ACCESS_TOKEN"]
-        deployed = qualify(commit, project, token, target_record())
-    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
-        print("BLOCKED: Treasury TEST API qualification; reconcile temporary slug before retry")
+        prepare(commit)
+        stage = "PRIVATE_TARGET_REGISTRY"
+        record = target_record()
+        stage = "TEST_TARGET_IDENTITY"
+        validate_target(project, record)
+        if args.preflight:
+            preflight(commit, project, token, record, traced)
+            print("PASS: Treasury read-only preflight; no deployment attempted")
+            return 0
+        deployed = qualify(commit, project, token, record, traced)
+    except HTTPError as error:
+        print(f"BLOCKED: {stage}; HTTP {error.code}; no automatic retry")
+        return 1
+    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as error:
+        # Never print exception details: subprocess errors can contain credential-bearing commands.
+        print(f"BLOCKED: {stage}; {type(error).__name__}; no automatic retry")
         return 1
     print(
         json.dumps(

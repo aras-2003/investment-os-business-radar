@@ -25,3 +25,12 @@ require exact-main CI, fresh private evidence, the same source manifest
 digest and successful actual Treasury API qualification, protected owner
 approval, inactive shared scheduler, no route/bridge or executions.
 No secret, route, bridge, scheduler or production changes here.
+
+## Read-only failure diagnostics
+
+After a failed attempt, independently inspect temporary worker presence. Run
+`python3 -m scripts.qualify_treasury_edge_api --preflight` before retrying.
+This checks local source hashes, private target identity, existing worker
+metadata and absence of temporary slug using GET only. Missing environment
+variable names and redacted stage/HTTP status are safe to report; never
+print tokens, URLs containing credentials, response bodies or raw exceptions.
