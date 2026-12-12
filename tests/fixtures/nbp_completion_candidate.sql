@@ -98,22 +98,32 @@ BEGIN
         v_detail := 'Automatic profile not authorized';
     END IF;
     IF v_status IS NULL AND v_failure IS NULL THEN
-        PERFORM public.decision_radar_ingest_qualified_global_v1(
-            j.run_key, 'NBP_FX', pg_catalog.jsonb_build_array(v_parsed)
-        );
-        SELECT r.recorded_at INTO STRICT v_receipt_at
-        FROM public.decision_radar_ingestion_receipts r
-        WHERE r.run_key = j.run_key AND r.indicator_code = 'DR_RAW_NBP_USDPLN_MID'
-            AND r.source_provider = 'NBP official Table A HTML manual'
-            AND r.status IN ('SAVED_VERIFIED', 'NO_NEW_DATA');
-        IF v_receipt_at IS NULL OR NOT EXISTS (
-            SELECT 1 FROM public.decision_radar_occurrence_queue_v1(GREATEST(p_as_of, v_receipt_at)) x
-            WHERE x.occurrence_id = j.occurrence_id AND x.status = 'RESOLVED'
-        ) THEN
-            RAISE EXCEPTION 'Receipt did not resolve occurrence';
-        END IF;
-        v_status := 'VERIFIED';
-        v_detail := 'Qualified NBP observation and receipt recorded';
+        BEGIN
+            PERFORM public.decision_radar_ingest_qualified_global_v1(
+                j.run_key, 'NBP_FX', pg_catalog.jsonb_build_array(v_parsed)
+            );
+            SELECT r.recorded_at INTO STRICT v_receipt_at
+            FROM public.decision_radar_ingestion_receipts r
+            WHERE r.run_key = j.run_key AND r.indicator_code = 'DR_RAW_NBP_USDPLN_MID'
+                AND r.source_provider = 'NBP official Table A HTML manual'
+                AND r.status IN ('SAVED_VERIFIED', 'NO_NEW_DATA');
+            IF v_receipt_at IS NULL OR NOT EXISTS (
+                SELECT 1 FROM public.decision_radar_occurrence_queue_v1(GREATEST(p_as_of, v_receipt_at)) x
+                WHERE x.occurrence_id = j.occurrence_id AND x.status = 'RESOLVED'
+            ) THEN
+                RAISE EXCEPTION 'Receipt did not resolve occurrence';
+            END IF;
+            v_status := 'VERIFIED';
+            v_detail := 'Qualified NBP observation and receipt recorded';
+        EXCEPTION WHEN raise_exception THEN
+            IF SQLERRM NOT LIKE 'Existing value or provenance conflict %'
+                AND SQLERRM NOT LIKE 'Existing metric metadata mismatch %' THEN
+                RAISE;
+            END IF;
+            v_failure := 'CONFLICTING_VALUES';
+            v_detail := 'Existing canonical observation conflicts with NBP release';
+            v_receipt_at := NULL;
+        END;
     END IF;
     IF v_status IS NULL AND v_failure IS NOT NULL THEN
         PERFORM public.decision_radar_record_due_failure_v1(
