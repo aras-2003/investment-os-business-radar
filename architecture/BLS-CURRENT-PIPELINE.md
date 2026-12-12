@@ -60,3 +60,16 @@ writer must recompute under the canonical group advisory lock, use the actual
 writer commit clock and current occurrence/receipt authority, and apply all
 seven decisions with three receipts atomically. No substitution of read-only
 plan for the immutable dispatch scope or shared worker provenance contract.
+
+## Stage 4: atomic publication contract rehearsal
+
+Offline fixture uses isolated copies of the canonical observation/receipt shapes.
+The mixed batch inserts five first observations and one revised observation,
+matches one unchanged observation, groups all seven identities in three receipts,
+and retains the prior revision. Inject a failure into the third receipt after
+previous writes: all six new facts and earlier receipts must roll back. Successful
+replay must insert zero facts and create zero duplicate receipts. No writes to
+canonical tables by the fixture writer, no fake legacy logs, no disabled triggers,
+no production grant or new runtime schema. This is a contract test, not the live
+writer: real receipt binding, immutable occurrence scope, current approval and
+shared finalization still require the admitted common implementation.

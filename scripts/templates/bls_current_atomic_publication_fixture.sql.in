@@ -1,0 +1,154 @@
+-- OFFLINE ONLY. Isolated shadow relations; never write public canonical tables or fake worker logs.
+CREATE SCHEMA bls_publish_fixture;
+REVOKE ALL ON SCHEMA bls_publish_fixture FROM PUBLIC, anon, authenticated, service_role;
+CREATE TABLE bls_publish_fixture.observations (LIKE public.market_observations INCLUDING ALL);
+CREATE TABLE bls_publish_fixture.receipts (LIKE public.decision_radar_ingestion_receipts INCLUDING ALL);
+ALTER TABLE bls_publish_fixture.observations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE bls_publish_fixture.receipts ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON ALL TABLES IN SCHEMA bls_publish_fixture FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE FUNCTION bls_publish_fixture.apply_batch(p_execution uuid,p_release date,p_as_of timestamptz)
+RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY INVOKER SET search_path=''
+AS $function$
+DECLARE
+    plan jsonb;
+    item jsonb;
+    code text;
+    run_id text := 'FIXTURE-BLS-'||p_execution::text;
+    provider constant text := 'BLS Employment Situation HTML';
+    ref_id bigint;
+    inserted bigint[];
+    matched bigint[];
+    result_ids bigint[];
+    total_inserted integer := 0;
+    saved_receipts integer;
+    prior public.market_observations%ROWTYPE;
+    receipt_status text;
+BEGIN
+    PERFORM pg_advisory_xact_lock(hashtextextended('bls_publish_fixture.apply_batch',0));
+    plan := investment_os_internal.br_silver_bls_plan_append_v1(p_execution,p_release,p_as_of);
+    IF plan->>'canonical_ingest_authorized'<>'false' OR jsonb_array_length(plan->'append_plan')<>7
+       OR jsonb_array_length(plan->'occurrence_ids')<>3 THEN
+        RAISE EXCEPTION 'FIXTURE_PLAN_SCOPE';
+    END IF;
+    SELECT count(*) INTO saved_receipts FROM bls_publish_fixture.receipts WHERE run_key=run_id;
+    IF saved_receipts>0 THEN
+        IF saved_receipts<>3 OR EXISTS (
+            SELECT 1 FROM bls_publish_fixture.receipts r WHERE r.run_key=run_id
+              AND (r.notes->'plan' IS DISTINCT FROM plan OR r.notes->>'capture_id' IS DISTINCT FROM plan->>'capture_id')
+        ) THEN RAISE EXCEPTION 'FIXTURE_REPLAY_CONFLICT'; END IF;
+        RETURN jsonb_build_object('status','ALREADY_RECORDED','inserted',0,'receipts',3);
+    END IF;
+    FOR code IN SELECT DISTINCT x->>'code' FROM jsonb_array_elements(plan->'append_plan') x ORDER BY 1 LOOP
+        inserted := '{}'; matched := '{}';
+        FOR item IN SELECT x FROM jsonb_array_elements(plan->'append_plan') x WHERE x->>'code'=code LOOP
+            IF item->>'action' IN ('MATCH_EXISTING','INSERT_REVISION') THEN
+                SELECT * INTO STRICT prior FROM bls_publish_fixture.observations
+                WHERE observation_id=(item->>'previous_observation_id')::bigint;
+                IF prior.indicator_code<>code OR prior.observation_date<>(item->>'date')::date
+                   OR prior.source_provider<>provider OR prior.source_series_code IS DISTINCT FROM item->>'series'
+                   OR prior.quality_status<>'VERIFIED'
+                   OR (item->>'action'='MATCH_EXISTING' AND prior.observed_value<>(item->>'value')::numeric)
+                   OR (item->>'action'='INSERT_REVISION' AND prior.revision_number+1<>(item->>'revision_number')::integer)
+                   THEN RAISE EXCEPTION 'FIXTURE_PRIOR_MISMATCH'; END IF;
+            END IF;
+            IF item->>'action'='MATCH_EXISTING' THEN
+                matched := array_append(matched,prior.observation_id);
+            ELSIF item->>'action' IN ('INSERT_FIRST','INSERT_REVISION') THEN
+                INSERT INTO bls_publish_fixture.observations(
+                    indicator_code,observation_date,observed_value,source_provider,source_url,
+                    source_series_code,published_at,retrieved_at,revision_number,quality_status,metadata)
+                VALUES(code,(item->>'date')::date,(item->>'value')::numeric,provider,plan->>'source_url',
+                    item->>'series',(plan->>'retrieved_at')::timestamptz,(plan->>'retrieved_at')::timestamptz,
+                    (item->>'revision_number')::integer,'VERIFIED',
+                    jsonb_build_object('capture_id',plan->'capture_id','capture_sha256',plan->'capture_sha256',
+                        'release_reference',plan->'release_reference','timestamp_basis',plan->'timestamp_basis',
+                        'original_release_timestamp_unverified',true,'previous_observation_id',item->'previous_observation_id'))
+                RETURNING observation_id INTO ref_id;
+                inserted := array_append(inserted,ref_id);
+            ELSE RAISE EXCEPTION 'FIXTURE_UNKNOWN_ACTION'; END IF;
+        END LOOP;
+        result_ids := inserted||matched;
+        IF cardinality(result_ids)<>CASE WHEN code='DR_RAW_UNEMP_RATE' THEN 1 ELSE 3 END
+           OR (SELECT count(DISTINCT id) FROM unnest(result_ids) id)<>cardinality(result_ids)
+           OR NOT EXISTS (SELECT 1 FROM bls_publish_fixture.observations o WHERE o.observation_id=ANY(result_ids)
+                AND o.indicator_code=code AND o.observation_date=(plan->>'expected_period')::date)
+           THEN RAISE EXCEPTION 'FIXTURE_RECEIPT_SCOPE'; END IF;
+        receipt_status := CASE WHEN cardinality(inserted)>0 THEN 'SAVED_VERIFIED' ELSE 'NO_NEW_DATA' END;
+        INSERT INTO bls_publish_fixture.receipts(run_key,indicator_code,source_provider,source_url,
+            observation_ids,scoped_fact_ids,status,notes)
+        VALUES(run_id,code,provider,plan->>'source_url',inserted,'{}',receipt_status,
+            jsonb_build_object('plan',plan,'capture_id',plan->'capture_id','capture_sha256',plan->'capture_sha256',
+                'matched_existing_ids',matched,'scope','FIXTURE_ONLY_NOT_WORKER_AUTHORITY'));
+        total_inserted := total_inserted+cardinality(inserted);
+    END LOOP;
+    IF (SELECT count(*) FROM bls_publish_fixture.receipts WHERE run_key=run_id)<>3
+       THEN RAISE EXCEPTION 'FIXTURE_RECEIPT_COUNT'; END IF;
+    RETURN jsonb_build_object('status','RECORDED','inserted',total_inserted,'receipts',3);
+END;
+$function$;
+REVOKE ALL ON FUNCTION bls_publish_fixture.apply_batch(uuid,date,timestamptz) FROM PUBLIC,anon,authenticated,service_role;
+
+DO $test$
+DECLARE
+    exec uuid;
+    rd date;
+    at_time timestamptz;
+    result jsonb;
+    before_rows bigint;
+    before_receipts bigint;
+    failure boolean := false;
+BEGIN
+    SELECT execution_id,finished_at+interval '1 second' INTO STRICT exec,at_time
+    FROM investment_os_internal.br_control_execution_v1 WHERE process_id='B.BLS.CAPTURE.001';
+    SELECT DISTINCT source_date INTO STRICT rd FROM public.decision_radar_source_occurrences WHERE source_group='BLS_EMP';
+    SELECT count(*) INTO before_rows FROM public.market_observations;
+    SELECT count(*) INTO before_receipts FROM public.decision_radar_ingestion_receipts;
+    INSERT INTO bls_publish_fixture.observations OVERRIDING SYSTEM VALUE
+    SELECT * FROM public.market_observations WHERE indicator_code IN
+        ('DR_RAW_PAYROLL_CHANGE','DR_RAW_PAYROLL_LEVEL','DR_RAW_UNEMP_RATE');
+    IF (SELECT count(*) FROM bls_publish_fixture.observations)<>2 THEN
+        RAISE EXCEPTION 'FIXTURE_EXPECT_TWO_PRIORS'; END IF;
+    PERFORM setval(pg_get_serial_sequence('bls_publish_fixture.observations','observation_id'),
+        (SELECT max(observation_id) FROM bls_publish_fixture.observations));
+    -- Third alphabetical receipt must fail after preceding observations/receipts were inserted.
+    ALTER TABLE bls_publish_fixture.receipts ADD CONSTRAINT injected_last_receipt
+        CHECK (indicator_code<>'DR_RAW_UNEMP_RATE');
+    BEGIN
+        PERFORM bls_publish_fixture.apply_batch(exec,rd,at_time);
+        RAISE EXCEPTION 'FIXTURE_UNEXPECTED_ACCEPTANCE';
+    EXCEPTION WHEN check_violation THEN
+        failure := true;
+    END;
+    IF NOT failure OR (SELECT count(*) FROM bls_publish_fixture.observations)<>2
+       OR (SELECT count(*) FROM bls_publish_fixture.receipts)<>0 THEN
+        RAISE EXCEPTION 'FIXTURE_ATOMIC_ROLLBACK'; END IF;
+    ALTER TABLE bls_publish_fixture.receipts DROP CONSTRAINT injected_last_receipt;
+    result := bls_publish_fixture.apply_batch(exec,rd,at_time);
+    IF result IS DISTINCT FROM '{"status":"RECORDED","inserted":6,"receipts":3}'::jsonb
+       OR (SELECT count(*) FROM bls_publish_fixture.observations)<>8
+       OR (SELECT count(*) FROM bls_publish_fixture.receipts WHERE status='SAVED_VERIFIED')<>2
+       OR (SELECT count(*) FROM bls_publish_fixture.receipts WHERE status='NO_NEW_DATA')<>1
+       OR (SELECT sum(cardinality(observation_ids)) FROM bls_publish_fixture.receipts)<>6
+       OR (SELECT sum(jsonb_array_length(notes->'matched_existing_ids')) FROM bls_publish_fixture.receipts)<>1
+       OR (SELECT count(*) FROM bls_publish_fixture.observations WHERE revision_number=2)<>1
+       OR EXISTS (
+           SELECT 1 FROM bls_publish_fixture.receipts r
+           CROSS JOIN LATERAL unnest(r.observation_ids||
+              ARRAY(SELECT z::bigint FROM jsonb_array_elements_text(r.notes->'matched_existing_ids') z)) id
+           LEFT JOIN bls_publish_fixture.observations o ON o.observation_id=id
+           WHERE o.observation_id IS NULL OR o.indicator_code<>r.indicator_code
+               OR o.source_provider<>r.source_provider
+       ) THEN RAISE EXCEPTION 'FIXTURE_COMMIT_PARITY'; END IF;
+    result := bls_publish_fixture.apply_batch(exec,rd,at_time);
+    IF result IS DISTINCT FROM '{"status":"ALREADY_RECORDED","inserted":0,"receipts":3}'::jsonb
+       OR (SELECT count(*) FROM bls_publish_fixture.observations)<>8
+       OR (SELECT count(*) FROM bls_publish_fixture.receipts)<>3
+       OR (SELECT count(*) FROM public.market_observations)<>before_rows
+       OR (SELECT count(*) FROM public.decision_radar_ingestion_receipts)<>before_receipts
+       OR EXISTS (SELECT 1 FROM pg_roles WHERE rolname IN ('anon','authenticated','service_role')
+           AND has_function_privilege(oid,'bls_publish_fixture.apply_batch(uuid,date,timestamptz)','EXECUTE'))
+       THEN RAISE EXCEPTION 'FIXTURE_REPLAY_OR_CANONICAL_MUTATION'; END IF;
+    RAISE NOTICE 'PASS: third receipt failure rolls back all 6 new facts; success links 7 facts/3 receipts; replay no writes';
+END;
+$test$;

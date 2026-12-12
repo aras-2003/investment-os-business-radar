@@ -30,4 +30,12 @@ CREATE TABLE public.market_observations (
     quality_notes text, metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
     UNIQUE(indicator_code,observation_date,source_provider,revision_number)
 );
-CREATE TABLE public.decision_radar_ingestion_receipts (receipt_id uuid PRIMARY KEY);
+CREATE TABLE public.decision_radar_ingestion_receipts (
+    receipt_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    run_key text NOT NULL, indicator_code text NOT NULL REFERENCES public.market_indicators,
+    source_provider text NOT NULL, source_url text NOT NULL, recorded_at timestamptz NOT NULL DEFAULT now(),
+    observation_ids bigint[] NOT NULL, status text NOT NULL,
+    notes jsonb NOT NULL DEFAULT '{}'::jsonb, scoped_fact_ids bigint[] NOT NULL DEFAULT '{}',
+    UNIQUE(receipt_id,run_key), UNIQUE(run_key,indicator_code,source_provider),
+    CHECK(status IN ('SAVED_VERIFIED','NO_NEW_DATA','BLOCKED','FAILED'))
+);
