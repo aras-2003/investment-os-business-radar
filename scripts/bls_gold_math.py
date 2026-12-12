@@ -56,7 +56,9 @@ def compute(normalized):
                     "missing_months": missing,
                     "lineage": lineage,
                     "sahm_threshold_reached": (
-                        value >= Decimal("0.5") if code == "sahm_research" and value is not None else None
+                        value >= Decimal("0.5")
+                        if code == "sahm_research" and value is not None
+                        else None
                     ),
                 }
             )

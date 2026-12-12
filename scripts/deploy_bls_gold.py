@@ -33,9 +33,7 @@ def main():
             return 1
         commit = os.environ["GITHUB_SHA"]
         candidate = os.environ["CANDIDATE_SHA256"]
-        evidence = unwrap_evidence(
-            os.environ["BR_RELEASE_EVIDENCE"], "BLS_GOLD", commit, candidate
-        )
+        evidence = unwrap_evidence(os.environ["BR_RELEASE_EVIDENCE"], "BLS_GOLD", commit, candidate)
         spec = json.loads(read_commit_file(commit, SPEC))
         validate_evidence(evidence, commit, candidate, datetime.now(timezone.utc), spec)
         if candidate_digest(commit) != candidate:
