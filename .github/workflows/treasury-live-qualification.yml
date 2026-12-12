@@ -1,0 +1,40 @@
+name: Treasury live Bronze qualification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/treasury_live_capture.py
+      - .github/workflows/treasury-live-qualification.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: treasury-live-qualification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  live-bronze:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Start isolated database
+        run: |
+          docker pull postgres:17.12-bookworm
+          docker run --detach --rm --name treasury-live-isolated --network none \
+            -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17.12-bookworm >/dev/null
+          for n in $(seq 1 30); do
+            if docker exec treasury-live-isolated pg_isready -U postgres >/dev/null 2>&1; then
+              exit 0
+            fi
+            sleep 1
+          done
+          exit 1
+      - name: One real HTTPS fetch and exact-artifact capture
+        run: timeout 60s python3 -m scripts.treasury_live_capture
+      - name: Remove disposable database
+        if: always()
+        run: docker rm -f treasury-live-isolated >/dev/null 2>&1 || true
