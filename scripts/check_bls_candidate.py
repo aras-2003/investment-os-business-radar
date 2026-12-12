@@ -27,9 +27,7 @@ def validate():
     ]:
         return ["Unexpected BLS fixture statement"]
     node = statements[1]["CreateFunctionStmt"]
-    opts = {
-        item["DefElem"]["defname"]: item["DefElem"].get("arg", {}) for item in node["options"]
-    }
+    opts = {item["DefElem"]["defname"]: item["DefElem"].get("arg", {}) for item in node["options"]}
     errors = []
     if (
         strings(node["funcname"]) != ["bls_fixture", "parse_employment_v1"]
