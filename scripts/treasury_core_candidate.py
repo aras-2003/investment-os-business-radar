@@ -36,19 +36,19 @@ MIGRATIONS = (
         "BR-B-TREASURY-02",
         "business-radar/bronze/treasury/capture_snapshot_v1.sql",
         "711a8bab5f6c016bebd8f61c56f1e300e2d15db169dc91383ed6867d484bf093",
-        ["BR-B-TREASURY-01","BR-B-SHARED-02"],
+        ["BR-B-TREASURY-01", "BR-B-SHARED-02"],
     ),
     (
         "BR-C-SHARED-04",
         "business-radar/control-plane/orchestration/dispatch_execution_v1.sql",
         "6a968d57fe9bcdb485259951ac8c27997f6ff67066ab4404fea9ce4d46ffa0ff",
-        ["BR-C-SHARED-01","BR-C-SHARED-02","BR-C-SHARED-03","BR-B-TREASURY-02"],
+        ["BR-C-SHARED-01", "BR-C-SHARED-02", "BR-C-SHARED-03", "BR-B-TREASURY-02"],
     ),
     (
         "BR-C-SHARED-05",
         "business-radar/control-plane/orchestration/finalize_execution_v1.sql",
         "12392eeedc58a4b1ca6c483eae8af9935d73c04962b29dc92fe9f855802ab80f",
-        ["BR-C-SHARED-02","BR-C-SHARED-03","BR-C-SHARED-04","BR-B-TREASURY-02"],
+        ["BR-C-SHARED-02", "BR-C-SHARED-03", "BR-C-SHARED-04", "BR-B-TREASURY-02"],
     ),
     (
         "BR-C-SHARED-06",
@@ -60,7 +60,7 @@ MIGRATIONS = (
         "BR-C-SHARED-07",
         "business-radar/control-plane/orchestration/tick_v1.sql",
         "20b86c5733223c538c70ede74b4f3742a9cee241245eb2abb9562acd85dc5926",
-        ["BR-C-SHARED-02","BR-C-SHARED-04","BR-C-SHARED-06"],
+        ["BR-C-SHARED-02", "BR-C-SHARED-04", "BR-C-SHARED-06"],
     ),
 )
 FUNCTIONS = (
