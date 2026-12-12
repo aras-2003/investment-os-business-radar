@@ -914,6 +914,54 @@
         "transaction_boundary": "Atomic constraint replacement, tested rollback; no runtime grants; preserve existing captures.",
         "test_profile": "bronze_capture_schema_scope_v3"
       }
+    },
+    {
+      "id": "BR-B-SHARED-04",
+      "process_id": "B.SHARED.CAPTURE.001",
+      "version": "4.0.0",
+      "path": "business-radar/bronze/shared/capture_schema_v4.sql",
+      "sha256": "b26347a1948be2e88580736778e70bb5b40bf82cda0a32b22bb3f79dcb68af0f",
+      "depends_on": [
+        "BR-B-SHARED-03"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit. After commit preserve evidence; restore v3 only if no NBP history rows through a reviewed corrective migration.",
+      "test": "tests/fixtures/bronze_capture_nbp_scope_parity.sql",
+      "contract": {
+        "id": "B.SHARED.CAPTURE.001",
+        "layer": "bronze",
+        "type": "SCHEMA",
+        "class": "atomic",
+        "purpose": "Extend shared private Bronze evidence to the exact NBP two-year history API and annual CSV archive while retaining prior profiles.",
+        "algorithm": "Replace only capture_source_scope atomically; retain v3 predicates and allow eight fixed API windows and three annual archive URLs, matching media, parser version and 512 KiB bound. Preserve RLS, ACL, digest, deduplication and timestamps.",
+        "version": "4.0.0",
+        "depends_on": [],
+        "source": "business-radar/bronze/shared/capture_schema_v4.sql",
+        "implementation": "investment_os_internal.br_bronze_capture_v1",
+        "input_contract": {
+          "schema": "Exact v3 shared capture relation and existing managed client roles."
+        },
+        "output_contract": {
+          "relation": "Same private capture table; previous profiles unchanged, NBP historical API JSON and annual CSV each at most 512 KiB; existing generated identity/digest and timestamps."
+        },
+        "scope": "Exact constraint replacement, no runtime grant, source registration, network or canonical data write.",
+        "trigger": "Reviewed TEST migration only; not connected to worker.",
+        "side_effects": [
+          "extend_capture_scope"
+        ],
+        "lineage": "Response bytes and generated SHA-256; source profile and URL, retrieval time, server-recorded time and first parser version.",
+        "idempotency": "Versioned successor to exact v3; execute once after baseline verification under migration ledger.",
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 0,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/bronze_capture_nbp_scope_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Atomic constraint replacement, tested rollback; no runtime grants; preserve existing captures.",
+        "test_profile": "bronze_capture_schema_scope_v4"
+      }
     }
   ]
 }
