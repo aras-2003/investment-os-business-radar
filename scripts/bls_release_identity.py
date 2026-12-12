@@ -17,7 +17,7 @@ MAX_LOG_BYTES = 1024 * 1024
 
 def preflight_api(repo, suffix):
     """Capture raw job logs privately; never print terminal escape sequences."""
-    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*", repo):
         raise ValueError("Invalid repository")
     if re.fullmatch(r"actions/jobs/[1-9][0-9]*/logs", suffix):
         # gh rejects ANSI in hosted runner logs by default. Allow it only for
@@ -103,7 +103,7 @@ def verify_preflight(repo, commit, run_id, fetch=preflight_api):
     return parse_identity(fetch(repo, f"actions/jobs/{job_id}/logs"), commit)
 
 
-def resolve_preflight(repo, commit, fetch=api):
+def resolve_preflight(repo, commit, fetch=preflight_api):
     if not SHA.fullmatch(commit):
         raise ValueError("Invalid main")
     rows = json.loads(

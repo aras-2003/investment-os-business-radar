@@ -137,9 +137,7 @@ class BLSReleaseIdentityTests(unittest.TestCase):
     def test_raw_log_capture_handles_hosted_runner_ansi(self):
         raw = (STAMP + "\x1b[36;1mcheckout\x1b[0m\n").encode() + log()
         with (
-            patch(
-                "scripts.bls_release_identity.subprocess.check_output", return_value=raw
-            ) as cmd,
+            patch("scripts.bls_release_identity.subprocess.check_output", return_value=raw) as cmd,
             patch("builtins.print") as output,
         ):
             self.assertEqual(
@@ -163,3 +161,15 @@ class BLSReleaseIdentityTests(unittest.TestCase):
             cmd.assert_not_called()
             with self.assertRaises(ValueError):
                 preflight_api("../bad", "actions/jobs/20/logs")
+
+    def test_default_resolver_and_verifier_use_raw_log_transport(self):
+        raw = (STAMP + "\x1b[36;1mcheckout\x1b[0m\n").encode() + log()
+        with (
+            patch("scripts.bls_release_identity.api", side_effect=self.fetch),
+            patch("scripts.bls_release_identity.subprocess.check_output", return_value=raw) as cmd,
+        ):
+            self.assertEqual(resolve_preflight(REPO, SHA), (PRIVATE, DIGEST, RUN))
+            self.assertEqual(verify_preflight(REPO, SHA, RUN), (PRIVATE, DIGEST))
+            self.assertEqual(cmd.call_count, 2)
+            for call in cmd.call_args_list:
+                self.assertIn("--allow-escape-sequences", call.args[0])
