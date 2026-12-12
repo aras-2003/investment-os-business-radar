@@ -6,6 +6,11 @@ on:
         description: Successful exact-main push CI run ID
         required: true
         type: string
+      verify_nbp_candidate:
+        description: Verify the separate NBP candidate (no deployment)
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -51,6 +56,16 @@ jobs:
           CI_RUN_ID: ${{ inputs.ci_run_id }}
         run: |
           python3 -m scripts.release_evidence \
+            --repository "$REPO" --commit "$REQUEST_SHA" --run-id "$CI_RUN_ID"
+      - name: Verify NBP candidate (optional)
+        if: inputs.verify_nbp_candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REQUEST_SHA: ${{ github.sha }}
+          CI_RUN_ID: ${{ inputs.ci_run_id }}
+        run: |
+          python3 -m scripts.verify_nbp_cutover \
             --repository "$REPO" --commit "$REQUEST_SHA" --run-id "$CI_RUN_ID"
       - name: Evaluate production evidence (fail closed)
         run: python3 scripts/check_quality.py --release

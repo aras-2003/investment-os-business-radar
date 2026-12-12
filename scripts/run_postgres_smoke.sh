@@ -135,6 +135,9 @@ for file in \
 done
 echo "PASS: NBP DUE lifecycle from dispatch through constrained capture and receipt handoff"
 
+# Rehearse exact generated forward and rollback package on fresh isolated database.
+bash scripts/run_nbp_cutover_smoke.sh "$name" "$tmp"
+
 # BLS current-snapshot parser replay: separate disposable database, no network.
 docker exec "$name" createdb -U postgres bls_employment
 for file in tests/fixtures/bls_employment_candidate.sql tests/fixtures/bls_employment_tests.sql; do

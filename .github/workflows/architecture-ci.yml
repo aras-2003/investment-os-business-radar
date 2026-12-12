@@ -171,3 +171,16 @@ jobs:
           path: ${{ runner.temp }}/quality-evidence/
           if-no-files-found: error
           retention-days: 7
+      - name: Build exact NBP cutover candidate
+        if: success()
+        run: |
+          python3 -m scripts.build_nbp_cutover \
+            --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/nbp-release/nbp-cutover.zip"
+      - name: Retain immutable NBP cutover candidate
+        if: success()
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        with:
+          name: nbp-cutover-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/nbp-release/nbp-cutover.zip
+          if-no-files-found: error
+          retention-days: 7
