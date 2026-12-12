@@ -58,3 +58,25 @@ Personal-use source terms are compatible with the proposed bounded paired
 request. This is not transport, retention budget, or registry activation proof.
 Measure actual HTML bytes and database footprint before durable daily scope;
 keep private and never publish raw captures in GitHub.
+
+## Actual TEST rollback rehearsal — 2026-12-12 20:06:43 UTC
+
+Exact daily scope candidate blob baac4050d7bab2fb134ddf10886f012ca21c55cc
+and Silver SQL template blob 6882dec8d7de125da170378e3b1f47b810c8d623.
+On the existing TEST database, transactionally extended v4, inserted two
+synthetic Bronze captures for an unused fixture date, rejected a multi-day
+URL, temporarily enabled five indicators and synthetic source approvals,
+seeded a synthetic canonical USD row, executed the Silver template twice,
+and asserted six rows, five with both capture references, original USD
+unchanged, RLS and denied client access. Rolled back the entire transaction.
+Readback: 3024 original NBP facts, 11 historical captures, five disabled
+indicators, zero temporary source approvals. Ordinary identity sequence
+allocations may leave gaps despite rollback; no financial facts or privileges
+were committed. No production writes or network calls from TEST.
+
+Separate read-only comparison: all six stored 2026-12-11 values and release
+reference 241/A/NBP/2026 matched the official public HTML Table A. This is
+value parity, not a byte-level capture of today's HTML transport. The daily
+scope candidate is limited to 64 KiB API and 512 KiB HTML; actual payload
+size and sustainable retention must be checked before activation. Runtime
+routing, real transport and durable incremental DDL/CD remain unadmitted.
