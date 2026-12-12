@@ -2,6 +2,8 @@
 
 import argparse
 import os
+import subprocess
+import zipfile
 
 from scripts.check_package_cd_protection import main as verify_protection
 from scripts.release_packages import execute_package, require_package
@@ -18,6 +20,21 @@ def main():
         return 1
     if args.mode == "verify":
         return verify_protection([])
+    if package == "NBP":
+        from scripts.rebind_nbp_release_evidence import prepare_environment
+
+        try:
+            prepare_environment(os.environ)
+        except (
+            ValueError,
+            KeyError,
+            TypeError,
+            OSError,
+            subprocess.SubprocessError,
+            zipfile.BadZipFile,
+        ):
+            print("BLOCKED: REVIEWED_NBP_SCOPE_OR_EVIDENCE")
+            return 1
     return execute_package(package)
 
 

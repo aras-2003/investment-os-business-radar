@@ -30,10 +30,9 @@ General release-readiness remains BLOCKED.
    target ref. This deployment requires the existing database owner;
    remove the temporary connection secrets after the release.
 5. Owner dispatches mode deploy on exact current main. Review the verify
-   job and the exact candidate. In the environment approval comment enter
-   exactly NBP followed by a space, the full main SHA, a space, and the inner
-   candidate SHA256. The actual approval record is checked after the gate,
-   not a manual PASS input. Re-runs are rejected; start a new reviewed run.
+   job and the exact candidate. Approve the environment once, no comment needed.
+   The actual approval record and successful verify job are bound to the same
+   immutable run and candidate, not a manual PASS input. Re-runs are rejected; start a new reviewed run.
 6. The job rechecks main, CI, settings, approval, private evidence freshness,
    live egress catalog and dependency fingerprints. It applies the verified
    forward bytes in one transaction with the extra dependency fingerprint
