@@ -37,10 +37,13 @@ existing rules; smoke is an exception to the cap as in legacy. Mock has a
 synthetic clock default, not real wall-clock behavior; timezone/day rollover,
 source authorization, occurrence FK and pending lifecycle need actual integration.
 
-Static qualification is exact-path scoped. The candidate must parse, use
-canonical PL/pgSQL formatting, have at most 100 formatted body lines and
-three procedural nesting levels, no dynamic SQL. The offline stub is also
-explicitly scoped and checked. Generic application checks and release policy
+Static qualification is exact-path scoped. The candidate must parse, match the pinned formatter's exact lexical tokens
+(including quoted literals, disregarding only inter-token whitespace), retain
+readable lines of at most 120 characters, have at most 100 body lines and
+three procedural nesting levels, and contain no dynamic SQL. This deliberately
+permits readable wrapping instead of the formatter's overly long lines.
+Candidate and offline stub are independently pinned by SHA-256; changes require
+a scoped review, not a generic PL/pgSQL or network exception. Generic application checks and release policy
 are unchanged. Both files are fixtures, not TEST migration bundle entries.
 
 Real TEST pg_net 0.20.4 and log are absent. An isolated rollback-only dependency
