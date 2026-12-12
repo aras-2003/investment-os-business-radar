@@ -8,16 +8,17 @@ disabled. Seven existing USD facts preserved by protected deployment.
 ## Candidate boundary
 
 One dated Table A response for the expected calendar occurrence; reuse exact
-decimal and six-currency validation. Match date, table identity and numeric
-USD against the existing qualified USD path. This is a pure offline candidate,
-not the runtime adapter. USD parity is not independent validation of five
-other currencies. No invented intraday publication times.
+decimal and six-currency validation. Match date, table identity and all six numeric values against the independent
+HTML release (convert 100 JPY to 1 JPY). Reuse the current two-request budget:
+replace the USD-only API request with one dated Table A API request only after
+new scope qualification; do not add a third request. This is a pure offline
+candidate, not the runtime adapter. No invented intraday publication times.
 
 ## Remaining integration
 
-- Qualify dated Table A live request, usage/retention authority and exact
+- Qualify actual HTML/API transport and six-row parity, usage/retention authority and exact
   approved shared Bronze profile (v4 currently admits fixed history URLs only).
-- Reuse the common scheduler and finalization contracts; coordinate with PR #89.
+- Reuse the common scheduler and finalization contracts; coordinate with merged PR #89 (Treasury-only route today).
   No additional cron; do not change the currently working USD route prematurely.
 - Implement bounded transport and atomic six-currency Silver append through
   the common control plane. Compare existing USD without changing its
