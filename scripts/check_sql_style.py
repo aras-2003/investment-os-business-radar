@@ -11,6 +11,7 @@ from pglast import prettify
 from pglast.parser import parse_sql_json
 
 from scripts.check_sql import ADAPTER_FIXTURES, CATALOG_EXPORTS, strings, walk
+from scripts.process_profiles import plpgsql_paths
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -59,7 +60,11 @@ def main():
     tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
     errors = []
     try:
+        ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
+        procedural = plpgsql_paths(ledger)
         for name in tracked:
+            if name in procedural:
+                continue  # Dedicated procedural formatter gate in check_sql.
             if name.lower().endswith(".sql") and name not in (CATALOG_EXPORTS | ADAPTER_FIXTURES):
                 errors.extend(check_bodies((ROOT / name).read_text()))
     except Exception:
