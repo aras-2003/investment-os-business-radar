@@ -48,34 +48,35 @@ BEGIN
            OR r.status_code IS DISTINCT FROM 200 OR r.timed_out IS TRUE
            OR r.error_msg IS NOT NULL OR coalesce(length(r.content),0) NOT BETWEEN 100 AND 90000 THEN
             failure := 'RESPONSE_INVALID';
-        ELSE
-            BEGIN
-                receipt := r.content::jsonb;
-                IF receipt->>'status' IS DISTINCT FROM 'PASS'
-                   OR receipt->>'execution_id' IS DISTINCT FROM a.execution_id::text
-                   OR receipt->>'process_id' IS DISTINCT FROM a.process_id
-                   OR receipt->>'source_url' IS DISTINCT FROM
-                       'https://home.treasury.gov/sites/default/files/interest-rates/yield.xml'
-                   OR coalesce(receipt->>'media_type','') NOT IN ('application/xml','text/xml')
-                   OR coalesce(receipt->>'body_sha256','') !~ '^[0-9a-f]{64}$'
-                   OR coalesce(receipt->>'body_bytes','') !~ '^[0-9]{1,5}$'
-                   OR coalesce(receipt->>'body_base64','') !~ '^[A-Za-z0-9+/]+={0,2}$'
-                   OR coalesce(receipt->>'retrieved_at','') !~
-                       '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{1,6})?Z$'
-                THEN RAISE EXCEPTION 'RECEIPT_CONTRACT'; END IF;
-                bytes := decode(receipt->>'body_base64','base64');
-                acquired := (receipt->>'retrieved_at')::timestamptz;
-                IF octet_length(bytes) NOT BETWEEN 1 AND 65536
-                   OR octet_length(bytes) IS DISTINCT FROM (receipt->>'body_bytes')::int
-                   OR encode(sha256(bytes),'hex') IS DISTINCT FROM receipt->>'body_sha256'
-                   OR acquired NOT BETWEEN a.claimed_at AND least(a.expires_at,statement_timestamp())
-                   OR abs(extract(epoch FROM acquired-r.created)) > 60 THEN
-                    RAISE EXCEPTION 'RECEIPT_BYTES_OR_TIME';
-                END IF;
-            EXCEPTION WHEN data_exception OR raise_exception THEN
-                failure := 'RESPONSE_INVALID';
-            END;
         END IF;
+    END IF;
+    IF failure IS NULL THEN
+        BEGIN
+            receipt := r.content::jsonb;
+            IF receipt->>'status' IS DISTINCT FROM 'PASS'
+               OR receipt->>'execution_id' IS DISTINCT FROM a.execution_id::text
+               OR receipt->>'process_id' IS DISTINCT FROM a.process_id
+               OR receipt->>'source_url' IS DISTINCT FROM
+                   'https://home.treasury.gov/sites/default/files/interest-rates/yield.xml'
+               OR coalesce(receipt->>'media_type','') NOT IN ('application/xml','text/xml')
+               OR coalesce(receipt->>'body_sha256','') !~ '^[0-9a-f]{64}$'
+               OR coalesce(receipt->>'body_bytes','') !~ '^[0-9]{1,5}$'
+               OR coalesce(receipt->>'body_base64','') !~ '^[A-Za-z0-9+/]+={0,2}$'
+               OR coalesce(receipt->>'retrieved_at','') !~
+                   '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{1,6})?Z$'
+            THEN RAISE EXCEPTION 'RECEIPT_CONTRACT'; END IF;
+            bytes := decode(receipt->>'body_base64','base64');
+            acquired := (receipt->>'retrieved_at')::timestamptz;
+            IF octet_length(bytes) NOT BETWEEN 1 AND 65536
+               OR octet_length(bytes) IS DISTINCT FROM (receipt->>'body_bytes')::int
+               OR encode(sha256(bytes),'hex') IS DISTINCT FROM receipt->>'body_sha256'
+               OR acquired NOT BETWEEN a.claimed_at AND least(a.expires_at,statement_timestamp())
+               OR abs(extract(epoch FROM acquired-r.created)) > 60 THEN
+                RAISE EXCEPTION 'RECEIPT_BYTES_OR_TIME';
+            END IF;
+        EXCEPTION WHEN data_exception OR raise_exception THEN
+            failure := 'RESPONSE_INVALID';
+        END;
     END IF;
     IF failure IS NULL THEN
         BEGIN

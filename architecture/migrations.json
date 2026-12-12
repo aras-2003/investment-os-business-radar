@@ -812,7 +812,7 @@
       "process_id": "C.SHARED.FINALIZE.001",
       "version": "1.0.0",
       "path": "business-radar/control-plane/orchestration/finalize_execution_v1.sql",
-      "sha256": "ff29db343ea7f015466f73410044ae372f292b146819eea44686e76a30447d31",
+      "sha256": "12392eeedc58a4b1ca6c483eae8af9935d73c04962b29dc92fe9f855802ab80f",
       "depends_on": [
         "BR-C-SHARED-02",
         "BR-C-SHARED-03",

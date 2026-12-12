@@ -58,7 +58,7 @@ PROFILES = {
             "C.SHARED.DISPATCH.001",
             "B.TREASURY.CAPTURE.001",
         ],
-        "side_effects": ["append_bronze_capture","finalize_execution"],
+        "side_effects": ["append_bronze_capture", "finalize_execution"],
         "resource_budget": {
             "max_formatted_loc": 150,
             "relation_reads": 4,
@@ -67,7 +67,7 @@ PROFILES = {
         },
         "dependency_fixture": "tests/fixtures/control_finalize_dependencies.sql",
         "dependency_fixture_sha256": "54ad0cb9a46281531f593702f1ae21006d4ab1095b1528713ee04c7478b4834c",
-        "sha256": "ff29db343ea7f015466f73410044ae372f292b146819eea44686e76a30447d31",
+        "sha256": "12392eeedc58a4b1ca6c483eae8af9935d73c04962b29dc92fe9f855802ab80f",
     },
 }
 

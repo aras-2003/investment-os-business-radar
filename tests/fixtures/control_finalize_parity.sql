@@ -17,7 +17,11 @@ DECLARE
     receipt jsonb;
     sig text := 'investment_os_internal.br_control_finalize_execution_v1(uuid)';
     scenario int;
+    baseline bigint;
+    negative_receipt jsonb;
+    invalid_body bytea := convert_to('<bad/>','UTF8');
 BEGIN
+    SELECT count(*) INTO baseline FROM investment_os_internal.br_bronze_capture_v1;
     cfg := jsonb_build_object('process_id',p,'source_profile','US_TREASURY_STATIC',
         'approved',true,'enabled',true,'project_url','https://abcdefghijklmnopqrst.supabase.co',
         'anon_jwt',jwt,'due_hour_utc',0);
@@ -62,7 +66,7 @@ BEGIN
     THEN RAISE EXCEPTION 'FINALIZE_REPLAY'; END IF;
 
     -- Missing claim, wrong identity, invalid digest, expired response and revoked authority.
-    FOR scenario IN 1..5 LOOP
+    FOR scenario IN 1..6 LOOP
         e := gen_random_uuid();
         INSERT INTO investment_os_internal.br_control_execution_v1
             (execution_id,process_id,slot_at,request_id,claim_sha256,requested_at,expires_at,claimed_at)
@@ -70,29 +74,39 @@ BEGIN
             encode(sha256(convert_to(e::text,'UTF8')),'hex'),ts,ts+interval '2 minutes',
             CASE WHEN scenario=1 THEN NULL ELSE ts END);
         IF scenario<>4 THEN
-            INSERT INTO net._http_response VALUES (5000+scenario,200,false,NULL,ts,
-                (CASE WHEN scenario=2 THEN receipt
-                 ELSE jsonb_set(jsonb_set(receipt,'{execution_id}',to_jsonb(e)),
-                      '{body_sha256}',to_jsonb(repeat('0',64))) END)::text);
+            negative_receipt := receipt || jsonb_build_object(
+                'execution_id',CASE WHEN scenario=2 THEN receipt->>'execution_id' ELSE e::text END,
+                'retrieved_at',to_char(ts AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"'));
+            IF scenario=3 THEN
+                negative_receipt := jsonb_set(negative_receipt,'{body_sha256}',to_jsonb(repeat('0',64)));
+            ELSIF scenario=6 THEN
+                negative_receipt := negative_receipt || jsonb_build_object(
+                    'body_bytes',octet_length(invalid_body),'body_sha256',encode(sha256(invalid_body),'hex'),
+                    'body_base64',encode(invalid_body,'base64'));
+            END IF;
+            INSERT INTO net._http_response VALUES (5000+scenario,200,false,NULL,ts,negative_receipt::text);
         END IF;
         IF scenario=5 THEN
             UPDATE vault.decrypted_secrets SET decrypted_secret=jsonb_set(cfg,'{approved}','false')::text
             WHERE name=route;
+        ELSIF scenario=6 THEN
+            UPDATE vault.decrypted_secrets SET decrypted_secret=cfg::text WHERE name=route;
         END IF;
         out := investment_os_internal.br_control_finalize_execution_v1(e);
         IF out->>'status' IS DISTINCT FROM 'FAILED'
            OR out->>'reason' IS DISTINCT FROM (CASE WHEN scenario=4 THEN 'RESPONSE_EXPIRED'
-               WHEN scenario=5 THEN 'AUTHORIZATION_REVOKED' ELSE 'RESPONSE_INVALID' END)
+               WHEN scenario=5 THEN 'AUTHORIZATION_REVOKED' WHEN scenario=6 THEN 'ADAPTER_REJECTED'
+               ELSE 'RESPONSE_INVALID' END)
         THEN RAISE EXCEPTION 'FINALIZE_NEGATIVE'; END IF;
     END LOOP;
-    IF (SELECT count(*) FROM investment_os_internal.br_bronze_capture_v1) <> 1
+    IF (SELECT count(*) FROM investment_os_internal.br_bronze_capture_v1) <> baseline+1
        OR has_function_privilege('anon',sig,'EXECUTE')
        OR has_function_privilege('authenticated',sig,'EXECUTE')
        OR has_function_privilege('service_role',sig,'EXECUTE')
     THEN RAISE EXCEPTION 'FINALIZE_ACL_OR_COUNT'; END IF;
     DELETE FROM investment_os_internal.br_control_execution_v1 WHERE process_id=p;
     DELETE FROM investment_os_internal.br_bronze_capture_v1 WHERE capture_id=cid;
-    DELETE FROM net._http_response;
+    DELETE FROM net._http_response WHERE id=q.id OR id BETWEEN 5001 AND 5006;
     DELETE FROM net.mock_queue WHERE id=q.id;
     DELETE FROM vault.decrypted_secrets WHERE name=route;
 END;
