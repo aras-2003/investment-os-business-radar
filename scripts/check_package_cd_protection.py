@@ -191,7 +191,7 @@ def main(argv=None):
             check_verified_job(run, jobs, repo, commit, run_id)
             if (
                 package
-                in {"BLS", "BRONZE", "BLS_HISTORY", "BLS_SILVER", "SHARED_FINALIZER", "NBP_HISTORY"}
+                in {"BLS", "BRONZE", "BLS_HISTORY", "BLS_SILVER", "SHARED_FINALIZER", "NBP_HISTORY", "TREASURY"}
                 and run.get("display_title") != f"{package} deploy"
             ):
                 raise ValueError("Unexpected deployment run")

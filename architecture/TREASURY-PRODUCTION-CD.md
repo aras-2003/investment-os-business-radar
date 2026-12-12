@@ -1,6 +1,6 @@
 # Treasury / shared Control Plane production package
 
-Status: DISABLED-CORE CANDIDATE. Not admitted to deployment. No first-cutover
+Status: DISABLED-CORE PROTECTED CD implementation candidate. Actual deployment requires exact-main CI and private evidence plus owner approval. No first-cutover
 authorization is created here. Reuse package-production.yml and its one
 protected connection and private evidence registry. No per-source CD workflow.
 
@@ -21,7 +21,7 @@ Acceptance before protected CD admission: exact-source review, unit/isolated
 PostgreSQL candidate tests, actual target dependency and catalog parity,
 package-level rollback rehearsal and postcondition evidence, explicit
 main-only package verifier/executor and owner-approved immutable release.
-The existing TREASURY workflow choice is preflight-only until that admission.
+The TREASURY workflow choice binds only this public disabled-core candidate to verify/deploy. Legacy private Treasury candidate preflight is not interchangeable and is excluded from this workflow choice.
 Do not use the generic TEST migration bundle as a production executor.
 
 ## Stage 2: one shared scheduler and admitted transport
