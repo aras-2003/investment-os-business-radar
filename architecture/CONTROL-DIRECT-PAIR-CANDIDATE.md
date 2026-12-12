@@ -34,3 +34,13 @@ Use the original execution schema and claim function, apply the candidate
 inside the isolated PostgreSQL runner, test cross-role request collisions,
 invalid pairs, missing claims on Edge, denial of Edge claims on direct
 pairs, RLS and client ACL. Roll back the entire test.
+
+## Hosted TEST evidence
+
+On 2026-12-12 at 20:22:49 UTC the candidate and fixture passed on actual
+hosted PostgreSQL 17 in a rollback-only transaction. Both collision directions,
+equal IDs, missing role and date, a fabricated claim, missing legacy claim,
+legacy success without a claim and denied client access were rejected as
+expected. The original claim function refused a direct pair. Readback restored
+v1, the one existing execution, and zero pending executions. No HTTP or live
+source write occurred. CI remains mandatory for the exact updated commit.
