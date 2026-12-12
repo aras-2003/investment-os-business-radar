@@ -42,7 +42,15 @@ def fetch_pdf(url):
 
 
 def fetch_bounded_pdf(url):
-    """Call only after validation or construction from a typed release date."""
+    """Bounded GET to one of the two official archive address formats."""
+    dated = re.fullmatch(r"https://oui\.doleta\.gov/press/(\d{4})/(\d{6})\.pdf", url)
+    if not ARCHIVE.fullmatch(url):
+        if not dated:
+            raise ValueError("DOL_UNAPPROVED_ARCHIVE")
+        year, stamp = dated.groups()
+        day = date(int(year), int(stamp[:2]), int(stamp[2:4]))
+        if stamp[4:] != year[-2:] or dated_archive_url(day) != url:
+            raise ValueError("DOL_UNAPPROVED_ARCHIVE")
     opener = build_opener(NoRedirect())
     request = Request(url, headers={"Accept": "application/pdf", "User-Agent": "BusinessRadar/1.0"})
     with opener.open(request, timeout=20) as response:
