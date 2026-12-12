@@ -194,6 +194,7 @@ def main(argv=None):
                 in {
                     "BLS",
                     "BRONZE",
+                    "BRONZE_SCOPE_V5",
                     "BLS_HISTORY",
                     "BLS_SILVER",
                     "BLS_GOLD",

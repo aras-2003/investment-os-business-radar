@@ -199,3 +199,15 @@ Exact schema comparison, exact digest runtime profiles, resource limits,
 client ACL and dedicated positive/negative fixture tests remain mandatory.
 No runtime rights, scheduling, canonical Silver or production deployment are
 authorized by registering this non-activating layer.
+
+## Reconciled shared schema and execution admission
+
+The main branch now owns the cumulative Bronze scope v5 for both BLS current
+and NBP daily. The NBP branch reuses that migration unchanged and its shared
+scope tests, rather than registering a competing v5. The three Control Plane
+artifacts are registered as BR-C-SHARED-08, BR-C-NBP-01 and BR-C-NBP-02.
+Hosted TEST rollback at 2026-12-12 21:50:33 UTC compiled the exact execution
+schema, dispatcher and response reader. The prior execution row was preserved
+field for field, a missing configuration blocked dispatch, an unknown identity
+was rejected, and the schema and functions were rolled back. No HTTP call,
+runtime activation or permanent change. Full CI remains required.

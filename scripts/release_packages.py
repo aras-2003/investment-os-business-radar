@@ -9,6 +9,7 @@ PACKAGES = {
     "NBP_HISTORY": "NBP_HISTORY_PRODUCTION_RELEASE_V1",
     "BLS": "BLS_PRODUCTION_RELEASE_V1",
     "BRONZE": "BRONZE_PRODUCTION_RELEASE_V1",
+    "BRONZE_SCOPE_V5": "BRONZE_SCOPE_V5_PRODUCTION_RELEASE_V1",
     "BLS_HISTORY": "BLS_HISTORY_PRODUCTION_RELEASE_V1",
     "BLS_SILVER": "BLS_SILVER_PRODUCTION_RELEASE_V1",
     "BLS_GOLD": "BLS_GOLD_PRODUCTION_RELEASE_V1",
@@ -98,6 +99,10 @@ def verify_artifact(package, repo, commit, run_id):
         from scripts.shared_scheduler_release import verify
 
         return verify(repo, commit, run_id)
+    if package == "BRONZE_SCOPE_V5":
+        from scripts.bronze_scope_v5_release import verify
+
+        return verify(repo, commit, run_id)
     raise ValueError("No qualified package verifier")
 
 
@@ -145,6 +150,10 @@ def execute_package(package):
         return main()
     if package == "SHARED_SCHEDULER":
         from scripts.deploy_shared_scheduler import main
+
+        return main()
+    if package == "BRONZE_SCOPE_V5":
+        from scripts.deploy_bronze_scope_v5 import main
 
         return main()
     raise ValueError("No qualified package executor")
