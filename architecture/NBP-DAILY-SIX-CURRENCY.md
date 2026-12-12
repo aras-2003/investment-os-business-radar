@@ -230,3 +230,15 @@ temporary configuration and occurrences. Successful new live publication
 and full actual legacy-family parity remain unverified. The TEST evidence
 bundle now admits exact schema v2; CI 49031604352 passed all eight jobs.
 The SQL metrics extractor measures trigger DDL separately from functions.
+
+## Shared scheduler routing v2
+
+Registered BR-C-SHARED-09 replaces the existing private tick function in place;
+its cron command and cadence remain unchanged. Two explicit routes share one
+scheduler lock, preserve per-source dispatch locks, and prioritize the oldest
+pending execution before any new request. Treasury is tried first; the NBP
+pair is dispatched only if Treasury performed no enqueue. Unknown routes,
+transport mismatches and duplicate pending rows fail closed. No activation,
+new cron, source permissions or production write is included. The isolated
+lifecycle runner uses actual Treasury and NBP functions over synthetic
+transport and calendar dependencies.

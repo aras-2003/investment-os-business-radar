@@ -78,6 +78,7 @@ def run(container):
             "bounded_nbp_pair_finalize_v1",
             "bounded_nbp_pair_finish_v1",
             "bounded_nbp_receipt_route_v1",
+            "bounded_control_tick_v2",
         }
         lifecycle_seen = set()
         for path, contract in runtimes.items():

@@ -21,6 +21,14 @@ FILES = (
     "tests/fixtures/nbp_daily_receipt_route_parity.sql",
     "tests/fixtures/nbp_daily_lifecycle_parity.sql",
     "tests/fixtures/nbp_daily_failure_parity.sql",
+    "business-radar/bronze/treasury/parse_snapshot_v1.sql",
+    "business-radar/bronze/treasury/capture_snapshot_v1.sql",
+    "business-radar/control-plane/orchestration/plan_next_action_v1.sql",
+    "business-radar/control-plane/orchestration/dispatch_execution_v1.sql",
+    "business-radar/control-plane/orchestration/finalize_execution_v2.sql",
+    "business-radar/control-plane/orchestration/tick_v1.sql",
+    "business-radar/control-plane/orchestration/tick_v2.sql",
+    "tests/fixtures/control_tick_two_routes_parity.sql",
 )
 
 

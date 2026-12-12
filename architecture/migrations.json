@@ -1782,6 +1782,66 @@
         "transaction_boundary": "Caller transaction; all publication effects roll back on failure.",
         "test_profile": "bounded_nbp_receipt_route_v1"
       }
+    },
+    {
+      "id": "BR-C-SHARED-09",
+      "process_id": "C.SHARED.TICK.001",
+      "version": "2.0.0",
+      "path": "business-radar/control-plane/orchestration/tick_v2.sql",
+      "sha256": "e7c2cc4cf44d1892ab49a7ad57d933fa0396af88d24a329555efdb71539dd8de",
+      "depends_on": [
+        "BR-C-SHARED-07",
+        "BR-C-SHARED-08",
+        "BR-C-NBP-01",
+        "BR-C-NBP-06",
+        "BR-C-NBP-07"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; restore previous exact tick only via reviewed corrective migration with routes disabled.",
+      "test": "tests/fixtures/control_tick_two_routes_parity.sql",
+      "contract": {
+        "id": "C.SHARED.TICK.001",
+        "layer": "control-plane",
+        "type": "TICK",
+        "class": "orchestration",
+        "purpose": "Coordinate two explicit admitted source routes under one existing scheduler.",
+        "algorithm": "Take shared and route advisory locks, reject duplicate or unknown pending rows, finalize oldest pending before dispatch; Treasury first, NBP fallback only when no Treasury enqueue.",
+        "version": "2.0.0",
+        "depends_on": [
+          "C.SHARED.EXECUTION.001",
+          "C.SHARED.DISPATCH.001",
+          "C.SHARED.FINALIZE.001",
+          "C.NBP.DISPATCH.001",
+          "C.NBP.FINISH.001",
+          "C.NBP.ROUTE.001"
+        ],
+        "source": "business-radar/control-plane/orchestration/tick_v2.sql",
+        "implementation": "investment_os_internal.br_control_tick_v1",
+        "input_contract": {
+          "scope": "No caller arguments; two explicit source routes and existing scheduler identity."
+        },
+        "output_contract": {
+          "type": "jsonb",
+          "meaning": "Busy, pending, route-tagged terminal or dispatch result, or idle with bounded source status."
+        },
+        "scope": "Existing private tick; no cron creation, network endpoints, new grants or activation.",
+        "trigger": "Future trusted shared scheduler, proposed five-minute tick; manual TEST with route disabled.",
+        "side_effects": [
+          "coordinate_dispatch_or_finalize"
+        ],
+        "lineage": "Execution ledger and exact dispatch/finalization dependencies; no additional source payload or log.",
+        "idempotency": "Pending-first and one new source reservation per tick, with route and shared advisory locks.",
+        "resource_budget": {
+          "max_formatted_loc": 150,
+          "relation_reads": 210,
+          "writes": 15,
+          "network_calls": 2
+        },
+        "test": "tests/fixtures/control_tick_two_routes_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "One tick transaction; existing dispatcher/finalizer atomic effects; unexpected errors propagate and roll back.",
+        "test_profile": "bounded_control_tick_v2"
+      }
     }
   ]
 }
