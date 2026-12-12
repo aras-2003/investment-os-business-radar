@@ -215,6 +215,51 @@
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "No writes; caller must preserve transaction and rollback-before-dispatch semantics.",
       "test_profile": "pure_sql_atom_v1"
+    },
+    {
+      "id": "B.DOL.PARSE.001",
+      "layer": "bronze",
+      "type": "TRANSFORM",
+      "class": "domain",
+      "purpose": "Decode one national initial unemployment claims XML snapshot into source-level observations, without qualifying a release vintage.",
+      "algorithm": "Reject missing, oversized, malformed or unsafe XML, provider error bodies, non-national roots, irregular Saturday sequence, duplicate or incomplete populated fields, out-of-range values and future populated dates. Accept only trailing empty weeks; return four-week seasonally adjusted initial claims values with source field and run date. Preserve explicit current-snapshot limitation.",
+      "version": "1.0.0",
+      "depends_on": [],
+      "source": "business-radar/bronze/dol/parse_snapshot_v1.sql",
+      "implementation": "investment_os_internal.br_bronze_dol_parse_snapshot_v1",
+      "input_contract": {
+        "body": "Decoded XML text, 100–1000000 characters",
+        "observed_date": "Explicit date at acquisition; never inferred from database clock."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "keys": [
+          "contract",
+          "run_date",
+          "populated_weeks",
+          "empty_trailing_weeks",
+          "total_weeks",
+          "latest_populated_week",
+          "rows",
+          "timestamp_basis"
+        ],
+        "rows": "2–120 chronological populated rows; date, numeric value, PERSONS, source series and source field. Exceptions for invalid input; never claim release vintage."
+      },
+      "scope": "One national snapshot; no canonical metric mapping, no capture or release writes.",
+      "trigger": "Caller supplies previously acquired payload; TEST candidate not wired to live worker.",
+      "side_effects": [],
+      "lineage": "Caller retains source authorization, receipt, capture hash and observed date; returned field and run date identify source observation.",
+      "idempotency": "Immutable deterministic output for identical valid body and observed date.",
+      "resource_budget": {
+        "max_formatted_loc": 200,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/dol_snapshot_parity.sql",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "No writes; caller controls capture and qualification transaction.",
+      "test_profile": "pure_plpgsql_v1"
     }
   ],
   "contract_schema_version": 1
