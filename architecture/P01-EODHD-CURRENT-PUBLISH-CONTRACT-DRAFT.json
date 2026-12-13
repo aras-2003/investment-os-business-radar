@@ -1,0 +1,41 @@
+{
+  "status": "DRAFT_P07_ADMISSION_REQUIRED",
+  "process_id": "P07_TO_ASSIGN",
+  "migration_id": "P07_TO_ASSIGN",
+  "layer": "silver",
+  "type": "QUALIFY_AND_APPEND",
+  "class": "domain",
+  "implementation": "investment_os_internal.br_silver_eodhd_publish_current_pair_v1",
+  "artifacts": [
+    {
+      "path": "business-radar/silver/market-data/eodhd/publish_current_pair_v1.sql",
+      "sha256": "0e1587fdaca8a368ec5ed6b646af158656bd532edd7a5de8f669c0643f91baaa"
+    },
+    {
+      "path": "tests/fixtures/eodhd_publish_current_storage.sql",
+      "sha256": "de88fd36bac6744b442dc7d05905f4c1961314f1a8a963976256c06a4784589a"
+    },
+    {
+      "path": "tests/fixtures/eodhd_publish_current_parity.sql",
+      "sha256": "e4e2010c0e5f3284c549284ac4157593e94f6bf2c69fbdf14ad6c64a5f663e48"
+    }
+  ],
+  "input": "Trusted execution-bound actual capture UUID and exact worker selected pair; P07 must supply binding separately",
+  "output": "Verified readback for WRITTEN or NO_CHANGE; any partial/mixed/stale pair raises and rolls back canonical facts and receipts",
+  "depends_on": [
+    "P01 current prepare and verifier",
+    "existing ingestion plan/calendar",
+    "existing atomic ingestion RPC including anchors and adjustment policy",
+    "existing series gate trigger, fact store, vintage receipt, receipt projection",
+    "P07 trusted capture/request binding"
+  ],
+  "resource_budget": {
+    "max_sessions": 260,
+    "max_new_fact_rows": 520,
+    "max_new_vintage_receipts": 2,
+    "max_new_projected_receipts": 2,
+    "network_calls": 0
+  },
+  "evidence": "Hosted TEST schema-remapped actual eight legacy function definitions plus P01 atoms and synthetic current inputs; actual SQL writes, no-change replay, mixed pair atomic rollback, subsequent both-series write, ACL and rollback PASS. Fixture storage and inputs synthetic; actual production schema triggers and trust binding require integrated release TEST.",
+  "remaining": "P07 static/runtime admission; production dependency identity and actual shared capture metadata; fresh request whose body deduplicates to earlier capture must carry separate trusted request time; no grant/scheduler/production activation."
+}
