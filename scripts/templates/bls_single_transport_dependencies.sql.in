@@ -8,9 +8,10 @@ CREATE FUNCTION radar_runtime.macro_html_tick_v1()
 RETURNS jsonb LANGUAGE sql AS $mock$ SELECT '{"status":"IDLE","marker":"BLS_SHARED_ROUTE_V1"}'::jsonb $mock$;
 CREATE TABLE public.bls_mock_due (occurrence_id bigint PRIMARY KEY, status text, next_check_at timestamptz);
 CREATE FUNCTION public.decision_radar_occurrence_queue_v1(timestamptz)
-RETURNS TABLE (occurrence_id bigint,source_group text,source_date date,status text,next_check_at timestamptz)
+RETURNS TABLE (occurrence_id bigint,source_group text,source_date date,indicator_code text,
+    source_provider text,status text,next_check_at timestamptz)
 LANGUAGE sql STABLE AS $mock$
-    SELECT o.occurrence_id,o.source_group,o.source_date,d.status,d.next_check_at
+    SELECT o.occurrence_id,o.source_group,o.source_date,o.indicator_code,o.source_provider,d.status,d.next_check_at
     FROM public.decision_radar_source_occurrences o JOIN public.bls_mock_due d USING(occurrence_id)
 $mock$;
 CREATE FUNCTION public.decision_radar_warsaw_slot_v1(timestamptz,text)
