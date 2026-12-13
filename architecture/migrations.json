@@ -2475,6 +2475,171 @@
         "dependency_fixture": "tests/fixtures/treasury_warsaw_slot_dependency.sql",
         "dependency_fixture_sha256": "6a184cf957189c5f3b0af3f83e972c90955b1e6d5481b7eec21bc70293e7d2c5"
       }
+    },
+    {
+      "id": "BR-C-BLS-06",
+      "process_id": "C.BLS.FAILURE.001",
+      "version": "1.0.0",
+      "path": "business-radar/control-plane/audit/bind_bls_single_failure_v1.sql",
+      "sha256": "69b012d5026728fcf792b1989181e1d2b635c577ff02c4409166914cfdda37eb",
+      "depends_on": [
+        "BR-C-BLS-03"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; later reviewed corrective migration only.",
+      "test": "tests/fixtures/control_bls_lifecycle_parity.sql",
+      "contract": {
+        "id": "C.BLS.FAILURE.001",
+        "layer": "control-plane",
+        "type": "VALIDATE",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_bls_bind_single_failure_v1",
+        "source": "business-radar/control-plane/audit/bind_bls_single_failure_v1.sql",
+        "depends_on": [
+          "C.BLS.RESPONSE.001",
+          "C.SHARED.EXECUTION.001"
+        ],
+        "side_effects": [
+          "bind_receipt_provenance"
+        ],
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 20,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/control_bls_lifecycle_parity.sql",
+        "purpose": "Bind one failure receipt per exact BLS occurrence without facts.",
+        "algorithm": "Require owner invocation, pending immutable execution, bound invalid/expired response or caught adapter rejection and current due scope; replace caller evidence.",
+        "version": "1.0.0",
+        "input_contract": {
+          "scope": "Private bound execution or existing shared tick"
+        },
+        "output_contract": {
+          "scope": "Bound receipt, terminal state or explicit route status"
+        },
+        "scope": "Non-activating TEST-only lifecycle; protected production cutover separate.",
+        "trigger": "Existing trusted shared scheduler only after release.",
+        "lineage": "Execution, immutable occurrence scope, request ID, receipt and attempt identity.",
+        "idempotency": "Terminal replay no writes, one claim per slot and exact receipt and attempt keys.",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Caller transaction; no new scheduler; unknown state aborts.",
+        "test_profile": "bounded_bls_failure_bind_v1"
+      }
+    },
+    {
+      "id": "BR-C-BLS-07",
+      "process_id": "C.BLS.FINISH.001",
+      "version": "1.0.0",
+      "path": "business-radar/control-plane/orchestration/finish_bls_single_v1.sql",
+      "sha256": "1d4a982a56f804e1372be97403d6bdfbf3662aae23d0c4a827f9cec1ff2da820",
+      "depends_on": [
+        "BR-C-BLS-05",
+        "BR-C-BLS-06"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; later reviewed corrective migration only.",
+      "test": "tests/fixtures/control_bls_lifecycle_parity.sql",
+      "contract": {
+        "id": "C.BLS.FINISH.001",
+        "layer": "control-plane",
+        "type": "FINALIZE",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_control_finish_bls_single_v1",
+        "source": "business-radar/control-plane/orchestration/finish_bls_single_v1.sql",
+        "depends_on": [
+          "C.BLS.PUBLISH.001",
+          "C.BLS.FAILURE.001",
+          "C.BLS.SCOPE.001"
+        ],
+        "side_effects": [
+          "append_receipt",
+          "append_occurrence_attempt",
+          "finalize_execution"
+        ],
+        "resource_budget": {
+          "max_formatted_loc": 150,
+          "relation_reads": 120,
+          "writes": 20,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/control_bls_lifecycle_parity.sql",
+        "purpose": "Terminalize complete source publication or bind three retry attempts atomically.",
+        "algorithm": "Preserve pending/terminal replay; successful publish resolves all; verify current scope before three failure receipts and attempts; revocation never claims source failure.",
+        "version": "1.0.0",
+        "input_contract": {
+          "scope": "Private bound execution or existing shared tick"
+        },
+        "output_contract": {
+          "scope": "Bound receipt, terminal state or explicit route status"
+        },
+        "scope": "Non-activating TEST-only lifecycle; protected production cutover separate.",
+        "trigger": "Existing trusted shared scheduler only after release.",
+        "lineage": "Execution, immutable occurrence scope, request ID, receipt and attempt identity.",
+        "idempotency": "Terminal replay no writes, one claim per slot and exact receipt and attempt keys.",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Caller transaction; no new scheduler; unknown state aborts.",
+        "test_profile": "bounded_bls_finish_v1"
+      }
+    },
+    {
+      "id": "BR-C-SHARED-12",
+      "process_id": "C.SHARED.TICK.001",
+      "version": "4.0.0",
+      "path": "business-radar/control-plane/orchestration/tick_v4.sql",
+      "sha256": "d3b256f41cbbec40f6ab19167a46608c24cd2bfa8a3b05eec0758a1353c50bd2",
+      "depends_on": [
+        "BR-C-SHARED-10",
+        "BR-C-BLS-07",
+        "BR-C-BLS-02"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; later reviewed corrective migration only.",
+      "test": "tests/fixtures/control_bls_lifecycle_parity.sql",
+      "contract": {
+        "id": "C.SHARED.TICK.001",
+        "layer": "control-plane",
+        "type": "TICK",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_control_tick_v1",
+        "source": "business-radar/control-plane/orchestration/tick_v4.sql",
+        "depends_on": [
+          "C.SHARED.EXECUTION.001",
+          "C.SHARED.DISPATCH.001",
+          "C.SHARED.FINALIZE.001",
+          "C.NBP.DISPATCH.001",
+          "C.NBP.FINISH.001",
+          "C.NBP.ROUTE.001",
+          "C.BLS.DISPATCH.001",
+          "C.BLS.FINISH.001"
+        ],
+        "side_effects": [
+          "coordinate_dispatch_or_finalize"
+        ],
+        "resource_budget": {
+          "max_formatted_loc": 150,
+          "relation_reads": 350,
+          "writes": 25,
+          "network_calls": 2
+        },
+        "test": "tests/fixtures/control_bls_lifecycle_parity.sql",
+        "purpose": "Coordinate exactly three explicit routes with existing scheduler.",
+        "algorithm": "Retain NBP and Treasury priority and semantics; reject wrong transport or duplicate pending before effects; finish oldest admitted execution; BLS third dispatch, no extra cron.",
+        "version": "4.0.0",
+        "input_contract": {
+          "scope": "Private bound execution or existing shared tick"
+        },
+        "output_contract": {
+          "scope": "Bound receipt, terminal state or explicit route status"
+        },
+        "scope": "Non-activating TEST-only lifecycle; protected production cutover separate.",
+        "trigger": "Existing trusted shared scheduler only after release.",
+        "lineage": "Execution, immutable occurrence scope, request ID, receipt and attempt identity.",
+        "idempotency": "Terminal replay no writes, one claim per slot and exact receipt and attempt keys.",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Caller transaction; no new scheduler; unknown state aborts.",
+        "test_profile": "bounded_control_tick_v4"
+      }
     }
   ]
 }

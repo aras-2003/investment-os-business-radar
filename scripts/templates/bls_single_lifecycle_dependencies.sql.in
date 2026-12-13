@@ -1,0 +1,20 @@
+-- Disposable CI dependencies for lifecycle parity; never used in PROD.
+CREATE TABLE public.decision_radar_occurrence_attempts(
+    occurrence_id bigint,slot_at timestamptz,run_key text,receipt_id uuid,checked_at timestamptz,
+    reason text,binding_kind text,PRIMARY KEY(occurrence_id,slot_at)
+);
+CREATE TRIGGER ci_bls_bind_failure BEFORE INSERT ON public.decision_radar_ingestion_receipts
+FOR EACH ROW WHEN (NEW.run_key LIKE 'AUTO-BLS-SINGLE-%' AND NEW.status='FAILED')
+EXECUTE FUNCTION investment_os_internal.br_bls_bind_single_failure_v1();
+DROP TRIGGER ci_bls_bind ON public.decision_radar_ingestion_receipts;
+CREATE TRIGGER ci_bls_bind BEFORE INSERT ON public.decision_radar_ingestion_receipts
+FOR EACH ROW WHEN (NEW.run_key LIKE 'AUTO-BLS-SINGLE-%' AND NEW.status<>'FAILED')
+EXECUTE FUNCTION investment_os_internal.br_bls_bind_single_receipt_v1();
+CREATE FUNCTION investment_os_internal.br_control_dispatch_execution_v1(text)
+RETURNS jsonb LANGUAGE sql AS $mock$ SELECT '{"status":"NOT_DUE"}'::jsonb $mock$;
+CREATE FUNCTION investment_os_internal.br_control_dispatch_nbp_pair_v1()
+RETURNS jsonb LANGUAGE sql AS $mock$ SELECT '{"status":"NO_DUE_OCCURRENCE"}'::jsonb $mock$;
+CREATE FUNCTION investment_os_internal.br_control_finalize_execution_v2(uuid)
+RETURNS jsonb LANGUAGE sql AS $mock$ SELECT '{"status":"PENDING"}'::jsonb $mock$;
+CREATE FUNCTION investment_os_internal.br_control_finish_nbp_pair_v1(uuid)
+RETURNS jsonb LANGUAGE sql AS $mock$ SELECT '{"status":"PENDING"}'::jsonb $mock$;

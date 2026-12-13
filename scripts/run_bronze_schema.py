@@ -80,6 +80,9 @@ def run(container):
             "bounded_bls_capture_clock_v2",
             "bounded_bls_receipt_bind_v1",
             "bounded_bls_publish_v1",
+            "bounded_bls_failure_bind_v1",
+            "bounded_bls_finish_v1",
+            "bounded_control_tick_v4",
         }
         bls_transport_seen = set()
         lifecycle_profiles = {
