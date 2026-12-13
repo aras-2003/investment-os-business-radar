@@ -79,10 +79,14 @@ validation against current clock without future-time allowance. Exact
 committed SQL rerun: five scenarios PASS, rollback clean.
 
 Execute only on admitted schema and a private read-only connection.
-Provide psql variables execution_id, process_id, request_id, symbol,
-body_sha256, retrieved_at, expected_status and as_of from independently
-verified private evidence; set UTC/ISO YMD, ON_ERROR_STOP and a read-only
-transaction. Treat missing, errored, non-PASS or multiple results as
+Bind transaction-local PostgreSQL settings with prefix br_p01. for
+execution_id, process_id, request_id, symbol, body_sha256, retrieved_at,
+expected_status and as_of, from independently verified private evidence.
+Use a new private read-only transaction, UTC/ISO YMD and ON_ERROR_STOP.
+Use parameterized set_config(name,value,true) calls in that same transaction;
+missing settings block, malformed casts error and must also be treated as BLOCKED.
+Do not use a connection pool that changes the transaction/session between
+binding and query execution. Treat missing, errored, non-PASS or multiple results as
 BLOCKED; separately qualify trusted transport and exact quota usage,
 release provenance, actual source authority and runtime permission.
 P07 may use an equivalent shared event/result shape; reconcile this query
@@ -128,3 +132,19 @@ profiles and execute real concurrent runner. Then obtain one actually
 authorized fresh capture via existing controlled runtime and exact event
 readback, verify protected release and full CI. No source requests or new
 quota reservation performed in this increment. Existing v20 unchanged.
+
+## Acceptance SQL parser correction — 2026-12-13
+
+CI 49150404073 returned 5/8; sql-static included a SQL parser rejection.
+Replaced psql-only placeholders in the read-only acceptance SQL with typed
+transaction-local current_setting bindings. No static gate edits or bypass.
+Actual hosted TEST with the same eight legacy functions and synthetic
+transport: 2 positive (WRITTEN, NO_CHANGE), 4 negative (wrong process, hash,
+cutoff, missing parameters), all PASS with clean rollback. The tested SQL
+had SHA-256 e961c5aa7aff90891de3dea8545d8d949c09ae64b5bce5a25d121ab8c758c8c6;
+subsequent line wrapping preserved the whitespace-normalized token stream.
+Current artifact SHA-256 is
+2a4f2054c86ab3d948c8816dc61978e3a937cfac9a6ea8fc736273187f6daf6f.
+Old hash in the original evidence table remains historical, not the current
+release digest. No full CI PASS asserted. P07 admission, explicit clock
+profile checks, full Deno build, true contention and fresh transport remain open.
