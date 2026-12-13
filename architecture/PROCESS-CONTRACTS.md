@@ -357,3 +357,16 @@ digests. The existing disposable schema runner must admit and run the
 pair together against the v4 execution and event guard. No independent
 generic event writer, scheduler change, route activation, grant or PROD
 approval. Owner review of this narrow SDLC profile is required before merge.
+
+## P07 ETFIQ settlement read proof qualification (TEST-only proposal)
+
+Two additional private atomic validators, zero writes/network, explicit
+finite as-of. The receipt set validates every selected terminal-page receipt,
+exact occurrence and transport proof, and historical queue resolution for
+successful receipts. Failure scope chooses the newest currently eligible
+vintage per code, defers older eligible targets and excludes revoked authority.
+The caller owns trusted cutoff and locking; no attempt write or finalization
+is admitted. Both profiles depend on the existing read proof pair and run
+with exact pinned synthetic dependency and parity fixture in the disposable
+runner. Actual queue regression remains separate. No clock exception, new
+authority, routing, scheduler or production activation.

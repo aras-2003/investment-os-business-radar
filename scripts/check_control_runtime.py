@@ -4,6 +4,55 @@ import hashlib
 
 # Exact reviewed artifact and effect contracts; no generic network/SQL admission.
 PROFILES = {
+    "bounded_etfiq_batch_receipts_v1": {
+        "id": "C.ETFIQ.RECEIPTSET.001",
+        "layer": "control-plane",
+        "type": "VALIDATE",
+        "class": "atomic",
+        "implementation": "investment_os_internal.br_etfiq_batch_receipts_v1",
+        "source": "business-radar/control-plane/audit/etfiq_batch_receipts_v1.sql",
+        "depends_on": [
+            "C.ETFIQ.PROOF.001",
+            "C.SHARED.EXECUTION.001",
+        ],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 4,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/etfiq_settlement_proof_parity.sql",
+        "test_sha256": "f1f60067400d7c79b01eef480e53be480f6d572d7143e5bd80fb98634e0f6b29",
+        "dependency_fixture": "tests/fixtures/etfiq_settlement_proof_dependencies.sql",
+        "dependency_fixture_sha256": "b1247dd659aa7e075350874a8abcc7bf52f9df41cf47fd01f9e6c02a808b4630",
+        "sha256": "6230c70ca10532c04a4f151d189ff8a1d7ec2b3e0069928c0e8a3266d5310ef1",
+    },
+    "bounded_etfiq_failure_scope_v1": {
+        "id": "C.ETFIQ.FAILSCOPE.001",
+        "layer": "control-plane",
+        "type": "VALIDATE",
+        "class": "atomic",
+        "implementation": "investment_os_internal.br_etfiq_failure_scope_v1",
+        "source": "business-radar/control-plane/audit/etfiq_failure_scope_v1.sql",
+        "depends_on": [
+            "C.SHARED.EXECUTION.001",
+            "C.ETFIQ.GUARD.001",
+            "C.SHARED.RETRIEVAL.001",
+        ],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 8,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/etfiq_settlement_proof_parity.sql",
+        "test_sha256": "f1f60067400d7c79b01eef480e53be480f6d572d7143e5bd80fb98634e0f6b29",
+        "dependency_fixture": "tests/fixtures/etfiq_settlement_proof_dependencies.sql",
+        "dependency_fixture_sha256": "b1247dd659aa7e075350874a8abcc7bf52f9df41cf47fd01f9e6c02a808b4630",
+        "sha256": "80128dbb540fb7c0d5eec936197ad81f3766fb39b83f4159c92e361d67277210",
+    },
     "bounded_etfiq_batch_scope_v1": {
         "id": "C.ETFIQ.BATCHSCOPE.001",
         "layer": "control-plane",
