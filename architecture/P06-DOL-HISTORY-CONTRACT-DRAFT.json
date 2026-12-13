@@ -1,0 +1,150 @@
+{
+  "status": "DRAFT_P07_ADMISSION_REQUIRED",
+  "workstream": "P06/M05",
+  "package": "DOL_HISTORY",
+  "version": "1.0.0",
+  "boundaries": {
+    "scope": "DOL_DATED_HISTORY_RESEARCH_ONLY",
+    "canonical_ingest_authorized": false,
+    "point_in_time_certified": false,
+    "network_calls": 0,
+    "scheduler_changes": 0,
+    "source_rights_changes": 0,
+    "production_authorization": false
+  },
+  "processes": [
+    {
+      "process_id": "P07_TO_ASSIGN",
+      "migration_id": "P07_TO_ASSIGN",
+      "layer": "bronze",
+      "type": "VALIDATE",
+      "class": "atomic",
+      "purpose": "Validate immutable historical DOL PDF and exact dated release identity.",
+      "source": "scripts/dol_history_replay.py",
+      "implementation": "decode_original",
+      "input_contract": {
+        "original": "Strict base64 of one of two approved, immutable numbered PDF bytes; expected size, SHA256, dated edition and row digest",
+        "parser": "Existing bounded DOL history parser"
+      },
+      "output_contract": {
+        "capture": "Original bytes, source identity, actual edition publication time and qualified weekly rows"
+      },
+      "scope": "Exactly two dated documents; no automatic ingestion",
+      "trigger": "Explicit replay from approved private archive",
+      "depends_on": [
+        "Existing dated DOL history parser",
+        "Immutable private original manifest"
+      ],
+      "side_effects": [],
+      "lineage": "Original SHA256, official numbered URL, edition date, parser identity and row digest",
+      "idempotency": "Deterministic reparse with identical original bytes",
+      "transaction_boundary": "No DB or provider calls; caller supplies originals",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0,
+        "max_pdf_bytes": 1048576,
+        "max_rows": 54
+      },
+      "test": "tests/test_dol_history_replay.py"
+    },
+    {
+      "process_id": "P07_TO_ASSIGN",
+      "migration_id": "P07_TO_ASSIGN",
+      "layer": "bronze",
+      "type": "PERSIST",
+      "class": "domain",
+      "purpose": "Admit only the two exact immutable historical captures under separate quota profile and retain original retrieval times.",
+      "source": "scripts/dol_history_package.py",
+      "implementation": "extend_scope + stage + append_history (Bronze portion)",
+      "input_contract": {
+        "captures": "Two fully validated originals, exact SHA256, actual retrieved_at",
+        "baseline": "Reviewed shared Bronze v5 catalog and live DOL tick fingerprints"
+      },
+      "output_contract": {
+        "capture": "Two distinct immutable capture UUIDs and hashes; unchanged existing captures and live quota"
+      },
+      "scope": "DOL_CLAIMS_HISTORY_PDF_V1; fixed content and URLs; maximum 1010283 raw bytes",
+      "trigger": "One-time protected package, not scheduler",
+      "depends_on": [
+        "Shared Bronze v5",
+        "Existing DOL live quota guard",
+        "Validated archived originals"
+      ],
+      "side_effects": [
+        "add narrowly scoped source profile",
+        "append two historical captures"
+      ],
+      "lineage": "Retain original PDF and timestamps; unique source_profile + body_sha256",
+      "idempotency": "Repeat append is a no-op; create-only package refuses existing target before deployment",
+      "transaction_boundary": "Shared Bronze release and DOL tick locks; one atomic transaction with Silver and exact readback",
+      "resource_budget": {
+        "max_formatted_loc": 200,
+        "network_calls": 0,
+        "max_capture_rows": 2,
+        "max_total_bytes": 1010283
+      },
+      "test": "scripts/run_dol_history_package_rehearsal.py"
+    },
+    {
+      "process_id": "P07_TO_ASSIGN",
+      "migration_id": "P07_TO_ASSIGN",
+      "layer": "silver",
+      "type": "PERSIST",
+      "class": "domain",
+      "purpose": "Store exact typed annual-edition research observations with foreign-key lineage without canonical publication.",
+      "source": "scripts/dol_history_package.py",
+      "implementation": "SCHEMA + append_history (Silver portion) + verify_history",
+      "input_contract": {
+        "facts": "108 date/value/release-edition rows matching approved per-edition digest",
+        "capture": "New history-only Bronze capture identities"
+      },
+      "output_contract": {
+        "facts": "108 rows, 103 target weeks, 3 overlapping dates, exact PERSONS values, official edition time, scope and both authority flags false"
+      },
+      "scope": "Research only, original editions retained; no full PIT vintage certification",
+      "trigger": "Same one-time bounded transaction as Bronze admission",
+      "depends_on": [
+        "History-only Bronze profile",
+        "Exact offline parser and manifest"
+      ],
+      "side_effects": [
+        "create private Silver research relation",
+        "append research facts"
+      ],
+      "lineage": "FK capture_id, release_date, published_at, parser_commit; joined original source URL/hash/retrieval time",
+      "idempotency": "Unique capture_id + observation_date; second insert leaves all records unchanged",
+      "transaction_boundary": "Rollback on any parity, ACL, lineage, catalog, count or capacity failure",
+      "resource_budget": {
+        "max_formatted_loc": 200,
+        "network_calls": 0,
+        "max_rows": 108,
+        "max_target_weeks": 103
+      },
+      "test": "scripts/run_dol_history_package_rehearsal.py"
+    }
+  ],
+  "integration_request": [
+    "P07 assigns unique process and append-only migration IDs; reconcile latest shared Bronze scope, do not overwrite concurrent scope changes.",
+    "Separate protected package admission PR: exact-main verifier and fixed allowlisted executor; private immutable originals loaded only as data; owner approval and shared deployment lock; no additional workflow scheduler.",
+    "Book hosted TEST window for complete candidate rehearsal against exact shared baseline; original research fixture must be preserved; no permanent change until approved.",
+    "Validate full candidate SHA, original and parsed digests, exact readback, rollback-first, permissions, current main before writes; no automatic retry after ambiguous outcome."
+  ],
+  "rollback": "Current candidate emits ROLLBACK only. For production package implement transaction-first rollback rehearsal and approved corrective migration; do not directly delete captures or change shared constraint outside protected main CD.",
+  "evidence": {
+    "source_qualification_run": 49140434418,
+    "offline_parser_run": 49143525566,
+    "offline_postgresql_run": 49143993309,
+    "architecture_ci_run": 49144064077,
+    "hosted_test_scope_rollback": "PASS (separate earlier fixture; not exact final package)",
+    "hosted_test_exact_final_package": "BLOCKED_PENDING_COORDINATED_TEST_WINDOW",
+    "public_pr": 122
+  },
+  "unresolved": [
+    "Exact hosted final candidate replay and catalog parity",
+    "P07 registry and migration admission, shared scope reconciliation",
+    "Protected CD verifier/executor and exact artifact approval",
+    "Natural live acceptance and archive/report binding separate from historical research"
+  ]
+}
