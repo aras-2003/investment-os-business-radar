@@ -2798,6 +2798,58 @@
       }
     },
     {
+      "id": "BR-S-TREASURY-03",
+      "process_id": "S.TREASURY.H15.001",
+      "version": "1.0.0",
+      "path": "business-radar/silver/treasury/h15_reconcile_v1.sql",
+      "sha256": "147e60152fad3bf503b5ef587897d2295b96cf15e090d6a86aa177cb9b0605a3",
+      "depends_on": [
+        "BR-S-TREASURY-01"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; later reviewed removal only after dependent consumers are absent. No changes to canonical records.",
+      "test": "tests/fixtures/treasury_h15_reconcile_parity.sql",
+      "contract": {
+        "id": "S.TREASURY.H15.001",
+        "layer": "silver",
+        "type": "VALIDATE",
+        "class": "domain",
+        "implementation": "investment_os_internal.br_silver_treasury_h15_reconcile_v1",
+        "source": "business-radar/silver/treasury/h15_reconcile_v1.sql",
+        "depends_on": [
+          "S.TREASURY.FACTS.001"
+        ],
+        "side_effects": [],
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 3,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/treasury_h15_reconcile_parity.sql",
+        "dependency_fixture": "tests/fixtures/treasury_h15_reconcile_dependencies.sql",
+        "dependency_fixture_sha256": "4a7c4d8c5f4b23e5a971f8ab2fc69ea9dfa3d0d4c2bff1f8082dce39f580c9dd",
+        "purpose": "Compare typed Treasury nominal facts with eligible stored H.15 facts, without changing canonical ownership.",
+        "algorithm": "Select exact date, maturity, provider, verified quality and retrieval/publication cutoff; rank by retrieval and revision, preserve conflicting top vintages, validate configured units and owner, return signed basis-point differences and classified coverage.",
+        "version": "1.0.0",
+        "input_contract": {
+          "capture_id": "Exact immutable Treasury Bronze capture UUID",
+          "as_of": "Explicit finite timestamptz; capture storage and H.15 retrieval/known publication must be eligible. Legacy read dependencies public.market_indicators and public.market_observations; current configuration and stored revisions only."
+        },
+        "output_contract": {
+          "type": "jsonb",
+          "facts": "One classified comparison per Treasury fact; eligible H.15 observation IDs, percent values, signed basis-point delta only for exact/mismatch, coverage counters and source/cutoff lineage; noncanonical and not PIT-certified."
+        },
+        "scope": "Private on-demand comparison against existing legacy H.15 canonical tables; no new publication, source entitlement, ingestion, scheduler, or PIT certification.",
+        "trigger": "Explicit private read-only invocation after protected admission.",
+        "lineage": "Treasury capture ID/hash and retrieval/availability; H.15 provider, exact indicator and date, eligible latest observation IDs, explicit comparison cutoff. Current legacy configuration is not versioned.",
+        "idempotency": "Same capture, cutoff and unchanged eligible stored H.15 revisions/configuration yield identical output; no writes.",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Read only; exact synthetic dependency fixture isolated in rollback; no production DDL before protected admission.",
+        "test_profile": "bounded_treasury_h15_reconcile_v1"
+      }
+    },
+    {
       "id": "BR-B-ETFIQ-01",
       "process_id": "B.ETFIQ.EVIDENCE.001",
       "version": "1.0.0",

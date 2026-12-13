@@ -5,6 +5,15 @@ import json
 
 from scripts.check_control_runtime import PROFILES
 from scripts.release_evidence import read_commit_file
+from scripts.treasury_silver_release import (
+    ABSENT,
+    CATALOG,
+    EXECUTION_CATALOG,
+    PARSER_HASH,
+    candidate_digest,
+    make_forward,
+    make_readback,
+)
 
 PROFILES_IN_ORDER = (
     "bounded_treasury_silver_facts_v1",
@@ -45,7 +54,37 @@ def rehearse(sql, commit):
     sql("BEGIN;\n" + ddl + fixture + "ROLLBACK;\n")
     sql(absent, "t")
     sql(COUNTS, before)
-    sql("BEGIN;\n" + ddl + "COMMIT;\n")
+    rehearse_release(sql, commit)
     sql("BEGIN READ ONLY;\n" + fixture + "ROLLBACK;\n")
     sql(COUNTS, before)
     print("PASS: Treasury Silver bound facts, spreads, cutoff, replay, ACL and rollback")
+
+
+def rehearse_release(sql, commit):
+    values = {
+        "bronze_catalog": sql("SET search_path=pg_catalog;\n" + CATALOG + ";"),
+        "execution_catalog": sql("SET search_path=pg_catalog;\n" + EXECUTION_CATALOG + ";"),
+        "parser_hash": sql("SET search_path=pg_catalog;\n" + PARSER_HASH + ";"),
+        "capture_hash": sql(
+            "SELECT body_sha256 FROM investment_os_internal.br_bronze_capture_v1 "
+            "WHERE source_profile='US_TREASURY_STATIC';"
+        ),
+        "execution_id": sql(
+            "SELECT execution_id FROM investment_os_internal.br_control_execution_v1 "
+            "WHERE process_id='B.TREASURY.CAPTURE.001' AND state='SUCCEEDED';"
+        ),
+    }
+    args = tuple(item for key, value in values.items() for item in ("-v", f"{key}={value}"))
+    wrong = tuple("capture_hash=" + "0" * 64 if x.startswith("capture_hash=") else x for x in args)
+    forward = make_forward(commit)
+    before = sql(COUNTS)
+    sql(forward, extra=wrong, failure="TREASURY_SILVER_BASELINE")
+    sql(ABSENT, "t")
+    sql(forward.removesuffix("COMMIT;\n") + "ROLLBACK;\n", extra=args)
+    sql(ABSENT, "t")
+    sql(COUNTS, before)
+    sql(forward, extra=args)
+    sql(make_readback(commit), extra=args)
+    sql(forward, extra=args, failure="TREASURY_SILVER_EXISTS_OR_LOCKED")
+    sql(COUNTS, before)
+    print(f"TREASURY_SILVER candidate_sha256={candidate_digest(commit)} commit={commit}")

@@ -4,6 +4,26 @@ import hashlib
 
 # Exact reviewed artifact and effect contracts; no generic network/SQL admission.
 PROFILES = {
+    "bounded_treasury_h15_reconcile_v1": {
+        "id": "S.TREASURY.H15.001",
+        "layer": "silver",
+        "type": "VALIDATE",
+        "class": "domain",
+        "implementation": "investment_os_internal.br_silver_treasury_h15_reconcile_v1",
+        "source": "business-radar/silver/treasury/h15_reconcile_v1.sql",
+        "depends_on": ["S.TREASURY.FACTS.001"],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 3,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/treasury_h15_reconcile_parity.sql",
+        "dependency_fixture": "tests/fixtures/treasury_h15_reconcile_dependencies.sql",
+        "dependency_fixture_sha256": "4a7c4d8c5f4b23e5a971f8ab2fc69ea9dfa3d0d4c2bff1f8082dce39f580c9dd",
+        "sha256": "147e60152fad3bf503b5ef587897d2295b96cf15e090d6a86aa177cb9b0605a3",
+    },
     "bounded_treasury_silver_facts_v1": {
         "id": "S.TREASURY.FACTS.001",
         "layer": "silver",
