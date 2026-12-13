@@ -17,21 +17,21 @@ BEGIN
     SELECT body_sha256 INTO sha FROM investment_os_internal.br_bronze_capture_v1;
     n := investment_os_internal.br_eodhd_record_retrieval_v1(e1,'SYNTH.LSE',f,t,ts1,sha);
     IF n<>1 THEN RAISE EXCEPTION 'first write'; END IF;
-    SELECT recorded_at INTO recorded FROM investment_os_internal.br_eodhd_current_retrieval_v1
+    SELECT recorded_at INTO recorded FROM investment_os_internal.br_bronze_retrieval_event_v1
         WHERE execution_id=e1;
     n := investment_os_internal.br_eodhd_record_retrieval_v1(e1,'SYNTH.LSE',f,t,ts1,sha);
-    IF n<>0 OR (SELECT recorded_at FROM investment_os_internal.br_eodhd_current_retrieval_v1
+    IF n<>0 OR (SELECT recorded_at FROM investment_os_internal.br_bronze_retrieval_event_v1
         WHERE execution_id=e1)<>recorded THEN RAISE EXCEPTION 'same execution replay'; END IF;
     n := investment_os_internal.br_eodhd_record_retrieval_v1(e2,'SYNTH.LSE',f,t,ts2,sha);
     IF n<>1 OR (SELECT count(*) FROM investment_os_internal.br_bronze_capture_v1)<>1
-        OR (SELECT count(*) FROM investment_os_internal.br_eodhd_current_retrieval_v1)<>2
+        OR (SELECT count(*) FROM investment_os_internal.br_bronze_retrieval_event_v1)<>2
         THEN RAISE EXCEPTION 'distinct event dedup'; END IF;
     rejected := false;
     BEGIN
         PERFORM investment_os_internal.br_eodhd_record_retrieval_v1(e2,'SYNTH.LSE',f,t,
             ts2+interval '1 second',sha);
     EXCEPTION WHEN raise_exception THEN
-        IF SQLERRM<>'EODHD_RETRIEVAL_CONFLICT' THEN RAISE; END IF;
+        IF SQLERRM<>'RETRIEVAL_EVENT_CONFLICT' THEN RAISE; END IF;
         rejected := true;
     END;
     IF NOT rejected THEN RAISE EXCEPTION 'conflicting replay'; END IF;
@@ -47,7 +47,7 @@ BEGIN
     INTO selected FROM generate_series(0,199) i;
     -- Test clock within this transaction: move only synthetic event recorded_at to a
     -- fixed time later than execution finish. Never backdate a real stored event.
-    UPDATE investment_os_internal.br_eodhd_current_retrieval_v1
+    UPDATE investment_os_internal.br_bronze_retrieval_event_v1
         SET recorded_at=TIMESTAMPTZ '2026-01-01 10:03+00';
     a := investment_os_internal.br_silver_eodhd_prepare_event_v1(e1,statement_timestamp(),selected);
     b := investment_os_internal.br_silver_eodhd_prepare_event_v1(e2,statement_timestamp(),selected);
@@ -59,6 +59,16 @@ BEGIN
     IF investment_os_internal.br_silver_eodhd_prepare_event_v1(e2,ts2,selected) IS NOT NULL
         OR investment_os_internal.br_silver_eodhd_prepare_event_v1(e2,statement_timestamp(),
             selected-'DR_SCOPE_ETF_DAILY_CLOSE_ADJUSTED') IS NOT NULL THEN RAISE EXCEPTION 'PIT or pair'; END IF;
+    UPDATE investment_os_internal.br_bronze_retrieval_event_v1 SET response_hash_basis='DECODED_HTTP_TEXT_UTF8'
+        WHERE execution_id=e2;
+    IF investment_os_internal.br_silver_eodhd_prepare_event_v1(e2,statement_timestamp(),selected) IS NOT NULL
+        THEN RAISE EXCEPTION 'wrong response hash basis'; END IF;
+    UPDATE investment_os_internal.br_bronze_retrieval_event_v1 SET response_hash_basis='ORIGINAL_HTTP_BYTES'
+        WHERE execution_id=e2;
+    UPDATE investment_os_internal.br_control_execution_v1 SET request_id=3 WHERE execution_id=e2;
+    IF investment_os_internal.br_silver_eodhd_prepare_event_v1(e2,statement_timestamp(),selected) IS NOT NULL
+        THEN RAISE EXCEPTION 'wrong request binding'; END IF;
+    UPDATE investment_os_internal.br_control_execution_v1 SET request_id=2 WHERE execution_id=e2;
     UPDATE investment_os_internal.eodhd_event_test_gate SET allowed=false;
     IF investment_os_internal.br_silver_eodhd_prepare_event_v1(e2,statement_timestamp(),selected) IS NOT NULL
         THEN RAISE EXCEPTION 'revoked gate'; END IF;
@@ -67,7 +77,7 @@ BEGIN
     IF investment_os_internal.br_silver_eodhd_prepare_event_v1(e2,statement_timestamp(),selected) IS NOT NULL
         THEN RAISE EXCEPTION 'tamper'; END IF;
     IF EXISTS (SELECT 1 FROM unnest(ARRAY['anon','authenticated','service_role']) r
-        WHERE has_table_privilege(r,'investment_os_internal.br_eodhd_current_retrieval_v1',
+        WHERE has_table_privilege(r,'investment_os_internal.br_bronze_retrieval_event_v1',
             'SELECT,INSERT,UPDATE,DELETE')
         OR has_function_privilege(r,'investment_os_internal.br_eodhd_record_retrieval_v1'
             ||'(uuid,text,date,date,timestamptz,text)','EXECUTE')
