@@ -9,7 +9,12 @@ from pathlib import Path
 from pglast import prettify
 from pglast.parser import parse_sql_json
 
-from scripts.check_bronze_schema import CONTROL_SINGLE_PROFILE, check_schema, schema_paths
+from scripts.check_bronze_schema import (
+    CONTROL_SINGLE_PROFILE,
+    ETFIQ_TERMINAL_GUARD_PROFILE,
+    check_schema,
+    schema_paths,
+)
 from scripts.check_plpgsql import format_function, inspect_function
 from scripts.check_pure_plpgsql import function_body, options
 from scripts.check_sql import ADAPTER_FIXTURES, CATALOG_EXPORTS, strings, walk
@@ -128,7 +133,7 @@ def main():
     single_schemas = {
         name: contract
         for name, contract in schema_paths(ledger).items()
-        if contract.get("test_profile") == CONTROL_SINGLE_PROFILE
+        if contract.get("test_profile") in {CONTROL_SINGLE_PROFILE, ETFIQ_TERMINAL_GUARD_PROFILE}
     }
     paths = [
         ROOT / name
@@ -159,10 +164,15 @@ def main():
         for name, contract in single_schemas.items():
             sql = (ROOT / name).read_text()
             if check_schema(sql, contract):
-                raise ValueError("Unqualified BLS execution schema")
+                raise ValueError("Unqualified execution guard schema")
             guard = sql[sql.index("CREATE FUNCTION ") : sql.index("REVOKE ALL ON FUNCTION ")]
             measurements.append(measure_procedural(guard))
-        result["bls_scope_schema_measured"] = len(single_schemas)
+        result["bls_scope_schema_measured"] = sum(
+            row["test_profile"] == CONTROL_SINGLE_PROFILE for row in single_schemas.values()
+        )
+        result["etfiq_scope_guard_measured"] = sum(
+            row["test_profile"] == ETFIQ_TERMINAL_GUARD_PROFILE for row in single_schemas.values()
+        )
         result["procedural_definitions_measured"] = len(measurements)
         result["max_procedural_nesting"] = max((m["nesting"] for m in measurements), default=0)
         result["max_procedural_formatted_loc"] = max(
