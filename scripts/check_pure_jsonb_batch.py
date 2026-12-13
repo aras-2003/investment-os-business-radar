@@ -78,16 +78,19 @@ def inspect_query(value, visible, dependencies, errors):
         return
     if not isinstance(value, dict):
         return
+    # Protobuf JSON encodes some embedded AST nodes as unwrapped fields.
+    # Normalize only in their known typed context; never infer relation scope.
     for kind, node in value.items():
         if kind == "SelectStmt":
             local = set(visible)
-            clause = node.get("withClause", {}).get("WithClause", {})
+            raw_clause = node.get("withClause", {})
+            clause = raw_clause.get("WithClause", raw_clause)
             if clause.get("recursive"):
                 errors.add("Recursive CTE rejected")
             if node.get("intoClause") or node.get("lockingClause"):
                 errors.add("Write or row lock in batch")
             for wrapped in clause.get("ctes", []):
-                cte = wrapped["CommonTableExpr"]
+                cte = wrapped.get("CommonTableExpr", wrapped)
                 name = cte["ctename"]
                 query = cte["ctequery"]
                 if set(query) != {"SelectStmt"} or name in local:
@@ -99,9 +102,7 @@ def inspect_query(value, visible, dependencies, errors):
                     inspect_query(child, local, dependencies, errors)
             continue
         if kind == "RangeVar" and (
-            node.get("schemaname")
-            or node.get("catalogname")
-            or node.get("relname") not in visible
+            node.get("schemaname") or node.get("catalogname") or node.get("relname") not in visible
         ):
             errors.add("External relation rejected")
         if kind in REJECT_NODES:
