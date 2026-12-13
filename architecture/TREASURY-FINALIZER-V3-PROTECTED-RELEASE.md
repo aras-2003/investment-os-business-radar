@@ -38,3 +38,25 @@ No historic receipts invented, no provider calls, no scheduler/route writes.
    pre-v3 event absence and use recorded cutoff, not fabricated freshness.
 
 No production execution or shared files changed in this proposal.
+
+## Treasury-only caller successor: qualification evidence
+
+Baseline exact main 8273b85df1bf56aac5010c360743bde58603c40d, tick v4
+artifact SHA256 d3b256f41cbbec40f6ab19167a46608c24cd2bfa8a3b05eec0758a1353c50bd2.
+P07 proposal: replace exactly one occurrence of
+`br_control_finalize_execution_v2(pending.execution_id)` with v3, no other
+changes to tick SQL. Result exact successor SHA256
+`5b52577b33745e49e144c9dc1754396583988f44f649f302284d7ea37cabad8d`.
+This is a proposed shared successor, not a separately installed tick.
+
+Hosted TEST 14.12.2026 00:23 CET: source-local fixture
+`tests/fixtures/treasury_finalizer_v3_tick_parity.sql` PASS on actual PostgreSQL,
+using namespace-remapped Treasury parser/capture/ledger/event/v3 and derived
+successor, remapped advisory lock keys to avoid shared TEST contention. NBP/BLS
+finish and all dispatch functions are signature-compatible mocks, not actual
+business logic. Treasury pending then success -> one event/one capture;
+NBP/BLS pending selection, three dispatch priorities, IDLE PASS, zero outbound.
+Independent rollback: zero residual schemas, actual event/v3 absent, pending 0.
+P07 must assign successor migration/profile, run actual three-route regression,
+concurrency/production-baseline guards and protected activation. No live HTTP,
+shared routing change or PROD approval in this evidence.
