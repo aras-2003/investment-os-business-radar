@@ -180,7 +180,10 @@ class ScopedManagedEgressTests(unittest.TestCase):
         self.evidence["source_group"] = NBP_DAILY_FAMILY
         self.evidence["requests"] = [
             {"method": "GET", "url": NBP_DAILY_HTML},
-            {"method": "GET", "url": NBP_DAILY_API_PREFIX + day + "/" + (end or day) + "/?format=json"},
+            {
+                "method": "GET",
+                "url": NBP_DAILY_API_PREFIX + day + "/" + (end or day) + "/?format=json",
+            },
         ]
 
     def test_nbp_daily_exact_pair(self):
