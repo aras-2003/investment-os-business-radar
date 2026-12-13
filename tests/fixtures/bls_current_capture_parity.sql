@@ -80,7 +80,8 @@ BEGIN
         RAISE EXCEPTION 'BLS_CAPTURE_ORDER_OR_REJECTED_WRITE';
     END IF;
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname IN ('anon','authenticated','service_role')
-        AND (has_function_privilege(oid,'investment_os_internal.br_bronze_bls_capture_current_v1(bytea,text,timestamptz,date)','EXECUTE')
+        AND (has_function_privilege(oid,
+            'investment_os_internal.br_bronze_bls_capture_current_v1(bytea,text,timestamptz,date)','EXECUTE')
         OR has_function_privilege(oid,'investment_os_internal.br_bronze_bls_parse_current_v1(text,date)','EXECUTE')))
     THEN RAISE EXCEPTION 'BLS_CURRENT_ACL'; END IF;
     RAISE NOTICE 'PASS: known CPS gap, 7 values, exact bytes, replay, negative gaps, no history change';

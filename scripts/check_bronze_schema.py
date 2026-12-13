@@ -325,172 +325,9 @@ ALTER TABLE investment_os_internal.br_control_execution_v1
             AND secondary_request_id IS NOT NULL
             AND secondary_request_id BETWEEN 1 AND 9223372036854775806
             AND secondary_request_id<>request_id
-            AND response_role ~ '^[A-Z][A-Z0-9_]{0,31}
-CONTROL_PROFILE = "control_execution_schema_v1"
-CONTROL_IDENTITY = "investment_os_internal.br_control_execution_v1"
-PROFILE = "bronze_capture_schema_v1"
-SCOPE_PROFILE = "bronze_capture_schema_scope_v2"
-BLS_SCOPE_PROFILE = "bronze_capture_schema_scope_v3"
-NBP_SCOPE_PROFILE = "bronze_capture_schema_scope_v4"
-CURRENT_SCOPE_PROFILE = "bronze_capture_schema_scope_v5"
-EXPECTED_BY_PROFILE = {
-    PROFILE: EXPECTED,
-    SCOPE_PROFILE: EXPECTED_SCOPE,
-    BLS_SCOPE_PROFILE: EXPECTED_BLS_SCOPE,
-    NBP_SCOPE_PROFILE: EXPECTED_NBP_SCOPE,
-    CURRENT_SCOPE_PROFILE: EXPECTED_CURRENT_SCOPE,
-    CONTROL_PROFILE: EXPECTED_CONTROL,
-    CONTROL_PAIR_PROFILE: EXPECTED_CONTROL_PAIR,
-    CONTROL_SINGLE_PROFILE: EXPECTED_CONTROL_SINGLE,
-}
-IDENTITY = "investment_os_internal.br_bronze_capture_v1"
-
-
-def schema_profile_valid(row):
-    budget = row.get("resource_budget", {})
-    if row.get("test_profile") in {CONTROL_PROFILE, CONTROL_PAIR_PROFILE, CONTROL_SINGLE_PROFILE}:
-        return (
-            row.get("layer") == "control-plane"
-            and row.get("class") == "atomic"
-            and row.get("type") == "SCHEMA"
-            and row.get("implementation") == CONTROL_IDENTITY
-            and row.get("status") == "PILOT_NOT_CONNECTED"
-            and row.get("depends_on") == []
-            and row.get("side_effects")
-            == (
-                ["create_execution_table"]
-                if row["test_profile"] == CONTROL_PROFILE
-                else ["extend_execution_scope"]
-            )
-            and isinstance(budget, dict)
-            and all(budget.get(k) == 0 for k in ("relation_reads", "writes", "network_calls"))
-            and type(budget.get("max_formatted_loc")) is int
-            and 28 <= budget["max_formatted_loc"] <= 100
-        )
-    return (
-        row.get("test_profile") in EXPECTED_BY_PROFILE
-        and row.get("layer") == "bronze"
-        and row.get("class") == "atomic"
-        and row.get("type") == "SCHEMA"
-        and row.get("implementation") == IDENTITY
-        and row.get("status") == "PILOT_NOT_CONNECTED"
-        and row.get("depends_on") == []
-        and row.get("side_effects")
-        == (
-            ["create_capture_table"] if row["test_profile"] == PROFILE else ["extend_capture_scope"]
-        )
-        and isinstance(budget, dict)
-        and all(budget.get(k) == 0 for k in ("relation_reads", "writes", "network_calls"))
-        and type(budget.get("max_formatted_loc")) is int
-        and (26 if row["test_profile"] == PROFILE else 1) <= budget["max_formatted_loc"] <= 100
-    )
-
-
-def schema_paths(ledger):
-    return {
-        entry["path"]: entry["contract"]
-        for entry in ledger["migrations"]
-        if entry["contract"].get("test_profile") in EXPECTED_BY_PROFILE
-    }
-
-
-def check_schema(sql, contract):
-    from pglast import parse_sql
-
-    if not schema_profile_valid(contract):
-        return ["Unqualified Bronze schema contract"]
-    actual = [node.stmt for node in parse_sql(sql)]
-    expected = [node.stmt for node in parse_sql(EXPECTED_BY_PROFILE[contract["test_profile"]])]
-    if actual != expected:
-        return ["Schema DDL differs from reviewed exact shape"]
-    loc = sum(bool(line.strip()) for line in sql.splitlines())
-    if loc > contract["resource_budget"]["max_formatted_loc"]:
-        return ["Bronze schema LOC exceeds budget"]
-    return []
-
+            AND response_role ~ '^[A-Z][A-Z0-9_]{0,31}$'
             AND secondary_response_role IS NOT NULL
-            AND secondary_response_role ~ '^[A-Z][A-Z0-9_]{0,31}
-CONTROL_PROFILE = "control_execution_schema_v1"
-CONTROL_IDENTITY = "investment_os_internal.br_control_execution_v1"
-PROFILE = "bronze_capture_schema_v1"
-SCOPE_PROFILE = "bronze_capture_schema_scope_v2"
-BLS_SCOPE_PROFILE = "bronze_capture_schema_scope_v3"
-NBP_SCOPE_PROFILE = "bronze_capture_schema_scope_v4"
-CURRENT_SCOPE_PROFILE = "bronze_capture_schema_scope_v5"
-EXPECTED_BY_PROFILE = {
-    PROFILE: EXPECTED,
-    SCOPE_PROFILE: EXPECTED_SCOPE,
-    BLS_SCOPE_PROFILE: EXPECTED_BLS_SCOPE,
-    NBP_SCOPE_PROFILE: EXPECTED_NBP_SCOPE,
-    CURRENT_SCOPE_PROFILE: EXPECTED_CURRENT_SCOPE,
-    CONTROL_PROFILE: EXPECTED_CONTROL,
-    CONTROL_PAIR_PROFILE: EXPECTED_CONTROL_PAIR,
-}
-IDENTITY = "investment_os_internal.br_bronze_capture_v1"
-
-
-def schema_profile_valid(row):
-    budget = row.get("resource_budget", {})
-    if row.get("test_profile") in {CONTROL_PROFILE, CONTROL_PAIR_PROFILE}:
-        return (
-            row.get("layer") == "control-plane"
-            and row.get("class") == "atomic"
-            and row.get("type") == "SCHEMA"
-            and row.get("implementation") == CONTROL_IDENTITY
-            and row.get("status") == "PILOT_NOT_CONNECTED"
-            and row.get("depends_on") == []
-            and row.get("side_effects")
-            == (
-                ["create_execution_table"]
-                if row["test_profile"] == CONTROL_PROFILE
-                else ["extend_execution_scope"]
-            )
-            and isinstance(budget, dict)
-            and all(budget.get(k) == 0 for k in ("relation_reads", "writes", "network_calls"))
-            and type(budget.get("max_formatted_loc")) is int
-            and 28 <= budget["max_formatted_loc"] <= 100
-        )
-    return (
-        row.get("test_profile") in EXPECTED_BY_PROFILE
-        and row.get("layer") == "bronze"
-        and row.get("class") == "atomic"
-        and row.get("type") == "SCHEMA"
-        and row.get("implementation") == IDENTITY
-        and row.get("status") == "PILOT_NOT_CONNECTED"
-        and row.get("depends_on") == []
-        and row.get("side_effects")
-        == (
-            ["create_capture_table"] if row["test_profile"] == PROFILE else ["extend_capture_scope"]
-        )
-        and isinstance(budget, dict)
-        and all(budget.get(k) == 0 for k in ("relation_reads", "writes", "network_calls"))
-        and type(budget.get("max_formatted_loc")) is int
-        and (26 if row["test_profile"] == PROFILE else 1) <= budget["max_formatted_loc"] <= 100
-    )
-
-
-def schema_paths(ledger):
-    return {
-        entry["path"]: entry["contract"]
-        for entry in ledger["migrations"]
-        if entry["contract"].get("test_profile") in EXPECTED_BY_PROFILE
-    }
-
-
-def check_schema(sql, contract):
-    from pglast import parse_sql
-
-    if not schema_profile_valid(contract):
-        return ["Unqualified Bronze schema contract"]
-    actual = [node.stmt for node in parse_sql(sql)]
-    expected = [node.stmt for node in parse_sql(EXPECTED_BY_PROFILE[contract["test_profile"]])]
-    if actual != expected:
-        return ["Schema DDL differs from reviewed exact shape"]
-    loc = sum(bool(line.strip()) for line in sql.splitlines())
-    if loc > contract["resource_budget"]["max_formatted_loc"]:
-        return ["Bronze schema LOC exceeds budget"]
-    return []
-
+            AND secondary_response_role ~ '^[A-Z][A-Z0-9_]{0,31}$'
             AND response_role<>secondary_response_role
             AND claim_sha256 IS NULL AND claimed_at IS NULL
         )
@@ -569,13 +406,14 @@ EXPECTED_BY_PROFILE = {
     CURRENT_SCOPE_PROFILE: EXPECTED_CURRENT_SCOPE,
     CONTROL_PROFILE: EXPECTED_CONTROL,
     CONTROL_PAIR_PROFILE: EXPECTED_CONTROL_PAIR,
+    CONTROL_SINGLE_PROFILE: EXPECTED_CONTROL_SINGLE,
 }
 IDENTITY = "investment_os_internal.br_bronze_capture_v1"
 
 
 def schema_profile_valid(row):
     budget = row.get("resource_budget", {})
-    if row.get("test_profile") in {CONTROL_PROFILE, CONTROL_PAIR_PROFILE}:
+    if row.get("test_profile") in {CONTROL_PROFILE, CONTROL_PAIR_PROFILE, CONTROL_SINGLE_PROFILE}:
         return (
             row.get("layer") == "control-plane"
             and row.get("class") == "atomic"
