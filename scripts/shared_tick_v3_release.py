@@ -57,82 +57,7 @@ DECLARE
     fingerprint text;
     previous text;
 BEGIN
-    IF coalesce(current_setting('br.release.project_ref',true),'') !~ '^[a-z0-9]{20}"encode(sha256(convert_to(pg_get_functiondef('{TICK}'::regprocedure),'UTF8')),'hex')"
-
-
-def assert_identity(expected):
-    return f"""DO $identity$
-BEGIN
-    IF {IDENTITY} IS DISTINCT FROM '{expected}'
-    THEN RAISE EXCEPTION 'SHARED_TICK_IDENTITY'; END IF;
-END
-$identity$;
-"""
-
-
-def make_forward(commit, read=read_commit_file):
-    if not SHA.fullmatch(commit):
-        raise ValueError("Invalid shared tick commit")
-    raw = read(commit, PATH)
-    if digest(raw) != PINNED:
-        raise ValueError("Shared tick source drift")
-    return (
-        SETUP
-        + GUARD
-        + ROUTE_GUARD
-        + assert_identity(BASELINE)
-        + raw.decode()
-        + GUARD
-        + ROUTE_GUARD
-        + assert_identity(TARGET)
-        + "COMMIT;\n"
-    )
-
-
-def make_readback():
-    return (
-        SETUP.replace("BEGIN;", "BEGIN READ ONLY;", 1)
-        + assert_identity(TARGET)
-        + GUARD
-        + ROUTE_GUARD
-        + "ROLLBACK;\n"
-    )
-
-
-def candidate_digest(commit):
-    return digest(make_forward(commit).encode())
-
-
-def verify(repo, commit, run_id):
-    verify_main(repo, commit, run_id)
-    return candidate_digest(commit)
-
-
-def validate_evidence(evidence, commit, candidate, now):
-    if (
-        evidence["scope"] != SCOPE
-        or not SHA.fullmatch(commit)
-        or evidence["commit"] != commit
-        or evidence["candidate_sha256"] != candidate
-        or not re.fullmatch(r"[0-9a-f]{64}", candidate)
-        or not re.fullmatch(r"[a-z0-9]{20}", evidence["project_ref"])
-        or evidence["baseline_tick_sha256"] != BASELINE
-        or evidence["test_target_tick_sha256"] != TARGET
-        or evidence["activation_allowed"] is not False
-    ):
-        raise ValueError("Shared tick release identity")
-    stamp = datetime.fromisoformat(evidence["reviewed_at"])
-    if stamp.tzinfo is None or not 0 <= (now - stamp).total_seconds() <= 86400:
-        raise ValueError("Shared tick evidence freshness")
-    reviews = evidence["reviews"]
-    if (
-        not isinstance(reviews, dict)
-        or set(reviews) != REVIEWS
-        or not all(isinstance(value, str) and value.strip() for value in reviews.values())
-        or not isinstance(evidence["rulesets"], dict)
-    ):
-        raise ValueError("Shared tick private review references")
-
+    IF coalesce(current_setting('br.release.project_ref',true),'') !~ '^[a-z0-9]{20}$'
     THEN RAISE EXCEPTION 'TARGET'; END IF;
     SELECT count(*) INTO n FROM vault.secrets WHERE name='br_control_treasury_route_v1';
     IF n=0 THEN
@@ -149,158 +74,14 @@ def validate_evidence(evidence, commit, candidate, now):
             'approved',true,'enabled',false,'due_hour_utc',0,
             'project_url','https://' || current_setting('br.release.project_ref') || '.supabase.co',
             'anon_jwt',jwt)
-           OR coalesce(jwt,'') !~ '^[A-Za-z0-9_-]+[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]+"encode(sha256(convert_to(pg_get_functiondef('{TICK}'::regprocedure),'UTF8')),'hex')"
-
-
-def assert_identity(expected):
-    return f"""DO $identity$
-BEGIN
-    IF {IDENTITY} IS DISTINCT FROM '{expected}'
-    THEN RAISE EXCEPTION 'SHARED_TICK_IDENTITY'; END IF;
-END
-$identity$;
-"""
-
-
-def make_forward(commit, read=read_commit_file):
-    if not SHA.fullmatch(commit):
-        raise ValueError("Invalid shared tick commit")
-    raw = read(commit, PATH)
-    if digest(raw) != PINNED:
-        raise ValueError("Shared tick source drift")
-    return (
-        SETUP
-        + GUARD
-        + assert_identity(BASELINE)
-        + raw.decode()
-        + GUARD
-        + assert_identity(TARGET)
-        + "COMMIT;\n"
-    )
-
-
-def make_readback():
-    return (
-        SETUP.replace("BEGIN;", "BEGIN READ ONLY;", 1)
-        + assert_identity(TARGET)
-        + GUARD
-        + "ROLLBACK;\n"
-    )
-
-
-def candidate_digest(commit):
-    return digest(make_forward(commit).encode())
-
-
-def verify(repo, commit, run_id):
-    verify_main(repo, commit, run_id)
-    return candidate_digest(commit)
-
-
-def validate_evidence(evidence, commit, candidate, now):
-    if (
-        evidence["scope"] != SCOPE
-        or not SHA.fullmatch(commit)
-        or evidence["commit"] != commit
-        or evidence["candidate_sha256"] != candidate
-        or not re.fullmatch(r"[0-9a-f]{64}", candidate)
-        or not re.fullmatch(r"[a-z0-9]{20}", evidence["project_ref"])
-        or evidence["baseline_tick_sha256"] != BASELINE
-        or evidence["test_target_tick_sha256"] != TARGET
-        or evidence["activation_allowed"] is not False
-    ):
-        raise ValueError("Shared tick release identity")
-    stamp = datetime.fromisoformat(evidence["reviewed_at"])
-    if stamp.tzinfo is None or not 0 <= (now - stamp).total_seconds() <= 86400:
-        raise ValueError("Shared tick evidence freshness")
-    reviews = evidence["reviews"]
-    if (
-        not isinstance(reviews, dict)
-        or set(reviews) != REVIEWS
-        or not all(isinstance(value, str) and value.strip() for value in reviews.values())
-        or not isinstance(evidence["rulesets"], dict)
-    ):
-        raise ValueError("Shared tick private review references")
-
+           OR coalesce(jwt,'') !~ '^[A-Za-z0-9_-]+[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]+$'
            OR octet_length(jwt)>2048
         THEN RAISE EXCEPTION 'ROUTE'; END IF;
         part:=translate(split_part(jwt,'.',2),'-_','+/');
         claims:=convert_from(decode(part || repeat('=',(4-length(part)%4)%4),'base64'),'UTF8')::jsonb;
         IF claims->>'role' IS DISTINCT FROM 'anon'
            OR claims->>'ref' IS DISTINCT FROM current_setting('br.release.project_ref')
-           OR coalesce(claims->>'exp','') !~ '^[0-9]{1,12}"encode(sha256(convert_to(pg_get_functiondef('{TICK}'::regprocedure),'UTF8')),'hex')"
-
-
-def assert_identity(expected):
-    return f"""DO $identity$
-BEGIN
-    IF {IDENTITY} IS DISTINCT FROM '{expected}'
-    THEN RAISE EXCEPTION 'SHARED_TICK_IDENTITY'; END IF;
-END
-$identity$;
-"""
-
-
-def make_forward(commit, read=read_commit_file):
-    if not SHA.fullmatch(commit):
-        raise ValueError("Invalid shared tick commit")
-    raw = read(commit, PATH)
-    if digest(raw) != PINNED:
-        raise ValueError("Shared tick source drift")
-    return (
-        SETUP
-        + GUARD
-        + assert_identity(BASELINE)
-        + raw.decode()
-        + GUARD
-        + assert_identity(TARGET)
-        + "COMMIT;\n"
-    )
-
-
-def make_readback():
-    return (
-        SETUP.replace("BEGIN;", "BEGIN READ ONLY;", 1)
-        + assert_identity(TARGET)
-        + GUARD
-        + "ROLLBACK;\n"
-    )
-
-
-def candidate_digest(commit):
-    return digest(make_forward(commit).encode())
-
-
-def verify(repo, commit, run_id):
-    verify_main(repo, commit, run_id)
-    return candidate_digest(commit)
-
-
-def validate_evidence(evidence, commit, candidate, now):
-    if (
-        evidence["scope"] != SCOPE
-        or not SHA.fullmatch(commit)
-        or evidence["commit"] != commit
-        or evidence["candidate_sha256"] != candidate
-        or not re.fullmatch(r"[0-9a-f]{64}", candidate)
-        or not re.fullmatch(r"[a-z0-9]{20}", evidence["project_ref"])
-        or evidence["baseline_tick_sha256"] != BASELINE
-        or evidence["test_target_tick_sha256"] != TARGET
-        or evidence["activation_allowed"] is not False
-    ):
-        raise ValueError("Shared tick release identity")
-    stamp = datetime.fromisoformat(evidence["reviewed_at"])
-    if stamp.tzinfo is None or not 0 <= (now - stamp).total_seconds() <= 86400:
-        raise ValueError("Shared tick evidence freshness")
-    reviews = evidence["reviews"]
-    if (
-        not isinstance(reviews, dict)
-        or set(reviews) != REVIEWS
-        or not all(isinstance(value, str) and value.strip() for value in reviews.values())
-        or not isinstance(evidence["rulesets"], dict)
-    ):
-        raise ValueError("Shared tick private review references")
-
+           OR coalesce(claims->>'exp','') !~ '^[0-9]{1,12}$'
         THEN RAISE EXCEPTION 'JWT'; END IF;
         IF (claims->>'exp')::numeric <= extract(epoch FROM clock_timestamp())
         THEN RAISE EXCEPTION 'EXPIRY'; END IF;
@@ -338,9 +119,11 @@ def make_forward(commit, read=read_commit_file):
     return (
         SETUP
         + GUARD
+        + ROUTE_GUARD
         + assert_identity(BASELINE)
         + raw.decode()
         + GUARD
+        + ROUTE_GUARD
         + assert_identity(TARGET)
         + "COMMIT;\n"
     )
@@ -351,6 +134,7 @@ def make_readback():
         SETUP.replace("BEGIN;", "BEGIN READ ONLY;", 1)
         + assert_identity(TARGET)
         + GUARD
+        + ROUTE_GUARD
         + "ROLLBACK;\n"
     )
 
