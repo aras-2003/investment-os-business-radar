@@ -44,7 +44,8 @@ BEGIN
         retrieved := ts+CASE WHEN variant=1 THEN interval '0 seconds' ELSE interval '10 seconds' END;
         INSERT INTO investment_os_internal.br_control_execution_v1 VALUES(
             eid,'SUCCEEDED','EDGE_CLAIM',retrieved-interval '1 second',retrieved+interval '5 seconds',
-            retrieved+interval '2 seconds',cap,NULL);
+            retrieved+interval '2 seconds',cap,NULL,
+            variant,retrieved-interval '2 seconds','B.SYNTH.CAPTURE.001');
         IF investment_os_internal.br_eodhd_record_retrieval_v1(
             eid,sym,first_day,target,retrieved,sha)<>1 THEN RAISE EXCEPTION 'record event'; END IF;
         INSERT INTO investment_os_internal.p01_case_input VALUES(variant,eid,selected);
