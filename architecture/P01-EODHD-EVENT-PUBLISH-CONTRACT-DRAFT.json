@@ -3,7 +3,7 @@
   "artifacts": [
     {
       "path": "business-radar/silver/market-data/eodhd/current_event_result_schema_v1.sql",
-      "sha256": "5d2e5fa3d782b8baa2b5174cb1558eb6ce8514e5d53856e17b5621f656fe10a5"
+      "sha256": "cee6229ff8fa5a7f4d83d84f4d0d0085b118a0ae84f4e73950d485bbca2254eb"
     },
     {
       "path": "business-radar/silver/market-data/eodhd/publish_event_v1.sql",
@@ -11,11 +11,11 @@
     },
     {
       "path": "tests/fixtures/eodhd_publish_event_dependencies.sql",
-      "sha256": "f241da0ee4d616e9638ad3755caa2f62f420cf48f4f9436fa991cb553160cae6"
+      "sha256": "4a1b758adc5f9e463d651b814cd280bcbb03e5e2f458117db21090ad45726ee8"
     },
     {
       "path": "tests/fixtures/eodhd_publish_event_parity.sql",
-      "sha256": "a62634151d74dd76c1cdb28c3e14acb8070072c3756d90a03dc282735dcdaedf"
+      "sha256": "9bc3b9080732ce4c5d2bd81466d41edf763739bcd2cd04327c959519776a620f"
     }
   ],
   "processes": [
@@ -23,7 +23,7 @@
       "id": "P07_TO_ASSIGN",
       "layer": "silver",
       "type": "SCHEMA",
-      "effect": "one private RLS result row per successful event, FK to retrieval event and existing paired receipts"
+      "effect": "one private RLS result row per successful event, FK to common C.SHARED.RETRIEVAL.001 event and existing paired receipts"
     },
     {
       "id": "P07_TO_ASSIGN",
@@ -42,6 +42,22 @@
       }
     }
   ],
-  "evidence": "Hosted TEST synthetic two distinct execution events, one identical captured body, original eight legacy functions plus exact P01 atoms; first written, second verified NO_CHANGE, each same-event replay ALREADY_RECORDED, two event and result rows, one body, two original vintage/projected receipts, unchanged original availability, ACL and rollback clean. Synthetic execution metadata and test cutoff alignment only.",
-  "remaining": "P07 trusted source-specific finalizer and shared scope/registration; actual fresh integrated TEST, full CI, protected production. No direct source request or grant."
+  "evidence": "Hosted TEST actual eight legacy functions plus common registered event schema/exact P07 linker candidate and P01 atoms on synthetic data: first WRITTEN, second NO_CHANGE, each replay ALREADY_RECORDED, two common events and two Silver results, one content, original paired vintages and projected receipts unchanged; exact readback six scenarios PASS; rollback clean.",
+  "remaining": "P07 trusted source-specific finalizer and shared scope/registration; actual fresh integrated TEST, full CI, protected production. No direct source request or grant.",
+  "shared_dependencies": [
+    {
+      "process_id": "C.SHARED.RETRIEVAL.001",
+      "migration_id": "BR-C-RETRIEVAL-01",
+      "path": "business-radar/control-plane/audit/retrieval_event_schema_v1.sql",
+      "ref": "294936267ecb72525381e5241700adaec35e1c0b",
+      "sha256": "2d42e626b04a5096de8106f5e9546a43ff608de193bf460aba54ad71fa9ba73d",
+      "status": "REGISTERED_TEST_ONLY"
+    },
+    {
+      "path": "tests/fixtures/shared_retrieval_event_scoped_link_candidate.sql",
+      "ref": "30fe5c551a75a78ae9ed71508d4d03e61f639bf9",
+      "sha256": "ba0918a0098b199bf5f5db6de6ee20a09e08a62413f9631247894c70168db703",
+      "status": "DRAFT_P07_LINKER_NOT_ADMITTED"
+    }
+  ]
 }
