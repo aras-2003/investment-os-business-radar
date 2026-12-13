@@ -10,7 +10,7 @@ from scripts.release_evidence import SHA, digest, verify_main
 
 PACKAGE = "DOL"
 SCOPE = "DOL_SQL_ACTIVATION_PRODUCTION_RELEASE_V1"
-CANDIDATE_SHA256 = "e397bf1247b3ed1e991223ec4196b77aec666d4b8b81752ab3388d555fe23453"
+CANDIDATE_SHA256 = "aabc2efcdc6c96c34306575d6032b9c7345e82c2a4216a119a00c0602dd0c5f7"
 FILES = (
     "forward.sql",
     "rollback.sql",
@@ -63,7 +63,7 @@ def verify(repo, commit, run_id):
 def read_file(private, name, fetch=private_api):
     if not SHA.fullmatch(private) or name not in (*FILES, "manifest.json"):
         raise ValueError("Invalid DOL activation artifact identity")
-    path = f"releases/packages/dol/activation-v2/{name}"
+    path = f"releases/packages/dol/log-constraint-repair-v1/{name}"
     row = fetch(f"contents/{path}?ref={private}")
     if (
         row.get("type") != "file"
@@ -119,7 +119,7 @@ def prepare(private, project, read=read_file):
         or type(manifest["schema_version"]) is not int
         or manifest["schema_version"] != 1
         or manifest["package"] != PACKAGE
-        or manifest["scope"] != "DOL_FULL_SQL_ACTIVATION_QUALIFIED_V1"
+        or manifest["scope"] != "DOL_LOG_CONSTRAINT_REPAIR_QUALIFIED_V1"
         or not isinstance(manifest["files"], dict)
         or set(manifest["files"]) != set(FILES)
     ):
@@ -134,6 +134,8 @@ def prepare(private, project, read=read_file):
         or not test["positive_rollback"].startswith("PASS;")
         or not test["negative_rollback"].startswith("PASS;")
         or test["calendar_gate"] != "PASS positive and negative regression"
+        or test.get("schema_clone_test")
+        != "OLD_REJECTS_NEW_ACCEPTS_UNKNOWN_REJECTS_ROLLBACK_RESTORES"
         or smoke["scope"] != "DOL_PROD_SIGNED_TRANSPORT_SMOKE"
         or smoke["project_ref"] != project
         or smoke["status"] != "PASS"

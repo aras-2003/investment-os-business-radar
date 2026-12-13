@@ -1,4 +1,4 @@
-# Treasury one-shot production smoke (candidate only)
+# Treasury one-shot production smoke
 
 The Treasury route is deployed disabled. The shared scheduler is already
 active for NBP. Do not pause it, modify NBP or create another job.
@@ -24,7 +24,13 @@ without claiming that a weekend snapshot is newly published. No Silver/Gold
 publication or recurring Treasury schedule in this smoke. A failed smoke
 leaves Treasury disabled without disrupting NBP.
 
-Next gates: isolated mixed-ledger regression, fresh target fingerprints,
-exact-main CI and private evidence, owner-approved protected production CD.
-This candidate does not admit a production executor or authorize live
-dispatch. The separate Warsaw cadence change remains independent.
+The protected TREASURY_SMOKE package reuses the exact qualified transactions.
+It requires an exact-main CI pass, private reviewed target fingerprints, fresh
+source-scope evidence and same-run owner environment approval. The executor
+first rehearses dispatch with rollback, then commits at most one dispatch.
+It polls only the bound finalizer, at most 31 times with five-second spacing
+and a 150-second polling budget; it never redispatches after an error.
+Recheck main before each write. On any failure or timeout, reconcile the
+ledger before any new decision. The shared scheduler may finish the request.
+Public logs expose only status, not IDs, response bodies or credentials.
+No recurring activation; Warsaw cadence remains a separate release.

@@ -23,6 +23,7 @@ PACKAGES = {
     "TREASURY_EDGE": "TREASURY_EDGE_TRANSPORT_PRODUCTION_RELEASE_V1",
     "TREASURY_BRIDGE": "TREASURY_DISABLED_CLAIM_BRIDGE_PRODUCTION_RELEASE_V1",
     "TREASURY_ROUTE": "TREASURY_DISABLED_ROUTE_PRODUCTION_RELEASE_V1",
+    "TREASURY_SMOKE": "TREASURY_ONE_SHOT_PRODUCTION_SMOKE_V1",
     "SHARED_TICK_V3": "SHARED_TICK_V3_DISABLED_PRODUCTION_RELEASE_V1",
 }
 
@@ -130,6 +131,10 @@ def verify_artifact(package, repo, commit, run_id):
         from scripts.treasury_route_release import verify
 
         return verify(repo, commit, run_id)
+    if package == "TREASURY_SMOKE":
+        from scripts.treasury_smoke_release import verify
+
+        return verify(repo, commit, run_id)
     if package == "SHARED_TICK_V3":
         from scripts.shared_tick_v3_release import verify
 
@@ -209,6 +214,10 @@ def execute_package(package):
         return main()
     if package == "TREASURY_ROUTE":
         from scripts.deploy_treasury_route import main
+
+        return main()
+    if package == "TREASURY_SMOKE":
+        from scripts.deploy_treasury_smoke import main
 
         return main()
     if package == "SHARED_TICK_V3":
