@@ -10,6 +10,7 @@ LANGUAGE plpgsql
 IMMUTABLE
 SECURITY INVOKER
 SET search_path = ''
+SET DateStyle = 'ISO, YMD'
 AS $function$
 DECLARE
     payload jsonb;
@@ -31,6 +32,15 @@ BEGIN
     IF jsonb_array_length(payload) <> cardinality(p_expected) THEN
         RETURN false;
     END IF;
+    IF EXISTS (
+        SELECT 1 FROM jsonb_array_elements(payload) x
+        WHERE (jsonb_typeof(x)='object' AND jsonb_typeof(x->'date')='string'
+            AND x->>'date' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+            AND jsonb_typeof(x->'open')='number' AND jsonb_typeof(x->'high')='number'
+            AND jsonb_typeof(x->'low')='number' AND jsonb_typeof(x->'close')='number'
+            AND jsonb_typeof(x->'adjusted_close')='number'
+            AND jsonb_typeof(x->'volume')='number') IS NOT TRUE
+    ) THEN RETURN false; END IF;
     WITH typed AS (
         SELECT ord, (x->>'date')::date AS session_date,
             (x->>'open')::numeric AS o, (x->>'high')::numeric AS h,
@@ -49,8 +59,12 @@ BEGIN
     FROM typed;
     RETURN coalesce(valid AND actual = p_expected
         AND p_expected = ARRAY(SELECT DISTINCT d FROM unnest(p_expected) AS s(d) ORDER BY d)
+        AND NOT EXISTS (SELECT 1 FROM unnest(p_expected) d WHERE NOT isfinite(d) OR d IS NULL)
         AND encode(sha256(convert_to(raw_rows::text,'UTF8')),'hex') = p_raw_sha256
         AND encode(sha256(convert_to(adjusted_rows::text,'UTF8')),'hex') = p_adjusted_sha256, false);
+EXCEPTION WHEN invalid_text_representation OR invalid_datetime_format OR datetime_field_overflow
+    OR numeric_value_out_of_range OR invalid_parameter_value THEN
+    RETURN false;
 END;
 $function$;
 REVOKE ALL ON FUNCTION investment_os_internal.br_silver_eodhd_retained_payload_matches_v1(
