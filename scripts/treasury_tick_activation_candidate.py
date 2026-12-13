@@ -40,16 +40,18 @@ def treasury_dependencies():
 def nbp_candidate(sql):
     # Existing NBP fixture uses real NBP functions and Treasury transport doubles.
     # Preserve all baseline assertions; add the BLS scope and idle BLS doubles.
-    prefix = "\n".join((
-        source("business-radar/control-plane/audit/execution_schema_v3.sql"),
-        treasury_dependencies(),
-        """CREATE FUNCTION investment_os_internal.br_control_dispatch_bls_single_v1()
+    prefix = "\n".join(
+        (
+            source("business-radar/control-plane/audit/execution_schema_v3.sql"),
+            treasury_dependencies(),
+            """CREATE FUNCTION investment_os_internal.br_control_dispatch_bls_single_v1()
 RETURNS jsonb LANGUAGE sql AS $mock$ SELECT '{"status":"NO_DUE_OCCURRENCE"}'::jsonb $mock$;
 CREATE FUNCTION investment_os_internal.br_control_finish_bls_single_v1(uuid)
 RETURNS jsonb LANGUAGE sql AS $mock$ SELECT '{"status":"PENDING"}'::jsonb $mock$;
 """,
-        successor(source(TICK)),
-    ))
+            successor(source(TICK)),
+        )
+    )
     base = "business-radar/control-plane/orchestration/"
     sql = replace_once(sql, source(base + "tick_v2.sql"), prefix)
     return replace_once(sql, source(base + "tick_v3.sql"), "")
@@ -57,10 +59,12 @@ RETURNS jsonb LANGUAGE sql AS $mock$ SELECT '{"status":"PENDING"}'::jsonb $mock$
 
 def bls_candidate(sql):
     # Existing BLS fixture exercises real BLS functions; NBP remains a double.
-    prefix = "\n".join((
-        source("business-radar/bronze/treasury/parse_snapshot_v1.sql"),
-        source("business-radar/bronze/treasury/capture_snapshot_v1.sql"),
-        treasury_dependencies(),
-        successor(source(TICK)),
-    ))
+    prefix = "\n".join(
+        (
+            source("business-radar/bronze/treasury/parse_snapshot_v1.sql"),
+            source("business-radar/bronze/treasury/capture_snapshot_v1.sql"),
+            treasury_dependencies(),
+            successor(source(TICK)),
+        )
+    )
     return replace_once(sql, source(TICK), prefix)

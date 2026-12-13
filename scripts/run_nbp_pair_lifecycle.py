@@ -64,7 +64,9 @@ def run(container):
     sql += "\n" + "\n".join((ROOT / path).read_text(encoding="utf-8") for path in FILES)
     subprocess.run(cmd, input=sql + "\nROLLBACK;\n", text=True, check=True, timeout=30)
     print("PASS: NBP pair lifecycle, six facts and receipts, late rollback and replay")
-    subprocess.run(cmd, input=nbp_candidate(sql) + "\nROLLBACK;\n", text=True, check=True, timeout=30)
+    subprocess.run(
+        cmd, input=nbp_candidate(sql) + "\nROLLBACK;\n", text=True, check=True, timeout=30
+    )
     print("PASS: Treasury v3 successor preserves real NBP routing/lifecycle")
     rehearse_route_guard(cmd)
 

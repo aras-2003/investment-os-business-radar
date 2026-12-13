@@ -2,7 +2,14 @@
 
 import unittest
 
-from scripts.treasury_tick_activation_candidate import NEW, OLD, TICK, replace_once, source, successor
+from scripts.treasury_tick_activation_candidate import (
+    NEW,
+    OLD,
+    TICK,
+    replace_once,
+    source,
+    successor,
+)
 
 
 class TreasuryTickActivationCandidateTests(unittest.TestCase):
