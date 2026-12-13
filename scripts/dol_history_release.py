@@ -70,13 +70,14 @@ def readback_sql():
        encode(sha256(body),'hex')) ORDER BY source_url)
        FROM {TABLE} WHERE source_profile='{PROFILE}'),
     'editions', (SELECT jsonb_agg(jsonb_build_array(
-       release_date,n,digest) ORDER BY release_date) FROM (
-       SELECT s.release_date,count(*) AS n,
+       release_date,source_url,body_sha256,n,digest) ORDER BY release_date,source_url) FROM (
+       SELECT s.release_date,b.source_url,b.body_sha256,count(*) AS n,
        encode(sha256(convert_to(string_agg(
           to_char(s.observation_date,'YYYY-MM-DD')||'|'||s.observed_value::text,
           chr(10) ORDER BY s.observation_date),'UTF8')),'hex') AS digest
        FROM {SILVER} s JOIN {TABLE} b USING(capture_id)
-       WHERE b.source_profile='{PROFILE}' GROUP BY s.release_date) e),
+       WHERE b.source_profile='{PROFILE}'
+       GROUP BY s.release_date,b.source_url,b.body_sha256) e),
     'rows', (SELECT count(*) FROM {SILVER}),
     'weeks', (SELECT count(DISTINCT observation_date) FROM {SILVER}
        WHERE observation_date BETWEEN DATE '2024-12-14' AND DATE '2026-11-28'),
@@ -104,7 +105,8 @@ def expected_readback():
             for (_, url, size, digest, _), stamp in zip(CAPTURES, STAMPS, strict=True)
         ],
         "editions": [
-            [report[0].isoformat(), 54, rows_digest] for report, _, _, _, rows_digest in CAPTURES
+            [report[0].isoformat(), url, digest, 54, rows_digest]
+            for report, url, _, digest, rows_digest in CAPTURES
         ],
         "rows": 108,
         "weeks": 103,
