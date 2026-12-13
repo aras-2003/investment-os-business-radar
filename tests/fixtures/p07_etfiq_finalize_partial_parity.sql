@@ -102,7 +102,8 @@ BEGIN
         INSERT INTO market_source_candidates VALUES(page.code,'ETFIQ computed metrics',page.u,'APPROVED',0);
         INSERT INTO decision_radar_source_occurrences VALUES(
             i,'ETFIQ_COMPUTED',page.code,'ETFIQ computed metrics',page.v,ARRAY[page.v],
-            'ETFIQ '||page.v::text,'GLOBAL',t-interval '1 hour',t-interval '1 hour',t-interval '1 hour');
+            'ETFIQ '||page.v::text,'GLOBAL',t-interval '1 hour',t-interval '1 hour',
+            public.decision_radar_warsaw_slot_v1(t,'FLOOR')-interval '1 hour');
     END LOOP;
     SELECT array_agg(occurrence_id ORDER BY occurrence_id) INTO ids FROM decision_radar_source_occurrences;
     INSERT INTO etfiq_fetch_log VALUES(k,'DUE','REQUESTED',t,t,

@@ -15,8 +15,8 @@ BEGIN
     END LOOP;
     IF n<>23 OR (SELECT count(*) FROM decision_radar_occurrence_attempts)<>23
         OR EXISTS(SELECT 1 FROM decision_radar_occurrence_attempts a
-            JOIN decision_radar_ingestion_receipts r USING(receipt_id,run_key)
-            WHERE a.archive_run_key IS NOT NULL OR a.binding_kind<>'BOUND_SOURCE_FAILURE' OR r.status<>'FAILED')
+            JOIN decision_radar_ingestion_receipts rr USING(receipt_id,run_key)
+            WHERE a.archive_run_key IS NOT NULL OR a.binding_kind<>'BOUND_SOURCE_FAILURE' OR rr.status<>'FAILED')
         OR (SELECT count(*) FROM public.decision_radar_occurrence_queue_v1(clock_timestamp())
             WHERE status='RESOLVED')<>38
         OR (SELECT count(*) FROM public.decision_radar_occurrence_queue_v1(clock_timestamp())
