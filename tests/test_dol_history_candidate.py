@@ -28,6 +28,25 @@ class DOLHistoryTests(unittest.TestCase):
         self.assertEqual(len(rows), 5)
         self.assertEqual(rows[-2:], PAIR)
 
+    def test_multiline_layout_header_and_swapped_columns(self):
+        flat_header = (
+            "Week Ending  Initial Claims  Change from Prior Week  4-Week Average\n"
+            "Insured Unemployment  Change from Prior Week  4-Week Average  IUR"
+        )
+        layout = (
+            "                Initial     Change    4-Week     Insured       Change    4-Week\n"
+            "Week Ending     Claims      from      Average    Unemployment  from      Average   IUR\n"
+            "                            Prior                              Prior\n"
+            "                            Week                               Week"
+        )
+        text = TEXT.replace(flat_header, layout)
+        self.assertNotEqual(text, TEXT)
+        with patch("scripts.dol_history_candidate.parse_release", return_value=PAIR):
+            self.assertEqual(parse_history(text, RELEASE, FIRST, LAST)[-2:], PAIR)
+            swapped = text.replace("Initial", "Insured").replace("Insured       ", "Initial       ")
+            with self.assertRaisesRegex(ValueError, "DOL_HISTORY_HEADER"):
+                parse_history(swapped, RELEASE, FIRST, LAST)
+
     def test_invalid_table_rejected(self):
         for changed in (
             TEXT.replace("Initial Claims", "Other Claims"),
