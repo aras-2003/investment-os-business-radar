@@ -14,17 +14,20 @@ DECLARE
     n int;
 BEGIN
     INSERT INTO market_indicators SELECT 'DR_EQ_VOO_TR'||w,true,'PERCENT' FROM unnest(ARRAY['1W','1M','3M']) w;
-    INSERT INTO market_source_candidates SELECT indicator_code,'ETFIQ computed metrics',u,'APPROVED',0 FROM market_indicators;
+    INSERT INTO market_source_candidates SELECT indicator_code,'ETFIQ computed metrics',u,'APPROVED',0 FROM
+        market_indicators;
     INSERT INTO decision_radar_source_occurrences
     SELECT row_number() OVER(ORDER BY indicator_code),'ETFIQ_COMPUTED',indicator_code,'ETFIQ computed metrics',
         d,ARRAY[d],'ETFIQ '||d::text,'GLOBAL',t-interval '1 hour',t-interval '1 hour',t-interval '1 hour'
     FROM market_indicators;
     INSERT INTO etfiq_fetch_log VALUES(k,'DUE','REQUESTED',t,t,
-        jsonb_build_array(jsonb_build_object('kind','VOO','url',u,'request_id',101)),ARRAY[1,2,3]::bigint[],ARRAY[1,2,3]::bigint[]);
+        jsonb_build_array(jsonb_build_object('kind','VOO','url',u,'request_id',101)),ARRAY[1,2,3]::bigint[],ARRAY[1,2,
+            3]::bigint[]);
     INSERT INTO pg_temp.br_control_execution_v1(process_id,slot_at,request_id,requested_at,expires_at,
         transport_kind,response_role,etfiq_dispatch_key,etfiq_scope)
     SELECT 'B.ETFIQ.VOO.001',t,101,t,t+interval '10 minutes','DIRECT_ETFIQ_PAGE','PAGE',k,
-        jsonb_agg(jsonb_build_object('occurrence_id',occurrence_id,'indicator_code',indicator_code,'source_date',source_date)
+        jsonb_agg(jsonb_build_object('occurrence_id',occurrence_id,'indicator_code',indicator_code,'source_date',
+            source_date)
             ORDER BY occurrence_id) FROM decision_radar_source_occurrences RETURNING execution_id INTO e;
     SELECT jsonb_agg(jsonb_build_object('code','DR_EQ_VOO_TR'||w,'date',d,'value',2.5,'source_url',u,
         'release_reference','ETFIQ '||d::text,'capture_method','automated_etfiq_display_metric_v1',
@@ -50,16 +53,20 @@ BEGIN
     outcome:=pg_temp.br_silver_etfiq_write_event_v1(e,targets);
     IF outcome->>'saved'<>'3' OR outcome->>'inserted'<>'3' THEN RAISE EXCEPTION 'ETFIQ_REAL_WRITE'; END IF;
     IF (SELECT count(*) FROM pg_temp.decision_radar_occurrence_queue_v1(clock_timestamp()) WHERE status='RESOLVED')<>3
-        OR (SELECT count(*) FROM market_observations WHERE pg_temp.decision_radar_global_input_valid_v1(observation_id,clock_timestamp()))<>3
+        OR (SELECT count(*) FROM market_observations WHERE pg_temp.decision_radar_global_input_valid_v1(observation_id,
+            clock_timestamp()))<>3
     THEN RAISE EXCEPTION 'ETFIQ_REAL_QUEUE_RESOLUTION'; END IF;
     previous:= (SELECT jsonb_agg(to_jsonb(r) ORDER BY indicator_code) FROM decision_radar_ingestion_receipts r);
     outcome:=pg_temp.br_silver_etfiq_write_event_v1(e,targets);
     IF outcome->>'status'<>'ALREADY_RECORDED' OR outcome->>'inserted'<>'0'
-        OR previous IS DISTINCT FROM (SELECT jsonb_agg(to_jsonb(r) ORDER BY indicator_code) FROM decision_radar_ingestion_receipts r)
+        OR previous IS DISTINCT FROM (SELECT jsonb_agg(to_jsonb(r) ORDER BY indicator_code) FROM
+            decision_radar_ingestion_receipts r)
         OR has_function_privilege('service_role','pg_temp.br_etfiq_bind_page_receipt_v1()','EXECUTE')
     THEN RAISE EXCEPTION 'ETFIQ_REAL_REPLAY'; END IF;
     UPDATE pg_temp.br_control_execution_v1 SET state='SUCCEEDED',finished_at=clock_timestamp(),
         result_ref=(c->>'capture_id')::uuid WHERE execution_id=e;
-    RAISE NOTICE 'PASS: three verified observations and real queue resolutions; forged receipt rejected; replay unchanged';
+    RAISE NOTICE
+        'PASS: three verified observations and real queue resolutions; forged receipt '
+        'rejected; replay unchanged';
 END;
 $test$;

@@ -61,7 +61,8 @@ BEGIN
         IF NEW.status='SAVED_VERIFIED' AND cardinality(NEW.observation_ids)=1
             AND NEW.notes->'matched_existing_ids'='[]'::jsonb THEN
             SELECT * INTO STRICT fact FROM public.market_observations WHERE observation_id=NEW.observation_ids[1];
-            IF fact.retrieved_at IS DISTINCT FROM ev.retrieved_at THEN RAISE EXCEPTION 'ETFIQ_PAGE_RECEIPT_TIME'; END IF;
+            IF fact.retrieved_at IS DISTINCT FROM ev.retrieved_at THEN RAISE EXCEPTION 'ETFIQ_PAGE_RECEIPT_TIME'; END
+                IF;
         ELSIF NEW.status='NO_NEW_DATA' AND cardinality(NEW.observation_ids)=0
             AND jsonb_array_length(NEW.notes->'matched_existing_ids')=1 THEN
             matched:=(NEW.notes#>>'{matched_existing_ids,0}')::bigint;

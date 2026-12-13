@@ -33,11 +33,15 @@ BEGIN
     VALUES('B.BLS.CAPTURE.001',t,900100004,t,t+interval '10 minutes','DIRECT_SINGLE','API',
         '2024-02-02',ARRAY[902,903,904]::bigint[],'2024-01-31','BLS synthetic');
     FOR r IN SELECT * FROM (VALUES
-        ('B.ETFIQ.SECTOR.001',900100010::bigint,'[{"occurrence_id":11,"indicator_code":"DR_EQ_SECTOR_ENERGY_TR1W","source_date":"2024-01-12"},
+        ('B.ETFIQ.SECTOR.001',900100010::bigint,
+            '[{"occurrence_id":11,"indicator_code":"DR_EQ_SECTOR_ENERGY_TR1W","source_date":"2024-01-12"},
             {"occurrence_id":12,"indicator_code":"DR_EQ_SECTOR_ENERGY_FLOW1M","source_date":"2024-01-11"}]'::jsonb),
-        ('B.ETFIQ.VOO.001',900100011::bigint,'[{"occurrence_id":13,"indicator_code":"DR_EQ_VOO_TR1W","source_date":"2024-01-12"}]'::jsonb),
-        ('B.ETFIQ.RSP_IVV.001',900100012::bigint,'[{"occurrence_id":14,"indicator_code":"DR_EQ_IVV_TR3M","source_date":"2024-01-12"}]'::jsonb),
-        ('B.ETFIQ.SPY.001',900100013::bigint,'[{"occurrence_id":15,"indicator_code":"DR_EQ_SPY_MA200_DISTANCE","source_date":"2024-01-12"}]'::jsonb)
+        ('B.ETFIQ.VOO.001',900100011::bigint,
+            '[{"occurrence_id":13,"indicator_code":"DR_EQ_VOO_TR1W","source_date":"2024-01-12"}]'::jsonb),
+        ('B.ETFIQ.RSP_IVV.001',900100012::bigint,
+            '[{"occurrence_id":14,"indicator_code":"DR_EQ_IVV_TR3M","source_date":"2024-01-12"}]'::jsonb),
+        ('B.ETFIQ.SPY.001',900100013::bigint,
+            '[{"occurrence_id":15,"indicator_code":"DR_EQ_SPY_MA200_DISTANCE","source_date":"2024-01-12"}]'::jsonb)
     ) x(pid,req,scope) LOOP
         INSERT INTO investment_os_internal.br_control_execution_v1(process_id,slot_at,request_id,
             requested_at,expires_at,transport_kind,response_role,etfiq_dispatch_key,etfiq_scope)
@@ -66,7 +70,8 @@ BEGIN
                 requested_at,expires_at,transport_kind,response_role,etfiq_dispatch_key,etfiq_scope)
             VALUES(r.pid,t+interval '2 minutes',r.req,t+interval '2 minutes',t+interval '10 minutes',
                 'DIRECT_ETFIQ_PAGE','PAGE',
-                'AUTO-ETFIQ-'||to_char((t+interval '2 minutes') AT TIME ZONE 'Europe/Warsaw','YYYYMMDD-HH24MI'),r.scope);
+                'AUTO-ETFIQ-'||to_char((t+interval '2 minutes') AT TIME ZONE 'Europe/Warsaw','YYYYMMDD-HH24MI'),
+                    r.scope);
         EXCEPTION WHEN raise_exception OR check_violation OR unique_violation OR exclusion_violation
             OR data_exception THEN rejected:=true;
         END;
@@ -89,7 +94,8 @@ BEGIN
             'https://etfiq.com/funds/spy/technical/',repeat('b',64),rows),t+interval '1 minute');
     IF replay->>'capture_id' IS DISTINCT FROM c::text OR replay->>'inserted'<>'0'
         OR investment_os_internal.br_bronze_record_retrieval_event_v1(spy1,900100013,c,repeat('a',64),t)<>1
-        OR investment_os_internal.br_bronze_record_retrieval_event_v1(spy2,900100014,c,repeat('b',64),t+interval '1 minute')<>1
+        OR investment_os_internal.br_bronze_record_retrieval_event_v1(spy2,900100014,c,repeat('b',64),t+interval
+            '1 minute')<>1
         OR investment_os_internal.br_bronze_record_retrieval_event_v1(spy1,900100013,c,repeat('a',64),t)<>0
     THEN RAISE EXCEPTION 'ETFIQ_EXECUTION_EVENT_PARITY'; END IF;
     UPDATE investment_os_internal.br_control_execution_v1
@@ -116,6 +122,8 @@ BEGIN
         OR has_function_privilege('service_role',
             'investment_os_internal.br_control_guard_etfiq_scope_v1()','EXECUTE')
     THEN RAISE EXCEPTION 'ETFIQ_SCOPE_PARITY'; END IF;
-    RAISE NOTICE 'PASS: existing 3 transports, four page identities, two dates, seven rejections, immutable scope and event replay';
+    RAISE NOTICE
+        'PASS: existing 3 transports, four page identities, two dates, seven rejections, '
+        'immutable scope and event replay';
 END;
 $test$;

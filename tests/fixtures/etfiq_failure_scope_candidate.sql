@@ -58,7 +58,8 @@ BEGIN
         FROM jsonb_array_elements(e.etfiq_scope) s
         JOIN public.decision_radar_source_occurrences o ON o.occurrence_id=(s->>'occurrence_id')::bigint
         LEFT JOIN public.market_indicators i USING(indicator_code)
-        LEFT JOIN public.market_source_candidates c ON c.indicator_code=o.indicator_code AND c.provider=o.source_provider
+        LEFT JOIN public.market_source_candidates c ON c.indicator_code=o.indicator_code AND
+            c.provider=o.source_provider
         LEFT JOIN public.decision_radar_occurrence_queue_v1(p_as_of) q USING(occurrence_id)
     ), selected AS (
         SELECT DISTINCT ON (indicator_code) occurrence_id FROM scope

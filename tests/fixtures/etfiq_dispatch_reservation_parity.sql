@@ -94,6 +94,8 @@ BEGIN
         OR has_function_privilege('service_role',
             'investment_os_internal.br_control_reserve_etfiq_dispatch_v1()','EXECUTE')
     THEN RAISE EXCEPTION 'ETFIQ_DISPATCH_FINAL'; END IF;
-    RAISE NOTICE 'PASS: four reserved pages, five original targets, eight negatives, rollback, daily cap and SMOKE unchanged';
+    RAISE NOTICE
+        'PASS: four reserved pages, five original targets, eight negatives, rollback, daily '
+        'cap and SMOKE unchanged';
 END;
 $test$;
