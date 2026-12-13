@@ -122,7 +122,7 @@ BEGIN
     IF EXISTS (SELECT 1 FROM investment_os_internal.br_bronze_retrieval_event_v1 e
         JOIN investment_os_internal.br_control_execution_v1 x USING(execution_id)
         JOIN investment_os_internal.br_bronze_capture_v1 b ON b.capture_id=e.capture_id
-        WHERE NOT (b.recorded_at<=x.finished_at AND x.finished_at<=e.recorded_at))
+        WHERE NOT (b.recorded_at<=e.recorded_at AND e.recorded_at<=x.finished_at))
         THEN RAISE EXCEPTION 'PIT order'; END IF;
     IF EXISTS (SELECT 1 FROM unnest(ARRAY['anon','authenticated','service_role']) r
         WHERE has_function_privilege(r,'investment_os_internal.br_eodhd_finalize_receipt_v1(uuid)','EXECUTE')
