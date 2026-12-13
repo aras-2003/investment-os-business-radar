@@ -5,9 +5,8 @@ from scripts.bls_cutover_patches import PATCHES, patch_definition
 
 class BlsCutoverPatchTests(unittest.TestCase):
     def baseline(self, name):
-        return (
-            f"CREATE OR REPLACE FUNCTION radar_runtime.{name}()\n"
-            + "\n".join(anchor for anchor, _ in PATCHES[name])
+        return f"CREATE OR REPLACE FUNCTION radar_runtime.{name}()\n" + "\n".join(
+            anchor for anchor, _ in PATCHES[name]
         )
 
     def test_exact_anchors(self):
