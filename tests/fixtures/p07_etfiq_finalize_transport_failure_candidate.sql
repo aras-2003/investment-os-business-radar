@@ -6,7 +6,7 @@ AS $function$
 DECLARE
     e record;
     response jsonb;
-    reason text;
+    terminal_reason text;
     u text;
     scope jsonb;
     r jsonb;
@@ -20,15 +20,15 @@ BEGIN
         RETURN jsonb_build_object('status','ALREADY_TERMINAL','state',e.state,'reason',e.reason);
     END IF;
     response:=investment_os_internal.br_bronze_etfiq_capture_reserved_v1(p_execution_id);
-    reason:=response->>'status';
-    IF reason IN ('PENDING','NO_ELIGIBLE_TARGETS') THEN
-        RETURN jsonb_build_object('status','NOT_FINALIZED','transport_status',reason);
+    terminal_reason:=response->>'status';
+    IF terminal_reason IN ('PENDING','NO_ELIGIBLE_TARGETS') THEN
+        RETURN jsonb_build_object('status','NOT_FINALIZED','transport_status',terminal_reason);
     END IF;
-    IF reason NOT IN ('RESPONSE_EXPIRED','RESPONSE_INVALID','ADAPTER_REJECTED') OR reason IS NULL
+    IF terminal_reason NOT IN ('RESPONSE_EXPIRED','RESPONSE_INVALID','ADAPTER_REJECTED') OR terminal_reason IS NULL
         OR EXISTS(SELECT 1 FROM investment_os_internal.br_bronze_retrieval_event_v1 WHERE execution_id=p_execution_id)
     THEN RAISE EXCEPTION 'ETFIQ_TRANSPORT_NOT_FAILURE'; END IF;
     UPDATE investment_os_internal.br_control_execution_v1
-    SET state='FAILED',finished_at=clock_timestamp(),reason=br_control_finalize_etfiq_transport_failure_v1.reason
+    SET state='FAILED',finished_at=clock_timestamp(),reason=terminal_reason
     WHERE execution_id=p_execution_id;
     scope:=investment_os_internal.br_etfiq_failure_scope_v1(p_execution_id,clock_timestamp());
     SELECT j->>'url' INTO STRICT u FROM radar_runtime.etfiq_fetch_log l,
@@ -41,7 +41,7 @@ BEGIN
             '{}','{}','FAILED',jsonb_build_object('transport_failure_target',(r->>'occurrence_id')::bigint));
         n:=n+1;
     END LOOP;
-    RETURN jsonb_build_object('status','FINALIZED_FAILURE','reason',reason,'receipts',n,'scope',scope);
+    RETURN jsonb_build_object('status','FINALIZED_FAILURE','reason',terminal_reason,'receipts',n,'scope',scope);
 END;
 $function$;
 REVOKE ALL ON FUNCTION investment_os_internal.br_control_finalize_etfiq_transport_failure_v1(uuid)
