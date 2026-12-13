@@ -2,11 +2,12 @@ import base64
 import unittest
 from unittest.mock import patch
 
+from scripts.dol_history_candidate import weeks
 from scripts.dol_history_replay import CAPTURES, decode_original, row_digest, sha256
 
 RAW = b"%PDF-1.7 synthetic"
-ROWS = [{"date": f"2025-01-{i:02}", "value": 200000} for i in range(1, 55)]
 REPORT, URL, _, _, _ = CAPTURES[0]
+ROWS = [{"date": day.isoformat(), "value": 200000} for day in weeks(REPORT[1], REPORT[2])]
 EXPECTED = (REPORT, URL, len(RAW), sha256(RAW), row_digest(ROWS))
 ENCODED = base64.b64encode(RAW) + b"\n"
 
@@ -40,7 +41,7 @@ class DOLHistoryReplayTests(unittest.TestCase):
     def test_mirror_identity_and_parsed_rows_rejected(self):
         for url, rows in (
             (URL + "?different", ROWS),
-            (URL, ROWS[:-1] + [{"date": "2025-01-54", "value": 200250}]),
+            (URL, ROWS[:-1] + [{"date": ROWS[-1]["date"], "value": 200250}]),
         ):
             with (
                 self.subTest(url=url),
