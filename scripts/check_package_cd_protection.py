@@ -208,6 +208,7 @@ def main(argv=None):
                     "TREASURY_ROUTE",
                     "TREASURY_SMOKE",
                     "TREASURY_WARSAW_ACTIVATION",
+                    "TREASURY_SILVER",
                     "SHARED_TICK_V3",
                     "NBP_HISTORY",
                     "NBP_DAILY_CORE",
