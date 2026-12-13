@@ -79,3 +79,10 @@ class DOLReleaseTests(unittest.TestCase):
         observed = dict(expected_readback(), catalog="a" * 64)
         with self.assertRaisesRegex(ValueError, "COMMITTED_READBACK"):
             validate_readback(observed, "b" * 64)
+
+    def test_correct_edition_values_with_wrong_pdf_lineage_rejected(self):
+        observed = dict(expected_readback(), catalog="a" * 64)
+        editions = observed["editions"]
+        editions[0][1:3], editions[1][1:3] = editions[1][1:3], editions[0][1:3]
+        with self.assertRaisesRegex(ValueError, "COMMITTED_READBACK"):
+            validate_readback(observed, "a" * 64)
