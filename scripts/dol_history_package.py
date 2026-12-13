@@ -43,7 +43,9 @@ def extend_scope(base):
             f"(source_url = '{url}' AND octet_length(body) = {size} "
             f"AND encode(sha256(body), 'hex') = '{digest}')"
         )
-    return base.decode()[:-7] + f"""        OR (
+    return (
+        base.decode()[:-7]
+        + f"""        OR (
             source_profile = '{PROFILE}'
             AND media_type = 'application/pdf'
             AND parser_version = '1.0.0'
@@ -52,6 +54,7 @@ def extend_scope(base):
         )
     );
 """
+    )
 
 
 def guard(fingerprint, tick_digest, target):
@@ -115,9 +118,7 @@ def staged_values(captures, retrieved):
             f"('{url}','{digest}',{size},'{stamp}'::timestamptz,decode('{raw.hex()}','hex'))"
         )
         for row in evidence["rows"]:
-            facts.append(
-                f"('{digest}',DATE '{row['date']}',{row['value']},DATE '{report[0]}')"
-            )
+            facts.append(f"('{digest}',DATE '{row['date']}',{row['value']},DATE '{report[0]}')")
     return ",\n".join(originals), ",\n".join(facts)
 
 
