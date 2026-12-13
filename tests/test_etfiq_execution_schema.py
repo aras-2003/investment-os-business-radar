@@ -48,7 +48,9 @@ class EtfiqExecutionSchemaTest(unittest.TestCase):
             row = self.contract(guard)
             self.assertEqual(check_schema(sql, row), [])
             self.assertTrue(
-                valid_bundle_scope({"path": row["source"], "process_id": row["id"], "contract": row})
+                valid_bundle_scope(
+                    {"path": row["source"], "process_id": row["id"], "contract": row}
+                )
             )
             self.assertTrue(check_schema(sql, {**row, "status": "ACTIVE"}))
             self.assertTrue(check_schema(sql, {**row, "side_effects": ["grant_access"]}))
