@@ -8,8 +8,16 @@ from scripts.release_evidence import SHA, digest, read_commit_file, verify_main
 from scripts.run_treasury_warsaw_candidate import ARTIFACTS
 from scripts.shared_scheduler_release import CORE_CATALOG
 from scripts.treasury_route_release import POST
-from scripts.treasury_smoke_candidate import AFTER_BASE, LOCK, PREFIX
-from scripts.treasury_smoke_candidate import ACTIVE_SCHEDULER, BRIDGE_POST, NBP_GUARD, SETUP, TARGET
+from scripts.treasury_smoke_candidate import (
+    ACTIVE_SCHEDULER,
+    AFTER_BASE,
+    BRIDGE_POST,
+    LOCK,
+    NBP_GUARD,
+    PREFIX,
+    SETUP,
+    TARGET,
+)
 
 PACKAGE = "TREASURY_WARSAW_ACTIVATION"
 SCOPE = "TREASURY_WARSAW_ACTIVATION_PRODUCTION_RELEASE_V1"
@@ -140,7 +148,9 @@ $function_check$;
 def post(commit, read=read_commit_file):
     plan, dispatch = sources(commit, read)
     return (
-        AFTER + POST_PREFIX + COMMON
+        AFTER
+        + POST_PREFIX
+        + COMMON
         + function_guard(plan, PLANNER, "s")
         + function_guard(dispatch, DISPATCH, "v")
     )
@@ -149,8 +159,20 @@ def post(commit, read=read_commit_file):
 def make_forward(commit, read=read_commit_file):
     plan, dispatch = sources(commit, read)
     return (
-        "BEGIN;\n" + SETUP + TARGET + EXTRA + LOCK + PREFIX + AFTER_BASE + COMMON
-        + BEFORE + plan + dispatch + UPDATE + post(commit, read) + "COMMIT;\n"
+        "BEGIN;\n"
+        + SETUP
+        + TARGET
+        + EXTRA
+        + LOCK
+        + PREFIX
+        + AFTER_BASE
+        + COMMON
+        + BEFORE
+        + plan
+        + dispatch
+        + UPDATE
+        + post(commit, read)
+        + "COMMIT;\n"
     )
 
 

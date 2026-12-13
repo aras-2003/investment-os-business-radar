@@ -31,7 +31,9 @@ def main():
         validate_evidence(evidence, commit, candidate, datetime.now(timezone.utc))
         if candidate_digest(commit) != candidate:
             raise ValueError("Treasury Warsaw candidate drift")
-        args = tuple(item for key, field in SETTINGS.items() for item in ("-v", f"{key}={evidence[field]}"))
+        args = tuple(
+            item for key, field in SETTINGS.items() for item in ("-v", f"{key}={evidence[field]}")
+        )
         forward = make_forward(commit)
         with tempfile.TemporaryDirectory() as directory:
             cert = Path(directory) / "supabase-ca.pem"

@@ -3,7 +3,13 @@
 from scripts.release_evidence import read_commit_file
 from scripts.run_treasury_warsaw_candidate import ARTIFACTS
 from scripts.shared_scheduler_release import CORE_CATALOG
-from scripts.treasury_warsaw_release import HELPER_HASH, OTHER_CORE, PLANNER, make_forward, make_readback
+from scripts.treasury_warsaw_release import (
+    HELPER_HASH,
+    OTHER_CORE,
+    PLANNER,
+    make_forward,
+    make_readback,
+)
 
 LEDGER = (
     "SELECT encode(sha256(convert_to(coalesce(jsonb_agg(to_jsonb(e) "
@@ -27,11 +33,12 @@ def rehearse(sql, commit, expected, route_extra):
             "WHERE process_id='B.TREASURY.CAPTURE.001';"
         ),
     }
-    extra = tuple(v for v in route_extra if not v.startswith("expected_core="))
     # route_extra is alternating -v and value; reconstruct without a dangling flag.
     extra = tuple(
-        item for flag, value in zip(route_extra[::2], route_extra[1::2])
-        if not value.startswith("expected_core=") for item in (flag, value)
+        item
+        for flag, value in zip(route_extra[::2], route_extra[1::2])
+        if not value.startswith("expected_core=")
+        for item in (flag, value)
     )
     extra += tuple(item for k, v in values.items() for item in ("-v", f"{k}={v}"))
     before = sql(LEDGER)
