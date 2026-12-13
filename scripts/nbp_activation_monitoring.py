@@ -19,15 +19,21 @@ FETCH_ANCHOR = (
     " union all select 'NBP_FX',dispatched_at,finished_at,status,mode,archive_error,"
     "archived_at,run_key,(parsed->>'date')::date from radar_runtime.nbp_fetch_log"
 )
-FETCH_PATCH = FETCH_ANCHOR + """
+FETCH_PATCH = (
+    FETCH_ANCHOR
+    + """
  union all select 'NBP_FX',e.requested_at,e.finished_at,
    case when e.state='SUCCEEDED' then 'VERIFIED' else e.state end,'DUE',null::text,
    null::timestamptz,'AUTO-NBP-PAIR-'||e.execution_id,e.expected_date
  from investment_os_internal.br_control_execution_v1 e
  where e.process_id='B.NBP.CAPTURE.001' and e.transport_kind='DIRECT_PAIR'"""
+)
 PENDING_ANCHOR = " (select count(*) from radar_runtime.nbp_fetch_log where status='REQUESTED')+"
-PENDING_PATCH = PENDING_ANCHOR + """
+PENDING_PATCH = (
+    PENDING_ANCHOR
+    + """
  (select count(*) from investment_os_internal.br_control_execution_v1 where state='REQUESTED')+"""
+)
 
 
 def replace_once(definition, anchor, replacement):
