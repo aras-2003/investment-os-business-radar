@@ -141,3 +141,43 @@ The three dated groups of 83 open legacy occurrences are unchanged.
 - Prior CI 49144791632: readability, secret-history, workflow-lint, bootstrap
   passed; SQL-static and quality-matrix failed on shared admission.
   No common registry edits or bypass. Independent review NOT_PERFORMED.
+
+
+## Increment 4 — historical automated batch parity
+
+Read-only legacy reconciliation: all six successful/partially successful
+automated receipt groups with a retained computed payload and SAVED_VERIFIED
+status, covering 2026-12-06 through 2026-12-13. Excludes smoke runs, failed
+receipts, manual-only data and legacy observations without those batch receipts.
+Hosted TEST exact candidate functions in temporary namespace, separate
+transactions per run; no source payload, real request IDs or metrics in Git.
+
+| Batch date | Page groups | Exact canonical rows | Missing | Extra |
+| --- | ---: | ---: | ---: | ---: |
+| 2026-12-06 | 1 | 1/1 | 0 | 0 |
+| 2026-12-07 | 1 | 22/22 | 0 | 0 |
+| 2026-12-08 | 4 | 39/39 | 0 | 0 |
+| 2026-12-11 | 4 | 61/61 | 0 | 0 |
+| 2026-12-12 | 4 | 61/61 | 0 | 0 |
+| 2026-12-13 | 4 | 61/61 | 0 | 0 |
+| Total | 18 | 245/245 | 0 | 0 |
+
+Bidirectional exact equality on canonical code, date, value, provider, URL,
+series, publication timestamp and metadata except legacy run/method fields.
+Unique code/date count equals expected count in every group. Distinct flow
+and price dates and partial family batches accepted. Synthetic response digest
+solely for the rehearsal; no reconstructed trusted original captures.
+Reusable parameterized harness: tests/fixtures/etfiq_history_parity_rehearsal.sql.
+No private inputs are stored in the repository.
+
+Storage observation, not physical DB measurement: 4,681,713 bytes of repeated
+legacy group_payload JSONB text across the 245 receipts; 95,483 bytes of
+computed capture envelope JSON text across 18 page groups. These are logical
+payload sizes, not relation/TOAST storage estimates and not a migration saving
+guarantee; new receipt linkage and index costs excluded. No old rows deleted.
+
+Backlog read-only: 83 open. Last bound failure STALE_VINTAGE for 22 flow targets
+dated 2026-12-07 and 39 price targets dated 2026-12-08; no bound failed receipt
+for 22 flow targets dated 2026-12-11. No source availability claim beyond
+recorded receipts, no forward-fill, no re-labeling or extra source request.
+P07 must handle explicit source-date gaps separately from runtime integration.
