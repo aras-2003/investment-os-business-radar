@@ -29,14 +29,19 @@ WITH params AS MATERIALIZED (
     JOIN investment_os_internal.br_control_execution_v1 x ON x.execution_id=r.execution_id
         AND x.result_ref=r.capture_id AND x.request_id=r.control_request_id
     JOIN investment_os_internal.br_bronze_capture_v1 c ON c.capture_id=r.capture_id
-    WHERE p.as_of<=clock_timestamp() AND x.process_id=p.process_id AND x.request_id=p.request_id
-        AND x.state='SUCCEEDED' AND x.transport_kind='EDGE_CLAIM' AND x.claimed_at IS NOT NULL AND x.reason IS NULL
-        AND r.provider_symbol=p.symbol AND r.provider_symbol ~ '^[A-Z0-9]+[.](LSE|WAR)$'
+    CROSS JOIN LATERAL (SELECT investment_os_internal.br_eodhd_approved_route_v1(x.process_id) route) auth
+    WHERE isfinite(p.as_of) AND p.as_of<=clock_timestamp() AND auth.route->'authorized'='true'::jsonb
+        AND x.process_id=p.process_id AND x.request_id=p.request_id
+        AND x.state='SUCCEEDED' AND x.transport_kind='EDGE_CLAIM' AND x.response_role='RECEIPT'
+        AND x.claimed_at IS NOT NULL AND x.reason IS NULL AND isfinite(x.slot_at)
+        AND r.provider_symbol=p.symbol AND r.provider_symbol=auth.route->>'symbol'
+        AND s.raw_code=auth.route#>>'{codes,0}' AND s.adjusted_code=auth.route#>>'{codes,1}'
+        AND (r.retrieved_at AT TIME ZONE 'UTC')::date=(x.slot_at AT TIME ZONE 'UTC')::date
         AND r.body_sha256=p.body_sha256
         AND r.retrieved_at=p.retrieved_at AND s.status=p.expected_status
         AND r.retrieved_at BETWEEN x.claimed_at AND least(x.finished_at,x.expires_at)
-        AND c.retrieved_at<=r.retrieved_at AND c.recorded_at<=x.finished_at
-        AND x.finished_at<=r.recorded_at AND r.recorded_at<=s.recorded_at AND s.recorded_at<=p.as_of
+        AND c.retrieved_at<=r.retrieved_at AND c.recorded_at<=r.recorded_at
+        AND r.recorded_at<=x.finished_at AND x.finished_at<=s.recorded_at AND s.recorded_at<=p.as_of
         AND c.source_profile='EODHD_CURRENT_EOD_V1'
         AND c.source_url='https://eodhd.com/api/eod/'||r.provider_symbol||'?from='||r.window_start::text
             ||'&to='||r.window_end::text||'&period=d&order=a&fmt=json'
