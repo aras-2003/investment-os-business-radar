@@ -46,7 +46,7 @@ SELECT jsonb_build_object(
         'references_etfiq',EXISTS(SELECT 1 FROM routines WHERE nspname='radar_runtime'
             AND proname='price_sources_tick_v1' AND position('etfiq_tick_v1' IN prosrc)>0)),
     'p01_draft_objects',jsonb_build_object(
-        'retrieval',to_regclass('investment_os_internal.br_eodhd_current_retrieval_v1') IS NOT NULL,
+        'shared_retrieval',to_regclass('investment_os_internal.br_bronze_retrieval_event_v1') IS NOT NULL,
         'result',to_regclass('investment_os_internal.br_eodhd_current_result_v1') IS NOT NULL,
         'writer',to_regprocedure('investment_os_internal.br_silver_eodhd_publish_event_v1(uuid,jsonb)') IS NOT NULL),
     'database_bytes',pg_database_size(current_database()),
