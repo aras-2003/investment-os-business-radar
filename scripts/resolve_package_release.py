@@ -138,6 +138,10 @@ def resolve(repo, commit, package):
         from scripts.treasury_smoke_release import candidate_digest
 
         return run_id, "", candidate_digest(commit), ""
+    if package == "TREASURY_WARSAW_ACTIVATION":
+        from scripts.treasury_warsaw_release import candidate_digest
+
+        return run_id, "", candidate_digest(commit), ""
     if package == "SHARED_TICK_V3":
         from scripts.shared_tick_v3_release import candidate_digest
 
