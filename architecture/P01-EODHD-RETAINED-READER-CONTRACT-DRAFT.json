@@ -1,0 +1,43 @@
+{
+  "status": "DRAFT_P07_ADMISSION_REQUIRED",
+  "process_id": "P07_TO_ASSIGN",
+  "migration_id": "P07_TO_ASSIGN",
+  "version": "1.0.0",
+  "layer": "silver",
+  "type": "TRANSFORM",
+  "class": "atomic",
+  "purpose": "Read source-bound qualified close pairs from retained historical HTTP responses, using current approvals, MED05 and paired MED04 vintage receipts; no write, no new HTTP.",
+  "source": "business-radar/silver/market-data/eodhd/retained_pair_reader_v1.sql",
+  "implementation": "investment_os_internal.br_silver_eodhd_retained_pair_reader_v1",
+  "input_contract": {
+    "as_of": "Explicit receipt availability cutoff, current approvals apply",
+    "symbols": "Explicit 1–8 exact provider listing symbols"
+  },
+  "output_contract": {
+    "row": "Original request id and body hash, instrument UUID, exact listing and currency, session raw/adjusted close, both hashes and revisions, retrieval/availability timestamps"
+  },
+  "depends_on": [
+    "MED05 retained windows",
+    "MED04 vintage reader",
+    "current approved series/candidate/indicator/instrument",
+    "retained original HTTP and receipt relations",
+    "P01 close-pair and retained-payload validation atoms"
+  ],
+  "side_effects": [],
+  "scope": "Retained historical approved LSE/WAR closing prices only; current approval gate, no historical approval claim; no OHLV or US publication",
+  "lineage": "Exact request, symbol, instrument, time, window, session count, two unique receipt revisions/hashes",
+  "idempotency": "Pure deterministic projection per fixed source snapshot and explicit cutoff; durable writer not implemented",
+  "resource_budget": {
+    "max_symbols": 8,
+    "max_sessions_per_window": 260,
+    "writes": 0,
+    "network_calls": 0
+  },
+  "test_evidence": "Actual read-only source selection CTEs 5 exact matches / 1259 sessions; separately composed atom rehearsal hosted TEST 2518 values; exact installed reader integration pending actual TEST dependencies and admission",
+  "remaining": [
+    "P07 source-local read profile and migration/registry IDs",
+    "Actual TEST installation and runtime integration",
+    "Shared Bronze capture and canonical Silver writer/unique constraint",
+    "Source approvals unchanged"
+  ]
+}
