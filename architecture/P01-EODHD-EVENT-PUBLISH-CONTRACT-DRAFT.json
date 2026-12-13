@@ -1,0 +1,47 @@
+{
+  "status": "DRAFT_P07_ADMISSION_REQUIRED",
+  "artifacts": [
+    {
+      "path": "business-radar/silver/market-data/eodhd/current_event_result_schema_v1.sql",
+      "sha256": "5d2e5fa3d782b8baa2b5174cb1558eb6ce8514e5d53856e17b5621f656fe10a5"
+    },
+    {
+      "path": "business-radar/silver/market-data/eodhd/publish_event_v1.sql",
+      "sha256": "a6118b70a6ce44d5cd321829f1eeab484b4b3aa13772d723a27c26ce17764254"
+    },
+    {
+      "path": "tests/fixtures/eodhd_publish_event_dependencies.sql",
+      "sha256": "f241da0ee4d616e9638ad3755caa2f62f420cf48f4f9436fa991cb553160cae6"
+    },
+    {
+      "path": "tests/fixtures/eodhd_publish_event_parity.sql",
+      "sha256": "a62634151d74dd76c1cdb28c3e14acb8070072c3756d90a03dc282735dcdaedf"
+    }
+  ],
+  "processes": [
+    {
+      "id": "P07_TO_ASSIGN",
+      "layer": "silver",
+      "type": "SCHEMA",
+      "effect": "one private RLS result row per successful event, FK to retrieval event and existing paired receipts"
+    },
+    {
+      "id": "P07_TO_ASSIGN",
+      "layer": "silver",
+      "type": "QUALIFY_AND_APPEND",
+      "implementation": "investment_os_internal.br_silver_eodhd_publish_event_v1",
+      "input": "previously trusted durable retrieval event execution ID and exact worker selection",
+      "output": "VERIFIED_WRITTEN or VERIFIED_NO_CHANGE or ALREADY_RECORDED (historical original status, zero new facts, no freshness claim)",
+      "resource_budget": {
+        "max_sessions": 260,
+        "max_new_fact_rows": 520,
+        "max_new_vintage_receipts": 2,
+        "max_new_projected_receipts": 2,
+        "max_new_event_result_rows": 1,
+        "network_calls": 0
+      }
+    }
+  ],
+  "evidence": "Hosted TEST synthetic two distinct execution events, one identical captured body, original eight legacy functions plus exact P01 atoms; first written, second verified NO_CHANGE, each same-event replay ALREADY_RECORDED, two event and result rows, one body, two original vintage/projected receipts, unchanged original availability, ACL and rollback clean. Synthetic execution metadata and test cutoff alignment only.",
+  "remaining": "P07 trusted source-specific finalizer and shared scope/registration; actual fresh integrated TEST, full CI, protected production. No direct source request or grant."
+}
