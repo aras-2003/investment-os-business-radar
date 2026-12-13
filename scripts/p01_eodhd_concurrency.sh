@@ -6,6 +6,9 @@ set -euo pipefail
 unset PGHOSTADDR PGSERVICE PGSERVICEFILE
 : "${BR_EODHD_LEGACY_SQL:?reviewed private dependency SQL required}"
 : "${BR_EODHD_LEGACY_SHA256:?independently reviewed dependency SHA-256 required}"
+: "${BR_SHARED_EVENT_LINK_SQL:?reviewed shared event linker dependency required}"
+linker=$(realpath "$BR_SHARED_EVENT_LINK_SQL")
+printf '%s  %s\n' ba0918a0098b199bf5f5db6de6ee20a09e08a62413f9631247894c70168db703 "$linker" | sha256sum --check --status
 [[ "$BR_EODHD_LEGACY_SHA256" =~ ^[a-f0-9]{64}$ ]]
 legacy=$(realpath "$BR_EODHD_LEGACY_SQL")
 printf '%s  %s\n' "$BR_EODHD_LEGACY_SHA256" "$legacy" | sha256sum --check --status
@@ -22,7 +25,8 @@ cd "$root"
   -f tests/fixtures/eodhd_publish_event_dependencies.sql \
   -f "$legacy" \
   -f business-radar/silver/market-data/eodhd/decode_close_v1.sql \
-  -f business-radar/bronze/market-data/eodhd/current_retrieval_schema_v1.sql \
+  -f business-radar/control-plane/audit/retrieval_event_schema_v1.sql \
+  -f "$linker" \
   -f business-radar/bronze/market-data/eodhd/record_retrieval_v1.sql \
   -f business-radar/silver/market-data/eodhd/prepare_event_v1.sql \
   -f business-radar/silver/market-data/eodhd/verify_current_v1.sql \
@@ -68,7 +72,7 @@ race 2 3 VERIFIED_NO_CHANGE VERIFIED_NO_CHANGE
 [[ $("${ps[@]}" -c "$(invoke 4)") == VERIFIED_NO_CHANGE ]]
 [[ $("${ps[@]}" -c "SELECT
   (SELECT count(*) FROM investment_os_internal.br_bronze_capture_v1)=1
-  AND (SELECT count(*) FROM investment_os_internal.br_eodhd_current_retrieval_v1)=4
+  AND (SELECT count(*) FROM investment_os_internal.br_bronze_retrieval_event_v1)=4
   AND (SELECT count(*) FROM investment_os_internal.br_eodhd_current_result_v1)=4
   AND (SELECT count(*) FROM investment_os_internal.eodhd_vintage_receipts)=2
   AND (SELECT count(*) FROM public.decision_radar_ingestion_receipts)=2
