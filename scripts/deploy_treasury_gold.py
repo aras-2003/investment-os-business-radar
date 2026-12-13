@@ -52,7 +52,8 @@ def main():
         else:
             print("BLOCKED: Treasury Gold/report context protected preflight or rollback rehearsal")
         return 1
-    print(f"INSTALLED: Treasury Gold/report context noncanonical evidence (no report producer integration), {commit}, candidate {candidate}")
+    print(f"INSTALLED: Treasury Gold/report context noncanonical evidence, {commit}, {candidate}")
+    print("No report producer integration")
     print("No scheduler, source permissions or canonical publication changes")
     return 0
 
