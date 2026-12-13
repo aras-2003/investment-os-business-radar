@@ -155,10 +155,9 @@ BEGIN
     -- Old terminal event-bound batch must not enter the legacy archive path.
     UPDATE etfiq_fetch_log SET finished_at=now()-interval '2 minutes',
         receipt_finalized_at=now()-interval '2 minutes' WHERE run_key=k;
-    INSERT INTO etfiq_fetch_log(run_key,mode,status,slot_at,dispatched_at,finished_at,requests,
-        due_ids,original_due_ids,archive_attempts)
-    VALUES('AUTO-ETFIQ-20240101-0800','DUE','FAILED',now()-interval '1 day',
-        now()-interval '1 day',now()-interval '3 minutes','[]','{}','{}',0);
+    -- The legacy row was seeded before installing the reservation trigger.
+    UPDATE etfiq_fetch_log SET archived_at=NULL,archive_attempts=0
+    WHERE run_key='AUTO-ETFIQ-20240101-0800';
     outcome:=radar_runtime.etfiq_tick_v1(false);
     IF outcome->>'status'<>'FINALIZED'
         OR outcome->>'run_key'<>'AUTO-ETFIQ-20240101-0800'
