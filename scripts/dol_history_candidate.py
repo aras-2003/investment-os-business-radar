@@ -38,6 +38,45 @@ def weeks(first, last):
     return [first + timedelta(weeks=i) for i in range((last - first).days // 7 + 1)]
 
 
+def validate_history_header(header_lines):
+    """Recognize the two column groups in both flat and Poppler layout headers."""
+    header = " ".join(" ".join(line.split()) for line in header_lines)
+    if header.count(TITLE) != 1 or "Week Ending" not in header:
+        raise ValueError("DOL_HISTORY_HEADER")
+    labels = [line for line in header_lines if TITLE not in " ".join(line.split())]
+    flat = " ".join(" ".join(line.split()) for line in labels)
+    if re.fullmatch(
+        r"\s*Week Ending Initial Claims Change from Prior Week 4-Week Average "
+        r"Insured Unemployment Change from Prior Week 4-Week Average IUR\s*",
+        flat,
+    ):
+        return
+
+    def positions(word):
+        return sorted(
+            match.start()
+            for line in labels
+            for match in re.finditer(r"\b" + re.escape(word) + r"\b", line)
+        )
+
+    initial, insured = positions("Initial"), positions("Insured")
+    claims, unemployment = positions("Claims"), positions("Unemployment")
+    moving, average = positions("4-Week"), positions("Average")
+    if (
+        len(initial) != 1
+        or len(insured) != 1
+        or len(claims) != 1
+        or len(unemployment) != 1
+        or len(moving) != 2
+        or len(average) != 2
+        or not initial[0] < moving[0] < insured[0] < moving[1]
+        or not claims[0] < average[0] < unemployment[0] < average[1]
+        or len(positions("IUR")) != 1
+        or positions("IUR")[0] <= max(moving[1], average[1])
+    ):
+        raise ValueError("DOL_HISTORY_HEADER")
+
+
 def parse_history(text, release, first, last):
     if not 0 < len(text) <= 100_000 or not 1 <= (release - last).days <= 10:
         raise ValueError("DOL_HISTORY_SCOPE")
@@ -51,16 +90,7 @@ def parse_history(text, release, first, last):
     dated = [i for i, line in enumerate(lines) if re.match(rf"^{DAY}\b", line)]
     if not dated:
         raise ValueError("DOL_HISTORY_ROWS_MISSING")
-    header = " ".join(lines[: dated[0]])
-    if (
-        header.count(TITLE) != 1
-        or "Week Ending" not in header
-        or "Initial Claims" not in header
-        or "Insured Unemployment" not in header
-        or header.count("4-Week Average") != 2
-        or header.index("Initial Claims") > header.index("Insured Unemployment")
-    ):
-        raise ValueError("DOL_HISTORY_HEADER")
+    validate_history_header(pages[0].splitlines()[: dated[0]])
     expected = weeks(first, last)
     rows, claims = [], []
     for i in dated:
