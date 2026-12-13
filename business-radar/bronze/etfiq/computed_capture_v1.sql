@@ -115,13 +115,13 @@ BEGIN
 
     IF invalid_count <> 0 OR row_count <> jsonb_array_length(p_rows)
         OR price_dates > 1 OR flow_dates > 1
-        OR NOT CASE p_url
+        OR NOT (CASE p_url
             WHEN 'https://etfiq.com/markets/sectors/' THEN
                 (price_count, flow_count) IN ((33, 22), (33, 0), (0, 22))
             WHEN 'https://etfiq.com/markets/' THEN price_count = 3 AND flow_count = 0
             WHEN 'https://etfiq.com/funds/rsp/technical/' THEN price_count = 2 AND flow_count = 0
             ELSE price_count = 1 AND flow_count = 0
-        END
+        END)
     THEN RAISE EXCEPTION 'ETFIQ_CAPTURE_SCOPE_REJECTED'; END IF;
 
     RETURN jsonb_build_object(
