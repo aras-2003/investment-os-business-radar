@@ -289,6 +289,7 @@ def make_forward(commit, read=read_commit_file):
         raise ValueError("Invalid BLS transaction boundary")
     return sql.removesuffix("ROLLBACK;\n") + "COMMIT;\n"
 
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--commit", required=True)
