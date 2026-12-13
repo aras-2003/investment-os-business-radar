@@ -118,3 +118,7 @@ and same-run owner approval. It rechecks live managed egress and runs the full
 production rollback rehearsal before committing the exact forward transaction.
 It does not run a real HTTP capture as part of activation. First real ingestion
 and canonical report end-to-end acceptance remain separate operational gates.
+
+The NBP admission was reconciled with current main, retaining the new Treasury
+bridge, route and shared tick release packages. Production must still match the
+reviewed inactive shared scheduler baseline; no simultaneous cutover is permitted.
