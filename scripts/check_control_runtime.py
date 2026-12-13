@@ -4,6 +4,42 @@ import hashlib
 
 # Exact reviewed artifact and effect contracts; no generic network/SQL admission.
 PROFILES = {
+    "bounded_treasury_silver_facts_v1": {
+        "id": "S.TREASURY.FACTS.001",
+        "layer": "silver",
+        "type": "TRANSFORM",
+        "class": "domain",
+        "implementation": "investment_os_internal.br_silver_treasury_facts_v1",
+        "source": "business-radar/silver/treasury/facts_v1.sql",
+        "depends_on": ["B.TREASURY.PARSE.001", "B.SHARED.CAPTURE.001", "C.SHARED.EXECUTION.001"],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 2,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/treasury_silver_evidence_parity.sql",
+        "sha256": "58eaeba6e61a4e8f181cb63e07fcecf6b3d4181352f43c489270842f57d27acb",
+    },
+    "bounded_treasury_silver_spreads_v1": {
+        "id": "S.TREASURY.SPREADS.001",
+        "layer": "silver",
+        "type": "TRANSFORM",
+        "class": "domain",
+        "implementation": "investment_os_internal.br_silver_treasury_spreads_v1",
+        "source": "business-radar/silver/treasury/spreads_v1.sql",
+        "depends_on": ["S.TREASURY.FACTS.001"],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 2,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/treasury_silver_evidence_parity.sql",
+        "sha256": "7ac5067e7587eccfceadd794bacea6889fe5126f772717401e093830810558be",
+    },
     "bounded_bls_failure_bind_v1": {
         "id": "C.BLS.FAILURE.001",
         "layer": "control-plane",

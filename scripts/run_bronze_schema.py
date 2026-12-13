@@ -100,6 +100,11 @@ def run(container):
             "bounded_control_dispatch_v2",
         }
         treasury_warsaw_seen = set()
+        treasury_silver_profiles = {
+            "bounded_treasury_silver_facts_v1",
+            "bounded_treasury_silver_spreads_v1",
+        }
+        treasury_silver_seen = set()
         for path, contract in runtimes.items():
             entry = next(row for row in ledger["migrations"] if row["path"] == path)
             raw = (ROOT / path).read_bytes()
@@ -109,6 +114,10 @@ def run(container):
                 or entry["sha256"] != PROFILES[contract["test_profile"]]["sha256"]
             ):
                 raise ValueError("Unverified runtime artifact")
+            if contract["test_profile"] in treasury_silver_profiles:
+                treasury_silver_seen.add(contract["test_profile"])
+                # Run both on the completed synthetic Treasury smoke in the core runner.
+                continue
             if contract["test_profile"] in treasury_warsaw_profiles:
                 treasury_warsaw_seen.add(contract["test_profile"])
                 fixture = (ROOT / contract["dependency_fixture"]).read_bytes()
@@ -144,6 +153,8 @@ def run(container):
             subprocess.run(
                 cmd, input=(ROOT / contract["test"]).read_bytes(), check=True, timeout=30
             )
+        if treasury_silver_seen and treasury_silver_seen != treasury_silver_profiles:
+            raise ValueError("Incomplete Treasury Silver runtime profiles")
         if treasury_warsaw_seen and treasury_warsaw_seen != treasury_warsaw_profiles:
             raise ValueError("Incomplete Treasury Warsaw runtime profiles")
         if bls_transport_seen and bls_transport_seen != bls_transport_profiles:
