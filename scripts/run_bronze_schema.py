@@ -72,6 +72,12 @@ def run(container):
                 subprocess.run(cmd, input=raw, check=True, timeout=30)
         pair_profiles = {"bounded_control_nbp_dispatch_v1", "bounded_control_nbp_response_v1"}
         pair_seen = set()
+        bls_transport_profiles = {
+            "bounded_bls_scope_v1",
+            "bounded_bls_dispatch_v1",
+            "bounded_bls_response_v1",
+        }
+        bls_transport_seen = set()
         lifecycle_profiles = {
             "bounded_nbp_receipt_bind_v1",
             "bounded_nbp_failure_bind_v1",
@@ -82,6 +88,8 @@ def run(container):
             "bounded_control_tick_v3",
         }
         lifecycle_seen = set()
+        treasury_warsaw_profiles = {"bounded_treasury_warsaw_plan_v1", "bounded_control_dispatch_v2"}
+        treasury_warsaw_seen = set()
         for path, contract in runtimes.items():
             entry = next(row for row in ledger["migrations"] if row["path"] == path)
             raw = (ROOT / path).read_bytes()
@@ -91,6 +99,17 @@ def run(container):
                 or entry["sha256"] != PROFILES[contract["test_profile"]]["sha256"]
             ):
                 raise ValueError("Unverified runtime artifact")
+            if contract["test_profile"] in treasury_warsaw_profiles:
+                treasury_warsaw_seen.add(contract["test_profile"])
+                fixture = (ROOT / contract["dependency_fixture"]).read_bytes()
+                if hashlib.sha256(fixture).hexdigest() != contract["dependency_fixture_sha256"]:
+                    raise ValueError("Unverified Treasury Warsaw dependency fixture")
+                # Exact artifacts run together after the Treasury smoke in its isolated runner.
+                continue
+            if contract["test_profile"] in bls_transport_profiles:
+                bls_transport_seen.add(contract["test_profile"])
+                # Exact artifacts are exercised by the isolated BLS transport runner.
+                continue
             if contract["test_profile"] in lifecycle_profiles:
                 lifecycle_seen.add(contract["test_profile"])
                 if "dependency_fixture" in contract:
@@ -115,6 +134,10 @@ def run(container):
             subprocess.run(
                 cmd, input=(ROOT / contract["test"]).read_bytes(), check=True, timeout=30
             )
+        if treasury_warsaw_seen and treasury_warsaw_seen != treasury_warsaw_profiles:
+            raise ValueError("Incomplete Treasury Warsaw runtime profiles")
+        if bls_transport_seen and bls_transport_seen != bls_transport_profiles:
+            raise ValueError("Incomplete BLS transport profiles")
         if lifecycle_seen and lifecycle_seen != lifecycle_profiles:
             raise ValueError("Incomplete registered NBP lifecycle profiles")
         if pair_seen:

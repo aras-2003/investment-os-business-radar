@@ -433,35 +433,35 @@
       "layer": "control-plane",
       "type": "SCHEMA",
       "class": "atomic",
-      "purpose": "Extend the one shared execution ledger to bind a direct HTTP pair and preserve Edge claim semantics.",
-      "algorithm": "Add explicit transport and role identities, expected date and occurrence, enforce cross-role global request uniqueness with GiST exclusion and retain terminal constraints.",
-      "version": "2.0.0",
+      "purpose": "Add bounded BLS single-response execution with a fixed three-occurrence scope.",
+      "algorithm": "Preserve Edge claim and NBP pair transport; add BLS-only DIRECT_SINGLE, sorted three occurrence IDs, expected period and reference, guarded immutable scope and existing cross-request exclusion.",
+      "version": "3.0.0",
       "depends_on": [],
-      "source": "business-radar/control-plane/audit/execution_schema_v2.sql",
+      "source": "business-radar/control-plane/audit/execution_schema_v3.sql",
       "implementation": "investment_os_internal.br_control_execution_v1",
       "input_contract": {
-        "schema": "Exact existing execution schema v1, no pending executions at deployment."
+        "schema": "Exact existing execution schema v2, no pending executions at deployment."
       },
       "output_contract": {
-        "relation": "Same private relation; existing rows default to EDGE_CLAIM, direct pairs have distinct request IDs and no claim."
+        "relation": "Same execution ledger, nullable scope for preexisting transports, explicit immutable BLS three-occurrence scope."
       },
-      "scope": "Non-activating schema only; no runtime claim, transitions, source rights or provider configuration.",
+      "scope": "Non-activating additive schema, no request, route, schedule, grant or publication.",
       "trigger": "Reviewed TEST migration only.",
       "side_effects": [
         "extend_execution_scope"
       ],
-      "lineage": "Execution ID, both transport request IDs and roles, calendar occurrence, explicit transport kind and terminal outcome.",
-      "idempotency": "Versioned successor to v1; execute exactly once under ledger.",
+      "lineage": "Request ID, release date and period, three occurrence IDs and release reference remain bound to execution.",
+      "idempotency": "Versioned successor to v2, execute once; terminal update cannot alter scope.",
       "resource_budget": {
         "max_formatted_loc": 100,
         "relation_reads": 0,
         "writes": 0,
         "network_calls": 0
       },
-      "test": "tests/fixtures/control_execution_pair_schema_parity.sql",
+      "test": "tests/fixtures/control_execution_bls_scope_parity.sql",
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "Atomic DDL replacement and existing row validation; no role or scheduler changes.",
-      "test_profile": "control_execution_schema_v2"
+      "test_profile": "control_execution_schema_v3"
     },
     {
       "id": "C.SHARED.CLAIM.001",
@@ -1128,6 +1128,157 @@
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "Caller transaction; all publication effects roll back on failure.",
       "test_profile": "bounded_nbp_receipt_route_v1"
+    },
+    {
+      "id": "B.BLS.CAPTURE.001",
+      "layer": "bronze",
+      "type": "CAPTURE",
+      "class": "atomic",
+      "implementation": "investment_os_internal.br_bronze_bls_capture_current_v1",
+      "source": "business-radar/bronze/bls/capture_current_v1.sql",
+      "depends_on": [
+        "B.BLS.PARSE.001",
+        "B.SHARED.CAPTURE.001"
+      ],
+      "side_effects": [
+        "append_bronze_capture"
+      ],
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 2,
+        "writes": 1,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/bls_current_capture_parity.sql",
+      "purpose": "Retain exact validated current BLS response bytes under the admitted v5 profile.",
+      "algorithm": "Validate media, size, retrieval clock, explicit month and seven-row parser; content deduplicate, preserve original acquisition time, reject out-of-order replay.",
+      "version": "1.0.0",
+      "input_contract": {
+        "body": "Validated current BLS public API V1 bytes and explicit expected month-end",
+        "retrieved_at": "First acquisition time not in future"
+      },
+      "output_contract": {
+        "capture_id": "UUID of exact durable body and first acquisition time"
+      },
+      "scope": "Private caller; no provider request, rights or canonical publication.",
+      "trigger": "Bound response from later admitted current dispatcher.",
+      "lineage": "Exact response bytes, hash, parser version, acquisition timestamp and source profile.",
+      "idempotency": "Identical body retains capture identity and timestamp; older acquisition rejected.",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Caller transaction; no changes to historical captures.",
+      "test_profile": "bounded_bls_current_capture_v1"
+    },
+    {
+      "id": "C.BLS.SCOPE.001",
+      "layer": "control-plane",
+      "type": "PLAN",
+      "class": "orchestration",
+      "implementation": "investment_os_internal.br_control_select_bls_scope_v1",
+      "source": "business-radar/control-plane/orchestration/select_bls_scope_v1.sql",
+      "depends_on": [
+        "C.SHARED.EXECUTION.001"
+      ],
+      "side_effects": [],
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 8,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/control_bls_single_parity.sql",
+      "purpose": "Select all three authorized due employment occurrences as one release.",
+      "algorithm": "Select latest ready release, require complete three-code scope, current approval, expected period and reference, exact due IDs and bounded vintage.",
+      "version": "1.0.0",
+      "input_contract": {
+        "scope": "Explicit as-of and dispatch registration cutoff"
+      },
+      "output_contract": {
+        "scope": "Status and sorted three occurrence IDs, date, expected period, reference"
+      },
+      "scope": "Non-activating BLS current transport only; no new scheduler, client grant or canonical publication.",
+      "trigger": "Future trusted shared scheduler after protected cutover; isolated TEST only.",
+      "lineage": "Immutable execution/request/scope and exact bound HTTP response digest.",
+      "idempotency": "No duplicate enqueue within a slot; read rechecks bound execution without publication.",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Caller transaction; unexpected errors roll back; no provider request during mock tests.",
+      "test_profile": "bounded_bls_scope_v1"
+    },
+    {
+      "id": "C.BLS.DISPATCH.001",
+      "layer": "control-plane",
+      "type": "DISPATCH",
+      "class": "orchestration",
+      "implementation": "investment_os_internal.br_control_dispatch_bls_single_v1",
+      "source": "business-radar/control-plane/orchestration/dispatch_bls_single_v1.sql",
+      "depends_on": [
+        "C.BLS.SCOPE.001",
+        "C.SHARED.EXECUTION.001",
+        "B.BLS.REQUEST.001"
+      ],
+      "side_effects": [
+        "enqueue_execution",
+        "reserve_execution"
+      ],
+      "resource_budget": {
+        "max_formatted_loc": 150,
+        "relation_reads": 20,
+        "writes": 2,
+        "network_calls": 1
+      },
+      "test": "tests/fixtures/control_bls_single_parity.sql",
+      "purpose": "Reserve one fixed BLS POST and immutable three-occurrence execution.",
+      "algorithm": "Private explicit route approval, exact legacy worker patch hash, existing locks, pending and two-attempt daily cap, due scope and Warsaw slot; enqueue and reserve atomically.",
+      "version": "1.0.0",
+      "input_contract": {
+        "scope": "No caller arguments; exact approved route and due release"
+      },
+      "output_contract": {
+        "scope": "Blocked, idle or one request and execution identity"
+      },
+      "scope": "Non-activating BLS current transport only; no new scheduler, client grant or canonical publication.",
+      "trigger": "Future trusted shared scheduler after protected cutover; isolated TEST only.",
+      "lineage": "Immutable execution/request/scope and exact bound HTTP response digest.",
+      "idempotency": "No duplicate enqueue within a slot; read rechecks bound execution without publication.",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Caller transaction; unexpected errors roll back; no provider request during mock tests.",
+      "test_profile": "bounded_bls_dispatch_v1"
+    },
+    {
+      "id": "C.BLS.RESPONSE.001",
+      "layer": "control-plane",
+      "type": "VALIDATE",
+      "class": "orchestration",
+      "implementation": "investment_os_internal.br_control_read_bls_single_v1",
+      "source": "business-radar/control-plane/orchestration/read_bls_single_v1.sql",
+      "depends_on": [
+        "C.BLS.SCOPE.001",
+        "C.BLS.DISPATCH.001",
+        "C.SHARED.EXECUTION.001"
+      ],
+      "side_effects": [],
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 12,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/control_bls_single_parity.sql",
+      "purpose": "Validate only the bound current response and immutable release scope.",
+      "algorithm": "Lock execution; recheck current approval, expiry, exact three-occurrence scope and HTTP status, media, size and timestamps; return digest not payload.",
+      "version": "1.0.0",
+      "input_contract": {
+        "execution_id": "Exact private shared execution UUID"
+      },
+      "output_contract": {
+        "scope": "Pending, terminal, rejected or ready with digest and observed time"
+      },
+      "scope": "Non-activating BLS current transport only; no new scheduler, client grant or canonical publication.",
+      "trigger": "Future trusted shared scheduler after protected cutover; isolated TEST only.",
+      "lineage": "Immutable execution/request/scope and exact bound HTTP response digest.",
+      "idempotency": "No duplicate enqueue within a slot; read rechecks bound execution without publication.",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Caller transaction; unexpected errors roll back; no provider request during mock tests.",
+      "test_profile": "bounded_bls_response_v1"
     },
     {
       "id": "C.TREASURY.PLAN.001",

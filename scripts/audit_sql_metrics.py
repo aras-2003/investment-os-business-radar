@@ -9,6 +9,7 @@ from pathlib import Path
 from pglast import prettify
 from pglast.parser import parse_sql_json
 
+from scripts.check_bronze_schema import CONTROL_SINGLE_PROFILE, check_schema, schema_paths
 from scripts.check_plpgsql import format_function, inspect_function
 from scripts.check_pure_plpgsql import function_body, options
 from scripts.check_sql import ADAPTER_FIXTURES, CATALOG_EXPORTS, strings, walk
@@ -124,12 +125,18 @@ def main():
     ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
     procedural = procedural_paths(ledger)
     fixtures = dependency_fixtures(ledger)
+    single_schemas = {
+        name: contract
+        for name, contract in schema_paths(ledger).items()
+        if contract.get("test_profile") == CONTROL_SINGLE_PROFILE
+    }
     paths = [
         ROOT / name
         for name in tracked
         if name.lower().endswith(".sql")
         and name not in (CATALOG_EXPORTS | ADAPTER_FIXTURES)
         and name not in procedural
+        and name not in single_schemas
         and name not in fixtures
         and name not in FIXTURES
         and name != BRIDGE_PATH
@@ -149,6 +156,13 @@ def main():
             measure_procedural((ROOT / name).read_text())
             for name in (set(procedural) | {FINALIZER}) - route_paths
         ]
+        for name, contract in single_schemas.items():
+            sql = (ROOT / name).read_text()
+            if check_schema(sql, contract):
+                raise ValueError("Unqualified BLS execution schema")
+            guard = sql[sql.index("CREATE FUNCTION ") : sql.index("REVOKE ALL ON FUNCTION ")]
+            measurements.append(measure_procedural(guard))
+        result["bls_scope_schema_measured"] = len(single_schemas)
         result["procedural_definitions_measured"] = len(measurements)
         result["max_procedural_nesting"] = max((m["nesting"] for m in measurements), default=0)
         result["max_procedural_formatted_loc"] = max(

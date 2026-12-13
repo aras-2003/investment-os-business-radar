@@ -1,0 +1,21 @@
+-- Disposable CI-only transport, calendar queue and legacy routing doubles.
+CREATE SCHEMA radar_runtime;
+CREATE TABLE radar_runtime.macro_html_fetch_log (
+    source_group text, status text, mode text, dispatched_at timestamptz,
+    archived_at timestamptz, receipt_finalized_at timestamptz, slot_at timestamptz
+);
+CREATE FUNCTION radar_runtime.macro_html_tick_v1()
+RETURNS jsonb LANGUAGE sql AS $mock$ SELECT '{"status":"IDLE","marker":"BLS_SHARED_ROUTE_V1"}'::jsonb $mock$;
+CREATE TABLE public.bls_mock_due (occurrence_id bigint PRIMARY KEY, status text, next_check_at timestamptz);
+CREATE FUNCTION public.decision_radar_occurrence_queue_v1(timestamptz)
+RETURNS TABLE (occurrence_id bigint,source_group text,source_date date,status text,next_check_at timestamptz)
+LANGUAGE sql STABLE AS $mock$
+    SELECT o.occurrence_id,o.source_group,o.source_date,d.status,d.next_check_at
+    FROM public.decision_radar_source_occurrences o JOIN public.bls_mock_due d USING(occurrence_id)
+$mock$;
+CREATE FUNCTION public.decision_radar_warsaw_slot_v1(timestamptz,text)
+RETURNS timestamptz LANGUAGE sql STABLE AS $mock$ SELECT date_trunc('day',$1,'Europe/Warsaw') $mock$;
+CREATE TABLE net._http_response (
+    id bigint PRIMARY KEY,status_code integer,content_type text,content text,timed_out boolean,
+    error_msg text,created timestamptz
+);
