@@ -10,19 +10,29 @@ WITH params AS MATERIALIZED (
         nullif(current_setting('br_p01.retrieved_at',true),'')::timestamptz retrieved_at,
         nullif(current_setting('br_p01.expected_status',true),'')::text expected_status,
         nullif(current_setting('br_p01.as_of',true),'')::timestamptz as_of
+), event_scope AS (
+    SELECT a.execution_id,a.control_request_id,a.capture_id,a.response_sha256 AS body_sha256,
+        a.retrieved_at,a.recorded_at,
+        split_part(split_part(c.source_url,'/api/eod/',2),'?',1) AS provider_symbol,
+        (a.retrieved_at AT TIME ZONE 'UTC')::date-365 AS window_start,
+        (a.retrieved_at AT TIME ZONE 'UTC')::date-1 AS window_end
+    FROM params p JOIN investment_os_internal.br_bronze_retrieval_event_v1 a ON a.execution_id=p.execution_id
+    JOIN investment_os_internal.br_bronze_capture_v1 c ON c.capture_id=a.capture_id
+    WHERE a.response_hash_basis='ORIGINAL_HTTP_BYTES'
 ), bound AS (
     SELECT r.*,s.instrument_id,s.raw_code,s.adjusted_code,s.raw_revision,s.adjusted_revision,
         s.status,s.session_count,s.facts_written,s.recorded_at result_at,c.body,p.as_of
     FROM params p
-    JOIN investment_os_internal.br_eodhd_current_retrieval_v1 r ON r.execution_id=p.execution_id
+    JOIN event_scope r ON r.execution_id=p.execution_id
     JOIN investment_os_internal.br_eodhd_current_result_v1 s ON s.execution_id=r.execution_id
         AND s.provider_symbol=r.provider_symbol
     JOIN investment_os_internal.br_control_execution_v1 x ON x.execution_id=r.execution_id
-        AND x.result_ref=r.capture_id
+        AND x.result_ref=r.capture_id AND x.request_id=r.control_request_id
     JOIN investment_os_internal.br_bronze_capture_v1 c ON c.capture_id=r.capture_id
     WHERE p.as_of<=clock_timestamp() AND x.process_id=p.process_id AND x.request_id=p.request_id
         AND x.state='SUCCEEDED' AND x.transport_kind='EDGE_CLAIM' AND x.claimed_at IS NOT NULL AND x.reason IS NULL
-        AND r.provider_symbol=p.symbol AND r.body_sha256=p.body_sha256
+        AND r.provider_symbol=p.symbol AND r.provider_symbol ~ '^[A-Z0-9]+[.](LSE|WAR)$'
+        AND r.body_sha256=p.body_sha256
         AND r.retrieved_at=p.retrieved_at AND s.status=p.expected_status
         AND r.retrieved_at BETWEEN x.claimed_at AND least(x.finished_at,x.expires_at)
         AND c.retrieved_at<=r.retrieved_at AND c.recorded_at<=x.finished_at
