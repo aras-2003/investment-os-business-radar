@@ -1,0 +1,38 @@
+{
+  "status": "DRAFT_P07_ADMISSION_REQUIRED",
+  "process_id": "P07_TO_ASSIGN",
+  "migration_id": "P07_TO_ASSIGN",
+  "layer": "silver",
+  "type": "VALIDATE",
+  "class": "atomic",
+  "implementation": "investment_os_internal.br_silver_eodhd_verify_current_v1",
+  "artifacts": [
+    {
+      "path": "business-radar/silver/market-data/eodhd/verify_current_v1.sql",
+      "sha256": "c8fbe97bb7ff7e01fdb05ba09fca39dfba23bf6ac56f26c5e50e9e4cdf652952"
+    },
+    {
+      "path": "tests/fixtures/eodhd_verify_current_dependencies.sql",
+      "sha256": "675f5bbf022848736d69b8c9e8677b329033bdf2b0cd564667c4db5816e0bf75"
+    },
+    {
+      "path": "tests/fixtures/eodhd_verify_current_parity.sql",
+      "sha256": "bf21b538825864dda6b0f1bd0d53cb92dc12379ea475f36a960eabe6b7daeab2"
+    }
+  ],
+  "input": "Trusted prepared capture and existing qualification RPC result plus exact listing/window/retrieval/cutoff",
+  "output": "VERIFIED_WRITTEN or VERIFIED_NO_CHANGE with immutable original receipt retrieval/availability; null on partial, stale, inconsistent or mixed retrieval",
+  "depends_on": [
+    "current approved gates",
+    "existing MED04 vintage reader",
+    "prepared capture and trusted ingestion result"
+  ],
+  "resource_budget": {
+    "max_sessions": 260,
+    "max_series": 2,
+    "writes": 0,
+    "network_calls": 0
+  },
+  "evidence": "Synthetic hosted TEST with isolated schemas: written and no-change parity, incorrect revision, anchor/adjustment rejection, mixed retrieval, revoked approval and ACL, rollback clean.",
+  "remaining": "Use result only with P07 trusted execution binding and atomic publication wrapper. No grants, scheduler changes or production activation."
+}
