@@ -205,6 +205,7 @@ def main(argv=None):
                     "TREASURY_EDGE",
                     "TREASURY_BRIDGE",
                     "TREASURY_ROUTE",
+                    "SHARED_TICK_V3",
                     "NBP_HISTORY",
                     "NBP_DAILY_CORE",
                 }

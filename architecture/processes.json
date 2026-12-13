@@ -636,8 +636,8 @@
       "type": "TICK",
       "class": "orchestration",
       "purpose": "Coordinate two explicit admitted source routes under one existing scheduler.",
-      "algorithm": "Take shared and route advisory locks, reject duplicate or unknown pending rows, finalize oldest pending before dispatch; Treasury first, NBP fallback only when no Treasury enqueue.",
-      "version": "2.0.0",
+      "algorithm": "Take shared and route advisory locks, reject duplicate, unknown or incompatible pending routes before any adapter call, finalize oldest pending before dispatch; Treasury first, NBP fallback only when no Treasury enqueue.",
+      "version": "3.0.0",
       "depends_on": [
         "C.SHARED.EXECUTION.001",
         "C.SHARED.DISPATCH.001",
@@ -646,7 +646,7 @@
         "C.NBP.FINISH.001",
         "C.NBP.ROUTE.001"
       ],
-      "source": "business-radar/control-plane/orchestration/tick_v2.sql",
+      "source": "business-radar/control-plane/orchestration/tick_v3.sql",
       "implementation": "investment_os_internal.br_control_tick_v1",
       "input_contract": {
         "scope": "No caller arguments; two explicit source routes and existing scheduler identity."
@@ -664,14 +664,14 @@
       "idempotency": "Pending-first and one new source reservation per tick, with route and shared advisory locks.",
       "resource_budget": {
         "max_formatted_loc": 150,
-        "relation_reads": 210,
+        "relation_reads": 211,
         "writes": 15,
         "network_calls": 2
       },
-      "test": "tests/fixtures/control_tick_two_routes_parity.sql",
+      "test": "tests/fixtures/control_tick_pending_transport_parity.sql",
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "One tick transaction; existing dispatcher/finalizer atomic effects; unexpected errors propagate and roll back.",
-      "test_profile": "bounded_control_tick_v2"
+      "test_profile": "bounded_control_tick_v3"
     },
     {
       "id": "S.BLS.HISTORY.001",
