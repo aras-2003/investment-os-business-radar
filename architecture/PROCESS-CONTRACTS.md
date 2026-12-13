@@ -284,3 +284,58 @@ shared capture schema. Zero network calls; no source authority or event
 publication. CI requires the complete pair, exact digests and existing
 schema rehearsal; tests perform deduplication, explicit cutoff rejection,
 replay and rollback. Trusted request-to-event binding remains separate.
+
+## DOL dated history schema qualification (TEST-only proposal)
+
+Reuse the existing exact schema gate and disposable PostgreSQL runner.
+The cumulative v7 capture scope retains all v6 predicates and admits only
+two exact URL/length/SHA256 combinations under a distinct history-only PDF
+profile. No broad PDF retention, dispatch, quota or rights change. The
+cumulative source-domain DDL is 102 formatted nonblank lines; classify it
+as domain within the existing 200-line limit, not a generic atomic exception.
+The second exact create-only shape is a private Silver research table with
+FK lineage, unique capture/date and enforced false canonical and PIT flags.
+
+This SDLC-only proposal admits no application artifacts. A separate
+append-only registry/ledger PR must exercise the exact bytes with the
+existing runner, preserve prior scope and reject altered documents and
+authority flags. Owner review of this narrow schema qualification is
+required before merge. The actual immutable originals and private release
+evidence remain outside public Git; protected deployment and the guarded
+data replay package are separate. No runtime, scheduler, grants or production
+authorization.
+
+## P07 trusted Treasury retrieval finalization (TEST-only proposal)
+
+Qualify the exact successor to the Treasury finalizer, not a generic caller
+supplied event writer. Reuse the current bound pg_net response, route approval,
+committed claim, execution lock, original HTTP bytes and digest checks.
+The only new effect is append of one durable retrieval event, bound to
+the same execution/request, capture and actual acquired timestamp before
+the terminal update in the same transaction. Content deduplication remains
+independent of execution identity. No event on invalid response; a write
+conflict rolls back the transaction. Terminal replay returns the prior state,
+including historical v2 executions without retroactive event fabrication.
+
+The candidate is exact-digest qualified, SECURITY INVOKER, private, no new
+grants or transport. Separate application admission adds the source and
+synthetic parity fixture, exercised by the existing isolated schema runner.
+Owner approval of the shared-runtime qualification and later protected
+activation is separate. This does not admit ETFIQ/EODHD profiles, change
+the common scheduler or allow production writes.
+
+## P07 ETFIQ execution and terminal guard (TEST-only proposal)
+
+Separate exact v4 transport DDL (73 lines) from the exact ETFIQ trigger
+guard (86 lines). Both are atomic schema artifacts, not activation.
+All v3 transport constraints remain. Four fixed ETFIQ page process IDs
+are reserved only with an immutable, canonical, bounded occurrence scope.
+The terminal guard requires execution/request/event/capture correspondence,
+the fixed process-to-page URL, computed media/parser identity and ordered
+acquisition and recording times. It forbids a successful transition with a
+foreign page/source, a failure after successful retrieval, and terminal
+mutation. A trusted transport adapter must separately establish the actual
+response; the guard does not attest caller-supplied digests. Both schema
+profiles must be rehearsed together in the existing isolated runner.
+No scheduler, route, rights, generic event API, canonical writes or PROD
+activation. Explicit owner review of this narrow qualification is required.
