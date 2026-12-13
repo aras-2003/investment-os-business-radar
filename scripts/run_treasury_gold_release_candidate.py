@@ -1,8 +1,11 @@
 """Source-local protected release rehearsal; P07 must attach to existing CI runner."""
 
+import json
+
 from scripts import treasury_gold_release as gold
 from scripts import treasury_h15_release as h15
 from scripts import treasury_silver_release as silver
+from scripts.release_evidence import digest, read_commit_file
 
 
 def rehearse(sql, commit):
@@ -43,3 +46,34 @@ def rehearse(sql, commit):
     sql("SELECT count(*) FROM public.market_observations;", "0")
     sql("SELECT count(*) FROM public.market_indicators;", "4")
     print(f"TREASURY_GOLD candidate_sha256={gold.candidate_digest(commit)} commit={commit}")
+    rehearse_event_binding(sql, commit)
+
+
+def rehearse_event_binding(sql, commit):
+    # Run before inactive finalizer release rehearsal; both G2 objects absent.
+    ledger = json.loads(read_commit_file(commit, "architecture/migrations.json"))
+    blocks = []
+    for identity in ("BR-C-RETRIEVAL-01", "BR-C-SHARED-13"):
+        row = next(item for item in ledger["migrations"] if item["id"] == identity)
+        raw = read_commit_file(commit, row["path"])
+        if digest(raw) != row["sha256"]:
+            raise ValueError("Treasury event-to-Gold artifact identity")
+        blocks.append(raw.decode())
+    counts = (
+        "SELECT (SELECT count(*) FROM investment_os_internal.br_control_execution_v1),"
+        "(SELECT count(*) FROM investment_os_internal.br_bronze_capture_v1),"
+        "(SELECT count(*) FROM net._http_response),(SELECT count(*) FROM net.mock_queue);"
+    )
+    absent = (
+        "SELECT to_regclass('investment_os_internal.br_bronze_retrieval_event_v1') IS NULL "
+        "AND to_regprocedure('investment_os_internal.br_control_finalize_execution_v3(uuid)') IS NULL;"
+    )
+    before = sql(counts)
+    sql(absent, "t")
+    fixture = read_commit_file(
+        commit, "tests/fixtures/treasury_gold_event_binding_parity.sql"
+    ).decode()
+    sql("BEGIN;\n" + "\n".join(blocks) + fixture + "ROLLBACK;\n")
+    sql(absent, "t")
+    sql(counts, before)
+    print("PASS: Treasury event-to-Gold report cutoff and rollback")

@@ -22,6 +22,9 @@ A missing pre-v3 event must be an explicit gap, never the original capture
 retrieved_at masquerading as a fresh receipt. Store alongside the immutable
 report cutoff; delivery must read stored fields, not recalculate.
 
-P07: hook this fixture in the existing disposable runner when v3 and Gold
-dependencies are installed; do not modify shared runtime or scheduler to
-enable this test. Rollback and independent residual counts required.
+P07: attach scripts.run_treasury_gold_release_candidate.rehearse after
+rehearse_gold and before the inactive finalizer release runner. It installs
+Gold package and then uses exact ledger-pinned event/v3 DDL inside a separate
+rollback-only test, reusing the mock Vault/pg_net and execution schema v2.
+It checks absence of event/v3 and unchanged execution/capture/HTTP/queue
+counts after rollback. No shared runtime or scheduler change.
