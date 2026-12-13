@@ -550,15 +550,16 @@
       "type": "DISPATCH",
       "class": "orchestration",
       "purpose": "Dispatch an admitted process through the shared execution registry and one atomic transport enqueue.",
-      "algorithm": "Resolve exact admitted route and private approval/config, serialize process, evaluate planner and UTC slot, generate one-use token, enqueue fixed Edge request, bind request and digest to execution in same transaction.",
-      "version": "1.0.0",
+      "algorithm": "Keep exact private route and atomic enqueue; require WARSAW_08_20 cadence, use the read-only Treasury occurrence planner with current server time; reserve returned slot and one-use claim in the same transaction.",
+      "version": "2.0.0",
       "depends_on": [
         "C.SHARED.PLAN.001",
         "C.SHARED.EXECUTION.001",
         "C.SHARED.CLAIM.001",
-        "B.TREASURY.CAPTURE.001"
+        "B.TREASURY.CAPTURE.001",
+        "C.TREASURY.PLAN.001"
       ],
-      "source": "business-radar/control-plane/orchestration/dispatch_execution_v1.sql",
+      "source": "business-radar/control-plane/orchestration/dispatch_execution_v2.sql",
       "implementation": "investment_os_internal.br_control_dispatch_execution_v1",
       "input_contract": {
         "process_id": "Exact registered data processing identity"
@@ -568,25 +569,25 @@
         "meaning": "Bounded action status and execution UUID only when dispatched"
       },
       "scope": "First route Treasury only; no arbitrary URL, role grants, source rights or scheduler activation.",
-      "trigger": "Future shared coordinator tick; due hour from reviewed private route.",
+      "trigger": "Existing shared coordinator tick; approved private Warsaw cadence route only.",
       "side_effects": [
         "enqueue_execution",
         "reserve_execution"
       ],
-      "lineage": "Unique process/UTC slot, request ID, claim SHA256 and server timestamps.",
-      "idempotency": "Advisory process lock, pending-first planner, unique slot; queue insert and execution share transaction.",
+      "lineage": "Unique process/Warsaw occurrence as UTC timestamptz, request ID, claim SHA256, server timestamps; preserve previous UTC-midnight evidence.",
+      "idempotency": "Process advisory lock, pending-first planner, two-attempt daily ceiling and unique occurrence; transactional enqueue.",
       "resource_budget": {
         "max_formatted_loc": 150,
         "relation_reads": 3,
         "writes": 2,
         "network_calls": 1
       },
-      "test": "tests/fixtures/control_dispatch_parity.sql",
+      "test": "tests/fixtures/treasury_warsaw_cadence.sql",
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "Atomic queue insertion and execution reservation; no external call until commit.",
-      "test_profile": "bounded_control_dispatch_v1",
-      "dependency_fixture": "tests/fixtures/control_dispatch_dependencies.sql",
-      "dependency_fixture_sha256": "c72210b2b50e926d2331748e195f053636a30a82868af5453b7b61612ec9d21f"
+      "test_profile": "bounded_control_dispatch_v2",
+      "dependency_fixture": "tests/fixtures/treasury_warsaw_slot_dependency.sql",
+      "dependency_fixture_sha256": "6a184cf957189c5f3b0af3f83e972c90955b1e6d5481b7eec21bc70293e7d2c5"
     },
     {
       "id": "C.SHARED.FINALIZE.001",
@@ -1396,6 +1397,45 @@
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "Same transaction; no network or new scheduler; protected production activation required.",
       "test_profile": "bounded_bls_publish_v1"
+    },
+    {
+      "id": "C.TREASURY.PLAN.001",
+      "layer": "control-plane",
+      "type": "PLAN",
+      "class": "atomic",
+      "purpose": "Select the latest due Warsaw Treasury occurrence from an explicit time and the existing execution ledger.",
+      "algorithm": "Use the existing Warsaw slot helper; no prior-day catch-up; pending first, latest current-day slot only, legacy UTC-midnight reservations mapped by requested_at and maximum two attempts per Warsaw day.",
+      "version": "1.0.0",
+      "depends_on": [
+        "C.SHARED.PLAN.001",
+        "C.SHARED.EXECUTION.001"
+      ],
+      "source": "business-radar/control-plane/orchestration/plan_treasury_slot_v1.sql",
+      "implementation": "investment_os_internal.br_control_plan_treasury_slot_v1",
+      "input_contract": {
+        "as_of": "Explicit timestamptz; no implicit clock."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "meaning": "Planner status and latest Warsaw slot as timestamptz."
+      },
+      "scope": "Treasury only; reads execution metadata and existing Warsaw slot helper; no network or data writes.",
+      "trigger": "Called by versioned dispatcher under its existing process lock.",
+      "side_effects": [],
+      "lineage": "Existing process/slot/request timestamps; prior UTC-midnight identity remains unchanged.",
+      "idempotency": "Same as-of and ledger state produce same decision; pending attempts take priority.",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 2,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/treasury_warsaw_cadence.sql",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Read only; dispatcher owns reservation transaction.",
+      "test_profile": "bounded_treasury_warsaw_plan_v1",
+      "dependency_fixture": "tests/fixtures/treasury_warsaw_slot_dependency.sql",
+      "dependency_fixture_sha256": "6a184cf957189c5f3b0af3f83e972c90955b1e6d5481b7eec21bc70293e7d2c5"
     }
   ],
   "contract_schema_version": 1

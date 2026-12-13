@@ -4,6 +4,52 @@ import hashlib
 
 # Exact reviewed artifact and effect contracts; no generic network/SQL admission.
 PROFILES = {
+    "bounded_treasury_warsaw_plan_v1": {
+        "id": "C.TREASURY.PLAN.001",
+        "layer": "control-plane",
+        "type": "PLAN",
+        "class": "atomic",
+        "implementation": "investment_os_internal.br_control_plan_treasury_slot_v1",
+        "source": "business-radar/control-plane/orchestration/plan_treasury_slot_v1.sql",
+        "depends_on": ["C.SHARED.PLAN.001", "C.SHARED.EXECUTION.001"],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 2,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/treasury_warsaw_cadence.sql",
+        "dependency_fixture": "tests/fixtures/treasury_warsaw_slot_dependency.sql",
+        "dependency_fixture_sha256": "6a184cf957189c5f3b0af3f83e972c90955b1e6d5481b7eec21bc70293e7d2c5",
+        "sha256": "ee31f54df69a09c17e2640c1ca05b75886a21d678c2e910343b8c2c44ba31bbc",
+    },
+    "bounded_control_dispatch_v2": {
+        "id": "C.SHARED.DISPATCH.001",
+        "layer": "control-plane",
+        "type": "DISPATCH",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_control_dispatch_execution_v1",
+        "source": "business-radar/control-plane/orchestration/dispatch_execution_v2.sql",
+        "depends_on": [
+            "C.SHARED.PLAN.001",
+            "C.SHARED.EXECUTION.001",
+            "C.SHARED.CLAIM.001",
+            "B.TREASURY.CAPTURE.001",
+            "C.TREASURY.PLAN.001",
+        ],
+        "side_effects": ["enqueue_execution", "reserve_execution"],
+        "resource_budget": {
+            "max_formatted_loc": 150,
+            "relation_reads": 3,
+            "writes": 2,
+            "network_calls": 1,
+        },
+        "test": "tests/fixtures/treasury_warsaw_cadence.sql",
+        "dependency_fixture": "tests/fixtures/treasury_warsaw_slot_dependency.sql",
+        "dependency_fixture_sha256": "6a184cf957189c5f3b0af3f83e972c90955b1e6d5481b7eec21bc70293e7d2c5",
+        "sha256": "a2486b66e7366ff526e6d8d0a49f85285a828370636719d7249864411bae448a",
+    },
     "bounded_bls_plan_current_v1": {
         "id": "S.BLS.CURRENT.001",
         "layer": "silver",
