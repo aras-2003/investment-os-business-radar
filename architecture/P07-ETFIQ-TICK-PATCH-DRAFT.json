@@ -1,0 +1,28 @@
+{
+  "status": "DRAFT_TEST_ONLY",
+  "baseline": {
+    "function": "radar_runtime.etfiq_tick_v1(boolean)",
+    "catalog_sha256": "08348cf868d5cc65cd8eac65fb7e4a6632e85ee0c2965604bc5d40f0b92d7174"
+  },
+  "replacements": [
+    {
+      "anchor": "and l.archived_at is null and l.archive_attempts<3 and l.finished_at<now()",
+      "replacement": "and l.archived_at is null and l.archive_attempts<3 and l.finished_at<now()\n and not exists(select 1 from investment_os_internal.br_control_execution_v1 e\n   where e.etfiq_dispatch_key=l.run_key and e.transport_kind='DIRECT_ETFIQ_PAGE')"
+    },
+    {
+      "anchor": "select * into j from radar_runtime.etfiq_fetch_log l where l.status='REQUESTED' order by l.dispatched_at limit 1 for update;\n if found then",
+      "replacement": "select * into j from radar_runtime.etfiq_fetch_log l where l.status='REQUESTED' order by l.dispatched_at limit 1 for update;\n if found then\n  if j.mode='DUE' and exists(select 1 from investment_os_internal.br_control_execution_v1 e\n     where e.etfiq_dispatch_key=j.run_key and e.transport_kind='DIRECT_ETFIQ_PAGE') then\n   return investment_os_internal.br_control_process_etfiq_batch_v1(j.run_key);\n  end if;"
+    }
+  ],
+  "preconditions": [
+    "Exact catalog digest and unique literal anchors; fail closed on drift.",
+    "Existing DUE batches drained before protected activation; reservation trigger and exact writer/receipt admission in same transaction as route change.",
+    "No additional cron, no change to dispatch URL, daily cap, mode or source authorization.",
+    "Legacy SMOKE and unbound historical DUE behavior preserved; do not activate without completed audit/health reconciliation."
+  ],
+  "postconditions": [
+    "New event-bound pending batch exclusively calls trusted entrypoint.",
+    "Event-bound batch never enters legacy archive branch, including missing or corrupted finalization marker; audit must expose evidence gaps.",
+    "No change to schedule, grants or function signature."
+  ]
+}
