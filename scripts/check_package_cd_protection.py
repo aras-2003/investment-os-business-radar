@@ -209,6 +209,8 @@ def main(argv=None):
                     "TREASURY_SMOKE",
                     "TREASURY_WARSAW_ACTIVATION",
                     "TREASURY_SILVER",
+                    "TREASURY_GOLD",
+                    "TREASURY_FINALIZER_V3",
                     "TREASURY_H15",
                     "SHARED_TICK_V3",
                     "NBP_HISTORY",
