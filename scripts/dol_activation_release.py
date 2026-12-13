@@ -134,7 +134,8 @@ def prepare(private, project, read=read_file):
         or not test["positive_rollback"].startswith("PASS;")
         or not test["negative_rollback"].startswith("PASS;")
         or test["calendar_gate"] != "PASS positive and negative regression"
-        or test.get("schema_clone_test") != "OLD_REJECTS_NEW_ACCEPTS_UNKNOWN_REJECTS_ROLLBACK_RESTORES"
+        or test.get("schema_clone_test")
+        != "OLD_REJECTS_NEW_ACCEPTS_UNKNOWN_REJECTS_ROLLBACK_RESTORES"
         or smoke["scope"] != "DOL_PROD_SIGNED_TRANSPORT_SMOKE"
         or smoke["project_ref"] != project
         or smoke["status"] != "PASS"
