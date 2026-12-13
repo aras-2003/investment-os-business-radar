@@ -20,7 +20,7 @@ BEGIN
         WHERE x.state='SUCCEEDED' ORDER BY x.request_id
     LOOP
         seen := seen+1;
-        IF statement_timestamp()<e.recorded_at OR e.recorded_at<e.finished_at
+        IF statement_timestamp()<e.finished_at OR e.finished_at<e.recorded_at
             THEN RAISE EXCEPTION 'real statement boundary'; END IF;
         decoded := investment_os_internal.br_silver_eodhd_decode_close_v1(e.body,e.body_sha256,
             investment_os_internal.eodhd_expected_sessions_v1('IUIT.LSE',e.target-364,e.target));
@@ -28,8 +28,21 @@ BEGIN
             'DR_SCOPE_ETF_DAILY_CLOSE_ADJUSTED',decoded->'adjusted_rows');
         n := (decoded->>'session_count')::int;
         IF investment_os_internal.br_silver_eodhd_prepare_event_v1(
-            e.execution_id,e.recorded_at-interval '1 microsecond',selected) IS NOT NULL
+            e.execution_id,e.finished_at-interval '1 microsecond',selected) IS NOT NULL
             THEN RAISE EXCEPTION 'premature PIT'; END IF;
+        IF investment_os_internal.br_silver_eodhd_prepare_event_v1(
+            e.execution_id,'infinity',selected) IS NOT NULL THEN RAISE EXCEPTION 'infinite cutoff'; END IF;
+        -- Synthetic only: prove that wrong process and current authority prevent publication.
+        UPDATE investment_os_internal.br_control_execution_v1 SET process_id='B.EODHD.CLD.001'
+        WHERE execution_id=e.execution_id;
+        IF investment_os_internal.br_silver_eodhd_prepare_event_v1(
+            e.execution_id,statement_timestamp(),selected) IS NOT NULL THEN RAISE EXCEPTION 'wrong process'; END IF;
+        UPDATE investment_os_internal.br_control_execution_v1 SET process_id='B.EODHD.IUIT.001'
+        WHERE execution_id=e.execution_id;
+        UPDATE vault.decrypted_secrets SET decrypted_secret=(decrypted_secret::jsonb||'{"approved":false}')::text;
+        IF investment_os_internal.br_silver_eodhd_prepare_event_v1(
+            e.execution_id,statement_timestamp(),selected) IS NOT NULL THEN RAISE EXCEPTION 'revoked route'; END IF;
+        UPDATE vault.decrypted_secrets SET decrypted_secret=(decrypted_secret::jsonb||'{"approved":true}')::text;
         rejected := false;
         BEGIN
             PERFORM investment_os_internal.br_silver_eodhd_publish_event_v1(e.execution_id,'{}'::jsonb);
