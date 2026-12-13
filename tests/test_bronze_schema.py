@@ -8,12 +8,17 @@ from scripts.check_bronze_schema import (
     CONTROL_PAIR_PROFILE,
     CONTROL_PROFILE,
     CURRENT_SCOPE_PROFILE,
+    DOL_HISTORY_SCOPE_PROFILE,
+    DOL_HISTORY_SILVER_IDENTITY,
+    DOL_HISTORY_SILVER_PROFILE,
     ETFIQ_SCOPE_PROFILE,
     EXPECTED,
     EXPECTED_BLS_SCOPE,
     EXPECTED_CONTROL,
     EXPECTED_CONTROL_PAIR,
     EXPECTED_CURRENT_SCOPE,
+    EXPECTED_DOL_HISTORY_SCOPE,
+    EXPECTED_DOL_HISTORY_SILVER,
     EXPECTED_ETFIQ_SCOPE,
     EXPECTED_NBP_SCOPE,
     EXPECTED_RETRIEVAL_EVENT,
@@ -218,3 +223,48 @@ class BronzeSchemaGateTest(unittest.TestCase):
             self.assertTrue(check_schema(changed, row))
         row["depends_on"] = []
         self.assertTrue(check_schema(EXPECTED_RETRIEVAL_EVENT, row))
+
+    def test_exact_dol_history_scope(self):
+        row = contract()
+        row.update(
+            test_profile=DOL_HISTORY_SCOPE_PROFILE,
+            side_effects=["extend_capture_scope"],
+        )
+        row["class"] = "domain"
+        row["resource_budget"]["max_formatted_loc"] = 102
+        self.assertEqual(check_schema(EXPECTED_DOL_HISTORY_SCOPE, row), [])
+        for changed in (
+            EXPECTED_DOL_HISTORY_SCOPE.replace("472088", "472089"),
+            EXPECTED_DOL_HISTORY_SCOPE.replace("20251562.pdf", "20251563.pdf"),
+            EXPECTED_DOL_HISTORY_SCOPE.replace("9519c724", "9519c725"),
+            EXPECTED_DOL_HISTORY_SCOPE.replace("ETFIQ_COMPUTED_PAGE_V1", "UNAPPROVED"),
+            EXPECTED_DOL_HISTORY_SCOPE.replace("DOL_CLAIMS_HISTORY_PDF_V1", "DOL_CLAIMS_PDF"),
+        ):
+            self.assertTrue(check_schema(changed, row))
+        row["class"] = "atomic"
+        self.assertTrue(check_schema(EXPECTED_DOL_HISTORY_SCOPE, row))
+
+    def test_exact_dol_history_silver(self):
+        row = contract()
+        row.update(
+            test_profile=DOL_HISTORY_SILVER_PROFILE,
+            layer="silver",
+            implementation=DOL_HISTORY_SILVER_IDENTITY,
+            depends_on=["B.SHARED.CAPTURE.001"],
+            side_effects=["create_dol_history_research_table"],
+        )
+        self.assertEqual(check_schema(EXPECTED_DOL_HISTORY_SILVER, row), [])
+        for changed in (
+            EXPECTED_DOL_HISTORY_SILVER.replace("CHECK (NOT point_in_time_certified)", ""),
+            EXPECTED_DOL_HISTORY_SILVER.replace("CHECK (NOT canonical_ingest_authorized)", ""),
+            EXPECTED_DOL_HISTORY_SILVER.replace(
+                "ENABLE ROW LEVEL SECURITY", "DISABLE ROW LEVEL SECURITY"
+            ),
+            EXPECTED_DOL_HISTORY_SILVER.replace(", service_role", ""),
+            EXPECTED_DOL_HISTORY_SILVER.replace(
+                "PRIMARY KEY (capture_id,observation_date)", "PRIMARY KEY (capture_id,release_date)"
+            ),
+        ):
+            self.assertTrue(check_schema(changed, row))
+        row["depends_on"] = []
+        self.assertTrue(check_schema(EXPECTED_DOL_HISTORY_SILVER, row))
