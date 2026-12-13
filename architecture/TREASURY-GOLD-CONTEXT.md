@@ -5,7 +5,7 @@ comparison; no raw/provider bypass and no Control Plane dependency.
 Latest observation only, no silent fallback to an older corroborated date.
 For each spread separately retain both leg classifications and H15 observation
 IDs. Missing H15 is pending, contradictory/invalid input is a quality gap.
-A five US-calendar-day context gate reuses the existing 10Y-3M freshness
+A five UTC-calendar-day context gate reuses the existing 10Y-3M freshness
 threshold and applies the same diagnostic horizon to 10Y-2Y. This is not
 a change to strict MSS methodology. Stale values remain dated evidence only.
 
@@ -25,3 +25,7 @@ marked quality gap. Additional hosted transaction with temp synthetic H15
 tables and a dependency schema remap passed pending, exact, conflict isolation,
 timezone replay and stale. All four transient functions absent after rollback.
 No production DDL. Actual hosted results retained privately.
+
+Freshness follows the existing strict reader's UTC calendar date; the
+threshold boundary is tested at 5 days 23:59 UTC and 6 days 00:00 UTC.
+The diagnostic does not replace the strict component.

@@ -23,7 +23,7 @@ BEGIN
     THEN RAISE EXCEPTION 'TREASURY_GOLD_LINEAGE'; END IF;
     SELECT max((z->>'observation_date')::date) INTO latest
     FROM jsonb_array_elements(spreads->'spreads') z;
-    age_days:=(p_as_of AT TIME ZONE 'America/New_York')::date-latest;
+    age_days:=(p_as_of AT TIME ZONE 'UTC')::date-latest;
     WITH expected(code,short_leg) AS (
         VALUES ('10Y_MINUS_3M','DR_RAW_TSY_3M'),('10Y_MINUS_2Y','DR_RAW_TSY_2Y')
     ), rows AS (
@@ -61,7 +61,7 @@ BEGIN
         'capture_id',spreads->'capture_id','capture_sha256',spreads->'capture_sha256',
         'retrieved_at',spreads->'retrieved_at','available_at',spreads->'available_at',
         'as_of',recon->'comparison_as_of','observation_date',latest,'age_days',age_days,
-        'max_age_days',5,'freshness_basis','US_CALENDAR_DAYS',
+        'max_age_days',5,'freshness_basis','UTC_CALENDAR_DAYS',
         'comparison_summary',recon->'summary','metrics',context,
         'published_at',NULL,'execution_bound',false,
         'point_in_time_certified',false,'canonical_ingest_authorized',false,

@@ -37,7 +37,15 @@ BEGIN
     IF j->'metrics'->0->>'status'<>'H15_QUALITY_GAP'
         OR j->'metrics'->1->>'status'<>'CORROBORATED_CONTEXT'
     THEN RAISE EXCEPTION 'TREASURY_GOLD_ISOLATION'; END IF;
-    j:=investment_os_internal.br_gold_treasury_curve_context_v1(e.capture_id,a+interval '7 days');
+    j:=investment_os_internal.br_gold_treasury_curve_context_v1(
+        e.capture_id,((d+5)::timestamp+interval '23 hours 59 minutes') AT TIME ZONE 'UTC');
+    IF (j->>'age_days')::integer IS DISTINCT FROM 5
+        OR EXISTS (SELECT 1 FROM jsonb_array_elements(j->'metrics') z WHERE z->>'status'='STALE')
+    THEN RAISE EXCEPTION 'TREASURY_GOLD_FRESHNESS_BOUNDARY'; END IF;
+    j:=investment_os_internal.br_gold_treasury_curve_context_v1(
+        e.capture_id,(d+6)::timestamp AT TIME ZONE 'UTC');
+    IF (j->>'age_days')::integer IS DISTINCT FROM 6
+    THEN RAISE EXCEPTION 'TREASURY_GOLD_UTC_BOUNDARY'; END IF;
     IF EXISTS (SELECT 1 FROM jsonb_array_elements(j->'metrics') z WHERE z->>'status'<>'STALE')
     THEN RAISE EXCEPTION 'TREASURY_GOLD_STALE'; END IF;
     IF EXISTS (SELECT 1 FROM unnest(ARRAY['anon','authenticated','service_role']) r
