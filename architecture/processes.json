@@ -1134,7 +1134,7 @@
       "type": "CAPTURE",
       "class": "atomic",
       "implementation": "investment_os_internal.br_bronze_bls_capture_current_v1",
-      "source": "business-radar/bronze/bls/capture_current_v1.sql",
+      "source": "business-radar/bronze/bls/capture_current_v2.sql",
       "depends_on": [
         "B.BLS.PARSE.001",
         "B.SHARED.CAPTURE.001"
@@ -1148,10 +1148,10 @@
         "writes": 1,
         "network_calls": 0
       },
-      "test": "tests/fixtures/bls_current_capture_parity.sql",
+      "test": "tests/fixtures/control_bls_publication_parity.sql",
       "purpose": "Retain exact validated current BLS response bytes under the admitted v5 profile.",
-      "algorithm": "Validate media, size, retrieval clock, explicit month and seven-row parser; content deduplicate, preserve original acquisition time, reject out-of-order replay.",
-      "version": "1.0.0",
+      "algorithm": "Validate actual first database observation clock and explicitly record current insertion time; preserve exact bytes and prior content deduplication.",
+      "version": "2.0.0",
       "input_contract": {
         "body": "Validated current BLS public API V1 bytes and explicit expected month-end",
         "retrieved_at": "First acquisition time not in future"
@@ -1165,7 +1165,7 @@
       "idempotency": "Identical body retains capture identity and timestamp; older acquisition rejected.",
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "Caller transaction; no changes to historical captures.",
-      "test_profile": "bounded_bls_current_capture_v1"
+      "test_profile": "bounded_bls_capture_clock_v2"
     },
     {
       "id": "C.BLS.SCOPE.001",
@@ -1287,7 +1287,6 @@
       "implementation": "investment_os_internal.br_silver_bls_plan_current_v1",
       "source": "business-radar/silver/bls/plan_current_v1.sql",
       "depends_on": [
-        "C.BLS.RESPONSE.001",
         "B.BLS.CAPTURE.001",
         "B.BLS.PARSE.001"
       ],
@@ -1300,10 +1299,10 @@
       },
       "test": "tests/fixtures/control_bls_publication_parity.sql",
       "purpose": "Plan seven source-bound facts against current canonical revision state.",
-      "algorithm": "Require READY bound execution, exact Bronze digest and current scope; validate series and units; preserve verified matching prior facts, append new or changed vintages only.",
+      "algorithm": "Validate immutable Bronze capture, explicit period and registered scope; validate series and units, plan matches and first/revised facts without Control Plane dependency.",
       "version": "1.0.0",
       "input_contract": {
-        "scope": "Exact private pending execution and bound current response; no caller-provided arbitrary facts"
+        "scope": "Validated Bronze capture UUID and explicit period, release reference, occurrence IDs and as-of"
       },
       "output_contract": {
         "scope": "Validated plan, bound receipt, or atomic terminal result"

@@ -11,7 +11,7 @@ PROFILES = {
         "class": "domain",
         "implementation": "investment_os_internal.br_silver_bls_plan_current_v1",
         "source": "business-radar/silver/bls/plan_current_v1.sql",
-        "depends_on": ["C.BLS.RESPONSE.001", "B.BLS.CAPTURE.001", "B.BLS.PARSE.001"],
+        "depends_on": ["B.BLS.CAPTURE.001", "B.BLS.PARSE.001"],
         "side_effects": [],
         "resource_budget": {
             "max_formatted_loc": 100,
@@ -20,7 +20,7 @@ PROFILES = {
             "network_calls": 0,
         },
         "test": "tests/fixtures/control_bls_publication_parity.sql",
-        "sha256": "f820429a8738bb9e11233f5ca2b2a2fbe220287f3f5a7fc2b229d1aa99e8be30",
+        "sha256": "c3364b111de238ed9b62244c58ef5f6da45872c3cc67616f007d8c997a51c3c3",
     },
     "bounded_bls_receipt_bind_v1": {
         "id": "C.BLS.BIND.001",
@@ -38,7 +38,7 @@ PROFILES = {
             "network_calls": 0,
         },
         "test": "tests/fixtures/control_bls_publication_parity.sql",
-        "sha256": "b83251a5a1af7af24e6e049339a0bea6eabc896eb9387a0d1d96446e18e24ff0",
+        "sha256": "a15e6f2d23982143f74323996561aebab6a4cc3b05aeebfc1e7ed2c89945ad23",
     },
     "bounded_bls_publish_v1": {
         "id": "C.BLS.PUBLISH.001",
@@ -66,7 +66,7 @@ PROFILES = {
             "network_calls": 0,
         },
         "test": "tests/fixtures/control_bls_publication_parity.sql",
-        "sha256": "e6c63da6b6286cf0ec5654906c979be6f9cd8407d98e8764b30d8e8cf77808f7",
+        "sha256": "22a96915fbad6b3c147888e412239a4be04e58bc9348daae471361376c64d0f4",
     },
     "bounded_bls_scope_v1": {
         "id": "C.BLS.SCOPE.001",
@@ -139,6 +139,24 @@ PROFILES = {
         },
         "test": "tests/fixtures/bls_current_capture_parity.sql",
         "sha256": "74edea4cdb92e05ed717deb9a71db849bb6afefe2a3b4e85dd6b04ec7bdfc61b",
+    },
+    "bounded_bls_capture_clock_v2": {
+        "id": "B.BLS.CAPTURE.001",
+        "layer": "bronze",
+        "type": "CAPTURE",
+        "class": "atomic",
+        "implementation": "investment_os_internal.br_bronze_bls_capture_current_v1",
+        "source": "business-radar/bronze/bls/capture_current_v2.sql",
+        "depends_on": ["B.BLS.PARSE.001", "B.SHARED.CAPTURE.001"],
+        "side_effects": ["append_bronze_capture"],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 2,
+            "writes": 1,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/control_bls_publication_parity.sql",
+        "sha256": "ab815898064eb5b40ddcd253d10d088805172f8caabdeabdaf09e8c3dc9df619",
     },
     "bounded_control_tick_v3": {
         "id": "C.SHARED.TICK.001",

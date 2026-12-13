@@ -12,7 +12,6 @@ DECLARE
     plan jsonb;
     raw_body text;
     capture uuid;
-    item jsonb;
     code text;
     run_id text:='AUTO-BLS-SINGLE-'||p_execution;
     source_url constant text:='https://api.bls.gov/publicAPI/v1/timeseries/data/';
@@ -20,7 +19,6 @@ DECLARE
     observed timestamptz;
     inserted bigint[];
     matched bigint[];
-    ref_id bigint;
     total_inserted integer:=0;
     receipt uuid;
     first_receipt uuid;
@@ -43,30 +41,35 @@ BEGIN
     SELECT content INTO STRICT raw_body FROM net._http_response WHERE id=e.request_id;
     capture:=investment_os_internal.br_bronze_bls_capture_current_v1(
         convert_to(raw_body,'UTF8'),'application/json',observed,e.expected_period);
-    plan:=investment_os_internal.br_silver_bls_plan_current_v1(p_execution,capture);
+    plan:=investment_os_internal.br_silver_bls_plan_current_v1(
+        capture,e.expected_period,e.release_reference,e.occurrence_ids,observed);
+    IF plan->>'capture_sha256' IS DISTINCT FROM ready->>'api_sha256'
+       OR (plan->>'retrieved_at')::timestamptz NOT BETWEEN e.requested_at AND observed
+    THEN RAISE EXCEPTION 'BLS_PUBLISH_CAPTURE_BINDING'; END IF;
     observed:=(plan->>'retrieved_at')::timestamptz;
     FOR code IN SELECT DISTINCT x->>'code' FROM jsonb_array_elements(plan->'append_plan') x ORDER BY 1 LOOP
-        inserted:='{}'; matched:='{}';
-        FOR item IN SELECT x FROM jsonb_array_elements(plan->'append_plan') x WHERE x->>'code'=code LOOP
-            IF item->>'action'='MATCH_EXISTING' THEN
-                matched:=array_append(matched,(item->>'previous_observation_id')::bigint);
-            ELSIF item->>'action' IN ('INSERT_FIRST','INSERT_REVISION') THEN
-                INSERT INTO public.market_observations(indicator_code,observation_date,observed_value,
-                    source_provider,source_url,source_series_code,published_at,retrieved_at,revision_number,
-                    quality_status,quality_notes,metadata)
-                VALUES(code,(item->>'date')::date,(item->>'value')::numeric,provider,source_url,
-                    item->>'series',observed,observed,(item->>'revision_number')::integer,'VERIFIED',
-                    'BLS current API snapshot, first observed; original publication time not verified',
-                    (item-'code'-'date'-'value'-'series'-'action'-'revision_number')||jsonb_build_object(
-                        'capture_id',capture,'capture_sha256',plan->>'capture_sha256','execution_id',e.execution_id,
-                        'release_reference',e.release_reference,
-                        'timestamp_basis','FIRST_OBSERVED_AFTER_SCHEDULED_RELEASE',
-                        'source_format','BLS_PUBLIC_API_V1','original_release_timestamp_unverified',true,
-                        'point_in_time_certified',false,'capture_method','automated_bls_api_v1'))
-                RETURNING observation_id INTO ref_id;
-                inserted:=array_append(inserted,ref_id);
-            ELSE RAISE EXCEPTION 'BLS_PUBLISH_ACTION'; END IF;
-        END LOOP;
+        IF EXISTS (SELECT 1 FROM jsonb_array_elements(plan->'append_plan') item
+            WHERE item->>'code'=code AND item->>'action' NOT IN ('INSERT_FIRST','INSERT_REVISION','MATCH_EXISTING'))
+        THEN RAISE EXCEPTION 'BLS_PUBLISH_ACTION'; END IF;
+        SELECT coalesce(array_agg((item->>'previous_observation_id')::bigint),'{}'::bigint[]) INTO matched
+        FROM jsonb_array_elements(plan->'append_plan') item
+        WHERE item->>'code'=code AND item->>'action'='MATCH_EXISTING';
+        WITH new_facts AS (
+            INSERT INTO public.market_observations(indicator_code,observation_date,observed_value,
+                source_provider,source_url,source_series_code,published_at,retrieved_at,revision_number,
+                quality_status,quality_notes,metadata)
+            SELECT code,(item->>'date')::date,(item->>'value')::numeric,provider,source_url,
+                item->>'series',observed,observed,(item->>'revision_number')::integer,'VERIFIED',
+                'BLS current API snapshot, first observed; original publication time not verified',
+                (item-'code'-'date'-'value'-'series'-'action'-'revision_number')||jsonb_build_object(
+                    'capture_id',capture,'capture_sha256',plan->>'capture_sha256','execution_id',e.execution_id,
+                    'release_reference',e.release_reference,'timestamp_basis','FIRST_OBSERVED_AFTER_SCHEDULED_RELEASE',
+                    'source_format','BLS_PUBLIC_API_V1','original_release_timestamp_unverified',true,
+                    'point_in_time_certified',false,'capture_method','automated_bls_api_v1')
+            FROM jsonb_array_elements(plan->'append_plan') item
+            WHERE item->>'code'=code AND item->>'action' IN ('INSERT_FIRST','INSERT_REVISION')
+            RETURNING observation_id
+        ) SELECT coalesce(array_agg(observation_id),'{}'::bigint[]) INTO inserted FROM new_facts;
         receipt_status:=CASE WHEN cardinality(inserted)>0 THEN 'SAVED_VERIFIED' ELSE 'NO_NEW_DATA' END;
         INSERT INTO public.decision_radar_ingestion_receipts(run_key,indicator_code,source_provider,source_url,
             observation_ids,scoped_fact_ids,status,notes)

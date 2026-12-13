@@ -86,6 +86,7 @@ def main():
         "business-radar/bronze/shared/capture_schema_v5.sql",
         "business-radar/bronze/bls/parse_current_v1.sql",
         "business-radar/bronze/bls/capture_current_v1.sql",
+        "business-radar/bronze/bls/capture_current_v2.sql",
         "business-radar/silver/bls/plan_current_v1.sql",
         "business-radar/control-plane/audit/bind_bls_single_receipt_v1.sql",
         "business-radar/control-plane/orchestration/publish_bls_single_v1.sql",

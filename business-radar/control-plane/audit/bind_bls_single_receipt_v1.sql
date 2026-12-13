@@ -84,16 +84,17 @@ BEGIN
            OR obs.quality_status IS DISTINCT FROM 'VERIFIED'
            OR obs.observed_value IS DISTINCT FROM (item->>'value')::numeric
            OR obs.retrieved_at>b.retrieved_at THEN RAISE EXCEPTION 'BLS_RECEIPT_VALUE'; END IF;
-        IF ref_id=ANY(NEW.observation_ids) THEN
-            IF obs.retrieved_at IS DISTINCT FROM b.retrieved_at OR obs.published_at IS DISTINCT FROM b.retrieved_at
+        IF ref_id=ANY(NEW.observation_ids) AND (
+            obs.retrieved_at IS DISTINCT FROM b.retrieved_at OR obs.published_at IS DISTINCT FROM b.retrieved_at
                OR obs.source_url IS DISTINCT FROM NEW.source_url
                OR obs.metadata->>'capture_id' IS DISTINCT FROM b.capture_id::text
                OR obs.metadata->>'capture_sha256' IS DISTINCT FROM b.body_sha256
                OR obs.metadata->>'execution_id' IS DISTINCT FROM e.execution_id::text
                OR obs.metadata->>'release_reference' IS DISTINCT FROM e.release_reference
                OR obs.metadata->>'point_in_time_certified' IS DISTINCT FROM 'false'
-            THEN RAISE EXCEPTION 'BLS_RECEIPT_LINEAGE'; END IF;
-        ELSIF public.decision_radar_global_input_valid_v1(ref_id,b.retrieved_at) IS DISTINCT FROM true THEN
+        ) THEN RAISE EXCEPTION 'BLS_RECEIPT_LINEAGE';
+        ELSIF NOT (ref_id=ANY(NEW.observation_ids))
+            AND public.decision_radar_global_input_valid_v1(ref_id,b.retrieved_at) IS DISTINCT FROM true THEN
             RAISE EXCEPTION 'BLS_RECEIPT_PRIOR';
         END IF;
     END LOOP;

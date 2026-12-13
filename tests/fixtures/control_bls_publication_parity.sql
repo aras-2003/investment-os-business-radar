@@ -94,7 +94,8 @@ BEGIN
            AND (has_function_privilege(oid,'investment_os_internal.br_control_publish_bls_single_v1(uuid)','EXECUTE')
            OR has_function_privilege(oid,'investment_os_internal.br_bls_bind_single_receipt_v1()','EXECUTE')
            OR has_function_privilege(oid,
-               'investment_os_internal.br_silver_bls_plan_current_v1(uuid,uuid)','EXECUTE')))
+               'investment_os_internal.br_silver_bls_plan_current_v1(uuid,date,text,bigint[],timestamptz)',
+               'EXECUTE')))
     THEN RAISE EXCEPTION 'BLS_PUBLICATION_REPLAY_OR_ACL'; END IF;
     RAISE NOTICE 'PASS: BLS bound publication, 7 fact refs, 6 inserts, 1 match, 1 revision, 3 receipts, rollback';
 END;

@@ -77,6 +77,7 @@ def run(container):
             "bounded_bls_dispatch_v1",
             "bounded_bls_response_v1",
             "bounded_bls_plan_current_v1",
+            "bounded_bls_capture_clock_v2",
             "bounded_bls_receipt_bind_v1",
             "bounded_bls_publish_v1",
         }
