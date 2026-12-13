@@ -1,0 +1,68 @@
+"""Rehearse inactive v3 release on the disposable Treasury core database only."""
+
+import json
+
+from scripts import treasury_finalizer_v3_release as v3
+from scripts import treasury_silver_release as silver
+from scripts.release_evidence import digest, read_commit_file
+
+SCHEMA_V3 = "business-radar/control-plane/audit/execution_schema_v3.sql"
+LEDGER = (
+    "SELECT encode(sha256(convert_to(coalesce(jsonb_agg(to_jsonb(e) "
+    "ORDER BY execution_id)::text,'[]'),'UTF8')),'hex') "
+    "FROM investment_os_internal.br_control_execution_v1 e;"
+)
+COUNTS = (
+    "SELECT (SELECT count(*) FROM investment_os_internal.br_bronze_capture_v1),"
+    "(SELECT count(*) FROM net.mock_queue),(SELECT count(*) FROM net._http_response),"
+    "(SELECT count(*) FROM cron.job WHERE active);"
+)
+
+
+def rehearse(sql, commit):
+    # Existing Treasury core runner ends with execution schema v2 and tick v3.
+    # Extend disposable schema only; no ETFIQ v4 or mock tick dispatch.
+    ledger = json.loads(read_commit_file(commit, "architecture/migrations.json"))
+    row = next(item for item in ledger["migrations"] if item["path"] == SCHEMA_V3)
+    raw = read_commit_file(commit, SCHEMA_V3)
+    if digest(raw) != row["sha256"]:
+        raise ValueError("Treasury finalizer rehearsal schema identity")
+    sql(raw.decode())
+    sql(v3.pinned(commit, "bounded_control_tick_v4", read_commit_file))
+    before = sql(LEDGER)
+    counts = sql(COUNTS)
+    event, _ = v3.sources(commit)
+    sql(v3.ABSENT, "t")
+    event_catalog = sql(
+        "BEGIN;\nSET LOCAL search_path=pg_catalog;\n" + event + v3.EVENT_CATALOG + ";\nROLLBACK;\n"
+    )
+    sql(v3.ABSENT, "t")
+    values = {
+        "bronze_catalog": sql("SET search_path=pg_catalog;\n" + silver.CATALOG + ";"),
+        "execution_catalog": sql("SET search_path=pg_catalog;\n" + silver.EXECUTION_CATALOG + ";"),
+        "parser_hash": sql("SET search_path=pg_catalog;\n" + silver.PARSER_HASH + ";"),
+        "capture_hash": sql(
+            "SELECT body_sha256 FROM investment_os_internal.br_bronze_capture_v1 "
+            "WHERE source_profile='US_TREASURY_STATIC';"
+        ),
+        "execution_id": sql(
+            "SELECT execution_id FROM investment_os_internal.br_control_execution_v1 "
+            "WHERE process_id='B.TREASURY.CAPTURE.001' AND state='SUCCEEDED';"
+        ),
+        "event_catalog": event_catalog,
+    }
+    args = tuple(item for key, value in values.items() for item in ("-v", f"{key}={value}"))
+    bad = tuple("event_catalog=" + "0" * 64 if x.startswith("event_catalog=") else x for x in args)
+    forward = v3.make_forward(commit)
+    sql(forward, extra=bad, failure="TREASURY_FINALIZER_V3_EVENT_CATALOG")
+    sql(v3.ABSENT, "t")
+    sql(forward.removesuffix("COMMIT;\n") + "ROLLBACK;\n", extra=args)
+    sql(v3.ABSENT, "t")
+    sql(LEDGER, before)
+    sql(COUNTS, counts)
+    sql(forward, extra=args)
+    sql(v3.make_readback(commit), extra=args)
+    sql(forward, extra=args, failure="TREASURY_FINALIZER_V3_EXISTS_OR_BUSY")
+    sql(LEDGER, before)
+    sql(COUNTS, counts)
+    print(f"TREASURY_FINALIZER_V3 candidate_sha256={v3.candidate_digest(commit)} commit={commit}")
