@@ -78,6 +78,15 @@ class PackageReleaseTests(unittest.TestCase):
             self.assertEqual(execute_package("TREASURY_SMOKE"), 0)
             execute.assert_called_once_with()
 
+    def test_treasury_warsaw_protected_dispatch(self):
+        package = "TREASURY_WARSAW_ACTIVATION"
+        with patch("scripts.treasury_warsaw_release.verify", return_value=DIGEST) as verify:
+            self.assertEqual(verify_artifact(package, "owner/repo", COMMIT, "1"), DIGEST)
+            verify.assert_called_once_with("owner/repo", COMMIT, "1")
+        with patch("scripts.deploy_treasury_warsaw.main", return_value=0) as execute:
+            self.assertEqual(execute_package(package), 0)
+            execute.assert_called_once_with()
+
     def test_bls_public_verify_does_not_claim_private_artifact(self):
         with patch("scripts.release_evidence.verify_main") as verify:
             self.assertIsNone(verify_artifact("BLS", "owner/repo", COMMIT, "1"))
