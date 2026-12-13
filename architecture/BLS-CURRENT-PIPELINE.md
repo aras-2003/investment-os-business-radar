@@ -97,3 +97,7 @@ The migration is TEST_ONLY and grants no runtime or source authority.
 ## Stage 5: registered BLS capture and single-response execution scope
 
 BR-C-SHARED-11 adds a BLS-only DIRECT_SINGLE transport to the existing shared execution ledger. The exact ordered three occurrence IDs, release date, period, reference, request and slot are guarded against mutation; existing NBP and Edge constraints and cross-request exclusion are preserved. BR-B-BLS-03 registers the previously tested exact current capture atom, reusing Bronze v5 and the current parser. Both are TEST_ONLY and neither enables a route. The next bounded step is the real due-scope selector, one POST dispatch, bound response finalization, canonical receipt/occurrence writer and disjoint trigger routing, then v4 tick and selective legacy BLS cutover. No parallel writer or new scheduler.
+
+## Stage 6: current scope, dispatch and response
+
+Registered TEST-only BR-C-BLS-01–03: select the complete approved three-occurrence release, one fixed credential-free POST and immutable execution reservation, validate only the bound response with current scope and expiry. Dispatch requires the exact separately reviewed legacy worker cutover hash and marker, shared/legacy advisory locks, no pending legacy BLS work, and two-attempt combined daily cap. No live route is enabled. Hosted TEST idle/disabled checks and rollback; isolated CI uses a mock POST and response. Next: atomic canonical publication, real receipt binding/failure handling, scheduler routing and protected cutover.

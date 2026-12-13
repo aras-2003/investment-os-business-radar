@@ -56,6 +56,7 @@ BEGIN
        OR EXISTS (SELECT 1 FROM pg_roles WHERE rolname IN ('anon','authenticated','service_role')
            AND has_function_privilege(oid,'investment_os_internal.br_control_guard_bls_scope_v1()','EXECUTE'))
     THEN RAISE EXCEPTION 'BLS_SCOPE_PARITY'; END IF;
+    DELETE FROM investment_os_internal.br_control_execution_v1 WHERE execution_id=e;
     RAISE NOTICE 'PASS: BLS scope, 7 rejection cases, successful terminal transition, existing ledger unchanged';
 END;
 $test$;

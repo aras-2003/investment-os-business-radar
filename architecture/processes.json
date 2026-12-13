@@ -1166,6 +1166,118 @@
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "Caller transaction; no changes to historical captures.",
       "test_profile": "bounded_bls_current_capture_v1"
+    },
+    {
+      "id": "C.BLS.SCOPE.001",
+      "layer": "control-plane",
+      "type": "PLAN",
+      "class": "orchestration",
+      "implementation": "investment_os_internal.br_control_select_bls_scope_v1",
+      "source": "business-radar/control-plane/orchestration/select_bls_scope_v1.sql",
+      "depends_on": [
+        "C.SHARED.EXECUTION.001"
+      ],
+      "side_effects": [],
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 8,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/control_bls_single_parity.sql",
+      "purpose": "Select all three authorized due employment occurrences as one release.",
+      "algorithm": "Select latest ready release, require complete three-code scope, current approval, expected period and reference, exact due IDs and bounded vintage.",
+      "version": "1.0.0",
+      "input_contract": {
+        "scope": "Explicit as-of and dispatch registration cutoff"
+      },
+      "output_contract": {
+        "scope": "Status and sorted three occurrence IDs, date, expected period, reference"
+      },
+      "scope": "Non-activating BLS current transport only; no new scheduler, client grant or canonical publication.",
+      "trigger": "Future trusted shared scheduler after protected cutover; isolated TEST only.",
+      "lineage": "Immutable execution/request/scope and exact bound HTTP response digest.",
+      "idempotency": "No duplicate enqueue within a slot; read rechecks bound execution without publication.",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Caller transaction; unexpected errors roll back; no provider request during mock tests.",
+      "test_profile": "bounded_bls_scope_v1"
+    },
+    {
+      "id": "C.BLS.DISPATCH.001",
+      "layer": "control-plane",
+      "type": "DISPATCH",
+      "class": "orchestration",
+      "implementation": "investment_os_internal.br_control_dispatch_bls_single_v1",
+      "source": "business-radar/control-plane/orchestration/dispatch_bls_single_v1.sql",
+      "depends_on": [
+        "C.BLS.SCOPE.001",
+        "C.SHARED.EXECUTION.001",
+        "B.BLS.REQUEST.001"
+      ],
+      "side_effects": [
+        "enqueue_execution",
+        "reserve_execution"
+      ],
+      "resource_budget": {
+        "max_formatted_loc": 150,
+        "relation_reads": 20,
+        "writes": 2,
+        "network_calls": 1
+      },
+      "test": "tests/fixtures/control_bls_single_parity.sql",
+      "purpose": "Reserve one fixed BLS POST and immutable three-occurrence execution.",
+      "algorithm": "Private explicit route approval, exact legacy worker patch hash, existing locks, pending and two-attempt daily cap, due scope and Warsaw slot; enqueue and reserve atomically.",
+      "version": "1.0.0",
+      "input_contract": {
+        "scope": "No caller arguments; exact approved route and due release"
+      },
+      "output_contract": {
+        "scope": "Blocked, idle or one request and execution identity"
+      },
+      "scope": "Non-activating BLS current transport only; no new scheduler, client grant or canonical publication.",
+      "trigger": "Future trusted shared scheduler after protected cutover; isolated TEST only.",
+      "lineage": "Immutable execution/request/scope and exact bound HTTP response digest.",
+      "idempotency": "No duplicate enqueue within a slot; read rechecks bound execution without publication.",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Caller transaction; unexpected errors roll back; no provider request during mock tests.",
+      "test_profile": "bounded_bls_dispatch_v1"
+    },
+    {
+      "id": "C.BLS.RESPONSE.001",
+      "layer": "control-plane",
+      "type": "VALIDATE",
+      "class": "orchestration",
+      "implementation": "investment_os_internal.br_control_read_bls_single_v1",
+      "source": "business-radar/control-plane/orchestration/read_bls_single_v1.sql",
+      "depends_on": [
+        "C.BLS.SCOPE.001",
+        "C.BLS.DISPATCH.001",
+        "C.SHARED.EXECUTION.001"
+      ],
+      "side_effects": [],
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 12,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/control_bls_single_parity.sql",
+      "purpose": "Validate only the bound current response and immutable release scope.",
+      "algorithm": "Lock execution; recheck current approval, expiry, exact three-occurrence scope and HTTP status, media, size and timestamps; return digest not payload.",
+      "version": "1.0.0",
+      "input_contract": {
+        "execution_id": "Exact private shared execution UUID"
+      },
+      "output_contract": {
+        "scope": "Pending, terminal, rejected or ready with digest and observed time"
+      },
+      "scope": "Non-activating BLS current transport only; no new scheduler, client grant or canonical publication.",
+      "trigger": "Future trusted shared scheduler after protected cutover; isolated TEST only.",
+      "lineage": "Immutable execution/request/scope and exact bound HTTP response digest.",
+      "idempotency": "No duplicate enqueue within a slot; read rechecks bound execution without publication.",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Caller transaction; unexpected errors roll back; no provider request during mock tests.",
+      "test_profile": "bounded_bls_response_v1"
     }
   ],
   "contract_schema_version": 1
