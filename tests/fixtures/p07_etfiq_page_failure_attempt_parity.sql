@@ -30,7 +30,8 @@ BEGIN
     EXCEPTION WHEN raise_exception THEN
         IF SQLERRM<>'ETFIQ_ATTEMPT_BINDING' THEN RAISE; END IF;
     END;
-    SELECT receipt_id INTO STRICT sample_id FROM decision_radar_ingestion_receipts WHERE status='SAVED_VERIFIED' LIMIT 1;
+    SELECT receipt_id INTO STRICT sample_id FROM decision_radar_ingestion_receipts
+    WHERE status='SAVED_VERIFIED' LIMIT 1;
     BEGIN
         PERFORM investment_os_internal.br_etfiq_record_page_failure_attempt_v1(sample_id);
         RAISE EXCEPTION 'P07_ATTEMPT_SUCCESS_ACCEPTED';
