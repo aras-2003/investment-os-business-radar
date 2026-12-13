@@ -7,6 +7,7 @@ from pathlib import Path
 from scripts import run_control_direct_pair as control
 from scripts.run_nbp_daily_publish import DDL
 from scripts.run_shared_tick_route_guard import rehearse as rehearse_route_guard
+from scripts.treasury_tick_activation_candidate import nbp_candidate
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = (
@@ -63,6 +64,8 @@ def run(container):
     sql += "\n" + "\n".join((ROOT / path).read_text(encoding="utf-8") for path in FILES)
     subprocess.run(cmd, input=sql + "\nROLLBACK;\n", text=True, check=True, timeout=30)
     print("PASS: NBP pair lifecycle, six facts and receipts, late rollback and replay")
+    subprocess.run(cmd, input=nbp_candidate(sql) + "\nROLLBACK;\n", text=True, check=True, timeout=30)
+    print("PASS: Treasury v3 successor preserves real NBP routing/lifecycle")
     rehearse_route_guard(cmd)
 
 
