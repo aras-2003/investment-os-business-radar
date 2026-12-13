@@ -4,6 +4,7 @@ import subprocess
 import time
 
 from scripts.release_evidence import read_commit_file
+from scripts.run_treasury_gold_candidate import rehearse as rehearse_gold
 from scripts.run_treasury_h15_candidate import rehearse as rehearse_h15
 from scripts.run_treasury_silver_candidate import rehearse as rehearse_silver
 from scripts.run_treasury_smoke_candidate import rehearse as rehearse_smoke
@@ -194,6 +195,7 @@ def run():
         rehearse_activation(sql, commit, expected, route_extra)
         rehearse_silver(sql, commit)
         rehearse_h15(sql, commit)
+        rehearse_gold(sql, commit)
     finally:
         subprocess.run(["docker", "rm", "-f", NAME], capture_output=True, timeout=15)
 

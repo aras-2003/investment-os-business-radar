@@ -105,6 +105,8 @@ def run(container):
             "bounded_treasury_silver_spreads_v1",
             "bounded_treasury_silver_binding_v1",
             "bounded_treasury_h15_reconcile_v1",
+            "bounded_treasury_gold_context_v1",
+            "bounded_treasury_report_context_v1",
         }
         treasury_silver_seen = set()
         etfiq_capture_profiles = {
