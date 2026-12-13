@@ -19,7 +19,7 @@ AS $function$
         AND p_fact->'published_at'='null'::jsonb
         AND p_fact->>'quality_status'='VERIFIED'
         AND (p_fact->>'retrieved_at')::timestamptz<=p_event_at
-        AND (p_fact->'metadata'-ARRAY['capture_batch','capture_method'])=p_projection->'metadata',
+        AND ((p_fact->'metadata')-ARRAY['capture_batch','capture_method'])=p_projection->'metadata',
         false
     );
 $function$;
