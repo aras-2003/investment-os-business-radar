@@ -1,0 +1,67 @@
+name: DOL history source qualification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/dol_history_candidate.py
+      - scripts/dol_release_capture.py
+      - .github/workflows/dol-history-qualification.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dol-history-qualification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  annual-pdf-parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Provision distro-signed Poppler for this diagnostic
+        run: |
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends poppler-utils
+          fi
+          pdftotext -v 2>&1 | head -n 1
+      - name: Qualify two real dated annual PDF snapshots
+        run: |
+          python3 - <<'PY'
+          from scripts.dol_history_candidate import REPORTS, coverage, capture_snapshot
+          import hashlib
+
+          snapshots = []
+          total_bytes = 0
+          for report in REPORTS:
+              try:
+                  pdf, evidence = capture_snapshot(report)
+                  if (
+                      hashlib.sha256(pdf).hexdigest() != evidence["sha256"]
+                      or len(pdf) != evidence["bytes"]
+                      or evidence["mirror_parity"] is not True
+                      or evidence["canonical_ingest_authorized"] is not False
+                      or evidence["point_in_time_certified"] is not False
+                  ):
+                      raise ValueError("DOL_HISTORY_EVIDENCE")
+                  snapshots.append(evidence)
+                  total_bytes += len(pdf)
+              except Exception as exc:
+                  # Public runner: never print provider payloads or digest values.
+                  reason = str(exc)
+                  safe = reason if isinstance(exc, ValueError) and reason.startswith("DOL_") else ""
+                  print(f"FAIL: historical source qualification: {type(exc).__name__} {safe}".rstrip())
+                  raise SystemExit(1) from None
+          result = coverage(snapshots)
+          if result["distinct_weeks"] != 103 or result["retained_source_vintages"] != 108:
+              raise SystemExit("FAIL: historical coverage or vintage count")
+          print("PASS: 2/2 dated PDFs, full mirror and headline parity")
+          print("PASS: 103/103 historical weeks, 108 source vintage rows")
+          print(f"Raw retained PDF bytes: {total_bytes}")
+          print("Research only: no canonical ingestion, no DB writes, no PIT certification")
+          PY
