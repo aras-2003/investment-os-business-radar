@@ -62,3 +62,38 @@ shared receipt trigger exclusion, exact-main CI, protected CD and
 natural acceptance remain separate gates. No PROD, scheduler, Gold,
 rights, shared registry, workflow or runtime changes.
 Independent review NOT_PERFORMED.
+
+## Owner workstation result — 6/6 PASS
+
+Owner-supplied terminal evidence, actual overlapping Docker sessions.
+Pinned candidates exactly match this harness:
+
+```text
+P02=6551508e9354c496ecb2f223586f91794ff8a1fc
+P07=f7d629323d69fa69960a9770387851502c5ff968
+["postgres@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7"]
+PASS: page/commit actual overlapping advisory wait; A=FINALIZED B=ALREADY_TERMINAL
+PASS: page/commit 3 facts, 4 receipts, 1 attempt, 1 event, zero archives
+PASS: page/rollback actual overlapping advisory wait; A=FINALIZED B=FINALIZED
+PASS: page/rollback 3 facts, 4 receipts, 1 attempt, 1 event, zero archives
+PASS: batch/commit actual overlapping advisory wait; A=FINALIZED B=ALREADY_FINALIZED
+PASS: batch/commit 3 facts, 4 receipts, 1 attempt, 1 event, zero archives
+PASS: batch/rollback actual overlapping advisory wait; A=FINALIZED B=FINALIZED
+PASS: batch/rollback 3 facts, 4 receipts, 1 attempt, 1 event, zero archives
+PASS: cross/commit actual overlapping advisory wait; A=FINALIZED B=FINALIZED
+PASS: cross/commit 3 facts, 4 receipts, 1 attempt, 1 event, zero archives
+PASS: cross/rollback actual overlapping advisory wait; A=FINALIZED B=NOT_FINALIZED
+PASS: cross/rollback 3 facts, 4 receipts, 1 attempt, 1 event, zero archives
+PASS_P02_G2_CONCURRENCY: 6/6 synthetic integrated page/batch/cross cases
+```
+
+This supersedes NOT_EXECUTED for the pinned synthetic integrated
+concurrency probe. Actual advisory waits, recovery, idempotency and
+final counts passed in all six cases. In cross/rollback, batch remains
+pending until page is retried and completed. No independent observation
+of workstation sessions or harness checkout SHA beyond supplied output.
+This does not qualify subsequent P07 revisions automatically, the
+admitted shared runtime, production queue/clock/trigger interactions
+under contention, actual transport, persistent TEST or PROD deployment.
+P07 current head at evidence readback: 562deb965baec5b9f0f84cb01f5c6a9436c1d2c9.
+No production or common-runtime changes.
