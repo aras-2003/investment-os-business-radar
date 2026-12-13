@@ -21,14 +21,19 @@ class BatchExpressionsTest(unittest.TestCase):
         )
         self.assertEqual(check_batch_expressions(sql, set()), [])
 
+    def test_multiple_ctes(self):
+        sql = function(
+            "RETURN (WITH first AS (SELECT j FROM jsonb_array_elements(p_rows) t(j)), "
+            "second AS (SELECT j FROM first) SELECT jsonb_agg(j) FROM second);"
+        )
+        self.assertEqual(check_batch_expressions(sql, set()), [])
+
     def test_external_relation(self):
         sql = function("RETURN (SELECT jsonb_agg(j) FROM public.secret_data t(j));")
         self.assertIn("External relation rejected", check_batch_expressions(sql, set()))
 
     def test_cte_not_visible_in_definition(self):
-        sql = function(
-            "RETURN (WITH rows AS (SELECT j FROM rows) SELECT jsonb_agg(j) FROM rows);"
-        )
+        sql = function("RETURN (WITH rows AS (SELECT j FROM rows) SELECT jsonb_agg(j) FROM rows);")
         self.assertIn("External relation rejected", check_batch_expressions(sql, set()))
 
     def test_recursive_cte(self):
@@ -40,9 +45,7 @@ class BatchExpressionsTest(unittest.TestCase):
     def test_unregistered_dependency(self):
         sql = function("RETURN investment_os_internal.other(p_rows);")
         self.assertIn("Unqualified batch callable", check_batch_expressions(sql, set()))
-        self.assertEqual(
-            check_batch_expressions(sql, {"investment_os_internal.other"}), []
-        )
+        self.assertEqual(check_batch_expressions(sql, {"investment_os_internal.other"}), [])
 
     def test_implicit_clock(self):
         sql = function("RETURN jsonb_build_object('timestamp', now());")
