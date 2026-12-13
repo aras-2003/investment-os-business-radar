@@ -76,3 +76,39 @@ These are not persistent ingestion, writer concurrency or source capture tests.
 CI: not asserted before actual run. Persistent Bronze, writer replay and full
 end-to-end production acceptance remain OPEN. The two-source-attempt limit has
 not been consumed by this work.
+
+
+## Increment 2 — computed capture and transactional replay rehearsal
+
+- Added source-local computed capture envelope and contract proposal, SHA-256 bound
+  to exact code. Strict computed-field allowlist, 64 KiB input projection budget per
+  page, exact full available family cardinality, no raw HTML or underlying data.
+  Hash basis is explicitly PostgreSQL JSONB text UTF8, distinct from the decoded
+  HTTP response hash. The trusted caller still has to verify actual response/request
+  binding and publication authority. No persistent capture insertion in this patch.
+- Synthetic envelope fixture PASS on hosted TEST including ACL, duplicate and
+  partial-scope rejection, mismatched source, unapproved fields and deterministic
+  sorting/hash. Initial compile failure corrected.
+- Retained actual legacy computed batch: four page groups, 61/61 rows accepted,
+  23,595 bytes total envelope JSON text. The response digest was a synthetic
+  placeholder for this rehearsal only, not a reconstruction or a live capture.
+- Read-only PROD verified one exact registered source occurrence per observation,
+  61/61, and matching unique constraints in PROD and TEST. The fixture
+  `tests/fixtures/etfiq_replay_rehearsal.sql` uses temporary tables with the same
+  canonical observation and receipt unique keys and a set-based rehearsal writer.
+- Actual hosted TEST: first write 61 observations / 61 receipts; same run replay
+  0 / 0; different run replay 0 / 61 (NO_NEW_DATA). Final observations 61,
+  receipts 122, exact occurrence links 122, both duplicate counts zero.
+  Original first-observed timestamp unchanged. Conflicting value, wrong vintage
+  and changed target identity on same run all rejected; subtransaction rollback
+  clean. Functions explicitly dropped and temporary tables ON COMMIT DROP.
+- Independent readback: zero temporary ETFIQ test tables/functions and zero
+  canonical ETFIQ observations in hosted TEST. No runtime or production writes.
+- These tests use real computed data but not fresh HTTP. They do not prove
+  persistent writer integration, concurrency, live capture binding or route
+  admission. Replay fixture is non-deployable and not a production writer.
+
+CI run 49144238302: readability, bootstrap-policy, workflow-lint and secret-history
+PASS; SQL-static and quality-matrix FAIL due to unreconciled artifacts/paths.
+P07 still owns shared files and admission. No gate bypass.
+The three dated groups of 83 open legacy occurrences are unchanged.
