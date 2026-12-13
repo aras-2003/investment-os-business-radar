@@ -42,8 +42,8 @@ BEGIN
                 AND b.source_profile='EODHD_CURRENT_EOD_V1' AND b.source_url=url
                 AND e.response_sha256=b.body_sha256 AND b.body_sha256=encode(sha256(b.body),'hex')
                 AND e.retrieved_at BETWEEN a.claimed_at AND least(a.expires_at,a.finished_at)
-                AND b.retrieved_at<=e.retrieved_at AND b.recorded_at<=a.finished_at
-                AND a.finished_at<=e.recorded_at
+                AND b.retrieved_at<=e.retrieved_at AND b.recorded_at<=e.recorded_at
+                AND e.recorded_at<=a.finished_at
         ) THEN RAISE EXCEPTION 'EODHD_TERMINAL_EVIDENCE_CONFLICT'; END IF;
         RETURN jsonb_build_object('status','ALREADY_RECORDED','execution_id',a.execution_id,
             'result_ref',a.result_ref,'freshness_claim',false);
@@ -121,12 +121,12 @@ BEGIN
             WHERE source_profile='EODHD_CURRENT_EOD_V1' AND source_url=url
                 AND body_sha256=encode(sha256(bytes),'hex') AND body=bytes
                 AND media_type='application/json' AND parser_version='1.0.0' AND retrieved_at<=acquired;
-            UPDATE investment_os_internal.br_control_execution_v1
-            SET state='SUCCEEDED',finished_at=clock_timestamp(),result_ref=saved_id
-            WHERE execution_id=a.execution_id;
             INSERT INTO investment_os_internal.br_bronze_retrieval_event_v1
                 (execution_id,control_request_id,capture_id,response_sha256,response_hash_basis,retrieved_at)
             VALUES(a.execution_id,a.request_id,saved_id,encode(sha256(bytes),'hex'),'ORIGINAL_HTTP_BYTES',acquired);
+            UPDATE investment_os_internal.br_control_execution_v1
+            SET state='SUCCEEDED',finished_at=clock_timestamp(),result_ref=saved_id
+            WHERE execution_id=a.execution_id;
         EXCEPTION WHEN data_exception OR integrity_constraint_violation OR no_data_found OR raise_exception THEN
             failure := 'ADAPTER_REJECTED';
         END;
