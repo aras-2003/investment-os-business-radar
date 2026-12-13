@@ -108,7 +108,9 @@ POST_ROUTE = POST.replace(
     "||jsonb_build_object('enabled',true,'cadence','WARSAW_08_20'))",
 )
 # The pre-install core fingerprint includes the replaced dispatcher. Keep all other checks.
-CORE_LINE = f"       OR ({CORE_CATALOG}) IS DISTINCT FROM current_setting('br.release.expected_core')\n"
+CORE_LINE = (
+    f"       OR ({CORE_CATALOG}) IS DISTINCT FROM current_setting('br.release.expected_core')\n"
+)
 if AFTER_BASE.count(CORE_LINE) != 1 or POST_ROUTE == POST:
     raise ValueError("Treasury activation prerequisite changed")
 AFTER = AFTER_BASE.replace(CORE_LINE, "")
