@@ -1,6 +1,8 @@
 """Build the NBP daily cutover rehearsal; never authorize or execute production SQL."""
 
+import argparse
 import re
+from pathlib import Path
 
 from scripts.nbp_activation_monitoring import (
     FETCH_ANCHOR,
@@ -100,3 +102,18 @@ def make_candidate(commit, read=read_commit_file):
 
 def candidate_digest(commit, read=read_commit_file):
     return digest(make_candidate(commit, read).encode())
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--commit", required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    sql = make_candidate(args.commit).encode()
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_bytes(sql)
+    print(f"NBP daily rollback-only CANDIDATE (not authorized): SHA256 {digest(sql)}")
+
+
+if __name__ == "__main__":
+    main()
