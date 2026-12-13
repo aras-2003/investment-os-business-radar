@@ -217,9 +217,7 @@ def run(container):
             for profile in sorted(etfiq_read_proof_profiles):
                 path = PROFILES[profile]["source"]
                 subprocess.run(cmd, input=(ROOT / path).read_bytes(), check=True, timeout=30)
-            subprocess.run(
-                cmd, input=(ROOT / proof["test"]).read_bytes(), check=True, timeout=30
-            )
+            subprocess.run(cmd, input=(ROOT / proof["test"]).read_bytes(), check=True, timeout=30)
             print("PASS: ETFIQ exact batch scope and explicit as-of transport receipt proof")
         if treasury_silver_seen and treasury_silver_seen != treasury_silver_profiles:
             raise ValueError("Incomplete Treasury Silver runtime profiles")
