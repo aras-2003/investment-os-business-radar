@@ -123,7 +123,8 @@ BEGIN
             END;
             IF EXISTS(SELECT 1 FROM investment_os_internal.br_bronze_retrieval_event_v1 WHERE execution_id=eid)
                 OR EXISTS(SELECT 1 FROM investment_os_internal.br_bronze_capture_v1 WHERE source_url=url)
-                OR NOT EXISTS(SELECT 1 FROM investment_os_internal.br_control_execution_v1 WHERE execution_id=eid AND state='REQUESTED')
+                OR NOT EXISTS(SELECT 1 FROM investment_os_internal.br_control_execution_v1
+                    WHERE execution_id=eid AND state='REQUESTED')
                 OR EXISTS(SELECT 1 FROM market_observations WHERE source_url=url)
                 OR EXISTS(SELECT 1 FROM decision_radar_ingestion_receipts WHERE source_url=url)
             THEN RAISE EXCEPTION 'SILVER_ATOMIC_ROLLBACK'; END IF;
