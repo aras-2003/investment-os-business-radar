@@ -24,7 +24,7 @@ def run(container, directory):
         "CREATE ROLE service_role NOLOGIN; "
         "CREATE SCHEMA investment_os_internal; CREATE SCHEMA radar_runtime; "
         "CREATE FUNCTION radar_runtime.dol_tick_v1() RETURNS jsonb LANGUAGE sql "
-        "AS $$ SELECT '{\"status\":\"TEST_STUB\"}'::jsonb $$;"
+        'AS $ SELECT \'{"status":"TEST_STUB"}\'::jsonb $;'
     )
     for version in range(1, 6):
         path = Path(f"business-radar/bronze/shared/capture_schema_v{version}.sql")
