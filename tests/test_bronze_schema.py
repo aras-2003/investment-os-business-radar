@@ -257,9 +257,13 @@ class BronzeSchemaGateTest(unittest.TestCase):
         for changed in (
             EXPECTED_DOL_HISTORY_SILVER.replace("CHECK (NOT point_in_time_certified)", ""),
             EXPECTED_DOL_HISTORY_SILVER.replace("CHECK (NOT canonical_ingest_authorized)", ""),
-            EXPECTED_DOL_HISTORY_SILVER.replace("ENABLE ROW LEVEL SECURITY", "DISABLE ROW LEVEL SECURITY"),
+            EXPECTED_DOL_HISTORY_SILVER.replace(
+                "ENABLE ROW LEVEL SECURITY", "DISABLE ROW LEVEL SECURITY"
+            ),
             EXPECTED_DOL_HISTORY_SILVER.replace(", service_role", ""),
-            EXPECTED_DOL_HISTORY_SILVER.replace("PRIMARY KEY (capture_id,observation_date)", ""),
+            EXPECTED_DOL_HISTORY_SILVER.replace(
+                "PRIMARY KEY (capture_id,observation_date)", "PRIMARY KEY (capture_id,release_date)"
+            ),
         ):
             self.assertTrue(check_schema(changed, row))
         row["depends_on"] = []
