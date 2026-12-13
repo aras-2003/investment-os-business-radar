@@ -4,10 +4,10 @@
   "baseline_version": 20,
   "baseline_package_sha256": "4d90f89ce474c9e0a08cbadf34ad021616df7df5ce3286f43a880e9701e2697f",
   "baseline_source_sha256": "b30da0cb926a2b5b69004c2215e410126961a3804cba7bc86fdf331b2a24f30a",
-  "candidate_source_sha256": "367942e3a485ce63a551b0b23d224c326071a5af52af8c187137874ebf04a3ff",
+  "candidate_source_sha256": "c0722600aeefadf820850500459b53b272797fccfb2deee023aeb5b67cf3c4ab",
   "helper_path": "business-radar/bronze/market-data/eodhd/capture_response_v1.mjs",
-  "helper_sha256": "c86c2a5e6d2b1f4143e9c7fcd829debda772c671633a77d08d22485ed2aa0d9d",
-  "prepend": "import { readEodhdCaptureResponse } from \"./capture_response_v1.mjs\";\n\ntype P01CaptureHandoff = (input: {\n    symbol: string;\n    from: string;\n    to: string;\n    source_url: string;\n    evidence: Awaited<ReturnType<typeof readEodhdCaptureResponse>>[\"evidence\"];\n    selected: Record<string, unknown>;\n}) => Promise<unknown>;\n\n",
+  "helper_sha256": "9d0382c6f2354a0182401b440d6a7835f80b9ddf15c23c86e59ca2b3902e9369",
+  "prepend": "import { readEodhdCaptureResponse, validateEodhdClaim, buildEodhdClaimedReceipt } from \"./capture_response_v1.mjs\";\n\ntype P01Claim = Record<string, unknown>;\n\n",
   "replacements": [
     {
       "before": "async function provider(path:string,params:Record<string,string>,key:string,timeout=20000){",
@@ -19,26 +19,37 @@
     },
     {
       "before": "async function probe(body:any,plan?:any):Promise<Response>{",
-      "after": "async function probe(body:any,plan?:any,handoff?:P01CaptureHandoff):Promise<Response>{"
+      "after": "async function probe(body:any,plan?:any,claim?:P01Claim):Promise<Response>{"
     },
     {
       "before": " if(body.operation===\"health\"&&body.ticker===undefined)return reply({...base,status:key?\"SECRET_CONFIGURED\":\"MISSING_SECRET\",provider_requests:0});",
-      "after": " if (handoff && !plan) {\n  return reply({...base,status:\"INGESTION_BLOCKED\",reason:\"PLAN_REQUIRED\",provider_requests:0},409);\n }\n if(body.operation===\"health\"&&body.ticker===undefined)return reply({...base,status:key?\"SECRET_CONFIGURED\":\"MISSING_SECRET\",provider_requests:0});"
+      "after": " if (claim !== undefined && (!plan || plan.status !== \"READY_FOR_CAPTURE\")) {\n  return reply({...base,status:\"INGESTION_BLOCKED\",reason:\"PLAN_REQUIRED\",provider_requests:0},409);\n }\n if(body.operation===\"health\"&&body.ticker===undefined)return reply({...base,status:key?\"SECRET_CONFIGURED\":\"MISSING_SECRET\",provider_requests:0});"
+    },
+    {
+      "before": " const ref={ticker:body.ticker,isin:item.isin,expected_symbol:symbol,currency,provider_exchange:exchange};",
+      "after": " const ref={ticker:body.ticker,isin:item.isin,expected_symbol:symbol,currency,provider_exchange:exchange};\n if (claim !== undefined && (!validateEodhdClaim(claim,body.ticker,symbol,day(new Date()))\n     || plan?.symbol !== symbol)) {\n  return reply({...base,status:\"INGESTION_BLOCKED\",reason:\"EXECUTION_BINDING_REQUIRED\",provider_requests:0},409);\n }"
     },
     {
       "before": " const eod=await provider(\"/api/eod/\"+symbol,{from,to,period:\"d\",order:\"a\"},key);",
-      "after": " const eod=await provider(\"/api/eod/\"+symbol,{from,to,period:\"d\",order:\"a\"},key,20000,Boolean(handoff));"
+      "after": " if (claim !== undefined && !validateEodhdClaim(claim,body.ticker,symbol,day(new Date()))) {\n  return reply({...base,status:\"INGESTION_BLOCKED\",reason:\"UTC_WINDOW_CHANGED\",provider_requests:1},409);\n }\n const eod=await provider(\"/api/eod/\"+symbol,{from,to,period:\"d\",order:\"a\"},key,20000,claim !== undefined);"
     },
     {
       "before": "  const receipt=await dbRpc(\"decision_radar_eodhd_ingest_capture_v1\",{p_symbol:symbol,p_from:from,p_to:to,p_retrieved_at:new Date().toISOString(),p_series:selected},20000);",
-      "after": "  // New route only: the trusted caller supplies the admitted execution-bound handoff.\n  // Never fall back to legacy write after an unverified handoff.\n  if (handoff) {\n   const codes = war\n     ? [\"DR_SCOPE_PL_PRICE_CLOSE_RAW\",\"DR_SCOPE_PL_PRICE_CLOSE_ADJ\"]\n     : [\"DR_SCOPE_ETF_DAILY_CLOSE_RAW\",\"DR_SCOPE_ETF_DAILY_CLOSE_ADJUSTED\"];\n   const evidence = eod.evidence;\n   if (!evidence || Object.keys(selected).length !== 2 || !codes.every(code => Object.hasOwn(selected,code))) {\n    return reply({...captureBase,status:\"INGESTION_BLOCKED\",reason:\"APPROVED_PAIR_REQUIRED\"},409);\n   }\n   const expectedEnd = new Date(evidence.retrieved_at);\n   expectedEnd.setUTCDate(expectedEnd.getUTCDate()-1);\n   if (day(expectedEnd) !== to) {\n    return reply({...captureBase,status:\"INGESTION_BLOCKED\",reason:\"RETRIEVAL_WINDOW_CHANGED\"},409);\n   }\n   let outcome: unknown;\n   try {\n    outcome = await handoff({\n     symbol,from,to,\n     source_url:\"https://eodhd.com/api/eod/\"+symbol+\"?from=\"+from+\"&to=\"+to+\"&period=d&order=a&fmt=json\",\n     evidence,selected,\n    });\n   } catch {\n    return reply({...captureBase,status:\"INGESTION_RESULT_UNVERIFIED\",market_data_written:null},503);\n   }\n   const proof = outcome as {status?:unknown;execution_id?:unknown;facts_written?:unknown} | null;\n   const status = proof?.status;\n   const expectedWritten = status === \"VERIFIED_WRITTEN\" ? 2*rows.length : 0;\n   if (!proof || ![\"VERIFIED_WRITTEN\",\"VERIFIED_NO_CHANGE\",\"ALREADY_RECORDED\"].includes(String(status))\n       || typeof proof.execution_id !== \"string\"\n       || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(proof.execution_id)\n       || proof.facts_written !== expectedWritten) {\n    return reply({...captureBase,status:\"INGESTION_RESULT_UNVERIFIED\",market_data_written:null},503);\n   }\n   return reply({...captureBase,\n    status:status===\"VERIFIED_WRITTEN\"?\"INGESTION_WRITTEN\":\n     status===\"VERIFIED_NO_CHANGE\"?\"INGESTION_NO_CHANGE\":\"INGESTION_ALREADY_RECORDED\",\n    qualification:\"APPROVED_SERIES_ONLY\",market_data_written:expectedWritten>0,\n    freshness_claim:status!==\"ALREADY_RECORDED\",\n    receipt:{status,execution_id:proof.execution_id,facts_written:expectedWritten},\n   });\n  }\n  const receipt=await dbRpc(\"decision_radar_eodhd_ingest_capture_v1\",{p_symbol:symbol,p_from:from,p_to:to,p_retrieved_at:new Date().toISOString(),p_series:selected},20000);"
+      "after": "  // Private reserved response only. Bronze finalization occurs AFTER this response.\n  // Never invoke legacy ingestion after a claimed receipt failure.\n  if (claim !== undefined) {\n   try {\n    return reply(buildEodhdClaimedReceipt(claim,body.ticker,symbol,currency,from,to,eod.evidence,selected));\n   } catch {\n    return reply({...captureBase,status:\"INGESTION_BLOCKED\",reason:\"CLAIMED_RECEIPT_REJECTED\"},409);\n   }\n  }\n  const receipt=await dbRpc(\"decision_radar_eodhd_ingest_capture_v1\",{p_symbol:symbol,p_from:from,p_to:to,p_retrieved_at:new Date().toISOString(),p_series:selected},20000);"
     }
   ],
   "invariants": [
-    "Existing callers do not pass handoff; old route remains unchanged.",
-    "P07 must supply trusted execution binding after current identity, source scope, two-call quota reservation and qualification checks; no new public operation.",
-    "Original decoded HTTP entity bytes stay in private handoff; public response contains sanitized outcome identity only.",
-    "No fallback to old ingestion RPC if new handoff fails.",
-    "No direct PROD deploy; exact integrated TEST and protected CD required."
-  ]
+    "Inactive private candidate; existing public Deno.serve routes never pass claim, their code remains unchanged.",
+    "P07 must authenticate restricted worker and get exact claim_and_reserve result directly from admitted DB entrypoint, never accept a caller-supplied claim object. Do not invoke legacy quota reservation a second time.",
+    "Claim shape, listing, process ID, UTC quota date and plan checked before provider search; rechecked before EOD request; exact pair and receipt UTC window checked before private response.",
+    "Return raw bytes only as bounded canonical base64 in trusted pg_net response, never public route/log/receipt summary. P07 must admit actual retention, response channel and cleanup.",
+    "No synchronous Silver acknowledgement: finalizer reads response by execution ID after worker returns; Silver runs in subsequent transaction. No fallback to legacy write.",
+    "Candidate not deployed or routed; full Deno build, actual trusted transport, approval and protected CD remain open."
+  ],
+  "supersedes_candidate_sha256": "367942e3a485ce63a551b0b23d224c326071a5af52af8c187137874ebf04a3ff",
+  "codec_tests": {
+    "status": "PASS_EXACT_JS_FUNCTIONS_V8_SYNTHETIC",
+    "count": 23,
+    "full_deno": "UNVERIFIED"
+  }
 }
