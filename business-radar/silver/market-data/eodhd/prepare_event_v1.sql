@@ -15,41 +15,38 @@ AS $function$
 DECLARE
     r record;
     codes text[];
-    gate jsonb;
+    route jsonb;
     decoded jsonb;
     series jsonb;
 BEGIN
     IF p_execution_id IS NULL OR p_as_of IS NULL OR NOT isfinite(p_as_of)
         OR p_as_of>statement_timestamp() THEN RETURN NULL; END IF;
     SELECT a.execution_id,a.capture_id,a.response_sha256 AS body_sha256,a.retrieved_at,a.recorded_at,
-        c.body,c.source_url,split_part(split_part(c.source_url,'/api/eod/',2),'?',1) AS provider_symbol,
-        (a.retrieved_at AT TIME ZONE 'UTC')::date-365 AS window_start,
-        (a.retrieved_at AT TIME ZONE 'UTC')::date-1 AS window_end
+        x.process_id,c.body,c.source_url,split_part(split_part(c.source_url,'/api/eod/',2),'?',1) AS provider_symbol,
+        (x.slot_at AT TIME ZONE 'UTC')::date-365 AS window_start,
+        (x.slot_at AT TIME ZONE 'UTC')::date-1 AS window_end
     INTO r FROM investment_os_internal.br_bronze_retrieval_event_v1 a
     JOIN investment_os_internal.br_control_execution_v1 x ON x.execution_id=a.execution_id
     JOIN investment_os_internal.br_bronze_capture_v1 c ON c.capture_id=a.capture_id
     WHERE a.execution_id=p_execution_id AND x.state='SUCCEEDED' AND x.transport_kind='EDGE_CLAIM'
+        AND x.response_role='RECEIPT' AND isfinite(x.slot_at)
         AND x.claimed_at IS NOT NULL AND x.result_ref=a.capture_id AND x.reason IS NULL
         AND x.request_id=a.control_request_id AND a.response_hash_basis='ORIGINAL_HTTP_BYTES'
         AND a.retrieved_at BETWEEN x.claimed_at AND least(x.expires_at,x.finished_at)
-        AND x.finished_at<=a.recorded_at AND a.recorded_at<=p_as_of
+        AND (a.retrieved_at AT TIME ZONE 'UTC')::date=(x.slot_at AT TIME ZONE 'UTC')::date
+        AND a.recorded_at<=x.finished_at AND x.finished_at<=p_as_of
         AND c.source_profile='EODHD_CURRENT_EOD_V1' AND c.body_sha256=a.response_sha256
         AND c.media_type='application/json' AND c.parser_version='1.0.0'
-        AND c.retrieved_at<=a.retrieved_at AND c.recorded_at<=x.finished_at;
+        AND c.retrieved_at<=a.retrieved_at AND c.recorded_at<=a.recorded_at;
     IF NOT FOUND THEN RETURN NULL; END IF;
-    IF r.provider_symbol IS NULL OR r.provider_symbol !~ '^[A-Z0-9]+[.](LSE|WAR)$' THEN
-        RETURN NULL;
-    END IF;
+    route := investment_os_internal.br_eodhd_approved_route_v1(r.process_id);
+    IF route->'authorized' IS DISTINCT FROM 'true'::jsonb
+        OR r.provider_symbol IS DISTINCT FROM route->>'symbol' THEN RETURN NULL; END IF;
     IF r.source_url IS DISTINCT FROM ('https://eodhd.com/api/eod/'||r.provider_symbol
         ||'?from='||r.window_start::text||'&to='||r.window_end::text||'&period=d&order=a&fmt=json') THEN
         RETURN NULL;
     END IF;
-    codes := CASE WHEN r.provider_symbol LIKE '%.LSE' THEN
-        ARRAY['DR_SCOPE_ETF_DAILY_CLOSE_RAW','DR_SCOPE_ETF_DAILY_CLOSE_ADJUSTED']
-        ELSE ARRAY['DR_SCOPE_PL_PRICE_CLOSE_RAW','DR_SCOPE_PL_PRICE_CLOSE_ADJ'] END;
-    gate := public.decision_radar_eodhd_ingestion_plan_v1(r.provider_symbol);
-    IF gate->>'status' IS DISTINCT FROM 'READY_FOR_CAPTURE'
-        OR (gate->'eligible_series' @> to_jsonb(codes)) IS NOT TRUE THEN RETURN NULL; END IF;
+    codes := ARRAY[route#>>'{codes,0}',route#>>'{codes,1}'];
     decoded := investment_os_internal.br_silver_eodhd_decode_close_v1(r.body,r.body_sha256,
         investment_os_internal.eodhd_expected_sessions_v1(r.provider_symbol,r.window_start,r.window_end));
     IF decoded->>'status' IS DISTINCT FROM 'DECODED_NOT_QUALIFIED' THEN RETURN NULL; END IF;
