@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - scripts/dol_history_candidate.py
+      - tests/test_dol_history_candidate.py
       - scripts/dol_release_capture.py
       - .github/workflows/dol-history-qualification.yml
   workflow_dispatch:
