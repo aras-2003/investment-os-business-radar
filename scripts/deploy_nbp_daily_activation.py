@@ -64,13 +64,7 @@ def main():
             write_started = True
             psql(env, make_forward(commit), *args)
             validate_readback(json.loads(psql(env, READBACK)), evidence)
-    except (
-        ValueError,
-        KeyError,
-        TypeError,
-        OSError,
-        subprocess.SubprocessError,
-    ):
+    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
         if write_started:
             print("BLOCKED: NBP activation outcome requires reconciliation; no automatic retry")
         else:

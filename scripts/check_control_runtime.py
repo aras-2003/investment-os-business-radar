@@ -4,6 +4,31 @@ import hashlib
 
 # Exact reviewed artifact and effect contracts; no generic network/SQL admission.
 PROFILES = {
+    "bounded_control_tick_v3": {
+        "id": "C.SHARED.TICK.001",
+        "layer": "control-plane",
+        "type": "TICK",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_control_tick_v1",
+        "source": "business-radar/control-plane/orchestration/tick_v3.sql",
+        "depends_on": [
+            "C.SHARED.EXECUTION.001",
+            "C.SHARED.DISPATCH.001",
+            "C.SHARED.FINALIZE.001",
+            "C.NBP.DISPATCH.001",
+            "C.NBP.FINISH.001",
+            "C.NBP.ROUTE.001",
+        ],
+        "side_effects": ["coordinate_dispatch_or_finalize"],
+        "resource_budget": {
+            "max_formatted_loc": 150,
+            "relation_reads": 211,
+            "writes": 15,
+            "network_calls": 2,
+        },
+        "test": "tests/fixtures/control_tick_pending_transport_parity.sql",
+        "sha256": "245010176e8483d66989b1f52a30c941341761821205315bbb03cc3728e8bd59",
+    },
     "bounded_control_tick_v2": {
         "id": "C.SHARED.TICK.001",
         "layer": "control-plane",
