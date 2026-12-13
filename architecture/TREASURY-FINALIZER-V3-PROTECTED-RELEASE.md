@@ -21,7 +21,12 @@ No historic receipts invented, no provider calls, no scheduler/route writes.
    with exact v2, tick v4, parser and capture adapter; derive expected event
    catalog from independent exact-DDL rollback rehearsal. Rendered package
    negative fingerprint, rollback, exact install, readback and replay denial.
-   Existing G2 fixture remains the execution parity test.
+   Existing G2 fixture remains the execution parity test. Attach source-local
+   scripts.run_treasury_finalizer_v3_candidate.rehearse after the Gold release
+   runner in the disposable Treasury core runner. This rehearsal upgrades only
+   the synthetic execution ledger to v3 and exact tick v4 without calling it;
+   derives catalog in rollback; verifies wrong hash rejection, rollback, exact
+   commit/readback and replay denial, existing ledger and queue counts unchanged.
 3. Separately admit exact tick successor (current v4, only replace the Treasury
    v2 call with v3). Preserve NBP/BLS branches, dispatch order, lock keys,
    scheduler job and ACL. Prove 3-route regression, natural slot and rollback
