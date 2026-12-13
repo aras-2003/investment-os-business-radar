@@ -13,7 +13,7 @@ if __package__:
     from scripts.check_bronze_schema import schema_profile_valid
     from scripts.check_control_claim import claim_profile_valid
     from scripts.check_control_runtime import runtime_profile_valid
-    from scripts.process_profiles import append_profile_valid, pure_profile_valid
+    from scripts.process_profiles import PURE_BATCH, PURE_PLPGSQL, append_profile_valid, pure_profile_valid
     from scripts.repository_layout import application_source_paths
 else:
     from check_bls_gold import profile_valid as gold_view_valid
@@ -21,7 +21,7 @@ else:
     from check_bronze_schema import schema_profile_valid
     from check_control_claim import claim_profile_valid
     from check_control_runtime import runtime_profile_valid
-    from process_profiles import append_profile_valid, pure_profile_valid
+    from process_profiles import PURE_BATCH, PURE_PLPGSQL, append_profile_valid, pure_profile_valid
     from repository_layout import application_source_paths
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -177,6 +177,7 @@ def validate_migrations(ledger, registry, contents, tracked):
         row["id"]: row for row in registry["processes"] if isinstance(row, dict) and "id" in row
     }
     seen, paths, latest = set(), set(), {}
+    prior_entries = {}
     for row in rows:
         if not isinstance(row, dict):
             errors.append("Malformed migration entry")
@@ -223,6 +224,23 @@ def validate_migrations(ledger, registry, contents, tracked):
             or previous["id"] not in (deps if isinstance(deps, list) else [])
         ):
             errors.append("Process versions must increase and depend on predecessor")
+        if contract.get("test_profile") == PURE_BATCH:
+            closure = [prior_entries.get(dep) for dep in deps]
+            if any(dep is None for dep in closure):
+                errors.append("Missing qualified batch dependency")
+            else:
+                called = {
+                    dep["process_id"]: dep["contract"]["implementation"]
+                    for dep in closure
+                    if dep["process_id"] != process_id
+                }
+                if called != contract["dependency_calls"] or any(
+                    dep["contract"].get("test_profile") not in {PURE_BATCH, PURE_PLPGSQL}
+                    or not pure_profile_valid(dep["contract"])
+                    for dep in closure
+                ):
+                    errors.append("Batch dependency identity or pure scope mismatch")
+        prior_entries[key] = row
         latest[process_id] = row
         if row.get("sha256") != hashlib.sha256(contents[path]).hexdigest():
             errors.append("Migration content digest mismatch")
