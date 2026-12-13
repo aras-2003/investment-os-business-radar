@@ -68,7 +68,9 @@ def decode_original(encoded, expected):
 
 def load_originals(directory):
     captures = [
-        decode_original((directory / (expected[0][0].isoformat() + ".pdf.b64")).read_bytes(), expected)
+        decode_original(
+            (directory / (expected[0][0].isoformat() + ".pdf.b64")).read_bytes(), expected
+        )
         for expected in CAPTURES
     ]
     summary = coverage([item[1] for item in captures])
