@@ -1,0 +1,24 @@
+{
+  "status": "DRAFT_P07_ADMISSION_REQUIRED",
+  "process_id": "P07_TO_ASSIGN",
+  "migration_id": "P07_TO_ASSIGN",
+  "layer": "silver",
+  "type": "TRANSFORM",
+  "class": "atomic",
+  "implementation": "investment_os_internal.br_silver_eodhd_decode_close_v1",
+  "source": "business-radar/silver/market-data/eodhd/decode_close_v1.sql",
+  "sha256": "53ed3747ba63187cd2599a39dab58d24ab1cdfc63065ad727a55fa98d3d563c0",
+  "test": "tests/fixtures/eodhd_decode_close_parity.sql",
+  "test_sha256": "7400cdad762b5e6f3f94c20f5dcc0fb00aa025f94c2410b36834be6a789d6598",
+  "input": "original UTF-8 response bytes, digest, exact trusted exchange calendar (200-260 dates)",
+  "output": "DECODED_NOT_QUALIFIED, two closing-price series and canonical digests; no OHLV output, NULL on malformed input",
+  "resource_budget": {
+    "max_bytes": 1048576,
+    "max_sessions": 260,
+    "relation_reads": 0,
+    "writes": 0,
+    "network_calls": 0
+  },
+  "evidence": "Hosted TEST schema-remapped rollback, synthetic negative fixtures and five actual retained bodies, ten exact independently stored vintage digests, 1259 session pairs. No new HTTP.",
+  "remaining": "P07 admission and trusted binding; preserve existing ingestion plan, independent anchors, reviewed adjustment events, provider identity, quota and pair gating. Decoded series alone are never approved."
+}
