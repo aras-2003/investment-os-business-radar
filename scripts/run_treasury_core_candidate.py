@@ -185,6 +185,9 @@ def run():
         sql("SELECT count(*) FROM investment_os_internal.br_control_execution_v1;", "0")
         sql("SELECT count(*) FROM net.mock_queue;", "0")
         print("PASS: disabled Treasury route, target-bound anon, rollback and replay rejection")
+        sql(read_commit_file(commit, "tests/fixtures/treasury_warsaw_cadence.sql").decode())
+        sql("SELECT count(*) FROM investment_os_internal.br_control_execution_v1;", "0")
+        print("PASS: Warsaw slot boundary, DST, shared ledger and legacy compatibility")
         rehearse_smoke(sql, commit, expected, route_extra)
     finally:
         subprocess.run(["docker", "rm", "-f", NAME], capture_output=True, timeout=15)
