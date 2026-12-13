@@ -1,0 +1,41 @@
+{
+  "status": "DRAFT_P07_ADMISSION_REQUIRED",
+  "process_id": "P07_TO_ASSIGN",
+  "migration_id": "P07_TO_ASSIGN",
+  "layer": "silver",
+  "type": "VALIDATE",
+  "class": "atomic",
+  "implementation": "investment_os_internal.br_silver_eodhd_prepare_current_v1",
+  "artifacts": [
+    {
+      "path": "business-radar/silver/market-data/eodhd/prepare_current_v1.sql",
+      "sha256": "8df124b9672ac7bf4b65780e99c49d05e4fa17fa9b7b89c78e38d6c358f89d33"
+    },
+    {
+      "path": "tests/fixtures/eodhd_prepare_current_dependencies.sql",
+      "sha256": "2255da82620e55c7fd13c78f665387611cb1fbcff521da4b720a2ecc20a85948"
+    },
+    {
+      "path": "tests/fixtures/eodhd_prepare_current_parity.sql",
+      "sha256": "1264de374eac0035a459107f7c3e25b60103a09034a641679995587cc713c8e1"
+    }
+  ],
+  "input": "Trusted bound capture UUID, exact symbol and window, explicit as_of, previously qualified worker selection",
+  "output": "READY_FOR_EXISTING_QUALIFICATION_NOT_PUBLISHED or null. Pair only; do not treat as write authorization.",
+  "depends_on": [
+    "shared Bronze capture",
+    "existing ingestion plan",
+    "existing expected calendar",
+    "P01 byte decoder",
+    "separately admitted worker capture binding"
+  ],
+  "resource_budget": {
+    "max_sessions": 260,
+    "max_bytes": 1048576,
+    "writes": 0,
+    "network_calls": 0
+  },
+  "proposed_profile": "EODHD_CURRENT_EOD_V1; credential-free URL with order=a retained as canonical request metadata; P07 admission required",
+  "evidence": "Synthetic hosted TEST PASS, rollback clean. Tests doubles for plan and calendar, not real source authorization.",
+  "remaining": "Use existing independently checked identity and captureSeries, then existing atomic ingestion function; trusted ticket/receipt/quotas and target runtime admission remain open. No change to scheduler or grants."
+}
