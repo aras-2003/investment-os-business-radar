@@ -433,35 +433,35 @@
       "layer": "control-plane",
       "type": "SCHEMA",
       "class": "atomic",
-      "purpose": "Add bounded BLS single-response execution with a fixed three-occurrence scope.",
-      "algorithm": "Preserve Edge claim and NBP pair transport; add BLS-only DIRECT_SINGLE, sorted three occurrence IDs, expected period and reference, guarded immutable scope and existing cross-request exclusion.",
-      "version": "3.0.0",
+      "purpose": "Extend existing execution ledger with four bounded ETFIQ page process identities.",
+      "algorithm": "Preserve v3 transports and global request uniqueness; add direct page scope columns and exact transport and terminal constraints; separate immutable guard is mandatory.",
+      "version": "4.0.0",
       "depends_on": [],
-      "source": "business-radar/control-plane/audit/execution_schema_v3.sql",
+      "source": "business-radar/control-plane/audit/execution_schema_v4.sql",
       "implementation": "investment_os_internal.br_control_execution_v1",
       "input_contract": {
-        "schema": "Exact existing execution schema v2, no pending executions at deployment."
+        "schema": "Exact v3 shared execution ledger."
       },
       "output_contract": {
-        "relation": "Same execution ledger, nullable scope for preexisting transports, explicit immutable BLS three-occurrence scope."
+        "relation": "Same private execution relation, four ETFIQ process identities, bounded page scope."
       },
-      "scope": "Non-activating additive schema, no request, route, schedule, grant or publication.",
-      "trigger": "Reviewed TEST migration only.",
+      "scope": "TEST only; no dispatch, provider authority, grants or activation.",
+      "trigger": "Reviewed TEST-only DDL together with ETFIQ terminal guard.",
       "side_effects": [
         "extend_execution_scope"
       ],
-      "lineage": "Request ID, release date and period, three occurrence IDs and release reference remain bound to execution.",
-      "idempotency": "Versioned successor to v2, execute once; terminal update cannot alter scope.",
+      "lineage": "Request identity, slot, immutable dispatch key and occurrence scope; event remains separate.",
+      "idempotency": "Versioned successor to exact v3, apply once after target catalog verification.",
       "resource_budget": {
         "max_formatted_loc": 100,
         "relation_reads": 0,
         "writes": 0,
         "network_calls": 0
       },
-      "test": "tests/fixtures/control_execution_bls_scope_parity.sql",
+      "test": "tests/fixtures/etfiq_execution_schema_v4_parity.sql",
       "status": "PILOT_NOT_CONNECTED",
-      "transaction_boundary": "Atomic DDL replacement and existing row validation; no role or scheduler changes.",
-      "test_profile": "control_execution_schema_v3"
+      "transaction_boundary": "Schema and guard must be qualified together; atomic migration; no active route.",
+      "test_profile": "control_execution_schema_v4"
     },
     {
       "id": "C.SHARED.CLAIM.001",
@@ -2057,6 +2057,45 @@
       "test": "tests/fixtures/dol_history_research_schema_parity.sql",
       "status": "PILOT_NOT_CONNECTED",
       "test_profile": "dol_history_silver_schema_v1"
+    },
+    {
+      "class": "atomic",
+      "type": "SCHEMA",
+      "status": "PILOT_NOT_CONNECTED",
+      "layer": "control-plane",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 2,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "id": "C.ETFIQ.GUARD.001",
+      "version": "1.0.0",
+      "source": "business-radar/control-plane/audit/etfiq_terminal_guard_v1.sql",
+      "implementation": "investment_os_internal.br_control_guard_etfiq_scope_v1",
+      "purpose": "Reject unbound or incorrect ETFIQ terminal success and freeze dispatch scope.",
+      "algorithm": "Validate canonical bounded scope; require exact event/request/capture, page URL, profile and clock order for success; prohibit event-bearing failure and terminal mutation.",
+      "input_contract": {
+        "schema": "Exact v4 execution ledger, shared capture and retrieval event relations."
+      },
+      "output_contract": {
+        "trigger": "Valid transition or exception; no data write by guard."
+      },
+      "depends_on": [
+        "C.SHARED.EXECUTION.001",
+        "C.SHARED.RETRIEVAL.001",
+        "B.SHARED.CAPTURE.001"
+      ],
+      "scope": "ETFIQ direct page only; no generic event writer, transport attestation, grants or route.",
+      "trigger": "Before insert/update, TEST-only until protected activation.",
+      "side_effects": [
+        "create_etfiq_terminal_guard"
+      ],
+      "lineage": "Exact page/capture/request identity and ordered retrieval/recording/terminal timestamps.",
+      "idempotency": "Immutable terminal rows, exact schema create-only.",
+      "transaction_boundary": "Runs in caller transaction; rejects invalid transition before update.",
+      "test": "tests/fixtures/p07_etfiq_terminal_guard_parity.sql",
+      "test_profile": "etfiq_terminal_guard_schema_v1"
     }
   ],
   "contract_schema_version": 1
