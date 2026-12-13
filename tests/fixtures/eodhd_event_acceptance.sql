@@ -2,10 +2,14 @@
 -- from independently verified private finalizer evidence; missing settings fail closed.
 -- PASS_DB_READBACK does not authenticate transport, quota binding or protected release.
 WITH params AS MATERIALIZED (
-    SELECT nullif(current_setting('br_p01.execution_id',true),'')::uuid execution_id, nullif(current_setting('br_p01.process_id',true),'')::text process_id,
-        nullif(current_setting('br_p01.request_id',true),'')::bigint request_id, nullif(current_setting('br_p01.symbol',true),'')::text symbol,
-        nullif(current_setting('br_p01.body_sha256',true),'')::text body_sha256, nullif(current_setting('br_p01.retrieved_at',true),'')::timestamptz retrieved_at,
-        nullif(current_setting('br_p01.expected_status',true),'')::text expected_status, nullif(current_setting('br_p01.as_of',true),'')::timestamptz as_of
+    SELECT nullif(current_setting('br_p01.execution_id',true),'')::uuid execution_id,
+        nullif(current_setting('br_p01.process_id',true),'')::text process_id,
+        nullif(current_setting('br_p01.request_id',true),'')::bigint request_id,
+        nullif(current_setting('br_p01.symbol',true),'')::text symbol,
+        nullif(current_setting('br_p01.body_sha256',true),'')::text body_sha256,
+        nullif(current_setting('br_p01.retrieved_at',true),'')::timestamptz retrieved_at,
+        nullif(current_setting('br_p01.expected_status',true),'')::text expected_status,
+        nullif(current_setting('br_p01.as_of',true),'')::timestamptz as_of
 ), bound AS (
     SELECT r.*,s.instrument_id,s.raw_code,s.adjusted_code,s.raw_revision,s.adjusted_revision,
         s.status,s.session_count,s.facts_written,s.recorded_at result_at,c.body,p.as_of
