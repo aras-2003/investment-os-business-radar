@@ -212,6 +212,7 @@ def main(argv=None):
                     "NBP_HISTORY",
                     "NBP_DAILY_CORE",
                     "NBP_DAILY_ACTIVATION",
+                    "BLS_CURRENT_ACTIVATION",
                 }
                 and run.get("display_title") != f"{package} deploy"
             ):
