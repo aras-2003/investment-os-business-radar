@@ -36,7 +36,11 @@ def run_smoke(commit, execute, check_main, *, sleep=time.sleep, clock=time.monot
     bound = ("-v", f"execution_id={ident}")
     deadline = clock() + POLL_BUDGET
     for _ in range(POLL_COUNT):
+        if clock() > deadline:
+            break
         check_main(commit)
+        if clock() > deadline:
+            break
         state = terminal_status(execute(make_finalize(), *bound))
         if state == "SUCCEEDED":
             return validate_readback(execute(make_readback(), *bound), ident)

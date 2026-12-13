@@ -45,9 +45,7 @@ class SmokeReleaseTests(unittest.TestCase):
         self.sleep = Mock()
 
     def run_candidate(self, execute):
-        return run_smoke(
-            COMMIT, execute, self.check_main, sleep=self.sleep, clock=lambda: 0
-        )
+        return run_smoke(COMMIT, execute, self.check_main, sleep=self.sleep, clock=lambda: 0)
 
     def test_private_identity(self):
         validate_evidence(self.evidence, COMMIT, self.candidate, self.now)
