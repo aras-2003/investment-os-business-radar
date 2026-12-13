@@ -13,7 +13,12 @@ if __package__:
     from scripts.check_bronze_schema import schema_profile_valid
     from scripts.check_control_claim import claim_profile_valid
     from scripts.check_control_runtime import runtime_profile_valid
-    from scripts.process_profiles import PURE_BATCH, PURE_PLPGSQL, append_profile_valid, pure_profile_valid
+    from scripts.process_profiles import (
+        PURE_BATCH,
+        PURE_PLPGSQL,
+        append_profile_valid,
+        pure_profile_valid,
+    )
     from scripts.repository_layout import application_source_paths
 else:
     from check_bls_gold import profile_valid as gold_view_valid
