@@ -1,6 +1,7 @@
 """DOL_HISTORY protected release candidate renderer; no execution or credentials."""
 
 import json
+
 from scripts.dol_history_package import (
     CATALOG,
     HEX,
@@ -98,10 +99,14 @@ def readback_sql():
 
 def expected_readback():
     return {
-        "bronze": [[url, digest, size, stamp, digest]
-                   for (_, url, size, digest, _), stamp in zip(CAPTURES, STAMPS, strict=True)],
-        "editions": [[report[0].isoformat(), 54, rows_digest]
-                     for report, _, _, _, rows_digest in CAPTURES],
+        "bronze": [
+            [url, digest, size, stamp, digest]
+            for (_, url, size, digest, _), stamp in zip(CAPTURES, STAMPS, strict=True)
+        ],
+        "editions": [
+            [report[0].isoformat(), 54, rows_digest]
+            for report, _, _, _, rows_digest in CAPTURES
+        ],
         "rows": 108,
         "weeks": 103,
         "invalid": 0,
@@ -127,8 +132,11 @@ def render(base, silver, captures, manifest, fingerprint, tick_digest, target_ca
         raise ValueError("DOL_HISTORY_TARGET_CATALOG")
     check = json.dumps(dict(expected_readback(), catalog=target_catalog), separators=(",", ":"))
     final_check = (
-        "DO $release$ BEGIN IF (" + readback_sql().rstrip(";")
-        + ") IS DISTINCT FROM '" + check + "'::jsonb "
+        "DO $release$ BEGIN IF ("
+        + readback_sql().rstrip(";")
+        + ") IS DISTINCT FROM '"
+        + check
+        + "'::jsonb "
         + "OR pg_database_size(current_database())>500000000 "
         + "THEN RAISE EXCEPTION 'DOL_HISTORY_RELEASE_READBACK'; END IF; END; $release$;\n"
     )
