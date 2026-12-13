@@ -28,7 +28,7 @@ BEGIN
     INSERT INTO investment_os_internal.br_bronze_capture_v1
         (source_profile,source_url,retrieved_at,media_type,parser_version,body)
     VALUES('US_TREASURY_STATIC','https://home.treasury.gov/sites/default/files/interest-rates/yield.xml',t,
-        'application/xml','1.0.0',convert_to('<synthetic/>','UTF8')) RETURNING capture_id INTO raw;
+        'application/xml','1.0.0',convert_to('<synthetic-p07-etfiq-guard/>','UTF8')) RETURNING capture_id INTO raw;
     BEGIN
         UPDATE investment_os_internal.br_control_execution_v1
         SET state='SUCCEEDED',finished_at=clock_timestamp(),result_ref=c WHERE execution_id=e;
