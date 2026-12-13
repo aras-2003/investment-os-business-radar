@@ -1,0 +1,29 @@
+-- Exact existing NBP/legacy receipt routes must survive; no activation, no receipt writes.
+DO $guard$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_trigger
+        WHERE tgrelid='public.decision_radar_ingestion_receipts'::regclass
+          AND tgname='decision_radar_bind_auto_worker_receipt_v1' AND tgenabled='O'
+          AND pg_get_triggerdef(oid)=
+          'CREATE TRIGGER decision_radar_bind_auto_worker_receipt_v1 BEFORE INSERT '
+          ||'ON public.decision_radar_ingestion_receipts FOR EACH ROW '
+          ||'WHEN ((new.run_key !~~ ''AUTO-NBP-PAIR-%''::text)) '
+          ||'EXECUTE FUNCTION radar_runtime.bind_worker_receipt_v1()')
+       OR (SELECT count(*) FROM pg_trigger WHERE tgrelid='public.decision_radar_ingestion_receipts'::regclass
+          AND tgname IN ('br_nbp_bind_pair_success_v1','br_nbp_bind_pair_failure_v1') AND tgenabled='O')<>2
+       OR EXISTS (SELECT 1 FROM public.decision_radar_ingestion_receipts WHERE run_key LIKE 'AUTO-BLS-SINGLE-%')
+    THEN RAISE EXCEPTION 'BLS_RECEIPT_ROUTE_BASELINE'; END IF;
+END;
+$guard$;
+CREATE OR REPLACE TRIGGER decision_radar_bind_auto_worker_receipt_v1
+BEFORE INSERT ON public.decision_radar_ingestion_receipts
+FOR EACH ROW WHEN (NEW.run_key NOT LIKE 'AUTO-NBP-PAIR-%' AND NEW.run_key NOT LIKE 'AUTO-BLS-SINGLE-%')
+EXECUTE FUNCTION radar_runtime.bind_worker_receipt_v1();
+CREATE TRIGGER br_bls_bind_single_success_v1
+BEFORE INSERT ON public.decision_radar_ingestion_receipts
+FOR EACH ROW WHEN (NEW.run_key LIKE 'AUTO-BLS-SINGLE-%' AND NEW.status<>'FAILED')
+EXECUTE FUNCTION investment_os_internal.br_bls_bind_single_receipt_v1();
+CREATE TRIGGER br_bls_bind_single_failure_v1
+BEFORE INSERT ON public.decision_radar_ingestion_receipts
+FOR EACH ROW WHEN (NEW.run_key LIKE 'AUTO-BLS-SINGLE-%' AND NEW.status='FAILED')
+EXECUTE FUNCTION investment_os_internal.br_bls_bind_single_failure_v1();
