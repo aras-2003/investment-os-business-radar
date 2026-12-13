@@ -304,3 +304,19 @@ required before merge. The actual immutable originals and private release
 evidence remain outside public Git; protected deployment and the guarded
 data replay package are separate. No runtime, scheduler, grants or production
 authorization.
+
+## P07 ETFIQ execution and terminal guard (TEST-only proposal)
+
+Separate exact v4 transport DDL (73 lines) from the exact ETFIQ trigger
+guard (86 lines). Both are atomic schema artifacts, not activation.
+All v3 transport constraints remain. Four fixed ETFIQ page process IDs
+are reserved only with an immutable, canonical, bounded occurrence scope.
+The terminal guard requires execution/request/event/capture correspondence,
+the fixed process-to-page URL, computed media/parser identity and ordered
+acquisition and recording times. It forbids a successful transition with a
+foreign page/source, a failure after successful retrieval, and terminal
+mutation. A trusted transport adapter must separately establish the actual
+response; the guard does not attest caller-supplied digests. Both schema
+profiles must be rehearsed together in the existing isolated runner.
+No scheduler, route, rights, generic event API, canonical writes or PROD
+activation. Explicit owner review of this narrow qualification is required.
