@@ -126,14 +126,19 @@ def make_dispatch(commit):
 
 
 def make_finalize():
-    return (
-        "BEGIN;\n" + SETUP + TARGET + PREFIX + AFTER_BASE + BIND + FINALIZE + "COMMIT;\n"
-    )
+    return "BEGIN;\n" + SETUP + TARGET + PREFIX + AFTER_BASE + BIND + FINALIZE + "COMMIT;\n"
 
 
 def make_readback():
     return (
-        "BEGIN READ ONLY;\n" + SETUP + TARGET + PREFIX + AFTER_BASE + BIND + READBACK + "ROLLBACK;\n"
+        "BEGIN READ ONLY;\n"
+        + SETUP
+        + TARGET
+        + PREFIX
+        + AFTER_BASE
+        + BIND
+        + READBACK
+        + "ROLLBACK;\n"
     )
 
 
