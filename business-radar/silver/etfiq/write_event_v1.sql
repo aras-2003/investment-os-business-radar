@@ -118,7 +118,7 @@ BEGIN
         )
         SELECT count(*) FILTER(WHERE status='SAVED_VERIFIED') INTO written FROM receipts;
     END IF;
-    PERFORM investment_os_internal.br_silver_etfiq_verify_receipts_v1(p_execution_id,bound,event_at,stamp);
+    PERFORM investment_os_internal.br_silver_etfiq_verify_receipts_v1(p_execution_id,bound,event_at,clock_timestamp());
     SELECT count(*) FILTER(WHERE status='SAVED_VERIFIED'),count(*) FILTER(WHERE status='NO_NEW_DATA'),
         count(*) FILTER(WHERE status='FAILED') INTO saved,matched,failed
     FROM public.decision_radar_ingestion_receipts WHERE run_key=run_id AND source_provider=provider;
