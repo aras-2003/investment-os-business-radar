@@ -50,11 +50,12 @@ BEGIN
         retrieved := ts+(variant-1)*interval '10 seconds';
         INSERT INTO investment_os_internal.br_control_execution_v1 VALUES(
             eid,'SUCCEEDED','EDGE_CLAIM',retrieved-interval '1 second',retrieved+interval '5 seconds',
-            retrieved+interval '2 seconds',cap,NULL);
+            retrieved+interval '2 seconds',cap,NULL,
+            variant,retrieved-interval '2 seconds','B.SYNTH.CAPTURE.001');
         IF investment_os_internal.br_eodhd_record_retrieval_v1(
             eid,sym,first_day,target,retrieved,sha)<>1 THEN RAISE EXCEPTION 'record event'; END IF;
         -- Synthetic cutoff alignment inside one multi-statement rollback transaction.
-        UPDATE investment_os_internal.br_eodhd_current_retrieval_v1
+        UPDATE investment_os_internal.br_bronze_retrieval_event_v1
             SET recorded_at=retrieved+interval '3 seconds' WHERE execution_id=eid;
         proof := investment_os_internal.br_silver_eodhd_publish_event_v1(eid,selected);
         IF variant=1 THEN
@@ -77,7 +78,7 @@ BEGIN
             THEN RAISE EXCEPTION 'publication replay'; END IF;
     END LOOP;
     IF (SELECT count(*) FROM investment_os_internal.br_bronze_capture_v1)<>1
-        OR (SELECT count(*) FROM investment_os_internal.br_eodhd_current_retrieval_v1)<>2
+        OR (SELECT count(*) FROM investment_os_internal.br_bronze_retrieval_event_v1)<>2
         OR (SELECT count(*) FROM investment_os_internal.br_eodhd_current_result_v1)<>2
         OR (SELECT count(*) FROM public.decision_radar_scoped_raw_facts)<>2*n
         OR (SELECT count(*) FROM investment_os_internal.eodhd_vintage_receipts)<>2
