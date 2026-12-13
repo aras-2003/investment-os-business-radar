@@ -9,6 +9,7 @@ WITH clock AS MATERIALIZED (
         'WSML.LSE','XDWT.LSE','CLD.WAR','DIG.WAR']) AS s(symbol)
 ), authority AS (
     SELECT e.symbol,count(g.indicator_code) AS approved_series,
+        count(DISTINCT g.indicator_code) AS distinct_series,
         count(DISTINCT g.instrument_id) AS identities,count(DISTINCT g.currency) AS currencies
     FROM expected_scope e
     LEFT JOIN (
@@ -25,9 +26,13 @@ WITH clock AS MATERIALIZED (
                 AND g.indicator_code IN ('DR_SCOPE_PL_PRICE_CLOSE_RAW','DR_SCOPE_PL_PRICE_CLOSE_ADJ')))
     ) g ON g.provider_symbol=e.symbol
     GROUP BY e.symbol
-), pairs AS MATERIALIZED (
-    SELECT a.symbol,a.status,a.price_date,a.raw_vintage,a.adjusted_vintage,cardinality(a.dates) AS sessions
+), pair_rows AS MATERIALIZED (
+    SELECT a.symbol,a.status,a.price_date,cardinality(a.dates) AS sessions,
+        count(*) OVER(PARTITION BY a.symbol) AS pair_count,
+        row_number() OVER(PARTITION BY a.symbol ORDER BY a.status,a.price_date) AS rn
     FROM clock c CROSS JOIN LATERAL investment_os_internal.br_silver_eodhd_approved_pair_v1(c.as_of) a
+), pairs AS (
+    SELECT symbol,status,price_date,sessions,pair_count FROM pair_rows WHERE rn=1
 ), calendar AS (
     SELECT e.symbol,d.days[cardinality(d.days)] AS target_session
     FROM expected_scope e CROSS JOIN clock c
@@ -39,7 +44,9 @@ WITH clock AS MATERIALIZED (
     SELECT e.symbol,e.venue,k.target_session,(p.price_date#>>'{}')::date AS latest_session,
         p.sessions,a.approved_series,
         CASE
-            WHEN a.approved_series<>2 OR a.identities<>1 OR a.currencies<>1 THEN 'SOURCE_AUTHORITY_HOLD'
+            WHEN a.approved_series<>2 OR a.distinct_series<>2 OR a.identities<>1 OR a.currencies<>1
+                THEN 'SOURCE_AUTHORITY_HOLD'
+            WHEN p.pair_count>1 THEN 'PAIR_IDENTITY_HOLD'
             WHEN k.target_session IS NULL THEN 'CALENDAR_HOLD'
             WHEN p.status='QUALIFIED_AT_READER_TARGET'
                 AND (p.price_date#>>'{}')::date=k.target_session
@@ -76,7 +83,8 @@ SELECT jsonb_build_object(
     'due_pairs',(SELECT count(*) FROM per_symbol WHERE data_state='REFRESH_DUE'),
     'held_pairs',(SELECT count(*) FROM per_symbol WHERE data_state NOT IN ('CURRENT','REFRESH_DUE')),
     'symbols',(SELECT jsonb_agg(to_jsonb(s) ORDER BY s.venue,s.symbol) FROM per_symbol s),
-    'legacy_transport',to_jsonb(o),
+    'legacy_transport',to_jsonb(o)||jsonb_build_object('state',CASE
+        WHEN o.holds>0 OR o.overdue>0 THEN 'HOLD' WHEN o.pending>0 THEN 'PENDING' ELSE 'NO_OPEN_HOLD' END),
     'local_quota',q.local_quota,
     'gpw_plan',jsonb_build_object('status',g.plan->>'status',
         'dispatch_enabled',g.plan->'dispatch_enabled',
