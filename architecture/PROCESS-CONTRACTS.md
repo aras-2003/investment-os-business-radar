@@ -240,3 +240,22 @@ new source rights, raw HTML retention, capture persistence, a route, a
 scheduler or canonical writes. The shared writer/capture profile and actual
 trusted response lineage remain separate. Final shared registry merge is
 coordinated by P07 and requires successful CI and reviewed exact artifacts.
+
+## Shared market capture schema qualification (proposed TEST only)
+
+The exact v6 capture constraint preserves every v5 source predicate and
+adds only four fixed ETFIQ page URLs with a derived-computed JSON media
+type, parser version 1.0.0 and 64 KiB cap. This is storage shape, not
+source authority or validation of contents; the licensed-field gate and
+trusted finalizer remain mandatory. No EODHD raw-retention authorization.
+
+One shared retrieval event relation is cross-cutting Control Plane audit
+metadata for a single-response execution, not a fourth data layer or a
+second scheduler. An execution and unique request identify an event;
+capture FK links deduplicated content. Response hash basis distinguishes
+original entity bytes and decoded HTTP text. The exact source-specific
+linker must validate the correspondence of execution/request/capture,
+actual response, authorization and timestamps in a locked transaction.
+Foreign keys do not prove that authority. No grants, transport admission,
+writer, canonical publication or first cutover. The existing exact schema
+runner and ledger remain mandatory; no generalized schema exemption.

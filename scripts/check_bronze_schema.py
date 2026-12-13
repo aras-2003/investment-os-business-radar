@@ -398,7 +398,142 @@ SCOPE_PROFILE = "bronze_capture_schema_scope_v2"
 BLS_SCOPE_PROFILE = "bronze_capture_schema_scope_v3"
 NBP_SCOPE_PROFILE = "bronze_capture_schema_scope_v4"
 CURRENT_SCOPE_PROFILE = "bronze_capture_schema_scope_v5"
+# Exact source-scope successor; preserve the entire reviewed v5 predicate.
+EXPECTED_ETFIQ_SCOPE = (
+    EXPECTED_CURRENT_SCOPE.removesuffix("    );\n").replace(
+        "-- Cumulative scope v5: preserve v4 and add only BLS current and NBP daily profiles.",
+        "-- Cumulative scope v6: preserve v5 and add only computed ETFIQ page storage.",
+        1,
+    )
+    + """        OR (
+            source_profile = 'ETFIQ_COMPUTED_PAGE_V1'
+            AND source_url IN (
+                'https://etfiq.com/markets/sectors/',
+                'https://etfiq.com/markets/',
+                'https://etfiq.com/funds/rsp/technical/',
+                'https://etfiq.com/funds/spy/technical/'
+            )
+            AND media_type = 'application/vnd.br.etfiq-computed+json'
+            AND parser_version = '1.0.0'
+            AND octet_length(body) BETWEEN 1 AND 65536
+        )
+    );
+"""
+)
+EXPECTED_RETRIEVAL_EVENT = """-- Shared single-response retrieval metadata. No payload, source authority or grants.
+CREATE TABLE investment_os_internal.br_bronze_retrieval_event_v1 (
+    execution_id uuid PRIMARY KEY
+        REFERENCES investment_os_internal.br_control_execution_v1(execution_id),
+    control_request_id bigint NOT NULL UNIQUE CHECK (control_request_id > 0),
+    capture_id uuid NOT NULL
+        REFERENCES investment_os_internal.br_bronze_capture_v1(capture_id),
+    response_sha256 text NOT NULL CHECK (response_sha256 ~ '^[a-f0-9]{64}
+    PROFILE: EXPECTED,
+    SCOPE_PROFILE: EXPECTED_SCOPE,
+    BLS_SCOPE_PROFILE: EXPECTED_BLS_SCOPE,
+    NBP_SCOPE_PROFILE: EXPECTED_NBP_SCOPE,
+    CURRENT_SCOPE_PROFILE: EXPECTED_CURRENT_SCOPE,
+    CONTROL_PROFILE: EXPECTED_CONTROL,
+    CONTROL_PAIR_PROFILE: EXPECTED_CONTROL_PAIR,
+    CONTROL_SINGLE_PROFILE: EXPECTED_CONTROL_SINGLE,
+}
+IDENTITY = "investment_os_internal.br_bronze_capture_v1"
+
+
+def schema_profile_valid(row):
+    budget = row.get("resource_budget", {})
+    if row.get("test_profile") == RETRIEVAL_EVENT_PROFILE:
+        return (
+            row.get("layer") == "control-plane"
+            and row.get("class") == "atomic"
+            and row.get("type") == "SCHEMA"
+            and row.get("implementation") == RETRIEVAL_EVENT_IDENTITY
+            and row.get("status") == "PILOT_NOT_CONNECTED"
+            and row.get("depends_on") == ["B.SHARED.CAPTURE.001", "C.SHARED.EXECUTION.001"]
+            and row.get("side_effects") == ["create_retrieval_event_table"]
+            and isinstance(budget, dict)
+            and all(budget.get(k) == 0 for k in ("relation_reads", "writes", "network_calls"))
+            and type(budget.get("max_formatted_loc")) is int
+            and 18 <= budget["max_formatted_loc"] <= 100
+        )
+    if row.get("test_profile") in {CONTROL_PROFILE, CONTROL_PAIR_PROFILE, CONTROL_SINGLE_PROFILE}:
+        return (
+            row.get("layer") == "control-plane"
+            and row.get("class") == "atomic"
+            and row.get("type") == "SCHEMA"
+            and row.get("implementation") == CONTROL_IDENTITY
+            and row.get("status") == "PILOT_NOT_CONNECTED"
+            and row.get("depends_on") == []
+            and row.get("side_effects")
+            == (
+                ["create_execution_table"]
+                if row["test_profile"] == CONTROL_PROFILE
+                else ["extend_execution_scope"]
+            )
+            and isinstance(budget, dict)
+            and all(budget.get(k) == 0 for k in ("relation_reads", "writes", "network_calls"))
+            and type(budget.get("max_formatted_loc")) is int
+            and 28 <= budget["max_formatted_loc"] <= 100
+        )
+    return (
+        row.get("test_profile") in EXPECTED_BY_PROFILE
+        and row.get("layer") == "bronze"
+        and row.get("class") == "atomic"
+        and row.get("type") == "SCHEMA"
+        and row.get("implementation") == IDENTITY
+        and row.get("status") == "PILOT_NOT_CONNECTED"
+        and row.get("depends_on") == []
+        and row.get("side_effects")
+        == (
+            ["create_capture_table"] if row["test_profile"] == PROFILE else ["extend_capture_scope"]
+        )
+        and isinstance(budget, dict)
+        and all(budget.get(k) == 0 for k in ("relation_reads", "writes", "network_calls"))
+        and type(budget.get("max_formatted_loc")) is int
+        and (26 if row["test_profile"] == PROFILE else 1) <= budget["max_formatted_loc"] <= 100
+    )
+
+
+def schema_paths(ledger):
+    return {
+        entry["path"]: entry["contract"]
+        for entry in ledger["migrations"]
+        if entry["contract"].get("test_profile") in EXPECTED_BY_PROFILE
+    }
+
+
+def check_schema(sql, contract):
+    from pglast import parse_sql
+
+    if not schema_profile_valid(contract):
+        return ["Unqualified Bronze schema contract"]
+    actual = [node.stmt for node in parse_sql(sql)]
+    expected = [node.stmt for node in parse_sql(EXPECTED_BY_PROFILE[contract["test_profile"]])]
+    if actual != expected:
+        return ["Schema DDL differs from reviewed exact shape"]
+    loc = sum(bool(line.strip()) for line in sql.splitlines())
+    if loc > contract["resource_budget"]["max_formatted_loc"]:
+        return ["Bronze schema LOC exceeds budget"]
+    return []
+),
+    response_hash_basis text NOT NULL CHECK (
+        response_hash_basis IN ('ORIGINAL_HTTP_BYTES','DECODED_HTTP_TEXT_UTF8')
+    ),
+    retrieved_at timestamptz NOT NULL,
+    recorded_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    CHECK (isfinite(retrieved_at) AND isfinite(recorded_at) AND retrieved_at <= recorded_at)
+);
+ALTER TABLE investment_os_internal.br_bronze_retrieval_event_v1 ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE investment_os_internal.br_bronze_retrieval_event_v1
+    FROM PUBLIC, anon, authenticated, service_role;
+"""
+ETFIQ_SCOPE_PROFILE = "bronze_capture_schema_scope_v6"
+RETRIEVAL_EVENT_PROFILE = "shared_retrieval_event_schema_v1"
+RETRIEVAL_EVENT_IDENTITY = "investment_os_internal.br_bronze_retrieval_event_v1"
+
 EXPECTED_BY_PROFILE = {
+    ETFIQ_SCOPE_PROFILE: EXPECTED_ETFIQ_SCOPE,
+    RETRIEVAL_EVENT_PROFILE: EXPECTED_RETRIEVAL_EVENT,
     PROFILE: EXPECTED,
     SCOPE_PROFILE: EXPECTED_SCOPE,
     BLS_SCOPE_PROFILE: EXPECTED_BLS_SCOPE,
