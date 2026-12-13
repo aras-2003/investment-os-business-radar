@@ -2640,6 +2640,162 @@
         "transaction_boundary": "Caller transaction; no new scheduler; unknown state aborts.",
         "test_profile": "bounded_control_tick_v4"
       }
+    },
+    {
+      "id": "BR-S-TREASURY-01",
+      "process_id": "S.TREASURY.FACTS.001",
+      "version": "1.0.0",
+      "path": "business-radar/silver/treasury/facts_v1.sql",
+      "sha256": "37b3af5ef709d45c1af5237f047e225926d268023af0bdab36cdcf87dc9a4a5f",
+      "depends_on": [
+        "BR-B-TREASURY-01",
+        "BR-B-SHARED-05"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; later reviewed corrective removal only when no dependent caller. Preserve all captures and canonical facts.",
+      "test": "tests/fixtures/treasury_silver_evidence_parity.sql",
+      "contract": {
+        "id": "S.TREASURY.FACTS.001",
+        "layer": "silver",
+        "type": "TRANSFORM",
+        "class": "domain",
+        "implementation": "investment_os_internal.br_silver_treasury_facts_v1",
+        "source": "business-radar/silver/treasury/facts_v1.sql",
+        "depends_on": [
+          "B.TREASURY.PARSE.001",
+          "B.SHARED.CAPTURE.001"
+        ],
+        "side_effects": [],
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 1,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/treasury_silver_evidence_parity.sql",
+        "purpose": "Read four normalized nominal series from one explicit immutable Bronze capture.",
+        "algorithm": "Require exact source metadata, cutoff for stored capture, valid body hash; reuse parser; emit four typed facts per source date with explicit unknown publication time and no execution authority.",
+        "version": "1.0.0",
+        "input_contract": {
+          "capture_id": "Exact Treasury Bronze capture UUID",
+          "as_of": "Explicit finite timestamptz; stored capture available by cutoff."
+        },
+        "output_contract": {
+          "type": "jsonb",
+          "facts": "Four typed nominal yield facts per source day, capture ID and hash, availability, explicit null published_at and noncanonical flags."
+        },
+        "scope": "Noncanonical private read-only Treasury evidence; no publication, source ownership change, PIT certification or network.",
+        "trigger": "Explicit private read-only call after separate protected admission; no scheduler.",
+        "lineage": "Bronze capture ID, body SHA256, source series, recorded/retrieved/available times; unknown publication remains null.",
+        "idempotency": "Same exact capture and eligible as-of return same evidence; no writes.",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Read only; no source mutation. Install and rehearse in isolated transaction; rollback on failure.",
+        "test_profile": "bounded_treasury_silver_facts_v1"
+      }
+    },
+    {
+      "id": "BR-S-TREASURY-02",
+      "process_id": "S.TREASURY.SPREADS.001",
+      "version": "1.0.0",
+      "path": "business-radar/silver/treasury/spreads_v1.sql",
+      "sha256": "84366ed7b000cdf9fc53c0b82834d24f0faf39f24b4fcd271c6915c7acbe11a1",
+      "depends_on": [
+        "BR-S-TREASURY-01"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; later reviewed corrective removal only when no dependent caller. Preserve all captures and canonical facts.",
+      "test": "tests/fixtures/treasury_silver_evidence_parity.sql",
+      "contract": {
+        "id": "S.TREASURY.SPREADS.001",
+        "layer": "silver",
+        "type": "TRANSFORM",
+        "class": "domain",
+        "implementation": "investment_os_internal.br_silver_treasury_spreads_v1",
+        "source": "business-radar/silver/treasury/spreads_v1.sql",
+        "depends_on": [
+          "S.TREASURY.FACTS.001"
+        ],
+        "side_effects": [],
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 1,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/treasury_silver_evidence_parity.sql",
+        "purpose": "Compute two elementary same-snapshot Treasury yield spreads.",
+        "algorithm": "Group qualified evidence by observation date; subtract 3M and 2Y from 10Y, retain null legs as UNKNOWN; preserve same capture lineage and explicit noncanonical scope.",
+        "version": "1.0.0",
+        "input_contract": {
+          "capture_id": "Exact Treasury Bronze capture UUID",
+          "as_of": "Explicit finite timestamptz; stored capture available by cutoff."
+        },
+        "output_contract": {
+          "type": "jsonb",
+          "facts": "Two spreads per source day, percentage_points, same capture lineage, no certified PIT or canonical ingest."
+        },
+        "scope": "Private shadow arithmetic only; no canonical spread, score, publication or network.",
+        "trigger": "Explicit private read-only call after separate protected admission; no scheduler.",
+        "lineage": "Bronze capture ID, body SHA256, source series, recorded/retrieved/available times; unknown publication remains null.",
+        "idempotency": "Same exact capture and eligible as-of return same evidence; no writes.",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Read only; no source mutation. Install and rehearse in isolated transaction; rollback on failure.",
+        "test_profile": "bounded_treasury_silver_spreads_v1"
+      }
+    },
+    {
+      "id": "BR-C-TREASURY-03",
+      "process_id": "C.TREASURY.SILVER.001",
+      "version": "1.0.0",
+      "path": "business-radar/control-plane/orchestration/read_treasury_silver_v1.sql",
+      "sha256": "703559a4daf94d0f22484658d36e516a56ea7b2edab673e66c8ed98848eb1af8",
+      "depends_on": [
+        "BR-C-SHARED-11",
+        "BR-S-TREASURY-01",
+        "BR-S-TREASURY-02"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; later reviewed corrective removal only when no dependent caller. Preserve all captures and canonical facts.",
+      "test": "tests/fixtures/treasury_silver_evidence_parity.sql",
+      "contract": {
+        "id": "C.TREASURY.SILVER.001",
+        "layer": "control-plane",
+        "type": "VALIDATE",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_control_read_treasury_silver_v1",
+        "source": "business-radar/control-plane/orchestration/read_treasury_silver_v1.sql",
+        "depends_on": [
+          "C.SHARED.EXECUTION.001",
+          "S.TREASURY.FACTS.001",
+          "S.TREASURY.SPREADS.001"
+        ],
+        "side_effects": [],
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 3,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/treasury_silver_evidence_parity.sql",
+        "purpose": "Bind one successful Treasury execution to the private Silver facts and spreads.",
+        "algorithm": "Require successful exact Edge-claim terminal execution within cutoff, resolve capture identity and verify storage predates completion, call both registered Silver units and attach immutable execution lineage.",
+        "version": "1.0.0",
+        "input_contract": {
+          "execution_id": "Exact successful Treasury execution UUID",
+          "as_of": "Explicit finite timestamptz; terminal and capture evidence available by cutoff."
+        },
+        "output_contract": {
+          "type": "jsonb",
+          "facts": "Execution-bound normalized facts and same-date spreads with capture, source, execution and availability lineage; no certified PIT or canonical ingest."
+        },
+        "scope": "Private evidence binding only; no scheduler, dispatch, publication, source ownership change or writes.",
+        "trigger": "Explicit private read-only call after separate protected admission; no scheduler.",
+        "lineage": "Execution ID, Bronze capture ID, SHA256, source series and stored completion/capture timestamps.",
+        "idempotency": "Same exact execution and eligible cutoff return same bound evidence; no writes.",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Read only; no source mutation. Install and rehearse in isolated transaction; rollback on failure.",
+        "test_profile": "bounded_treasury_silver_binding_v1"
+      }
     }
   ]
 }
