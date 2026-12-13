@@ -3,6 +3,7 @@ import json
 import subprocess
 import unittest
 from contextlib import ExitStack
+from datetime import datetime, timezone
 from unittest.mock import patch
 
 from scripts.deploy_dol_history import main
@@ -12,6 +13,7 @@ from scripts.dol_history_release_inputs import (
     MANIFEST_COMMIT,
     candidate_digest,
     read_private,
+    validate_evidence,
 )
 from scripts.release_evidence import digest
 
@@ -57,7 +59,7 @@ class DOLProtectedExecutorTests(unittest.TestCase):
         rollback = "BEGIN; ROLLBACK;"
         forward = "BEGIN; COMMIT;"
         evidence = {
-            "test_catalog_sha256": baseline,
+            "prod_baseline_catalog_sha256": baseline,
             "live_tick_sha256": "e" * 64,
             "target_catalog_sha256": target,
             "rollback_sql_sha256": digest(rollback.encode()),
@@ -146,3 +148,51 @@ class DOLProtectedExecutorTests(unittest.TestCase):
                 result, events, _ = self.execute_case(mode=mode)
                 self.assertEqual(result, 1)
                 self.assertEqual(events, expected)
+
+
+class DOLReleaseEvidenceIdentityTests(unittest.TestCase):
+    def evidence(self):
+        from scripts.dol_history_release import SCOPE
+        from scripts.dol_history_release_inputs import REVIEWS
+
+        return {
+            "scope": SCOPE,
+            "commit": "a" * 40,
+            "candidate_sha256": "b" * 64,
+            "capture_commit": ARCHIVE_COMMIT,
+            "manifest_commit": MANIFEST_COMMIT,
+            "baseline_scope_version": 5,
+            "target_scope": "DOL_ONLY_V5_PLUS_HISTORY",
+            "hosted_test_scope": "ISOLATED_NAMESPACE_ROLLBACK",
+            "project_ref": "x" * 20,
+            "prod_baseline_catalog_sha256": "c" * 64,
+            "hosted_test_normalized_catalog_sha256": "d" * 64,
+            "hosted_test_fixture_sql_sha256": "1" * 64,
+            "hosted_test_evidence_sha256": "2" * 64,
+            "target_catalog_sha256": "d" * 64,
+            "live_tick_sha256": "e" * 64,
+            "rollback_sql_sha256": "f" * 64,
+            "forward_sql_sha256": "0" * 64,
+            "reviewed_at": "2026-12-14T00:00:00+00:00",
+            "reviews": dict.fromkeys(REVIEWS, "synthetic evidence"),
+        }
+
+    def check(self, evidence):
+        return validate_evidence(
+            evidence, "a" * 40, "b" * 64, datetime(2026, 12, 14, tzinfo=timezone.utc)
+        )
+
+    def test_explicit_prod_baseline_and_isolated_hosted_target(self):
+        self.check(self.evidence())
+
+    def test_legacy_ambiguous_test_catalog_field_rejected(self):
+        evidence = self.evidence()
+        evidence["test_catalog_sha256"] = evidence["prod_baseline_catalog_sha256"]
+        with self.assertRaisesRegex(ValueError, "RELEASE_IDENTITY"):
+            self.check(evidence)
+
+    def test_isolated_normalized_target_mismatch_rejected(self):
+        evidence = self.evidence()
+        evidence["hosted_test_normalized_catalog_sha256"] = "9" * 64
+        with self.assertRaisesRegex(ValueError, "RELEASE_IDENTITY"):
+            self.check(evidence)

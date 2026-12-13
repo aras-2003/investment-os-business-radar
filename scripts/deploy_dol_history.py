@@ -45,7 +45,7 @@ def main():
             read_commit_file(commit, SILVER),
             captures,
             manifest,
-            evidence["test_catalog_sha256"],
+            evidence["prod_baseline_catalog_sha256"],
             evidence["live_tick_sha256"],
             evidence["target_catalog_sha256"],
         )

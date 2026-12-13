@@ -40,7 +40,10 @@ REVIEWS = {
     "protected_release_admission",
 }
 DIGESTS = (
-    "test_catalog_sha256",
+    "prod_baseline_catalog_sha256",
+    "hosted_test_normalized_catalog_sha256",
+    "hosted_test_fixture_sql_sha256",
+    "hosted_test_evidence_sha256",
     "target_catalog_sha256",
     "live_tick_sha256",
     "rollback_sql_sha256",
@@ -111,10 +114,13 @@ def validate_evidence(evidence, commit, candidate, now):
         or evidence["candidate_sha256"] != candidate
         or evidence["capture_commit"] != ARCHIVE_COMMIT
         or evidence["manifest_commit"] != MANIFEST_COMMIT
+        or "test_catalog_sha256" in evidence
+        or evidence["hosted_test_scope"] != "ISOLATED_NAMESPACE_ROLLBACK"
         or evidence["baseline_scope_version"] != 5
         or evidence["target_scope"] != "DOL_ONLY_V5_PLUS_HISTORY"
         or not re.fullmatch(r"[a-z0-9]{20}", evidence["project_ref"])
         or any(not re.fullmatch(r"[0-9a-f]{64}", evidence[key]) for key in DIGESTS)
+        or evidence["hosted_test_normalized_catalog_sha256"] != evidence["target_catalog_sha256"]
     ):
         raise ValueError("DOL_HISTORY_RELEASE_IDENTITY")
     stamp = datetime.fromisoformat(evidence["reviewed_at"])
