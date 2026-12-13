@@ -259,3 +259,10 @@ actual response, authorization and timestamps in a locked transaction.
 Foreign keys do not prove that authority. No grants, transport admission,
 writer, canonical publication or first cutover. The existing exact schema
 runner and ledger remain mandatory; no generalized schema exemption.
+
+The legacy create-only production Bronze package remains frozen at v4 and
+continues to reject v6. The offline rehearsal alone verifies that rejection,
+then rehearses the byte-identical frozen package against a synthetic v4
+reference; the exact v6 migration runs in the separate schema rehearsal.
+This is not a production release generator or approval for an in-place
+upgrade. Later unrecognized successors and invalid v6 identity fail closed.
