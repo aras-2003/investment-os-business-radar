@@ -29,6 +29,7 @@ def synthetic_artifact():
                 "positive_rollback": "PASS; fixture",
                 "negative_rollback": "PASS; fixture",
                 "calendar_gate": "PASS positive and negative regression",
+                "schema_clone_test": "OLD_REJECTS_NEW_ACCEPTS_UNKNOWN_REJECTS_ROLLBACK_RESTORES",
             }
         }
     ).encode()
@@ -49,7 +50,7 @@ def synthetic_artifact():
         {
             "schema_version": 1,
             "package": PACKAGE,
-            "scope": "DOL_FULL_SQL_ACTIVATION_QUALIFIED_V1",
+            "scope": "DOL_LOG_CONSTRAINT_REPAIR_QUALIFIED_V1",
             "files": {name: hashlib.sha256(raw).hexdigest() for name, raw in files.items()},
         }
     ).encode()
