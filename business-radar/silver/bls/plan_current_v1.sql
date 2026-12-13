@@ -33,11 +33,11 @@ BEGIN
     THEN RAISE EXCEPTION 'BLS_PLAN_CAPTURE'; END IF;
     rows:=investment_os_internal.br_bronze_bls_parse_current_v1(convert_from(b.body,'UTF8'),p_period);
     IF jsonb_array_length(rows) IS DISTINCT FROM 7
-       OR (SELECT count(DISTINCT (x->>'code',x->>'date')) FROM jsonb_array_elements(rows) x)<>7
-       OR EXISTS (SELECT 1 FROM jsonb_array_elements(rows) x
-           LEFT JOIN public.market_indicators i ON i.indicator_code=x->>'code'
-           WHERE i.indicator_code IS NULL OR i.unit IS DISTINCT FROM x->>'unit'
-              OR i.source_series_code IS DISTINCT FROM x->>'series')
+       OR (SELECT count(DISTINCT (j->>'code',j->>'date')) FROM jsonb_array_elements(rows) j)<>7
+       OR EXISTS (SELECT 1 FROM jsonb_array_elements(rows) j
+           LEFT JOIN public.market_indicators i ON i.indicator_code=j->>'code'
+           WHERE i.indicator_code IS NULL OR i.unit IS DISTINCT FROM j->>'unit'
+              OR i.source_series_code IS DISTINCT FROM j->>'series')
     THEN RAISE EXCEPTION 'BLS_PLAN_SHAPE'; END IF;
     FOR x IN SELECT value FROM jsonb_array_elements(rows) LOOP
         SELECT ready_after INTO STRICT release_ready FROM public.decision_radar_source_occurrences

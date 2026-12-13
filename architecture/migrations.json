@@ -2209,7 +2209,7 @@
       "process_id": "S.BLS.CURRENT.001",
       "version": "1.0.0",
       "path": "business-radar/silver/bls/plan_current_v1.sql",
-      "sha256": "c3364b111de238ed9b62244c58ef5f6da45872c3cc67616f007d8c997a51c3c3",
+      "sha256": "1bc3a93618214d1bb6b3357d19e859e43dfe628f47b00c704f219ec20d009c29",
       "depends_on": [
         "BR-B-BLS-04",
         "BR-B-BLS-02"

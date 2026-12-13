@@ -20,7 +20,7 @@ PROFILES = {
             "network_calls": 0,
         },
         "test": "tests/fixtures/control_bls_publication_parity.sql",
-        "sha256": "c3364b111de238ed9b62244c58ef5f6da45872c3cc67616f007d8c997a51c3c3",
+        "sha256": "1bc3a93618214d1bb6b3357d19e859e43dfe628f47b00c704f219ec20d009c29",
     },
     "bounded_bls_receipt_bind_v1": {
         "id": "C.BLS.BIND.001",
