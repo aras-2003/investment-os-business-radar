@@ -199,3 +199,16 @@ jobs:
           path: ${{ runner.temp }}/nbp-release/nbp-cutover.zip
           if-no-files-found: error
           retention-days: 7
+      - name: Build exact NBP daily activation rehearsal
+        if: success()
+        run: |
+          python3 -m scripts.nbp_daily_activation_candidate \
+            --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/nbp-daily-activation/rehearsal.sql"
+      - name: Retain immutable NBP daily activation rehearsal
+        if: success()
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        with:
+          name: nbp-daily-activation-rehearsal-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/nbp-daily-activation/rehearsal.sql
+          if-no-files-found: error
+          retention-days: 7

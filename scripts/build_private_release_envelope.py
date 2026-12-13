@@ -31,6 +31,10 @@ def build(package, record, commit, candidate):
         from scripts.nbp_daily_core_release import validate_evidence
 
         validate_evidence(evidence, commit, candidate, datetime.now(timezone.utc))
+    elif package == "NBP_DAILY_ACTIVATION":
+        from scripts.nbp_daily_activation_release import validate_evidence
+
+        validate_evidence(evidence, commit, candidate, datetime.now(timezone.utc))
     elif package == "BRONZE_SCOPE_V5":
         from scripts.bronze_scope_v5_release import validate_evidence
 

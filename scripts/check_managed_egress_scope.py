@@ -5,6 +5,7 @@ import json
 import re
 import sys
 from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from scripts.check_managed_egress import assess, string_set
 
@@ -24,7 +25,10 @@ TREASURY_URL_PREFIX = (
     "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml"
     "?data=daily_treasury_yield_curve&field_tdr_date_value_month="
 )
-SUPPORTED_FAMILIES = set(FAMILIES) | {TREASURY_FAMILY}
+NBP_DAILY_FAMILY = "NBP_FX_DAILY"
+NBP_DAILY_API_PREFIX = "https://api.nbp.pl/api/exchangerates/tables/a/"
+NBP_DAILY_HTML = "https://nbp.pl/statystyka-i-sprawozdawczosc/kursy/tabela-a/"
+SUPPORTED_FAMILIES = set(FAMILIES) | {TREASURY_FAMILY, NBP_DAILY_FAMILY}
 PRIVATE_SCHEMAS = {
     "net",
     "radar_runtime",
@@ -49,8 +53,28 @@ def scoped_requests(rows):
     return result if len(result) == len(rows) else None
 
 
+def nbp_daily_requests_match(requests, now):
+    if now.tzinfo is None or len(requests) != 2 or ("GET", NBP_DAILY_HTML) not in requests:
+        return False
+    method, url = next(iter(requests - {("GET", NBP_DAILY_HTML)}))
+    match = re.fullmatch(
+        re.escape(NBP_DAILY_API_PREFIX) + r"([0-9]{4}-[0-9]{2}-[0-9]{2})/\1/\?format=json",
+        url,
+    )
+    if method != "GET" or match is None:
+        return False
+    try:
+        day = date.fromisoformat(match[1])
+    except ValueError:
+        return False
+    today = now.astimezone(ZoneInfo("Europe/Warsaw")).date()
+    return today - timedelta(days=7) <= day <= today and day.weekday() < 5
+
+
 def requests_match(family, requests, now):
-    """Keep legacy exact sets; Treasury permits one canonical bounded month."""
+    """Keep legacy scopes; admit one bounded, equal-date NBP pair for review."""
+    if family == NBP_DAILY_FAMILY:
+        return nbp_daily_requests_match(requests, now)
     if family != TREASURY_FAMILY:
         return requests == FAMILIES[family]
     if len(requests) != 1:

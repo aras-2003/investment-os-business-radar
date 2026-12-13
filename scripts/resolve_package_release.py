@@ -78,6 +78,10 @@ def resolve(repo, commit, package):
         from scripts.nbp_daily_core_release import candidate_digest
 
         return run_id, "", candidate_digest(commit), ""
+    if package == "NBP_DAILY_ACTIVATION":
+        from scripts.nbp_daily_activation_release import candidate_digest
+
+        return run_id, "", candidate_digest(commit), ""
     if package == "NBP_HISTORY":
         from scripts.nbp_history_release import candidate_digest
 
