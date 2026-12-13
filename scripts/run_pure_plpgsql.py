@@ -132,6 +132,7 @@ def main():
                     raise ValueError("Batch dependency digest mismatch")
                 result.append(raw.decode("utf-8"))
         return result
+
     for index, (path, contract) in enumerate(contracts.items(), start=1):
         raw = (ROOT / path).read_bytes()
         if hashlib.sha256(raw).hexdigest() != entries[path]["sha256"]:
