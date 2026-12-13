@@ -36,6 +36,6 @@
     "network_calls": 0
   },
   "proposed_profile": "EODHD_CURRENT_EOD_V1; credential-free URL with order=a retained as canonical request metadata; P07 admission required",
-  "evidence": "Synthetic hosted TEST PASS, rollback clean. Tests doubles for plan and calendar, not real source authorization.",
+  "evidence": "Synthetic hosted TEST PASS, rollback clean. Tests doubles for plan and calendar, not real source authorization. Actual retained source rehearsal with five original bodies staged in an isolated replica of proposed capture profile, production calendar and ingestion plan functions, current source gate data, and independently reconstructed selected pairs from existing canonical facts: 5/5, 1259 session pairs, 2518 values, 10/10 exact vintage digests, rollback clean. Capture UUID, credential-free URL and recorded_at were simulated, not original transport evidence. No actual current worker run or durable write.",
   "remaining": "Use existing independently checked identity and captureSeries, then existing atomic ingestion function; trusted ticket/receipt/quotas and target runtime admission remain open. No change to scheduler or grants."
 }
