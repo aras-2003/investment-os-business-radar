@@ -2848,6 +2848,211 @@
         "transaction_boundary": "Read only; exact synthetic dependency fixture isolated in rollback; no production DDL before protected admission.",
         "test_profile": "bounded_treasury_h15_reconcile_v1"
       }
+    },
+    {
+      "id": "BR-B-ETFIQ-01",
+      "process_id": "B.ETFIQ.EVIDENCE.001",
+      "version": "1.0.0",
+      "path": "business-radar/bronze/etfiq/response_evidence_v1.sql",
+      "sha256": "7b5c9c001e0909a777d6ee509f1d294a7b98b2210fdaf3f202e3321fae3be2c7",
+      "depends_on": [],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; after commit corrective migration via main. No production authorization.",
+      "test": "tests/fixtures/etfiq_response_evidence.sql",
+      "contract": {
+        "version": "1.0.0",
+        "depends_on": [],
+        "side_effects": [],
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "No writes. Caller owns transaction, scope authorization, capture binding and replay identity.",
+        "test_profile": "pure_jsonb_batch_v1",
+        "id": "B.ETFIQ.EVIDENCE.001",
+        "layer": "bronze",
+        "type": "TRANSFORM",
+        "class": "atomic",
+        "purpose": "Construct bounded response identity and SHA-256 evidence for one approved ETFIQ page without retaining licensed underlying data.",
+        "algorithm": "Require approved exact URL, positive request ID, HTTP 200, finite ordered dispatch/retrieval timestamps and nonempty decoded body. Hash exact decoded UTF8 text; return typed UTC timestamps and digest, not body. Reject otherwise. Require at most 3 million characters and 12 million UTF8 bytes.",
+        "source": "business-radar/bronze/etfiq/response_evidence_v1.sql",
+        "implementation": "investment_os_internal.br_bronze_etfiq_response_evidence_v1",
+        "input_contract": {
+          "url": "One of four approved canonical automated page URLs.",
+          "request_id": "Positive actual transport request ID.",
+          "http_status": "200 only; other statuses rejected.",
+          "times": "Explicit finite ordered timestamptz dispatch and retrieval.",
+          "content": "Nonempty decoded HTTP response text from trusted transport, transient only; at most 3 million characters and 12 million bytes."
+        },
+        "output_contract": {
+          "type": "jsonb",
+          "fields": "source_url, request_id, http_status, dispatched_at_utc, retrieved_at_utc, decoded_utf8_sha256, hash_basis, body_retained=false"
+        },
+        "scope": "One successful response; no HTTP calls, capture writes or grant changes.",
+        "trigger": "Future trusted shared finalizer before response expiry; pilot not wired.",
+        "lineage": "Hash of decoded response text, not wire bytes or a source signature. P07 must bind real request/receipt and approved capture envelope in the same transaction.",
+        "idempotency": "Pure deterministic output for identical input.",
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 0,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/etfiq_response_evidence.sql",
+        "dependency_calls": {}
+      }
+    },
+    {
+      "id": "BR-S-ETFIQ-01",
+      "process_id": "S.ETFIQ.PROJECT.001",
+      "version": "1.0.0",
+      "path": "business-radar/silver/etfiq/project_v1.sql",
+      "sha256": "ee882c8c7f1822e7f0903afdbaadf82211545f5a3c50b7b5378a92862accf8ab",
+      "depends_on": [],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; after commit corrective migration via main. No production authorization.",
+      "test": "tests/fixtures/etfiq_projection_parity.sql",
+      "contract": {
+        "version": "1.0.0",
+        "depends_on": [],
+        "side_effects": [],
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "No writes. Caller owns transaction, scope authorization, capture binding and replay identity.",
+        "test_profile": "pure_jsonb_batch_v1",
+        "id": "S.ETFIQ.PROJECT.001",
+        "layer": "silver",
+        "type": "TRANSFORM",
+        "class": "domain",
+        "purpose": "Project authorized ETFIQ computed input to the existing DR04/05 observation contract.",
+        "algorithm": "Validate 1..61 unique approved automated codes, exact source URLs, dates within legacy bound, release reference, return bounds, sector counts, window bounds and independent flow vintage and metadata; map to canonical code/series/basis and deterministic code ordering. Explicit missing flow percentage remains missing; publication timestamp unknown. Reject invalid batch. Reject relative date strings and nonfinite explicit observed date.",
+        "source": "business-radar/silver/etfiq/project_v1.sql",
+        "implementation": "investment_os_internal.br_silver_etfiq_project_v1",
+        "input_contract": {
+          "rows": "Array of source-computed parser rows, 1..61 unique codes. No raw HTML, prices, holdings, share counts or dollar flows.",
+          "observed_on": "Explicit actual retrieval date, America/New_York as in parity rehearsal."
+        },
+        "output_contract": {
+          "type": "jsonb",
+          "fields": "Sorted array of canonical observation candidates, including explicit missing status and metadata; no stored observation IDs."
+        },
+        "scope": "61 automated DR04/05 profiles; 2 manual UCITS profiles and manual SPY fallback excluded.",
+        "trigger": "Future trusted capture finalizer only; pilot not wired.",
+        "lineage": "Source URL and source series, explicit vintage and attribution retained. Caller must bind each candidate to its actual durable authorized capture, retrieval timestamp and due occurrence; no fabricated capture.",
+        "idempotency": "Pure deterministic projection, rejects duplicate profile within batch; durable replay uniqueness remains a writer responsibility.",
+        "resource_budget": {
+          "max_formatted_loc": 200,
+          "relation_reads": 0,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/etfiq_projection_parity.sql",
+        "dependency_calls": {}
+      }
+    },
+    {
+      "id": "BR-B-ETFIQ-02",
+      "process_id": "B.ETFIQ.COMPUTED.002",
+      "version": "1.0.0",
+      "path": "business-radar/bronze/etfiq/computed_capture_v1.sql",
+      "sha256": "f450221d55f3660cecbf1199cea6d362b06d5bbeaf9b7fe1e878be9a84caefe6",
+      "depends_on": [],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; after commit corrective migration via main. No production authorization.",
+      "test": "tests/fixtures/etfiq_computed_capture.sql",
+      "contract": {
+        "id": "B.ETFIQ.COMPUTED.002",
+        "layer": "bronze",
+        "type": "TRANSFORM",
+        "class": "domain",
+        "purpose": "Construct a minimal content-addressable capture envelope of licensed computed ETFIQ page fields.",
+        "algorithm": "Require approved canonical page URL and SHA-256 shape, exact per-page code sets and independent family dates, no duplicate codes, explicit field allowlist, computed numeric or explicit absent flow percentage. Permit 33 returns, 22 flows or both on sector page; VOO 3, RSP/IVV 2, SPY 1. Sort by code, hash PostgreSQL JSONB text UTF8 and return only licensed computed rows and distinct response/projection hashes. Limit input projection to 64 KiB. No proof of source authenticity from a caller-supplied digest.",
+        "version": "1.0.0",
+        "depends_on": [],
+        "source": "business-radar/bronze/etfiq/computed_capture_v1.sql",
+        "implementation": "investment_os_internal.br_bronze_etfiq_computed_capture_v1",
+        "input_contract": {
+          "source_url": "One of four previously approved automated canonical page URLs.",
+          "response_sha256": "Lowercase 64-character digest from trusted response evidence; caller must verify actual request binding.",
+          "rows": "Full parser output for one page and each available family, computed fields only, 1..55 unique codes, max 65536 UTF8 bytes of JSONB text."
+        },
+        "output_contract": {
+          "type": "jsonb",
+          "fields": "Contract, source URL, response SHA-256 and basis, independent projection SHA-256 and basis, sorted licensed computed rows, body_retained=false."
+        },
+        "scope": "One page, one retrieval. No raw HTML, capture persistence, scheduler or grants.",
+        "trigger": "Future trusted finalizer, after transient parsing and before HTTP response expiry.",
+        "side_effects": [],
+        "lineage": "Response digest and projection digest are different. Trusted caller must bind actual request, retrieval timestamp and capture ID, check current authorization and record each request even on content dedupe.",
+        "idempotency": "Identical normalized JSONB and response digest produce identical envelope; order independent. Database identity and durable dedupe are not performed by this function.",
+        "resource_budget": {
+          "max_formatted_loc": 200,
+          "relation_reads": 0,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/etfiq_computed_capture.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "No writes; caller owns trusted source authorization, capture insertion, receipt linkage and atomic publication.",
+        "test_profile": "pure_jsonb_batch_v1",
+        "dependency_calls": {}
+      }
+    },
+    {
+      "id": "BR-S-ETFIQ-02",
+      "process_id": "S.ETFIQ.BIND.002",
+      "version": "1.0.0",
+      "path": "business-radar/silver/etfiq/bind_capture_v1.sql",
+      "sha256": "4c34743e6dad9378eae5c698617b41cab8e1a02028362eb5d63d4b24584c175b",
+      "depends_on": [
+        "BR-B-ETFIQ-02",
+        "BR-S-ETFIQ-01"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; after commit corrective migration via main. No production authorization.",
+      "test": "tests/fixtures/etfiq_bind_capture.sql",
+      "contract": {
+        "id": "S.ETFIQ.BIND.002",
+        "layer": "silver",
+        "type": "TRANSFORM",
+        "class": "domain",
+        "purpose": "Bind validated computed capture rows to the same eligible exact-vintage occurrence selection as the current ETFIQ worker, preserving capture lineage.",
+        "algorithm": "Require finite ordered retrieval and explicit cutoff, positive request ID, capture identity, reconstruct and compare the entire licensed envelope, reject invalid/duplicate occurrence targets and out-of-scope provider/group/status/expected date. Normalize one page using actual retrieval date; for each observed code prefer exact vintage, otherwise newest eligible target. Emit exact projected facts or explicit stale/missing status, with capture/request and hashes. No publication for stale or missing percentage. Require explicit ISO next-check timestamp including offset and finite value.",
+        "version": "1.0.0",
+        "depends_on": [
+          "B.ETFIQ.COMPUTED.002",
+          "S.ETFIQ.PROJECT.001"
+        ],
+        "source": "business-radar/silver/etfiq/bind_capture_v1.sql",
+        "implementation": "investment_os_internal.br_silver_etfiq_bind_capture_v1",
+        "input_contract": {
+          "capture_id": "Actual durable authorized capture UUID supplied by trusted caller.",
+          "request_id": "Actual bound positive transport request ID; no self-attestation.",
+          "retrieved_at": "Actual response retrieval timestamptz, finite and no later than cutoff.",
+          "as_of": "Explicit selection cutoff; actual eligible due snapshot as of this timestamp.",
+          "envelope": "Exact computed-only envelope produced by registered Bronze process, including response and projection digests.",
+          "targets": "Current approved and dispatched due scope snapshot from trusted queue, max 512 rows / 256 KiB; unique occurrence IDs and code/date, exact one-date expected_dates; no caller-created production authority."
+        },
+        "output_contract": {
+          "type": "jsonb",
+          "fields": "Sorted per-observed-code binding records: indicator, occurrence, expected and observed dates, EXACT_VINTAGE/STALE_VINTAGE/PERCENT_NOT_PUBLISHED, projection only for exact published value, lineage with actual capture/request, retrieval UTC, source and both hashes."
+        },
+        "scope": "One page and its available computed families; unobserved due codes are left to shared finalizer failure classification. No reads, writes, HTTP or grants. No manual fallback or UCITS.",
+        "trigger": "Future trusted shared finalizer after capture persistence and due-scope admission.",
+        "side_effects": [],
+        "lineage": "The trusted caller must load capture/request/authorization from database, prove envelope and request binding and recheck due eligibility inside transaction. This pure function cannot authenticate supplied IDs or HTTP hashes; historical test uses synthetic capture IDs/hash only.",
+        "idempotency": "Pure deterministic output; same targets and capture independent of target order. Durable writer and concurrency separate.",
+        "resource_budget": {
+          "max_formatted_loc": 200,
+          "relation_reads": 0,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/etfiq_bind_capture.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "No writes; caller must lock and recheck current authority, due scope and canonical write/receipt identity.",
+        "test_profile": "pure_jsonb_batch_v1",
+        "dependency_calls": {
+          "B.ETFIQ.COMPUTED.002": "investment_os_internal.br_bronze_etfiq_computed_capture_v1",
+          "S.ETFIQ.PROJECT.001": "investment_os_internal.br_silver_etfiq_project_v1"
+        }
+      }
     }
   ]
 }
