@@ -38,5 +38,19 @@ BEGIN
         'investment_os_internal.br_silver_eodhd_retained_payload_matches_v1(text,text,date[],text,text)','EXECUTE') THEN
         RAISE EXCEPTION 'unexpected execute grants';
     END IF;
+    FOREACH bad IN ARRAY ARRAY[
+        replace(body,'"close":11','"close":"11"'),
+        replace(body,'"volume":100','"volume":"100"'),
+        replace(body,'"2026-01-05"','"today"'),
+        replace(body,'"2026-01-05"','"2026-02-30"'),
+        'not json'
+    ] LOOP
+        IF investment_os_internal.br_silver_eodhd_retained_payload_matches_v1(
+            bad,encode(sha256(convert_to(bad,'UTF8')),'hex'),dates,raw_hash,adj_hash)
+            IS DISTINCT FROM false THEN RAISE EXCEPTION 'invalid source body accepted'; END IF;
+    END LOOP;
+    PERFORM set_config('DateStyle','SQL, DMY',true);
+    IF NOT investment_os_internal.br_silver_eodhd_retained_payload_matches_v1(
+        body,digest,dates,raw_hash,adj_hash) THEN RAISE EXCEPTION 'DateStyle drift'; END IF;
 END;
 $test$;
