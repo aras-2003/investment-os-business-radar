@@ -33,7 +33,7 @@ BEGIN
     IF NEW.indicator_code IS DISTINCT FROM selected->>'indicator_code' OR NEW.source_url IS DISTINCT FROM u
     THEN RAISE EXCEPTION 'ETFIQ_TRANSPORT_FAILURE_SCOPE'; END IF;
     NEW.recorded_at:=stamp;
-    NEW.notes:=jsonb_build_object('execution_id',e.execution_id,
+    NEW.notes:=jsonb_build_object('execution_id',e.execution_id,'transport_failure_target',target,
         'release_reference','ETFIQ '||(selected->>'source_date'),'target_occurrence_ids',jsonb_build_array(target),
         'reason',selected->>'reason','matched_existing_ids','[]'::jsonb,
         'provenance_kind','AUTOMATED_WORKER_BOUND',
