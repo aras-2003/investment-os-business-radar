@@ -1,32 +1,10 @@
--- Disposable only; mock private vault and pg_net. No network or production credentials.
-CREATE SCHEMA investment_os_internal;
+-- Disposable only; install exact shared v4 execution/v7 capture before this fixture.
+-- Mock private vault and pg_net; no network or production credentials.
 CREATE SCHEMA vault;
 CREATE SCHEMA net;
 CREATE TABLE vault.decrypted_secrets(name text,decrypted_secret text);
 CREATE TABLE net._http_response(id bigint PRIMARY KEY,created timestamptz,status_code int,
     timed_out boolean,error_msg text,content text);
-CREATE TABLE investment_os_internal.br_control_execution_v1(
-    execution_id uuid PRIMARY KEY,process_id text NOT NULL,slot_at timestamptz NOT NULL,
-    request_id bigint UNIQUE NOT NULL,claim_sha256 text,requested_at timestamptz NOT NULL,
-    expires_at timestamptz NOT NULL,claimed_at timestamptz,finished_at timestamptz,
-    state text NOT NULL DEFAULT 'REQUESTED',result_ref uuid,reason text,
-    transport_kind text DEFAULT 'EDGE_CLAIM',response_role text DEFAULT 'RECEIPT',
-    CHECK(requested_at<expires_at),
-    CHECK((state='REQUESTED' AND finished_at IS NULL AND result_ref IS NULL AND reason IS NULL)
-        OR (state='SUCCEEDED' AND claimed_at IS NOT NULL AND finished_at IS NOT NULL
-            AND result_ref IS NOT NULL AND reason IS NULL)
-        OR (state='FAILED' AND finished_at IS NOT NULL AND result_ref IS NULL AND reason IN
-            ('RESPONSE_EXPIRED','RESPONSE_INVALID','ADAPTER_REJECTED','AUTHORIZATION_REVOKED')))
-);
-CREATE TABLE investment_os_internal.br_bronze_capture_v1(
-    capture_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),source_profile text NOT NULL,
-    source_url text NOT NULL,retrieved_at timestamptz NOT NULL,recorded_at timestamptz NOT NULL,
-    media_type text NOT NULL,parser_version text NOT NULL,body bytea NOT NULL,
-    body_sha256 text GENERATED ALWAYS AS (encode(sha256(body),'hex')) STORED,
-    CHECK(retrieved_at<=recorded_at),UNIQUE(source_profile,body_sha256),
-    CHECK(source_profile='EODHD_CURRENT_EOD_V1' AND media_type='application/json'
-        AND parser_version='1.0.0' AND octet_length(body) BETWEEN 1 AND 1048576)
-);
 CREATE TABLE investment_os_internal.eodhd_capture_transport_tickets_v1(
     token_hash text PRIMARY KEY CHECK(token_hash ~ '^[0-9a-f]{64}$'),
     ticker text NOT NULL CHECK(ticker IN ('CLD','DIG','SWDA','SMH','IUIT','EMIM','VUSA','WSML','XDWT','XPL',
