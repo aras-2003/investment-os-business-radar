@@ -19,20 +19,31 @@ DECLARE
     decoded jsonb;
     series jsonb;
 BEGIN
-    IF p_execution_id IS NULL OR p_as_of IS NULL OR p_as_of>statement_timestamp() THEN RETURN NULL; END IF;
-    SELECT a.*,c.body INTO r FROM investment_os_internal.br_eodhd_current_retrieval_v1 a
+    IF p_execution_id IS NULL OR p_as_of IS NULL OR NOT isfinite(p_as_of)
+        OR p_as_of>statement_timestamp() THEN RETURN NULL; END IF;
+    SELECT a.execution_id,a.capture_id,a.response_sha256 AS body_sha256,a.retrieved_at,a.recorded_at,
+        c.body,c.source_url,split_part(split_part(c.source_url,'/api/eod/',2),'?',1) AS provider_symbol,
+        (a.retrieved_at AT TIME ZONE 'UTC')::date-365 AS window_start,
+        (a.retrieved_at AT TIME ZONE 'UTC')::date-1 AS window_end
+    INTO r FROM investment_os_internal.br_bronze_retrieval_event_v1 a
     JOIN investment_os_internal.br_control_execution_v1 x ON x.execution_id=a.execution_id
     JOIN investment_os_internal.br_bronze_capture_v1 c ON c.capture_id=a.capture_id
     WHERE a.execution_id=p_execution_id AND x.state='SUCCEEDED' AND x.transport_kind='EDGE_CLAIM'
         AND x.claimed_at IS NOT NULL AND x.result_ref=a.capture_id AND x.reason IS NULL
+        AND x.request_id=a.control_request_id AND a.response_hash_basis='ORIGINAL_HTTP_BYTES'
         AND a.retrieved_at BETWEEN x.claimed_at AND least(x.expires_at,x.finished_at)
         AND x.finished_at<=a.recorded_at AND a.recorded_at<=p_as_of
-        AND c.source_profile='EODHD_CURRENT_EOD_V1' AND c.body_sha256=a.body_sha256
+        AND c.source_profile='EODHD_CURRENT_EOD_V1' AND c.body_sha256=a.response_sha256
         AND c.media_type='application/json' AND c.parser_version='1.0.0'
-        AND c.source_url='https://eodhd.com/api/eod/'||a.provider_symbol||'?from='||a.window_start::text
-            ||'&to='||a.window_end::text||'&period=d&order=a&fmt=json'
         AND c.retrieved_at<=a.retrieved_at AND c.recorded_at<=x.finished_at;
     IF NOT FOUND THEN RETURN NULL; END IF;
+    IF r.provider_symbol IS NULL OR r.provider_symbol !~ '^[A-Z0-9]+[.](LSE|WAR)$' THEN
+        RETURN NULL;
+    END IF;
+    IF r.source_url IS DISTINCT FROM ('https://eodhd.com/api/eod/'||r.provider_symbol
+        ||'?from='||r.window_start::text||'&to='||r.window_end::text||'&period=d&order=a&fmt=json') THEN
+        RETURN NULL;
+    END IF;
     codes := CASE WHEN r.provider_symbol LIKE '%.LSE' THEN
         ARRAY['DR_SCOPE_ETF_DAILY_CLOSE_RAW','DR_SCOPE_ETF_DAILY_CLOSE_ADJUSTED']
         ELSE ARRAY['DR_SCOPE_PL_PRICE_CLOSE_RAW','DR_SCOPE_PL_PRICE_CLOSE_ADJ'] END;
