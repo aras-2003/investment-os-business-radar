@@ -142,6 +142,10 @@ def resolve(repo, commit, package):
         from scripts.treasury_smoke_release import candidate_digest
 
         return run_id, "", candidate_digest(commit), ""
+    if package == "TREASURY_H15":
+        from scripts.treasury_h15_release import candidate_digest
+
+        return run_id, "", candidate_digest(commit), ""
     if package == "TREASURY_SILVER":
         from scripts.treasury_silver_release import candidate_digest
 
