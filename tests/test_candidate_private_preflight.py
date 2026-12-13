@@ -46,7 +46,7 @@ class CandidatePreflightTests(unittest.TestCase):
             verify_candidate("DOL", PRIVATE, self.read)
 
     def test_no_production_executor_admission(self):
-        for package in CANDIDATES.keys() - {"SHARED_FINALIZER", "TREASURY"}:
+        for package in CANDIDATES.keys() - {"SHARED_FINALIZER", "TREASURY", "DOL"}:
             with self.subTest(package=package):
                 with self.assertRaises(ValueError):
                     require_package(package)
@@ -65,6 +65,21 @@ class CandidatePreflightTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             check_origin(env)
         self.assertEqual(require_package("TREASURY"), "TREASURY")
+
+    def test_legacy_dol_preflight_cannot_select_qualified_activation(self):
+        env = {
+            "GITHUB_SHA": PRIVATE,
+            "BR_RELEASE_PACKAGE": "DOL",
+            "GITHUB_REPOSITORY": PUBLIC,
+            "GITHUB_REF": "refs/heads/main",
+            "GITHUB_EVENT_NAME": "workflow_dispatch",
+            "GITHUB_ACTOR": PUBLIC.split("/")[0],
+            "GITHUB_RUN_ATTEMPT": "1",
+            "BR_RELEASE_MODE": "preflight",
+        }
+        with self.assertRaises(ValueError):
+            check_origin(env)
+        self.assertEqual(require_package("DOL"), "DOL")
 
     def test_fixed_private_path(self):
         path = "releases/packages/dol/candidate-v1/forward.sql"

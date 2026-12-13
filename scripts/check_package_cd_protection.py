@@ -202,6 +202,7 @@ def main(argv=None):
                     "TREASURY",
                     "SHARED_SCHEDULER",
                     "DOL_EDGE",
+                    "DOL",
                     "TREASURY_EDGE",
                     "TREASURY_BRIDGE",
                     "TREASURY_ROUTE",
