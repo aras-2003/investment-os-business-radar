@@ -66,7 +66,10 @@ def baseline(commit, read):
     dependencies = (
         ("bounded_control_finalize_v2", "br_control_finalize_execution_v2(uuid)"),
         ("bounded_control_tick_v4", "br_control_tick_v1()"),
-        ("bounded_bronze_capture_v1", "br_bronze_treasury_capture_snapshot_v1(bytea,text,timestamptz)"),
+        (
+            "bounded_bronze_capture_v1",
+            "br_bronze_treasury_capture_snapshot_v1(bytea,text,timestamptz)",
+        ),
     )
     return silver.BASE + "".join(
         function_guard(pinned(commit, profile, read), "investment_os_internal." + signature, "v")

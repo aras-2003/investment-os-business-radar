@@ -37,8 +37,10 @@ class TreasuryFinalizerV3ReleaseTests(unittest.TestCase):
         self.assertNotIn("CREATE OR REPLACE FUNCTION ", forward)
         for forbidden in ("net.http_post(", "vault.update_secret", "cron.alter_job"):
             self.assertNotIn(forbidden, forward)
+        _, ddl = sources(COMMIT, read_source)
+        self.assertEqual(forward.count(ddl), 1)
         self.assertEqual(
-            forward.count("INSERT INTO investment_os_internal.br_bronze_retrieval_event_v1"), 1
+            ddl.count("INSERT INTO investment_os_internal.br_bronze_retrieval_event_v1"), 1
         )
         self.assertIn("TREASURY_FINALIZER_V3_EVENT_CATALOG", forward)
         self.assertIn("TREASURY_FINALIZER_V3_EVENT_CATALOG", readback)
