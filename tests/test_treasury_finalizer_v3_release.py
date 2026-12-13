@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from scripts.deploy_treasury_finalizer_v3 import main
+from scripts.release_packages import execute_package, verify_artifact
 from scripts.treasury_finalizer_v3_release import (
     PACKAGE,
     REVIEWS,
@@ -75,7 +76,13 @@ class TreasuryFinalizerV3ReleaseTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 validate_evidence(record | change, COMMIT, DIGEST, now)
 
-    def test_no_write_without_approval(self):
+    def test_protected_dispatch_and_no_write_without_approval(self):
+        with patch("scripts.treasury_finalizer_v3_release.verify", return_value=DIGEST) as verify:
+            self.assertEqual(verify_artifact(PACKAGE, "owner/repo", COMMIT, "1"), DIGEST)
+            verify.assert_called_once_with("owner/repo", COMMIT, "1")
+        with patch("scripts.deploy_treasury_finalizer_v3.main", return_value=0) as execute:
+            self.assertEqual(execute_package(PACKAGE), 0)
+            execute.assert_called_once_with()
         with (
             patch.dict("os.environ", {"BR_RELEASE_PACKAGE": PACKAGE}, clear=True),
             patch("scripts.deploy_treasury_finalizer_v3.protection_main", return_value=1),
