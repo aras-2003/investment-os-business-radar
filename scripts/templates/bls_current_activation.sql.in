@@ -1,0 +1,82 @@
+-- Exact protected BLS activation; no provider call or scheduler execution.
+DO $guard$
+BEGIN
+    IF current_user<>'postgres' OR current_database()<>'postgres'
+       OR NOT pg_try_advisory_xact_lock(hashtextextended('br.shared.scheduler',0))
+       OR NOT pg_try_advisory_xact_lock(hashtextextended('B.TREASURY.CAPTURE.001',0))
+       OR NOT pg_try_advisory_xact_lock(hashtextextended('B.NBP.CAPTURE.001',0))
+       OR NOT pg_try_advisory_xact_lock(hashtextextended('B.BLS.CAPTURE.001',0))
+       OR NOT pg_try_advisory_xact_lock(hashtextextended('radar_runtime.macro_html_tick_v1',0))
+       OR NOT pg_try_advisory_xact_lock(hashtextextended('radar_runtime.record_report_slot_v1',0))
+    THEN RAISE EXCEPTION 'BLS_ACTIVATION_BUSY'; END IF;
+    IF (@BASELINE@) IS DISTINCT FROM current_setting('br.bls.baseline')
+       OR EXISTS (SELECT 1 FROM unnest(ARRAY[@NEW_SIGNATURES@]) s WHERE to_regprocedure(s) IS NOT NULL)
+       OR EXISTS (SELECT 1 FROM unnest(ARRAY[@REQUIRED_SIGNATURES@]) s WHERE to_regprocedure(s) IS NULL)
+       OR EXISTS (SELECT 1 FROM investment_os_internal.br_control_execution_v1 WHERE state='REQUESTED')
+       OR EXISTS (SELECT 1 FROM net.http_request_queue)
+       OR EXISTS (SELECT 1 FROM vault.secrets WHERE name='br_control_bls_current_route_v1')
+       OR EXISTS (SELECT 1 FROM radar_runtime.macro_html_fetch_log WHERE source_group='BLS_EMP'
+          AND (status IN ('REQUESTED','DISCOVERY_REQUESTED')
+          OR (mode='DUE' AND archived_at IS NULL AND receipt_finalized_at IS NULL)))
+       OR EXISTS (SELECT 1 FROM public.decision_radar_occurrence_queue_v1(now())
+          WHERE source_group='BLS_EMP' AND status IN ('DUE','RETRY_DUE','WEEKLY_REVIEW_DUE'))
+       OR pg_database_size(current_database())>=450000000
+    THEN RAISE EXCEPTION 'BLS_ACTIVATION_BASELINE'; END IF;
+    IF (SELECT count(*) FROM cron.job WHERE jobname='business-radar-control-plane'
+         OR command ILIKE '%br_control_tick_v1%')<>1
+       OR (SELECT count(*) FROM cron.job WHERE jobname='business-radar-control-plane' AND active
+          AND schedule='*/5 * * * *' AND command='SELECT investment_os_internal.br_control_tick_v1();'
+          AND username=current_user AND database=current_database())<>1
+       OR (SELECT count(*) FROM cron.job WHERE jobname='business-radar-macro-html-autonomous' AND active
+          AND command='select radar_runtime.macro_html_tick_v1();'
+          AND username=current_user AND database=current_database())<>1
+       OR (SELECT count(*) FROM cron.job WHERE jobname='business-radar-canonical-report' AND active
+          AND command='select radar_runtime.record_report_slot_v1();'
+          AND username=current_user AND database=current_database())<>1
+       OR (SELECT count(*) FROM public.market_source_candidates c JOIN public.market_indicators i USING(indicator_code)
+          WHERE i.is_enabled AND c.automation_status='APPROVED' AND c.access_cost_pln=0
+          AND c.provider='BLS Employment Situation HTML' AND c.restriction_note LIKE '%BLS_API_V1_AUTO_20261205%'
+          AND c.indicator_code IN ('DR_RAW_PAYROLL_LEVEL','DR_RAW_PAYROLL_CHANGE','DR_RAW_UNEMP_RATE'))<>3
+    THEN RAISE EXCEPTION 'BLS_ACTIVATION_SCOPE_OR_SCHEDULER'; END IF;
+    PERFORM set_config('br.bls.preserved',(@PRESERVE@),true);
+END;
+$guard$;
+@SOURCES@
+@PATCHES@
+@ROUTE@
+@TICK@
+@FUNCTION_CHECKS@
+DO $activate$
+DECLARE cfg_id uuid; cfg jsonb; result jsonb;
+BEGIN
+    cfg:=jsonb_build_object('process_id','B.BLS.CAPTURE.001','transport_kind','DIRECT_SINGLE',
+        'approved',true,'enabled',false,'legacy_sha256',current_setting('br.bls.macro_html_tick_v1_after'));
+    cfg_id:=vault.create_secret(cfg::text,'br_control_bls_current_route_v1','BLS_CURRENT_ACTIVATION_V1');
+    -- Only source-specific dispatcher, which must be disabled and cannot issue HTTP.
+    result:=investment_os_internal.br_control_dispatch_bls_single_v1();
+    IF result->>'status' IS DISTINCT FROM 'BLOCKED_AUTHORIZATION'
+    THEN RAISE EXCEPTION 'BLS_ACTIVATION_DISABLED'; END IF;
+    PERFORM vault.update_secret(cfg_id,jsonb_set(cfg,'{enabled}','true')::text);
+    -- Read-only selector verifies no current due scope; no shared tick or network dispatch.
+    result:=investment_os_internal.br_control_select_bls_scope_v1(clock_timestamp(),clock_timestamp());
+    IF result->>'status' IS DISTINCT FROM 'NO_DUE_OCCURRENCE'
+       OR (@PRESERVE@) IS DISTINCT FROM current_setting('br.bls.preserved')
+       OR EXISTS (SELECT 1 FROM net.http_request_queue)
+       OR EXISTS (SELECT 1 FROM investment_os_internal.br_control_execution_v1 WHERE state='REQUESTED')
+       OR (SELECT count(*) FROM pg_trigger WHERE tgrelid='public.decision_radar_ingestion_receipts'::regclass
+          AND tgenabled='O' AND tgname IN ('decision_radar_bind_auto_worker_receipt_v1',
+          'br_nbp_bind_pair_success_v1','br_nbp_bind_pair_failure_v1',
+          'br_bls_bind_single_success_v1','br_bls_bind_single_failure_v1'))<>5
+       OR EXISTS (SELECT 1 FROM pg_roles WHERE rolname IN ('anon','authenticated','service_role')
+          AND (has_table_privilege(oid,'investment_os_internal.br_control_execution_v1',
+              'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+          OR has_any_column_privilege(oid,'investment_os_internal.br_control_execution_v1',
+              'SELECT,INSERT,UPDATE,REFERENCES')))
+    THEN RAISE EXCEPTION 'BLS_ACTIVATION_PRESERVATION'; END IF;
+    result:=radar_runtime.runtime_health_v1();
+    IF (SELECT count(*) FROM jsonb_array_elements(result->'sources') x
+        WHERE x->>'code'='BLS_EMP' AND x->>'jobname'='business-radar-control-plane'
+          AND x->'active'='true'::jsonb AND x->>'runtime_status' NOT IN ('BLOCKED_CONFIG','DISABLED'))<>1
+    THEN RAISE EXCEPTION 'BLS_ACTIVATION_HEALTH'; END IF;
+END;
+$activate$;
