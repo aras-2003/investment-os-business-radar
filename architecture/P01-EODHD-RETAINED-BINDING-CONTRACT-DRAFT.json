@@ -46,6 +46,6 @@
       "proposed_profile": "EODHD_RETAINED_EOD_V1 (not admitted); credential-free canonical URL reconstructed from request identity; P07 must verify against actual transport and retention rights"
     }
   ],
-  "evidence": "Synthetic dependency rehearsal in hosted TEST, disposable schema: first 2, repeat 0, revoked/partial reader, tampered capture, conflicting identity and ACL rejected, rollback clean. Actual shared Bronze admission and historical binding still pending.",
+  "evidence": "Synthetic dependency rehearsal in hosted TEST, disposable schema: first 2, repeat 0, revoked/partial reader, tampered capture, conflicting identity and ACL rejected, rollback clean. Actual shared Bronze admission and historical binding still pending. Complete candidate plus actual MED04/MED05 functions, five original retained bodies staged into isolated replica of shared capture shape, ten receipt links inserted then zero on replay, 2,518 existing facts matched and unchanged both-way EXCEPT ALL, cutoff rejection, separate original availability/bound time, rollback clean. The staged shared capture profile and reconstructed credential-free URL are proposed and not actual admitted capture metadata.",
   "note": "No grants, existing data writes, new capture scope, scheduler or production activation. A historical binding does not establish a fresh ingestion route."
 }
