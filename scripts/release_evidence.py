@@ -39,9 +39,11 @@ def valid_bundle_scope(entry):
     if re.fullmatch(r"business-radar/(bronze|silver|gold)/[a-zA-Z0-9_./-]+\.sql", path):
         return True
     from scripts.check_bronze_schema import (
+        CONTROL_ETFIQ_PROFILE,
         CONTROL_PAIR_PROFILE,
         CONTROL_PROFILE,
         CONTROL_SINGLE_PROFILE,
+        ETFIQ_TERMINAL_GUARD_PROFILE,
         RETRIEVAL_EVENT_PROFILE,
         schema_profile_valid,
     )
@@ -54,6 +56,23 @@ def valid_bundle_scope(entry):
         CONTROL_PAIR_PROFILE,
         CONTROL_SINGLE_PROFILE,
     } and schema_profile_valid(contract)
+    etfiq_schema = {
+        CONTROL_ETFIQ_PROFILE: (
+            "business-radar/control-plane/audit/execution_schema_v4.sql",
+            "C.SHARED.EXECUTION.001",
+        ),
+        ETFIQ_TERMINAL_GUARD_PROFILE: (
+            "business-radar/control-plane/audit/etfiq_terminal_guard_v1.sql",
+            "C.ETFIQ.GUARD.001",
+        ),
+    }.get(contract.get("test_profile"))
+    if etfiq_schema:
+        return (
+            (path, entry.get("process_id")) == etfiq_schema
+            and contract.get("source") == path
+            and contract.get("id") == entry.get("process_id")
+            and schema_profile_valid(contract)
+        )
     if contract.get("test_profile") == RETRIEVAL_EVENT_PROFILE:
         return (
             path == "business-radar/control-plane/audit/retrieval_event_schema_v1.sql"

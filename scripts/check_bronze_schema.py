@@ -492,7 +492,174 @@ DOL_HISTORY_SCOPE_PROFILE = "bronze_capture_schema_scope_v7"
 DOL_HISTORY_SILVER_PROFILE = "dol_history_silver_schema_v1"
 DOL_HISTORY_SILVER_IDENTITY = "investment_os_internal.br_dol_history_silver_v1"
 
+CONTROL_ETFIQ_PROFILE = "control_execution_schema_v4"
+ETFIQ_TERMINAL_GUARD_PROFILE = "etfiq_terminal_guard_schema_v1"
+ETFIQ_TERMINAL_GUARD_IDENTITY = "investment_os_internal.br_control_guard_etfiq_scope_v1"
+EXPECTED_CONTROL_ETFIQ = """-- TEST-only execution schema v4; preserve v3 and reserve only four ETFIQ pages.
+ALTER TABLE investment_os_internal.br_control_execution_v1
+    ADD COLUMN etfiq_dispatch_key text,
+    ADD COLUMN etfiq_scope jsonb,
+    DROP CONSTRAINT control_execution_transport,
+    DROP CONSTRAINT control_execution_terminal,
+    ADD CONSTRAINT control_execution_transport CHECK (
+        (
+            transport_kind='EDGE_CLAIM'
+            AND response_role='RECEIPT'
+            AND secondary_request_id IS NULL
+            AND secondary_response_role IS NULL
+            AND expected_date IS NULL
+            AND occurrence_id IS NULL
+            AND claim_sha256 IS NOT NULL
+        )
+        OR (
+            transport_kind='DIRECT_PAIR'
+            AND expected_date IS NOT NULL
+            AND occurrence_id IS NOT NULL
+            AND occurrence_id > 0
+            AND secondary_request_id IS NOT NULL
+            AND secondary_request_id BETWEEN 1 AND 9223372036854775806
+            AND secondary_request_id<>request_id
+            AND response_role ~ '^[A-Z][A-Z0-9_]{0,31}$'
+            AND secondary_response_role IS NOT NULL
+            AND secondary_response_role ~ '^[A-Z][A-Z0-9_]{0,31}$'
+            AND response_role<>secondary_response_role
+            AND claim_sha256 IS NULL AND claimed_at IS NULL
+        )
+        OR (
+            transport_kind='DIRECT_SINGLE' AND process_id='B.BLS.CAPTURE.001'
+            AND response_role='API' AND expected_date IS NOT NULL
+            AND occurrence_id IS NULL AND secondary_request_id IS NULL
+            AND secondary_response_role IS NULL AND claim_sha256 IS NULL AND claimed_at IS NULL
+        )
+        OR (
+            transport_kind='DIRECT_ETFIQ_PAGE'
+            AND process_id IN ('B.ETFIQ.SECTOR.001','B.ETFIQ.VOO.001',
+                'B.ETFIQ.RSP_IVV.001','B.ETFIQ.SPY.001')
+            AND response_role='PAGE' AND expected_date IS NULL AND occurrence_id IS NULL
+            AND secondary_request_id IS NULL AND secondary_response_role IS NULL
+            AND claim_sha256 IS NULL AND claimed_at IS NULL
+        )
+    ),
+    ADD CONSTRAINT control_execution_terminal CHECK (
+        (state='REQUESTED' AND finished_at IS NULL AND result_ref IS NULL AND reason IS NULL)
+        OR (
+            state='SUCCEEDED' AND finished_at IS NOT NULL AND result_ref IS NOT NULL AND reason IS NULL
+            AND (transport_kind IN ('DIRECT_PAIR','DIRECT_SINGLE','DIRECT_ETFIQ_PAGE') OR claimed_at IS NOT NULL)
+        )
+        OR (
+            state='FAILED' AND finished_at IS NOT NULL AND result_ref IS NULL
+            AND reason IN ('RESPONSE_EXPIRED','RESPONSE_INVALID','ADAPTER_REJECTED','AUTHORIZATION_REVOKED')
+            AND reason IS NOT NULL
+        )
+    );
+ALTER TABLE investment_os_internal.br_control_execution_v1
+    ADD CONSTRAINT control_execution_etfiq_scope CHECK (
+        (
+            transport_kind<>'DIRECT_ETFIQ_PAGE'
+            AND etfiq_dispatch_key IS NULL AND etfiq_scope IS NULL
+        )
+        OR (
+            transport_kind='DIRECT_ETFIQ_PAGE'
+            AND etfiq_dispatch_key IS NOT NULL
+            AND etfiq_dispatch_key='AUTO-ETFIQ-'||to_char(slot_at AT TIME ZONE 'Europe/Warsaw','YYYYMMDD-HH24MI')
+            AND etfiq_scope IS NOT NULL AND jsonb_typeof(etfiq_scope)='array'
+            AND octet_length(etfiq_scope::text)<=262144
+            AND CASE WHEN jsonb_typeof(etfiq_scope)='array'
+                THEN jsonb_array_length(etfiq_scope) BETWEEN 1 AND 512 ELSE false END
+        )
+    );
+"""
+EXPECTED_ETFIQ_TERMINAL_GUARD = """-- TEST-only immutable ETFIQ scope and terminal capture/event identity guard.
+CREATE FUNCTION investment_os_internal.br_control_guard_etfiq_scope_v1()
+RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path=''
+SET DateStyle='ISO, YMD' SET TimeZone='UTC'
+AS $function$
+DECLARE
+    code_pattern text;
+    total int;
+    unique_ids int;
+    unique_targets int;
+    valid int;
+    ordered jsonb;
+BEGIN
+    IF TG_OP='UPDATE' THEN
+        IF (OLD.transport_kind='DIRECT_ETFIQ_PAGE' OR NEW.transport_kind='DIRECT_ETFIQ_PAGE')
+            AND (ROW(OLD.execution_id,OLD.process_id,OLD.slot_at,OLD.request_id,OLD.requested_at,
+                OLD.expires_at,OLD.transport_kind,OLD.response_role,OLD.etfiq_dispatch_key,OLD.etfiq_scope)
+            IS DISTINCT FROM ROW(NEW.execution_id,NEW.process_id,NEW.slot_at,NEW.request_id,NEW.requested_at,
+                NEW.expires_at,NEW.transport_kind,NEW.response_role,NEW.etfiq_dispatch_key,NEW.etfiq_scope)
+                OR (OLD.state<>'REQUESTED' AND to_jsonb(OLD) IS DISTINCT FROM to_jsonb(NEW)))
+        THEN RAISE EXCEPTION 'ETFIQ_EXECUTION_SCOPE_IMMUTABLE'; END IF;
+        IF OLD.transport_kind='DIRECT_ETFIQ_PAGE' AND OLD.state='REQUESTED'
+            AND NEW.state='SUCCEEDED' AND NOT EXISTS (
+                SELECT 1 FROM investment_os_internal.br_bronze_retrieval_event_v1 r
+                JOIN investment_os_internal.br_bronze_capture_v1 c USING(capture_id)
+                WHERE r.execution_id=NEW.execution_id AND r.control_request_id=NEW.request_id
+                    AND r.capture_id=NEW.result_ref AND r.response_hash_basis='DECODED_HTTP_TEXT_UTF8'
+                    AND r.retrieved_at BETWEEN NEW.requested_at AND NEW.expires_at
+                    AND r.recorded_at<=NEW.finished_at AND NEW.finished_at<=clock_timestamp()
+                    AND c.source_profile='ETFIQ_COMPUTED_PAGE_V1'
+                    AND c.media_type='application/vnd.br.etfiq-computed+json' AND c.parser_version='1.0.0'
+                    AND c.retrieved_at<=r.retrieved_at AND c.recorded_at<=r.recorded_at
+                    AND c.source_url=CASE NEW.process_id
+                        WHEN 'B.ETFIQ.SECTOR.001' THEN 'https://etfiq.com/markets/sectors/'
+                        WHEN 'B.ETFIQ.VOO.001' THEN 'https://etfiq.com/markets/'
+                        WHEN 'B.ETFIQ.RSP_IVV.001' THEN 'https://etfiq.com/funds/rsp/technical/'
+                        WHEN 'B.ETFIQ.SPY.001' THEN 'https://etfiq.com/funds/spy/technical/' END
+            )
+        THEN RAISE EXCEPTION 'ETFIQ_EXECUTION_TERMINAL_EVENT'; END IF;
+        IF OLD.transport_kind='DIRECT_ETFIQ_PAGE' AND OLD.state='REQUESTED'
+            AND NEW.state='FAILED' AND EXISTS (
+                SELECT 1 FROM investment_os_internal.br_bronze_retrieval_event_v1 r
+                WHERE r.execution_id=NEW.execution_id
+            )
+        THEN RAISE EXCEPTION 'ETFIQ_EXECUTION_FAILURE_EVENT'; END IF;
+        RETURN NEW;
+    END IF;
+    IF NEW.transport_kind<>'DIRECT_ETFIQ_PAGE' THEN RETURN NEW; END IF;
+    IF NEW.state<>'REQUESTED' OR NOT isfinite(NEW.slot_at)
+        OR NOT isfinite(NEW.requested_at) OR NOT isfinite(NEW.expires_at)
+        OR jsonb_typeof(NEW.etfiq_scope) IS DISTINCT FROM 'array'
+        OR octet_length(NEW.etfiq_scope::text)>262144
+        OR jsonb_array_length(NEW.etfiq_scope) NOT BETWEEN 1 AND 512
+    THEN RAISE EXCEPTION 'ETFIQ_EXECUTION_SCOPE_SHAPE'; END IF;
+    code_pattern:=CASE NEW.process_id
+        WHEN 'B.ETFIQ.SECTOR.001' THEN '^DR_EQ_SECTOR_(COMMUNICATIONS|CONSUMER_CYCLICAL|CONSUMER_DEFENSIVE|ENERGY|'
+            ||
+    'FINANCIALS|HEALTH_CARE|INDUSTRIALS|MATERIALS|REAL_ESTATE|TECHNOLOGY|UTILITIES)_(TR1W|TR1M|TR3M|FLOW1M|FLOW3M)$'
+        WHEN 'B.ETFIQ.VOO.001' THEN '^DR_EQ_VOO_TR(1W|1M|3M)$'
+        WHEN 'B.ETFIQ.RSP_IVV.001' THEN '^DR_EQ_(RSP|IVV)_TR3M$'
+        WHEN 'B.ETFIQ.SPY.001' THEN '^DR_EQ_SPY_MA200_DISTANCE$'
+        ELSE NULL END;
+    SELECT count(*),count(DISTINCT r->>'occurrence_id'),
+        count(DISTINCT (r->>'indicator_code',r->>'source_date')),
+        count(*) FILTER (WHERE jsonb_typeof(r)='object'
+            AND r=jsonb_build_object('occurrence_id',r->'occurrence_id',
+                'indicator_code',r->'indicator_code','source_date',r->'source_date')
+            AND jsonb_typeof(r->'occurrence_id')='number'
+            AND (r->>'occurrence_id')~'^[1-9][0-9]{0,18}$'
+            AND (r->>'occurrence_id')::numeric<=9223372036854775807
+            AND jsonb_typeof(r->'indicator_code')='string' AND (r->>'indicator_code')~code_pattern
+            AND jsonb_typeof(r->'source_date')='string' AND (r->>'source_date')~'^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+            AND (r->>'source_date')=(r->>'source_date')::date::text
+            AND (r->>'source_date')::date<=(NEW.requested_at AT TIME ZONE 'America/New_York')::date),
+        jsonb_agg(r ORDER BY (r->>'occurrence_id')::numeric)
+    INTO total,unique_ids,unique_targets,valid,ordered FROM jsonb_array_elements(NEW.etfiq_scope) t(r);
+    IF total<>unique_ids OR total<>unique_targets OR total<>valid OR ordered IS DISTINCT FROM NEW.etfiq_scope
+    THEN RAISE EXCEPTION 'ETFIQ_EXECUTION_SCOPE_INVALID'; END IF;
+    RETURN NEW;
+END;
+$function$;
+REVOKE ALL ON FUNCTION investment_os_internal.br_control_guard_etfiq_scope_v1()
+    FROM PUBLIC, anon, authenticated, service_role;
+CREATE TRIGGER br_control_guard_etfiq_scope_v1
+BEFORE INSERT OR UPDATE ON investment_os_internal.br_control_execution_v1
+FOR EACH ROW EXECUTE FUNCTION investment_os_internal.br_control_guard_etfiq_scope_v1();
+"""
+
 EXPECTED_BY_PROFILE = {
+    CONTROL_ETFIQ_PROFILE: EXPECTED_CONTROL_ETFIQ,
+    ETFIQ_TERMINAL_GUARD_PROFILE: EXPECTED_ETFIQ_TERMINAL_GUARD,
     DOL_HISTORY_SCOPE_PROFILE: EXPECTED_DOL_HISTORY_SCOPE,
     DOL_HISTORY_SILVER_PROFILE: EXPECTED_DOL_HISTORY_SILVER,
     ETFIQ_SCOPE_PROFILE: EXPECTED_ETFIQ_SCOPE,
@@ -511,6 +678,33 @@ IDENTITY = "investment_os_internal.br_bronze_capture_v1"
 
 def schema_profile_valid(row):
     budget = row.get("resource_budget", {})
+    if row.get("test_profile") == ETFIQ_TERMINAL_GUARD_PROFILE:
+        return (
+            row.get("id") == "C.ETFIQ.GUARD.001"
+            and row.get("layer") == "control-plane"
+            and row.get("class") == "atomic"
+            and row.get("type") == "SCHEMA"
+            and row.get("implementation") == ETFIQ_TERMINAL_GUARD_IDENTITY
+            and row.get("status") == "PILOT_NOT_CONNECTED"
+            and row.get("depends_on")
+            == ["C.SHARED.EXECUTION.001", "C.SHARED.RETRIEVAL.001", "B.SHARED.CAPTURE.001"]
+            and row.get("side_effects") == ["create_etfiq_terminal_guard"]
+            and budget
+            == {"max_formatted_loc": 100, "relation_reads": 2, "writes": 0, "network_calls": 0}
+        )
+    if row.get("test_profile") == CONTROL_ETFIQ_PROFILE:
+        return (
+            row.get("id") == "C.SHARED.EXECUTION.001"
+            and row.get("layer") == "control-plane"
+            and row.get("class") == "atomic"
+            and row.get("type") == "SCHEMA"
+            and row.get("implementation") == CONTROL_IDENTITY
+            and row.get("status") == "PILOT_NOT_CONNECTED"
+            and row.get("depends_on") == []
+            and row.get("side_effects") == ["extend_execution_scope"]
+            and budget
+            == {"max_formatted_loc": 100, "relation_reads": 0, "writes": 0, "network_calls": 0}
+        )
     if row.get("test_profile") == DOL_HISTORY_SCOPE_PROFILE:
         # Cumulative source-domain constraint exceeds the atomic LOC ceiling.
         return (

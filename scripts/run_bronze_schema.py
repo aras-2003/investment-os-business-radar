@@ -6,7 +6,13 @@ import json
 import subprocess
 from pathlib import Path
 
-from scripts.check_bronze_schema import EXPECTED_BY_PROFILE, schema_paths, schema_profile_valid
+from scripts.check_bronze_schema import (
+    CONTROL_ETFIQ_PROFILE,
+    ETFIQ_TERMINAL_GUARD_PROFILE,
+    EXPECTED_BY_PROFILE,
+    schema_paths,
+    schema_profile_valid,
+)
 from scripts.check_control_claim import SHA256, claim_paths, claim_profile_valid
 from scripts.check_control_runtime import PROFILES, runtime_paths, runtime_profile_valid
 from scripts.run_control_claim import concurrent_claim
@@ -20,6 +26,9 @@ def run(container):
     schemas = schema_paths(ledger)
     if not schemas:
         return
+    profiles = {row["test_profile"] for row in schemas.values()}
+    if (CONTROL_ETFIQ_PROFILE in profiles) != (ETFIQ_TERMINAL_GUARD_PROFILE in profiles):
+        raise ValueError("ETFIQ execution schema and terminal guard must be qualified together")
     db = "bronze_schema_admission"
     subprocess.run(["docker", "exec", container, "createdb", "-U", "postgres", db], check=True)
     cmd = [
