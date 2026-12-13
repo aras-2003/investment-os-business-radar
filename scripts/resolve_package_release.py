@@ -126,6 +126,10 @@ def resolve(repo, commit, package):
         from scripts.treasury_bridge_release import candidate_digest
 
         return run_id, "", candidate_digest(commit), ""
+    if package == "TREASURY_ROUTE":
+        from scripts.treasury_route_release import candidate_digest
+
+        return run_id, "", candidate_digest(commit), ""
     private, candidate, preflight = resolve_preflight(repo, commit)
     return run_id, private, candidate, preflight
 
