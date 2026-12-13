@@ -24,13 +24,18 @@ BEGIN
     END IF;
     IF investment_os_internal.br_silver_eodhd_retained_payload_matches_v1(body||' ',digest,dates,raw_hash,adj_hash)
         OR investment_os_internal.br_silver_eodhd_retained_payload_matches_v1(body,digest,dates,adj_hash,raw_hash)
-        OR investment_os_internal.br_silver_eodhd_retained_payload_matches_v1(body,digest,ARRAY['2026-01-06'::date],raw_hash,adj_hash)
-        OR investment_os_internal.br_silver_eodhd_retained_payload_matches_v1(body,digest,ARRAY[dates[1],dates[1]],raw_hash,adj_hash) THEN
+        OR investment_os_internal.br_silver_eodhd_retained_payload_matches_v1(
+            body,digest,ARRAY['2026-01-06'::date],raw_hash,adj_hash)
+        OR investment_os_internal.br_silver_eodhd_retained_payload_matches_v1(
+            body,digest,ARRAY[dates[1],dates[1]],raw_hash,adj_hash) THEN
         RAISE EXCEPTION 'hash or calendar mismatch accepted';
     END IF;
-    IF has_function_privilege('anon','investment_os_internal.br_silver_eodhd_retained_payload_matches_v1(text,text,date[],text,text)','EXECUTE')
-        OR has_function_privilege('authenticated','investment_os_internal.br_silver_eodhd_retained_payload_matches_v1(text,text,date[],text,text)','EXECUTE')
-        OR has_function_privilege('service_role','investment_os_internal.br_silver_eodhd_retained_payload_matches_v1(text,text,date[],text,text)','EXECUTE') THEN
+    IF has_function_privilege('anon',
+        'investment_os_internal.br_silver_eodhd_retained_payload_matches_v1(text,text,date[],text,text)','EXECUTE')
+        OR has_function_privilege('authenticated',
+        'investment_os_internal.br_silver_eodhd_retained_payload_matches_v1(text,text,date[],text,text)','EXECUTE')
+        OR has_function_privilege('service_role',
+        'investment_os_internal.br_silver_eodhd_retained_payload_matches_v1(text,text,date[],text,text)','EXECUTE') THEN
         RAISE EXCEPTION 'unexpected execute grants';
     END IF;
 END;
