@@ -79,6 +79,19 @@ def main():
         "business-radar/control-plane/orchestration/dispatch_bls_single_v1.sql",
         "business-radar/control-plane/orchestration/read_bls_single_v1.sql",
         "tests/fixtures/control_bls_single_parity.sql",
+        "business-radar/bronze/shared/capture_schema_v1.sql",
+        "business-radar/bronze/shared/capture_schema_v2.sql",
+        "business-radar/bronze/shared/capture_schema_v3.sql",
+        "business-radar/bronze/shared/capture_schema_v4.sql",
+        "business-radar/bronze/shared/capture_schema_v5.sql",
+        "business-radar/bronze/bls/parse_current_v1.sql",
+        "business-radar/bronze/bls/capture_current_v1.sql",
+        "business-radar/bronze/bls/capture_current_v2.sql",
+        "business-radar/silver/bls/plan_current_v1.sql",
+        "business-radar/control-plane/audit/bind_bls_single_receipt_v1.sql",
+        "business-radar/control-plane/orchestration/publish_bls_single_v1.sql",
+        "scripts/templates/bls_publication_dependencies.sql.in",
+        "tests/fixtures/control_bls_publication_parity.sql",
     )
     database = "bls_current_transport"
     subprocess.run(
