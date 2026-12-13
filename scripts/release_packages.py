@@ -10,6 +10,7 @@ PACKAGES = {
     "NBP_DAILY_CORE": "NBP_DAILY_DISABLED_CORE_PRODUCTION_RELEASE_V1",
     "NBP_DAILY_ACTIVATION": "NBP_DAILY_ACTIVATION_PRODUCTION_RELEASE_V1",
     "BLS": "BLS_PRODUCTION_RELEASE_V1",
+    "BLS_CURRENT_ACTIVATION": "BLS_CURRENT_ACTIVATION_PRODUCTION_RELEASE_V1",
     "BRONZE": "BRONZE_PRODUCTION_RELEASE_V1",
     "BRONZE_SCOPE_V5": "BRONZE_SCOPE_V5_PRODUCTION_RELEASE_V1",
     "BLS_HISTORY": "BLS_HISTORY_PRODUCTION_RELEASE_V1",
@@ -24,6 +25,9 @@ PACKAGES = {
     "TREASURY_BRIDGE": "TREASURY_DISABLED_CLAIM_BRIDGE_PRODUCTION_RELEASE_V1",
     "TREASURY_ROUTE": "TREASURY_DISABLED_ROUTE_PRODUCTION_RELEASE_V1",
     "TREASURY_SMOKE": "TREASURY_ONE_SHOT_PRODUCTION_SMOKE_V1",
+    "TREASURY_WARSAW_ACTIVATION": "TREASURY_WARSAW_ACTIVATION_PRODUCTION_RELEASE_V1",
+    "TREASURY_SILVER": "TREASURY_SILVER_PRODUCTION_RELEASE_V1",
+    "TREASURY_H15": "TREASURY_H15_PRODUCTION_RELEASE_V1",
     "SHARED_TICK_V3": "SHARED_TICK_V3_DISABLED_PRODUCTION_RELEASE_V1",
 }
 
@@ -75,6 +79,10 @@ def verify_artifact(package, repo, commit, run_id):
         return verify(repo, commit, run_id)
     if package == "NBP_DAILY_ACTIVATION":
         from scripts.nbp_daily_activation_release import verify
+
+        return verify(repo, commit, run_id)
+    if package == "BLS_CURRENT_ACTIVATION":
+        from scripts.bls_current_activation_release import verify
 
         return verify(repo, commit, run_id)
     if package == "BLS":
@@ -135,6 +143,18 @@ def verify_artifact(package, repo, commit, run_id):
         from scripts.treasury_smoke_release import verify
 
         return verify(repo, commit, run_id)
+    if package == "TREASURY_H15":
+        from scripts.treasury_h15_release import verify
+
+        return verify(repo, commit, run_id)
+    if package == "TREASURY_SILVER":
+        from scripts.treasury_silver_release import verify
+
+        return verify(repo, commit, run_id)
+    if package == "TREASURY_WARSAW_ACTIVATION":
+        from scripts.treasury_warsaw_release import verify
+
+        return verify(repo, commit, run_id)
     if package == "SHARED_TICK_V3":
         from scripts.shared_tick_v3_release import verify
 
@@ -162,6 +182,10 @@ def execute_package(package):
         return main()
     if package == "NBP_DAILY_ACTIVATION":
         from scripts.deploy_nbp_daily_activation import main
+
+        return main()
+    if package == "BLS_CURRENT_ACTIVATION":
+        from scripts.deploy_bls_current_activation import main
 
         return main()
     if package == "BLS":
@@ -218,6 +242,18 @@ def execute_package(package):
         return main()
     if package == "TREASURY_SMOKE":
         from scripts.deploy_treasury_smoke import main
+
+        return main()
+    if package == "TREASURY_H15":
+        from scripts.deploy_treasury_h15 import main
+
+        return main()
+    if package == "TREASURY_SILVER":
+        from scripts.deploy_treasury_silver import main
+
+        return main()
+    if package == "TREASURY_WARSAW_ACTIVATION":
+        from scripts.deploy_treasury_warsaw import main
 
         return main()
     if package == "SHARED_TICK_V3":

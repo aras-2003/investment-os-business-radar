@@ -207,10 +207,14 @@ def main(argv=None):
                     "TREASURY_BRIDGE",
                     "TREASURY_ROUTE",
                     "TREASURY_SMOKE",
+                    "TREASURY_WARSAW_ACTIVATION",
+                    "TREASURY_SILVER",
+                    "TREASURY_H15",
                     "SHARED_TICK_V3",
                     "NBP_HISTORY",
                     "NBP_DAILY_CORE",
                     "NBP_DAILY_ACTIVATION",
+                    "BLS_CURRENT_ACTIVATION",
                 }
                 and run.get("display_title") != f"{package} deploy"
             ):

@@ -92,6 +92,11 @@ def main():
         "business-radar/control-plane/orchestration/publish_bls_single_v1.sql",
         "scripts/templates/bls_publication_dependencies.sql.in",
         "tests/fixtures/control_bls_publication_parity.sql",
+        "business-radar/control-plane/audit/bind_bls_single_failure_v1.sql",
+        "business-radar/control-plane/orchestration/finish_bls_single_v1.sql",
+        "scripts/templates/bls_single_lifecycle_dependencies.sql.in",
+        "business-radar/control-plane/orchestration/tick_v4.sql",
+        "tests/fixtures/control_bls_lifecycle_parity.sql",
     )
     database = "bls_current_transport"
     subprocess.run(

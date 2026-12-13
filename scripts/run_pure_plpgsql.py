@@ -7,7 +7,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from scripts.process_profiles import plpgsql_paths
+from scripts.process_profiles import PURE_BATCH, plpgsql_paths
 
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLE = ROOT / "tests/fixtures/pure_plpgsql_profile.json"
@@ -36,7 +36,7 @@ def psql(container, database, sql):
     )
 
 
-def exercise(container, index, source, fixture, identity):
+def exercise(container, index, source, fixture, identity, dependencies=(), batch=False):
     """Install exact source bytes, independently check ACL, execute tracked test."""
     if not re.fullmatch(r"investment_os_internal\.[a-z_][a-z0-9_]*", identity):
         raise ValueError("Invalid pure profile identity")
@@ -52,7 +52,11 @@ def exercise(container, index, source, fixture, identity):
         psql(
             container,
             database,
-            "BEGIN;\nSET LOCAL statement_timeout = '10s';\n" + source + "\nCOMMIT;",
+            "BEGIN;\nSET LOCAL statement_timeout = '10s';\n"
+            + "\n".join(dependencies)
+            + "\n"
+            + source
+            + "\nCOMMIT;",
         )
         psql(
             container,
@@ -67,6 +71,7 @@ BEGIN
     JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = '{schema}' AND p.proname = '{name}';
     IF f.provolatile <> 'i' OR f.prosecdef
+       OR ({str(batch).lower()} AND pg_catalog.has_function_privilege('service_role', f.oid, 'EXECUTE'))
        OR pg_catalog.has_function_privilege('anon', f.oid, 'EXECUTE')
        OR pg_catalog.has_function_privilege('authenticated', f.oid, 'EXECUTE')
        OR EXISTS (
@@ -104,6 +109,30 @@ def main():
     ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
     contracts = plpgsql_paths(ledger)
     entries = {entry["path"]: entry for entry in ledger["migrations"]}
+    by_id = {entry["id"]: entry for entry in ledger["migrations"]}
+
+    def dependency_sources(entry):
+        needed = set()
+
+        def visit(item):
+            for key in item["depends_on"]:
+                dep = by_id[key]
+                if dep["path"] not in contracts:
+                    raise ValueError("Non-pure batch dependency")
+                if key not in needed:
+                    needed.add(key)
+                    visit(dep)
+
+        visit(entry)
+        result = []
+        for dep in ledger["migrations"]:
+            if dep["id"] in needed:
+                raw = (ROOT / dep["path"]).read_bytes()
+                if hashlib.sha256(raw).hexdigest() != dep["sha256"]:
+                    raise ValueError("Batch dependency digest mismatch")
+                result.append(raw.decode("utf-8"))
+        return result
+
     for index, (path, contract) in enumerate(contracts.items(), start=1):
         raw = (ROOT / path).read_bytes()
         if hashlib.sha256(raw).hexdigest() != entries[path]["sha256"]:
@@ -114,6 +143,8 @@ def main():
             raw.decode("utf-8"),
             (ROOT / contract["test"]).read_text(),
             contract["implementation"],
+            dependency_sources(entries[path]) if contract.get("test_profile") == PURE_BATCH else (),
+            contract.get("test_profile") == PURE_BATCH,
         )
     print(
         f"PASS: pure PL/pgSQL sample and {len(contracts)} registered artifacts (isolated TEST only)"

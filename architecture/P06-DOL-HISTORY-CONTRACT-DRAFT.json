@@ -1,5 +1,5 @@
 {
-  "status": "DRAFT_P07_ADMISSION_REQUIRED",
+  "status": "DRAFT_P07_SCOPE_RECONCILED_NOT_ADMITTED",
   "workstream": "P06/M05",
   "package": "DOL_HISTORY",
   "version": "1.0.0",
@@ -126,7 +126,7 @@
     }
   ],
   "integration_request": [
-    "P07 assigns unique process and append-only migration IDs; reconcile latest shared Bronze scope, do not overwrite concurrent scope changes.",
+    "P07 assigns unique process and append-only migration IDs after executable Python/effect profile qualification; exact v5/v6 source digests, preserve all predicates and match actual target scope. A future cumulative revision must preserve DOL and ETFIQ without enabling unapproved routes.",
     "Separate protected package admission PR: exact-main verifier and fixed allowlisted executor; private immutable originals loaded only as data; owner approval and shared deployment lock; no additional workflow scheduler.",
     "Book hosted TEST window for complete candidate rehearsal against exact shared baseline; original research fixture must be preserved; no permanent change until approved.",
     "Validate full candidate SHA, original and parsed digests, exact readback, rollback-first, permissions, current main before writes; no automatic retry after ambiguous outcome."
@@ -145,6 +145,7 @@
     "Exact hosted final candidate replay and catalog parity",
     "P07 registry and migration admission, shared scope reconciliation",
     "Protected CD verifier/executor and exact artifact approval",
-    "Natural live acceptance and archive/report binding separate from historical research"
+    "Natural live acceptance and archive/report binding separate from historical research",
+    "Reconcile cumulative shared scope before either protected upgrade; v5+history and v6+history are TEST-only variants, not authority to activate ETFIQ on PROD."
   ]
 }

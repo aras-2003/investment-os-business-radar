@@ -82,6 +82,10 @@ def resolve(repo, commit, package):
         from scripts.nbp_daily_activation_release import candidate_digest
 
         return run_id, "", candidate_digest(commit), ""
+    if package == "BLS_CURRENT_ACTIVATION":
+        from scripts.bls_current_activation_release import candidate_digest
+
+        return run_id, "", candidate_digest(commit), ""
     if package == "NBP_HISTORY":
         from scripts.nbp_history_release import candidate_digest
 
@@ -136,6 +140,18 @@ def resolve(repo, commit, package):
         return run_id, "", candidate_digest(commit), ""
     if package == "TREASURY_SMOKE":
         from scripts.treasury_smoke_release import candidate_digest
+
+        return run_id, "", candidate_digest(commit), ""
+    if package == "TREASURY_H15":
+        from scripts.treasury_h15_release import candidate_digest
+
+        return run_id, "", candidate_digest(commit), ""
+    if package == "TREASURY_SILVER":
+        from scripts.treasury_silver_release import candidate_digest
+
+        return run_id, "", candidate_digest(commit), ""
+    if package == "TREASURY_WARSAW_ACTIVATION":
+        from scripts.treasury_warsaw_release import candidate_digest
 
         return run_id, "", candidate_digest(commit), ""
     if package == "SHARED_TICK_V3":

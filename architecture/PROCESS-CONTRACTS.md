@@ -217,3 +217,70 @@ unexpected exceptions roll back and propagate. No new grants, schedule, source
 rights, direct network call or legacy changes. The scheduler binding itself
 is separate infrastructure admission. Future routes must preserve bounded
 cardinality and isolate failures, not add per-source schedules.
+
+
+## Proposed reusable pure JSONB batch profile (TEST only)
+
+The `pure_jsonb_batch_v1` proposal uses the same process registry, immutable
+migration ledger, DDL identity, formatter, and offline PostgreSQL runner.
+The existing `pure_plpgsql_v1` admission remains unchanged. This batch
+profile accepts Bronze/Silver deterministic transforms with zero relation
+reads, writes or network calls; local JSONB rows and nonrecursive lexical
+CTEs only. The new AST gate rejects relation access, data-changing CTEs,
+implicit clocks, dynamic statements and unqualified callable identities.
+Only approved pure builtins and explicitly mapped earlier pure process
+dependencies are admitted. The latter must match the exact prior migration
+identities and hashes; the runtime runner installs those bytes before the
+candidate, in a disposable database. API roles including service_role have
+no execute grant. Resource bounds and determinism require actual negative
+and replay tests; static analysis is not a general SQL sandbox.
+
+The ETFIQ pilot is a draft TEST-only use of this profile. It does not admit
+new source rights, raw HTML retention, capture persistence, a route, a
+scheduler or canonical writes. The shared writer/capture profile and actual
+trusted response lineage remain separate. Final shared registry merge is
+coordinated by P07 and requires successful CI and reviewed exact artifacts.
+
+## Shared market capture schema qualification (proposed TEST only)
+
+The exact v6 capture constraint preserves every v5 source predicate and
+adds only four fixed ETFIQ page URLs with a derived-computed JSON media
+type, parser version 1.0.0 and 64 KiB cap. This is storage shape, not
+source authority or validation of contents; the licensed-field gate and
+trusted finalizer remain mandatory. No EODHD raw-retention authorization.
+
+One shared retrieval event relation is cross-cutting Control Plane audit
+metadata for a single-response execution, not a fourth data layer or a
+second scheduler. An execution and unique request identify an event;
+capture FK links deduplicated content. Response hash basis distinguishes
+original entity bytes and decoded HTTP text. The exact source-specific
+linker must validate the correspondence of execution/request/capture,
+actual response, authorization and timestamps in a locked transaction.
+Foreign keys do not prove that authority. No grants, transport admission,
+writer, canonical publication or first cutover. The existing exact schema
+runner and ledger remain mandatory; no generalized schema exemption.
+
+The legacy create-only production Bronze package remains frozen at v4 and
+continues to reject v6. The offline rehearsal alone verifies that rejection,
+then rehearses the byte-identical frozen package against a synthetic v4
+reference; the exact v6 migration runs in the separate schema rehearsal.
+This is not a production release generator or approval for an in-place
+upgrade. Later unrecognized successors and invalid v6 identity fail closed.
+
+The public TEST evidence bundle admits the exact retrieval metadata
+contract C.SHARED.RETRIEVAL.001 at its one registered source path, with
+the same reviewed schema profile, TEST_ONLY status and migration digest.
+Other identities, paths, effects and active status remain rejected.
+This changes neither protected production authorization nor the frozen
+create-only release generator.
+
+## ETFIQ bounded capture I/O qualification (TEST only)
+
+Use the existing exact bounded runtime profile, not a generic write gate.
+The private computed store performs at most one content insert and one
+match lookup (two relation operations), the private reader one lookup.
+Both require the already admitted computed envelope function and v6
+shared capture schema. Zero network calls; no source authority or event
+publication. CI requires the complete pair, exact digests and existing
+schema rehearsal; tests perform deduplication, explicit cutoff rejection,
+replay and rollback. Trusted request-to-event binding remains separate.

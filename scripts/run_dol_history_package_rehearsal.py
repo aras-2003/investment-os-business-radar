@@ -8,7 +8,7 @@ from scripts.dol_history_package import CATALOG, PROFILE, SILVER, TABLE, build_c
 from scripts.dol_history_replay import load_originals
 
 
-def run(container, directory):
+def run(container, directory, scope_version=5):
     cmd = ["docker", "exec", "-i", container, "psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1"]
     cmd += ["-U", "postgres", "-d", "postgres"]
 
@@ -26,7 +26,7 @@ def run(container, directory):
         "CREATE FUNCTION radar_runtime.dol_tick_v1() RETURNS jsonb LANGUAGE sql "
         'AS $ SELECT \'{"status":"TEST_STUB"}\'::jsonb $;'
     )
-    for version in range(1, 6):
+    for version in range(1, scope_version + 1):
         path = Path(f"business-radar/bronze/shared/capture_schema_v{version}.sql")
         sql(path.read_text())
     sql(
@@ -40,7 +40,7 @@ def run(container, directory):
         "'radar_runtime.dol_tick_v1()'::regprocedure),'UTF8')),'hex');"
     )
     captures, summary = load_originals(directory)
-    base = Path("business-radar/bronze/shared/capture_schema_v5.sql").read_bytes()
+    base = Path(f"business-radar/bronze/shared/capture_schema_v{scope_version}.sql").read_bytes()
     # Synthetic timestamps for the isolated transport-free rehearsal only.
     stamps = ("2026-12-13T17:44:55.657+00:00", "2026-12-13T17:44:55.861+00:00")
     query = build_candidate(base, captures, stamps, baseline, tick_digest)
@@ -70,5 +70,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--container", required=True)
     parser.add_argument("--private-directory", type=Path, required=True)
+    parser.add_argument("--scope-version", type=int, choices=(5, 6), default=5)
     args = parser.parse_args()
-    run(args.container, args.private_directory)
+    run(args.container, args.private_directory, args.scope_version)

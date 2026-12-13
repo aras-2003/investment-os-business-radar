@@ -8,7 +8,10 @@ from scripts.shared_bronze_release import CATALOG
 
 TABLE = "investment_os_internal.br_bronze_capture_v1"
 SILVER = "investment_os_internal.br_dol_history_silver_v1"
-BASE_SCOPE = "7a4b7ceedb07a1085cc61d2b2b2142e52eb73834ae2a8b7f5fc5042d03a5223e"
+BASE_SCOPES = {
+    5: "7a4b7ceedb07a1085cc61d2b2b2142e52eb73834ae2a8b7f5fc5042d03a5223e",
+    6: "52137951a9c873c22725f2567bbda6772fcba1632959c3655a989f7ab712f75f",
+}
 HEX = re.compile(r"[0-9a-f]{64}")
 PARSER = "264ab52443435cd90295f759c1c607147af664e3"
 SCHEMA = f"""CREATE TABLE {SILVER} (
@@ -34,8 +37,16 @@ REVOKE ALL ON {SILVER} FROM PUBLIC, anon, authenticated, service_role;
 """
 
 
+def scope_version(base):
+    for version, digest in BASE_SCOPES.items():
+        if sha256(base) == digest:
+            return version
+    raise ValueError("DOL_HISTORY_SCOPE_DRIFT")
+
+
 def extend_scope(base):
-    if sha256(base) != BASE_SCOPE or not base.endswith(b"    );\n"):
+    scope_version(base)
+    if not base.endswith(b"    );\n"):
         raise ValueError("DOL_HISTORY_SCOPE_DRIFT")
     clauses = []
     for _, url, size, digest, _ in CAPTURES:
@@ -57,11 +68,14 @@ def extend_scope(base):
     )
 
 
-def guard(fingerprint, tick_digest, target):
+def guard(fingerprint, tick_digest, target, version):
     if not HEX.fullmatch(fingerprint) or not HEX.fullmatch(tick_digest):
         raise ValueError("DOL_HISTORY_BASELINE_DIGEST")
     if target not in ("TEST", "PROD_CANDIDATE"):
         raise ValueError("DOL_HISTORY_TARGET")
+    if version not in BASE_SCOPES:
+        raise ValueError("DOL_HISTORY_SCOPE_DRIFT")
+    etfiq_expected = "true" if version == 6 else "false"
     return f"""SET LOCAL search_path=pg_catalog;
 SET LOCAL lock_timeout='5s';
 SET LOCAL statement_timeout='60s';
@@ -80,6 +94,9 @@ BEGIN
        OR encode(sha256(convert_to(pg_get_functiondef(
            'radar_runtime.dol_tick_v1()'::regprocedure),'UTF8')),'hex')
            IS DISTINCT FROM '{tick_digest}'
+       OR (SELECT position('ETFIQ_COMPUTED_PAGE_V1' in pg_get_constraintdef(oid))>0
+           FROM pg_constraint WHERE conrelid='{TABLE}'::regclass
+           AND conname='capture_source_scope') IS DISTINCT FROM {etfiq_expected}
        OR pg_database_size(current_database())>490000000
        OR to_regclass('{SILVER}') IS NOT NULL
        OR EXISTS (SELECT 1 FROM {TABLE} WHERE source_profile='{PROFILE}')
@@ -189,7 +206,7 @@ def build_candidate(base, captures, retrieved, fingerprint, tick_digest, target=
     verify = verify_history()
     return (
         "BEGIN;\n"
-        + guard(fingerprint, tick_digest, target)
+        + guard(fingerprint, tick_digest, target, scope_version(base))
         + extend_scope(base)
         + SCHEMA
         + stage(captures, retrieved)
