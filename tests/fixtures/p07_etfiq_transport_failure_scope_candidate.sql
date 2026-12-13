@@ -4,7 +4,7 @@ CREATE FUNCTION investment_os_internal.br_etfiq_failure_scope_v1(
     p_execution_id uuid, p_as_of timestamptz
 )
 RETURNS jsonb
-LANGUAGE plpgsql VOLATILE SECURITY INVOKER SET search_path=''
+LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path=''
 SET DateStyle='ISO, YMD' SET TimeZone='UTC'
 AS $function$
 DECLARE
@@ -13,12 +13,12 @@ DECLARE
     u text;
     result jsonb;
 BEGIN
+    IF p_as_of IS NULL OR NOT isfinite(p_as_of) THEN RAISE EXCEPTION 'ETFIQ_FAILURE_CUTOFF'; END IF;
     SELECT * INTO STRICT e FROM investment_os_internal.br_control_execution_v1
     WHERE execution_id=p_execution_id AND transport_kind='DIRECT_ETFIQ_PAGE'
         AND state='FAILED' AND reason IN ('RESPONSE_EXPIRED','RESPONSE_INVALID','ADAPTER_REJECTED')
         AND finished_at<=p_as_of AND finished_at>=requested_at;
-    IF p_as_of IS NULL OR NOT isfinite(p_as_of) OR p_as_of>clock_timestamp()
-        OR EXISTS(SELECT 1 FROM investment_os_internal.br_bronze_retrieval_event_v1
+    IF EXISTS(SELECT 1 FROM investment_os_internal.br_bronze_retrieval_event_v1
             WHERE execution_id=p_execution_id)
         OR jsonb_typeof(e.etfiq_scope) IS DISTINCT FROM 'array'
         OR jsonb_array_length(e.etfiq_scope) NOT BETWEEN 1 AND 512
