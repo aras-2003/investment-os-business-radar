@@ -443,7 +443,58 @@ ETFIQ_SCOPE_PROFILE = "bronze_capture_schema_scope_v6"
 RETRIEVAL_EVENT_PROFILE = "shared_retrieval_event_schema_v1"
 RETRIEVAL_EVENT_IDENTITY = "investment_os_internal.br_bronze_retrieval_event_v1"
 
+# Exact DOL history successor: no broader PDF pattern or network authority.
+EXPECTED_DOL_HISTORY_SCOPE = (
+    EXPECTED_ETFIQ_SCOPE.removesuffix("    );\n").replace(
+        "-- Cumulative scope v6: preserve v5 and add only computed ETFIQ page storage.",
+        "-- Cumulative v7: preserve v6 and add only two exact dated DOL history PDFs.",
+        1,
+    )
+    + """        OR (
+            source_profile = 'DOL_CLAIMS_HISTORY_PDF_V1'
+            AND media_type = 'application/pdf'
+            AND parser_version = '1.0.0'
+            AND substring(body FROM 1 FOR 5) = decode('255044462d', 'hex')
+            AND (source_url, octet_length(body), encode(sha256(body), 'hex')) IN (
+                ('https://www.dol.gov/sites/dolgov/files/OPA/newsreleases/ui-claims/20251562.pdf', 472088,
+                    '9519c724f07799e457a496a85d187d99d124a85426a58e1f8162781e584bc0b3'),
+                ('https://www.dol.gov/sites/dolgov/files/OPA/newsreleases/ui-claims/20261749.pdf', 538195,
+                    '53b00b0e889c7db8c832ac4fb0455567d97e142abada1cf2064ce9e7f4e92a3a')
+            )
+        )
+    );
+"""
+)
+EXPECTED_DOL_HISTORY_SILVER = """-- Dated research only: no canonical publication or certified PIT.
+CREATE TABLE investment_os_internal.br_dol_history_silver_v1 (
+    capture_id uuid NOT NULL REFERENCES investment_os_internal.br_bronze_capture_v1(capture_id),
+    observation_date date NOT NULL CHECK (extract(isodow FROM observation_date)=6),
+    observed_value integer NOT NULL CHECK (
+        observed_value BETWEEN 1 AND 20000000 AND observed_value%250=0),
+    release_date date NOT NULL CHECK (release_date>=observation_date),
+    published_at timestamptz NOT NULL,
+    indicator_code text NOT NULL DEFAULT 'DR_RAW_CLAIMS_MA4'
+        CHECK (indicator_code='DR_RAW_CLAIMS_MA4'),
+    unit text NOT NULL DEFAULT 'PERSONS' CHECK (unit='PERSONS'),
+    scope text NOT NULL DEFAULT 'DOL_DATED_HISTORY_RESEARCH_ONLY'
+        CHECK (scope='DOL_DATED_HISTORY_RESEARCH_ONLY'),
+    point_in_time_certified boolean NOT NULL DEFAULT false CHECK (NOT point_in_time_certified),
+    canonical_ingest_authorized boolean NOT NULL DEFAULT false CHECK (NOT canonical_ingest_authorized),
+    parser_commit text NOT NULL CHECK (parser_commit='264ab52443435cd90295f759c1c607147af664e3'),
+    CHECK (published_at=(release_date+time '08:30') AT TIME ZONE 'America/New_York'),
+    PRIMARY KEY (capture_id,observation_date)
+);
+ALTER TABLE investment_os_internal.br_dol_history_silver_v1 ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON investment_os_internal.br_dol_history_silver_v1
+    FROM PUBLIC, anon, authenticated, service_role;
+"""
+DOL_HISTORY_SCOPE_PROFILE = "bronze_capture_schema_scope_v7"
+DOL_HISTORY_SILVER_PROFILE = "dol_history_silver_schema_v1"
+DOL_HISTORY_SILVER_IDENTITY = "investment_os_internal.br_dol_history_silver_v1"
+
 EXPECTED_BY_PROFILE = {
+    DOL_HISTORY_SCOPE_PROFILE: EXPECTED_DOL_HISTORY_SCOPE,
+    DOL_HISTORY_SILVER_PROFILE: EXPECTED_DOL_HISTORY_SILVER,
     ETFIQ_SCOPE_PROFILE: EXPECTED_ETFIQ_SCOPE,
     RETRIEVAL_EVENT_PROFILE: EXPECTED_RETRIEVAL_EVENT,
     PROFILE: EXPECTED,
@@ -460,6 +511,35 @@ IDENTITY = "investment_os_internal.br_bronze_capture_v1"
 
 def schema_profile_valid(row):
     budget = row.get("resource_budget", {})
+    if row.get("test_profile") == DOL_HISTORY_SCOPE_PROFILE:
+        # Cumulative source-domain constraint exceeds the atomic LOC ceiling.
+        return (
+            row.get("layer") == "bronze"
+            and row.get("class") == "domain"
+            and row.get("type") == "SCHEMA"
+            and row.get("implementation") == IDENTITY
+            and row.get("status") == "PILOT_NOT_CONNECTED"
+            and row.get("depends_on") == []
+            and row.get("side_effects") == ["extend_capture_scope"]
+            and isinstance(budget, dict)
+            and all(budget.get(k) == 0 for k in ("relation_reads", "writes", "network_calls"))
+            and type(budget.get("max_formatted_loc")) is int
+            and 102 <= budget["max_formatted_loc"] <= 200
+        )
+    if row.get("test_profile") == DOL_HISTORY_SILVER_PROFILE:
+        return (
+            row.get("layer") == "silver"
+            and row.get("class") == "atomic"
+            and row.get("type") == "SCHEMA"
+            and row.get("implementation") == DOL_HISTORY_SILVER_IDENTITY
+            and row.get("status") == "PILOT_NOT_CONNECTED"
+            and row.get("depends_on") == ["B.SHARED.CAPTURE.001"]
+            and row.get("side_effects") == ["create_dol_history_research_table"]
+            and isinstance(budget, dict)
+            and all(budget.get(k) == 0 for k in ("relation_reads", "writes", "network_calls"))
+            and type(budget.get("max_formatted_loc")) is int
+            and 23 <= budget["max_formatted_loc"] <= 100
+        )
     if row.get("test_profile") == RETRIEVAL_EVENT_PROFILE:
         return (
             row.get("layer") == "control-plane"
