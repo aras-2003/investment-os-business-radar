@@ -266,3 +266,10 @@ then rehearses the byte-identical frozen package against a synthetic v4
 reference; the exact v6 migration runs in the separate schema rehearsal.
 This is not a production release generator or approval for an in-place
 upgrade. Later unrecognized successors and invalid v6 identity fail closed.
+
+The public TEST evidence bundle admits the exact retrieval metadata
+contract C.SHARED.RETRIEVAL.001 at its one registered source path, with
+the same reviewed schema profile, TEST_ONLY status and migration digest.
+Other identities, paths, effects and active status remain rejected.
+This changes neither protected production authorization nor the frozen
+create-only release generator.

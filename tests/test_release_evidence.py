@@ -246,6 +246,80 @@ class ReleaseEvidenceTests(unittest.TestCase):
         contract["test_profile"] = "unqualified"
         self.assertFalse(valid_bundle_scope(entry))
 
+    def test_shared_retrieval_schema_bundle(self):
+        from scripts.check_bronze_schema import (
+            EXPECTED_RETRIEVAL_EVENT,
+            RETRIEVAL_EVENT_IDENTITY,
+            RETRIEVAL_EVENT_PROFILE,
+        )
+
+        path = "business-radar/control-plane/audit/retrieval_event_schema_v1.sql"
+        sql = EXPECTED_RETRIEVAL_EVENT.encode()
+        contract = {
+            "id": "C.SHARED.RETRIEVAL.001",
+            "source": path,
+            "layer": "control-plane",
+            "class": "atomic",
+            "type": "SCHEMA",
+            "implementation": RETRIEVAL_EVENT_IDENTITY,
+            "test_profile": RETRIEVAL_EVENT_PROFILE,
+            "status": "PILOT_NOT_CONNECTED",
+            "depends_on": ["B.SHARED.CAPTURE.001", "C.SHARED.EXECUTION.001"],
+            "side_effects": ["create_retrieval_event_table"],
+            "resource_budget": {
+                "max_formatted_loc": 100,
+                "relation_reads": 0,
+                "writes": 0,
+                "network_calls": 0,
+            },
+        }
+        entry = {
+            "path": path,
+            "process_id": contract["id"],
+            "contract": contract,
+            "status": "TEST_ONLY",
+            "sha256": digest(sql),
+        }
+
+        def read_file(commit, name):
+            if name == LEDGER:
+                return json.dumps(
+                    {"scope": "PUBLIC_TEST_REHEARSAL_ONLY", "migrations": [entry]}
+                ).encode()
+            if name == path:
+                return sql
+            raise ValueError("Unexpected path")
+
+        with zipfile.ZipFile(io.BytesIO(make_bundle(COMMIT, read_file))) as archive:
+            self.assertEqual(archive.read(path), sql)
+        for key, invalid in (
+            ("test_profile", "unqualified"),
+            ("implementation", "public.other_table"),
+            ("status", "ACTIVE"),
+            ("side_effects", ["grant_access"]),
+            ("depends_on", []),
+            ("id", "C.SHARED.OTHER.001"),
+            ("source", "business-radar/control-plane/audit/other.sql"),
+        ):
+            old = contract[key]
+            contract[key] = invalid
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                make_bundle(COMMIT, read_file)
+            contract[key] = old
+        entry["path"] = "business-radar/control-plane/audit/other.sql"
+        contract["source"] = entry["path"]
+        with self.assertRaises(ValueError):
+            make_bundle(COMMIT, read_file)
+        entry["path"] = path
+        contract["source"] = path
+        entry["status"] = "PROD"
+        with self.assertRaises(ValueError):
+            make_bundle(COMMIT, read_file)
+        entry["status"] = "TEST_ONLY"
+        entry["sha256"] = "0" * 64
+        with self.assertRaises(ValueError):
+            make_bundle(COMMIT, read_file)
+
     def test_modified_migration_bytes(self):
         with self.assertRaises(ValueError):
             make_bundle(
