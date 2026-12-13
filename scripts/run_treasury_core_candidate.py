@@ -5,6 +5,7 @@ import time
 
 from scripts.release_evidence import read_commit_file
 from scripts.run_treasury_smoke_candidate import rehearse as rehearse_smoke
+from scripts.run_treasury_warsaw_activation import rehearse as rehearse_activation
 from scripts.run_treasury_warsaw_candidate import rehearse as rehearse_warsaw
 from scripts.shared_bronze_release import PATHS
 from scripts.shared_scheduler_release import CORE_CATALOG, LEGACY_CATALOG
@@ -188,6 +189,7 @@ def run():
         print("PASS: disabled Treasury route, target-bound anon, rollback and replay rejection")
         rehearse_smoke(sql, commit, expected, route_extra)
         rehearse_warsaw(sql, commit)
+        rehearse_activation(sql, commit, expected, route_extra)
     finally:
         subprocess.run(["docker", "rm", "-f", NAME], capture_output=True, timeout=15)
 

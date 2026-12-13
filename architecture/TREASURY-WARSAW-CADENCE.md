@@ -27,3 +27,15 @@ ledger and scheduler state must survive. No actual hosted request in this PR.
 Subsequent gates: hosted TEST rollback rehearsal with actual helper parity,
 protected exact-main installation/activation with private evidence and owner
 approval, then observe natural AM/PM cycles. No Silver/Gold publication.
+
+## Protected activation
+
+TREASURY_WARSAW_ACTIVATION installs only the two pinned functions and changes
+only the existing Treasury Vault route, atomically under the existing shared
+locks. Exact prior core, unchanged core, Bronze, legacy jobs, helper identity,
+prior successful smoke and source scope are bound in private evidence.
+The executor rehearses with rollback, checks exact main again, commits once,
+then reads back configuration and function identities. It never directly
+dispatches or creates a cron job. The existing active scheduler takes over
+after commit. A failed or ambiguous commit requires reconciliation, not retry.
+The first naturally scheduled AM/PM cycles are separate operational evidence.
