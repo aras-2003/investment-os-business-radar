@@ -64,9 +64,11 @@ BEGIN
         count(*) FILTER(WHERE disposition='UNACCOUNTED') INTO dispositions,missing FROM classified c;
     IF jsonb_array_length(dispositions) IS DISTINCT FROM cardinality(l.original_due_ids) OR missing<>0
         OR n NOT BETWEEN 0 AND 61 THEN RAISE EXCEPTION 'ETFIQ_BATCH_UNACCOUNTED'; END IF;
-    final_status:=CASE WHEN n=0 THEN 'SKIPPED' WHEN failures=0 THEN 'VERIFIED' WHEN failures=n THEN 'FAILED' ELSE 'PARTIAL' END;
+    final_status:=CASE WHEN n=0 THEN 'SKIPPED' WHEN failures=0 THEN 'VERIFIED'
+        WHEN failures=n THEN 'FAILED' ELSE 'PARTIAL' END;
     UPDATE radar_runtime.etfiq_fetch_log SET status=final_status,finished_at=stamp,receipt_finalized_at=stamp,
-        due_ids=coalesce(selected_ids,'{}'::bigint[]),page_results=jsonb_build_object('contract','P07_BATCH_DISPOSITION_V1',
+        due_ids=coalesce(selected_ids,'{}'::bigint[]),
+        page_results=jsonb_build_object('contract','P07_BATCH_DISPOSITION_V1',
             'dispositions',dispositions),detail='P07 event-bound page receipts; no source archive'
     WHERE run_key=p_run_key;
     RETURN jsonb_build_object('status','FINALIZED','run_key',p_run_key,'batch_status',final_status,
