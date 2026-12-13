@@ -70,7 +70,9 @@ AS $fixture$
     SELECT b.symbol, b.request_id, ARRAY[DATE '2026-01-05'], true,
         encode(sha256(convert_to(b.payload_text, 'UTF8')), 'hex') = b.payload_sha256, true
     FROM investment_os_internal.eodhd_bonus_backfill_v1 b
-    WHERE b.symbol = ANY(p_symbols) AND b.retrieved_at <= p_as_of AND p_as_of <= statement_timestamp()
+    -- Fixed fixture horizon, never the database wall clock.
+    WHERE b.symbol = ANY(p_symbols) AND b.retrieved_at <= p_as_of
+        AND p_as_of <= TIMESTAMPTZ '2026-01-06 10:00+00'
 $fixture$;
 CREATE FUNCTION public.decision_radar_eodhd_read_vintage_v1(
     p_symbol text, p_indicator text, p_as_of timestamptz
