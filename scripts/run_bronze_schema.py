@@ -123,6 +123,11 @@ def run(container):
             "bounded_etfiq_read_computed_v1",
         }
         etfiq_capture_seen = set()
+        etfiq_read_proof_profiles = {
+            "bounded_etfiq_batch_scope_v1",
+            "bounded_etfiq_page_transport_proof_v1",
+        }
+        etfiq_read_proof_seen = set()
         for path, contract in runtimes.items():
             entry = next(row for row in ledger["migrations"] if row["path"] == path)
             raw = (ROOT / path).read_bytes()
@@ -132,6 +137,9 @@ def run(container):
                 or entry["sha256"] != PROFILES[contract["test_profile"]]["sha256"]
             ):
                 raise ValueError("Unverified runtime artifact")
+            if contract["test_profile"] in etfiq_read_proof_profiles:
+                etfiq_read_proof_seen.add(contract["test_profile"])
+                continue
             if contract["test_profile"] in etfiq_capture_profiles:
                 etfiq_capture_seen.add(contract["test_profile"])
                 continue
@@ -196,6 +204,23 @@ def run(container):
             fixture = ROOT / PROFILES["bounded_etfiq_store_computed_v1"]["test"]
             subprocess.run(cmd, input=fixture.read_bytes(), check=True, timeout=30)
             print("PASS: exact ETFIQ computed capture store/read, replay and rollback")
+        if etfiq_read_proof_seen:
+            if etfiq_read_proof_seen != etfiq_read_proof_profiles:
+                raise ValueError("Incomplete ETFIQ read proof profiles")
+            proof = PROFILES["bounded_etfiq_batch_scope_v1"]
+            for field in ("dependency_fixture", "test"):
+                raw = (ROOT / proof[field]).read_bytes()
+                if hashlib.sha256(raw).hexdigest() != proof[field + "_sha256"]:
+                    raise ValueError("Unverified ETFIQ read proof fixture")
+                if field == "dependency_fixture":
+                    subprocess.run(cmd, input=raw, check=True, timeout=30)
+            for profile in sorted(etfiq_read_proof_profiles):
+                path = PROFILES[profile]["source"]
+                subprocess.run(cmd, input=(ROOT / path).read_bytes(), check=True, timeout=30)
+            subprocess.run(
+                cmd, input=(ROOT / proof["test"]).read_bytes(), check=True, timeout=30
+            )
+            print("PASS: ETFIQ exact batch scope and explicit as-of transport receipt proof")
         if treasury_silver_seen and treasury_silver_seen != treasury_silver_profiles:
             raise ValueError("Incomplete Treasury Silver runtime profiles")
         if treasury_warsaw_seen and treasury_warsaw_seen != treasury_warsaw_profiles:
