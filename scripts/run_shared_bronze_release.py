@@ -33,9 +33,7 @@ def rehearsal_forward(commit, read_file=read_commit_file):
         raise ValueError("Create-only production builder admitted v6")
     # Keep the actual release builder fail-closed. Rehearse only its historical
     # package in a disposable CI database, after independently testing v6 DDL.
-    ledger["migrations"] = [
-        row for row in ledger["migrations"] if row["id"] != "BR-B-SHARED-06"
-    ]
+    ledger["migrations"] = [row for row in ledger["migrations"] if row["id"] != "BR-B-SHARED-06"]
 
     def frozen_read(sha, name):
         if name == LEDGER:
