@@ -10,7 +10,7 @@ DECLARE
     a record;
     target bigint;
     slot timestamptz;
-    stamp timestamptz:=clock_timestamp();
+    stamp timestamptz;
     scope_ids jsonb;
 BEGIN
     IF current_user<>'postgres' OR p_receipt_id IS NULL
@@ -36,6 +36,7 @@ BEGIN
     SELECT * INTO STRICT e FROM investment_os_internal.br_control_execution_v1
     WHERE execution_id=substring(r.run_key FROM 17)::uuid AND transport_kind='DIRECT_ETFIQ_PAGE'
         AND state IN ('SUCCEEDED','FAILED') FOR UPDATE;
+    stamp:=clock_timestamp();
     SELECT * INTO STRICT o FROM public.decision_radar_source_occurrences WHERE occurrence_id=target;
     SELECT jsonb_agg((s->>'occurrence_id')::bigint ORDER BY (s->>'occurrence_id')::bigint) INTO scope_ids
     FROM jsonb_array_elements(e.etfiq_scope) s;
@@ -54,7 +55,7 @@ BEGIN
             WHERE l.run_key=e.etfiq_dispatch_key AND l.mode='DUE' AND l.slot_at=e.slot_at
                 AND l.dispatched_at=e.requested_at AND target=ANY(l.original_due_ids)
                 AND l.requests @> jsonb_build_array(jsonb_build_object('request_id',e.request_id,'url',r.source_url)))
-        OR NOT investment_os_internal.br_etfiq_page_transport_proof_v1(r.receipt_id)
+        OR NOT investment_os_internal.br_etfiq_page_transport_proof_v1(r.receipt_id,stamp)
     THEN RAISE EXCEPTION 'ETFIQ_ATTEMPT_BINDING'; END IF;
     slot:=public.decision_radar_warsaw_slot_v1(r.recorded_at,'FLOOR');
     SELECT * INTO a FROM public.decision_radar_occurrence_attempts WHERE occurrence_id=target AND slot_at=slot;

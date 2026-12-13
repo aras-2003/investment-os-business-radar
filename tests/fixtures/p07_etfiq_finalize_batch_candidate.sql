@@ -31,7 +31,8 @@ BEGIN
     IF (scope->>'pending')::int<>0 THEN
         RETURN jsonb_build_object('status','NOT_FINALIZED','run_key',p_run_key,'scope',scope);
     END IF;
-    receipts:=investment_os_internal.br_etfiq_batch_receipts_v1(p_run_key);
+    stamp:=clock_timestamp();
+    receipts:=investment_os_internal.br_etfiq_batch_receipts_v1(p_run_key,stamp);
     FOR r IN SELECT j FROM jsonb_array_elements(receipts) j WHERE j->>'status'='FAILED' LOOP
         outcome:=investment_os_internal.br_etfiq_record_page_failure_attempt_v1((r->>'receipt_id')::uuid);
         IF outcome->>'status' NOT IN ('RECORDED','ALREADY_RECORDED')

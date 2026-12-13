@@ -1,5 +1,5 @@
 -- TEST-only exact receipt-to-terminal-page proof, no caller-supplied scope.
-CREATE FUNCTION investment_os_internal.br_etfiq_batch_receipts_v1(p_run_key text)
+CREATE FUNCTION investment_os_internal.br_etfiq_batch_receipts_v1(p_run_key text,p_as_of timestamptz)
 RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path=''
 SET DateStyle='ISO, YMD' SET TimeZone='UTC'
 AS $function$
@@ -8,17 +8,12 @@ DECLARE
     n int;
     valid int;
 BEGIN
+    IF p_as_of IS NULL OR NOT isfinite(p_as_of) THEN RAISE EXCEPTION 'ETFIQ_BATCH_CUTOFF'; END IF;
     WITH rows AS (
-        SELECT r.*,e.etfiq_scope,e.execution_id,e.request_id,e.result_ref,e.requested_at,e.finished_at,
-            v.response_sha256,v.recorded_at AS event_recorded,c.source_url AS capture_url,
+        SELECT r.*,e.etfiq_scope,e.execution_id,e.request_id,
             (r.notes#>>'{target_occurrence_ids,0}')::bigint AS target
         FROM investment_os_internal.br_control_execution_v1 e
         JOIN public.decision_radar_ingestion_receipts r ON r.run_key='AUTO-ETFIQ-PAGE-'||e.execution_id
-        LEFT JOIN investment_os_internal.br_bronze_retrieval_event_v1 v ON v.execution_id=e.execution_id
-            AND v.control_request_id=e.request_id AND v.capture_id=e.result_ref
-            AND v.response_hash_basis='DECODED_HTTP_TEXT_UTF8'
-        LEFT JOIN investment_os_internal.br_bronze_capture_v1 c ON c.capture_id=v.capture_id
-            AND c.source_profile='ETFIQ_COMPUTED_PAGE_V1'
         WHERE e.etfiq_dispatch_key=p_run_key AND e.state IN ('SUCCEEDED','FAILED')
     ), checked AS (
         SELECT r.*,o.source_date,
@@ -40,7 +35,7 @@ BEGIN
                 AND r.notes#>'{worker_evidence,dispatch_scope_ids}'=(SELECT jsonb_agg(
                     (s->>'occurrence_id')::bigint ORDER BY (s->>'occurrence_id')::bigint)
                     FROM jsonb_array_elements(r.etfiq_scope) s)
-                AND investment_os_internal.br_etfiq_page_transport_proof_v1(r.receipt_id)
+                AND investment_os_internal.br_etfiq_page_transport_proof_v1(r.receipt_id,p_as_of)
                 AND r.status IN ('SAVED_VERIFIED','NO_NEW_DATA','FAILED')
                 AND (r.status='FAILED' OR EXISTS (
                     SELECT 1 FROM public.decision_radar_occurrence_queue_v1(r.recorded_at) q
@@ -58,5 +53,5 @@ BEGIN
     RETURN result;
 END;
 $function$;
-REVOKE ALL ON FUNCTION investment_os_internal.br_etfiq_batch_receipts_v1(text)
+REVOKE ALL ON FUNCTION investment_os_internal.br_etfiq_batch_receipts_v1(text,timestamptz)
     FROM PUBLIC, anon, authenticated, service_role;

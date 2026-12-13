@@ -1,17 +1,19 @@
 -- TEST-only proof of page receipt's actual terminal execution and source evidence.
-CREATE FUNCTION investment_os_internal.br_etfiq_page_transport_proof_v1(p_receipt_id uuid)
-RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER SET search_path=''
+CREATE FUNCTION investment_os_internal.br_etfiq_page_transport_proof_v1(p_receipt_id uuid,p_as_of timestamptz)
+RETURNS boolean LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path=''
 AS $function$
-    SELECT EXISTS(
+BEGIN
+    RETURN EXISTS(
         SELECT 1 FROM public.decision_radar_ingestion_receipts r
         JOIN investment_os_internal.br_control_execution_v1 e ON r.run_key='AUTO-ETFIQ-PAGE-'||e.execution_id
         JOIN radar_runtime.etfiq_fetch_log l ON l.run_key=e.etfiq_dispatch_key AND l.mode='DUE'
         WHERE r.receipt_id=p_receipt_id AND e.transport_kind='DIRECT_ETFIQ_PAGE'
+            AND p_as_of IS NOT NULL AND isfinite(p_as_of) AND e.finished_at<=p_as_of
             AND l.slot_at=e.slot_at AND l.dispatched_at=e.requested_at
             AND l.requests @> jsonb_build_array(jsonb_build_object('request_id',e.request_id,'url',r.source_url))
             AND r.notes#>>'{worker_evidence,request_id}'=e.request_id::text
             AND r.notes#>>'{worker_evidence,execution_id}'=e.execution_id::text
-            AND r.recorded_at>=e.requested_at AND r.recorded_at<=clock_timestamp()
+            AND r.recorded_at>=e.requested_at AND r.recorded_at<=p_as_of
             AND (
                 (e.state='SUCCEEDED' AND r.recorded_at<=e.finished_at
                     AND r.notes#>>'{worker_evidence,binding}'='SHARED_EXECUTION_AND_COMPUTED_RETRIEVAL_EVENT'
@@ -34,7 +36,8 @@ AS $function$
                     AND NOT EXISTS(SELECT 1 FROM investment_os_internal.br_bronze_retrieval_event_v1 v
                         WHERE v.execution_id=e.execution_id))
             )
-    )
+    );
+END;
 $function$;
-REVOKE ALL ON FUNCTION investment_os_internal.br_etfiq_page_transport_proof_v1(uuid)
+REVOKE ALL ON FUNCTION investment_os_internal.br_etfiq_page_transport_proof_v1(uuid,timestamptz)
     FROM PUBLIC, anon, authenticated, service_role;

@@ -7,8 +7,6 @@ DECLARE
     e record;
     l record;
     prior record;
-    actual_ids bigint[];
-    reserved_requests jsonb;
     prepared jsonb;
     saved jsonb;
     envelope jsonb;
@@ -22,31 +20,7 @@ BEGIN
     WHERE x.execution_id=p_execution_id AND j.mode='DUE' FOR UPDATE OF j;
     SELECT * INTO STRICT e FROM investment_os_internal.br_control_execution_v1
     WHERE execution_id=p_execution_id AND transport_kind='DIRECT_ETFIQ_PAGE' FOR UPDATE;
-    IF e.slot_at IS DISTINCT FROM l.slot_at OR e.requested_at IS DISTINCT FROM l.dispatched_at
-        OR e.expires_at IS DISTINCT FROM l.dispatched_at+interval '10 minutes'
-        OR l.original_due_ids IS NULL OR cardinality(l.original_due_ids) NOT BETWEEN 1 AND 512
-        OR jsonb_typeof(l.requests) IS DISTINCT FROM 'array'
-        OR (l.status='REQUESTED' AND l.due_ids IS DISTINCT FROM l.original_due_ids)
-    THEN RAISE EXCEPTION 'ETFIQ_RESERVED_DISPATCH'; END IF;
-    SELECT array_agg((s->>'occurrence_id')::bigint ORDER BY (s->>'occurrence_id')::bigint)
-    INTO actual_ids FROM investment_os_internal.br_control_execution_v1 x
-    CROSS JOIN LATERAL jsonb_array_elements(x.etfiq_scope) s WHERE x.etfiq_dispatch_key=l.run_key;
-    SELECT jsonb_agg(jsonb_build_object('kind',p.kind,'url',p.url,'request_id',x.request_id)
-        ORDER BY x.request_id) INTO reserved_requests
-    FROM investment_os_internal.br_control_execution_v1 x JOIN (VALUES
-        ('B.ETFIQ.SECTOR.001','SECTOR','https://etfiq.com/markets/sectors/'),
-        ('B.ETFIQ.VOO.001','VOO','https://etfiq.com/markets/'),
-        ('B.ETFIQ.RSP_IVV.001','RSP','https://etfiq.com/funds/rsp/technical/'),
-        ('B.ETFIQ.SPY.001','SPY','https://etfiq.com/funds/spy/technical/')
-    ) p(pid,kind,url) ON p.pid=x.process_id
-    WHERE x.etfiq_dispatch_key=l.run_key AND x.slot_at=l.slot_at
-        AND x.requested_at=l.dispatched_at AND x.expires_at=e.expires_at
-        AND x.transport_kind='DIRECT_ETFIQ_PAGE';
-    IF actual_ids IS DISTINCT FROM ARRAY(SELECT id FROM unnest(l.original_due_ids) id ORDER BY id)
-        OR cardinality(actual_ids) IS DISTINCT FROM (SELECT count(DISTINCT id)::int FROM unnest(actual_ids) id)
-        OR reserved_requests IS DISTINCT FROM (SELECT jsonb_agg(j ORDER BY (j->>'request_id')::bigint)
-            FROM jsonb_array_elements(l.requests) j)
-    THEN RAISE EXCEPTION 'ETFIQ_RESERVED_SCOPE'; END IF;
+    PERFORM investment_os_internal.br_etfiq_batch_scope_v1(l.run_key);
     expected_url:=CASE e.process_id
         WHEN 'B.ETFIQ.SECTOR.001' THEN 'https://etfiq.com/markets/sectors/'
         WHEN 'B.ETFIQ.VOO.001' THEN 'https://etfiq.com/markets/'
