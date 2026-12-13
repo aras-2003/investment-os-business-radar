@@ -1,11 +1,11 @@
 -- Disposable routing regression only: no actual NBP/BLS business logic or network.
 CREATE FUNCTION investment_os_internal.br_control_finish_nbp_pair_v1(uuid)
 RETURNS jsonb LANGUAGE sql AS $mock$
-    SELECT jsonb_build_object('status','MOCK_NBP_FINISH','execution_id',$1)
+    SELECT jsonb_build_object('status', 'MOCK_NBP_FINISH', 'execution_id', $1)
 $mock$;
 CREATE FUNCTION investment_os_internal.br_control_finish_bls_single_v1(uuid)
 RETURNS jsonb LANGUAGE sql AS $mock$
-    SELECT jsonb_build_object('status','MOCK_BLS_FINISH','execution_id',$1)
+    SELECT jsonb_build_object('status', 'MOCK_BLS_FINISH', 'execution_id', $1)
 $mock$;
 CREATE TABLE investment_os_internal.p05_dispatch_mock (
     process_id text PRIMARY KEY, status text NOT NULL
@@ -16,18 +16,21 @@ INSERT INTO investment_os_internal.p05_dispatch_mock VALUES
     ('B.BLS.CAPTURE.001','NO_DUE_OCCURRENCE');
 CREATE FUNCTION investment_os_internal.br_control_dispatch_execution_v1(text)
 RETURNS jsonb LANGUAGE sql AS $mock$
-    SELECT jsonb_build_object('status',status) FROM investment_os_internal.p05_dispatch_mock
-    WHERE process_id=$1
+    SELECT jsonb_build_object('status', status)
+    FROM investment_os_internal.p05_dispatch_mock
+    WHERE process_id = $1
 $mock$;
 CREATE FUNCTION investment_os_internal.br_control_dispatch_nbp_pair_v1()
 RETURNS jsonb LANGUAGE sql AS $mock$
-    SELECT jsonb_build_object('status',status) FROM investment_os_internal.p05_dispatch_mock
-    WHERE process_id='B.NBP.CAPTURE.001'
+    SELECT jsonb_build_object('status', status)
+    FROM investment_os_internal.p05_dispatch_mock
+    WHERE process_id = 'B.NBP.CAPTURE.001'
 $mock$;
 CREATE FUNCTION investment_os_internal.br_control_dispatch_bls_single_v1()
 RETURNS jsonb LANGUAGE sql AS $mock$
-    SELECT jsonb_build_object('status',status) FROM investment_os_internal.p05_dispatch_mock
-    WHERE process_id='B.BLS.CAPTURE.001'
+    SELECT jsonb_build_object('status', status)
+    FROM investment_os_internal.p05_dispatch_mock
+    WHERE process_id = 'B.BLS.CAPTURE.001'
 $mock$;
 DO $verify$
 DECLARE
