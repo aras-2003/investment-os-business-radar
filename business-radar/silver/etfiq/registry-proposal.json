@@ -74,6 +74,42 @@
         "network_calls": 0
       },
       "test": "tests/fixtures/etfiq_projection_parity.sql"
+    },
+    {
+      "id": "B.ETFIQ.COMPUTED.002",
+      "layer": "bronze",
+      "type": "TRANSFORM",
+      "class": "domain",
+      "purpose": "Construct a minimal content-addressable capture envelope of licensed computed ETFIQ page fields.",
+      "algorithm": "Require approved canonical page URL and SHA-256 shape, exact per-page code sets and independent family dates, no duplicate codes, explicit field allowlist, computed numeric or explicit absent flow percentage. Permit 33 returns, 22 flows or both on sector page; VOO 3, RSP/IVV 2, SPY 1. Sort by code, hash PostgreSQL JSONB text UTF8 and return only licensed computed rows and distinct response/projection hashes. Limit input projection to 64 KiB. No proof of source authenticity from a caller-supplied digest.",
+      "version": "1.0.0",
+      "depends_on": [],
+      "source": "business-radar/bronze/etfiq/computed_capture_v1.sql",
+      "implementation": "investment_os_internal.br_bronze_etfiq_computed_capture_v1",
+      "input_contract": {
+        "source_url": "One of four previously approved automated canonical page URLs.",
+        "response_sha256": "Lowercase 64-character digest from trusted response evidence; caller must verify actual request binding.",
+        "rows": "Full parser output for one page and each available family, computed fields only, 1..55 unique codes, max 65536 UTF8 bytes of JSONB text."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "Contract, source URL, response SHA-256 and basis, independent projection SHA-256 and basis, sorted licensed computed rows, body_retained=false."
+      },
+      "scope": "One page, one retrieval. No raw HTML, capture persistence, scheduler or grants.",
+      "trigger": "Future trusted finalizer, after transient parsing and before HTTP response expiry.",
+      "side_effects": [],
+      "lineage": "Response digest and projection digest are different. Trusted caller must bind actual request, retrieval timestamp and capture ID, check current authorization and record each request even on content dedupe.",
+      "idempotency": "Identical normalized JSONB and response digest produce identical envelope; order independent. Database identity and durable dedupe are not performed by this function.",
+      "resource_budget": {
+        "max_formatted_loc": 200,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/etfiq_computed_capture.sql",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "No writes; caller owns trusted source authorization, capture insertion, receipt linkage and atomic publication.",
+      "test_profile": "pure_plpgsql_v1"
     }
   ],
   "migrations": [
@@ -170,6 +206,53 @@
           "network_calls": 0
         },
         "test": "tests/fixtures/etfiq_projection_parity.sql"
+      }
+    },
+    {
+      "id": "BR-B-ETFIQ-02",
+      "process_id": "B.ETFIQ.COMPUTED.002",
+      "version": "1.0.0",
+      "path": "business-radar/bronze/etfiq/computed_capture_v1.sql",
+      "sha256": "f450221d55f3660cecbf1199cea6d362b06d5bbeaf9b7fe1e878be9a84caefe6",
+      "depends_on": [],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; after commit corrective migration via main. No production authorization.",
+      "test": "tests/fixtures/etfiq_computed_capture.sql",
+      "contract": {
+        "id": "B.ETFIQ.COMPUTED.002",
+        "layer": "bronze",
+        "type": "TRANSFORM",
+        "class": "domain",
+        "purpose": "Construct a minimal content-addressable capture envelope of licensed computed ETFIQ page fields.",
+        "algorithm": "Require approved canonical page URL and SHA-256 shape, exact per-page code sets and independent family dates, no duplicate codes, explicit field allowlist, computed numeric or explicit absent flow percentage. Permit 33 returns, 22 flows or both on sector page; VOO 3, RSP/IVV 2, SPY 1. Sort by code, hash PostgreSQL JSONB text UTF8 and return only licensed computed rows and distinct response/projection hashes. Limit input projection to 64 KiB. No proof of source authenticity from a caller-supplied digest.",
+        "version": "1.0.0",
+        "depends_on": [],
+        "source": "business-radar/bronze/etfiq/computed_capture_v1.sql",
+        "implementation": "investment_os_internal.br_bronze_etfiq_computed_capture_v1",
+        "input_contract": {
+          "source_url": "One of four previously approved automated canonical page URLs.",
+          "response_sha256": "Lowercase 64-character digest from trusted response evidence; caller must verify actual request binding.",
+          "rows": "Full parser output for one page and each available family, computed fields only, 1..55 unique codes, max 65536 UTF8 bytes of JSONB text."
+        },
+        "output_contract": {
+          "type": "jsonb",
+          "fields": "Contract, source URL, response SHA-256 and basis, independent projection SHA-256 and basis, sorted licensed computed rows, body_retained=false."
+        },
+        "scope": "One page, one retrieval. No raw HTML, capture persistence, scheduler or grants.",
+        "trigger": "Future trusted finalizer, after transient parsing and before HTTP response expiry.",
+        "side_effects": [],
+        "lineage": "Response digest and projection digest are different. Trusted caller must bind actual request, retrieval timestamp and capture ID, check current authorization and record each request even on content dedupe.",
+        "idempotency": "Identical normalized JSONB and response digest produce identical envelope; order independent. Database identity and durable dedupe are not performed by this function.",
+        "resource_budget": {
+          "max_formatted_loc": 200,
+          "relation_reads": 0,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/etfiq_computed_capture.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "No writes; caller owns trusted source authorization, capture insertion, receipt linkage and atomic publication.",
+        "test_profile": "pure_plpgsql_v1"
       }
     }
   ]
