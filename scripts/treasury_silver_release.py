@@ -174,7 +174,9 @@ def validate_evidence(evidence, commit, candidate, now):
         or not HEX.fullmatch(candidate)
         or evidence["candidate_sha256"] != candidate
         or not re.fullmatch(r"[a-z0-9]{20}", evidence["project_ref"])
-        or any(not HEX.fullmatch(evidence[k]) for k in SETTINGS.values() if k != "smoke_execution_id")
+        or any(
+            not HEX.fullmatch(evidence[k]) for k in SETTINGS.values() if k != "smoke_execution_id"
+        )
         or str(UUID(evidence["smoke_execution_id"])) != evidence["smoke_execution_id"]
         or evidence["canonical_ingest_authorized"] is not False
     ):
