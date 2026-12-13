@@ -10,7 +10,7 @@ from scripts.release_evidence import SHA, digest, verify_main
 
 PACKAGE = "DOL"
 SCOPE = "DOL_SQL_ACTIVATION_PRODUCTION_RELEASE_V1"
-CANDIDATE_SHA256 = "422860b2fd57fa515a8ba29c43ec3613e236eb053698c1fda0abd53a897ef829"
+CANDIDATE_SHA256 = "e397bf1247b3ed1e991223ec4196b77aec666d4b8b81752ab3388d555fe23453"
 FILES = (
     "forward.sql",
     "rollback.sql",
@@ -63,7 +63,7 @@ def verify(repo, commit, run_id):
 def read_file(private, name, fetch=private_api):
     if not SHA.fullmatch(private) or name not in (*FILES, "manifest.json"):
         raise ValueError("Invalid DOL activation artifact identity")
-    path = f"releases/packages/dol/activation-v1/{name}"
+    path = f"releases/packages/dol/activation-v2/{name}"
     row = fetch(f"contents/{path}?ref={private}")
     if (
         row.get("type") != "file"
