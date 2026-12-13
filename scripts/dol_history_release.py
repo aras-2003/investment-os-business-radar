@@ -104,8 +104,7 @@ def expected_readback():
             for (_, url, size, digest, _), stamp in zip(CAPTURES, STAMPS, strict=True)
         ],
         "editions": [
-            [report[0].isoformat(), 54, rows_digest]
-            for report, _, _, _, rows_digest in CAPTURES
+            [report[0].isoformat(), 54, rows_digest] for report, _, _, _, rows_digest in CAPTURES
         ],
         "rows": 108,
         "weeks": 103,
@@ -123,7 +122,9 @@ def validate_readback(observed, catalog):
         raise ValueError("DOL_HISTORY_COMMITTED_READBACK")
 
 
-def render(base, silver, captures, manifest, fingerprint, tick_digest, target_catalog, *, commit=False):
+def render(
+    base, silver, captures, manifest, fingerprint, tick_digest, target_catalog, *, commit=False
+):
     """Render exact v5-derived DOL-only variant. No incidental v6/v7 ETFIQ admission."""
     validate_manifest(manifest)
     if scope_version(base) != 5 or sha256(silver) != SILVER_SHA:
