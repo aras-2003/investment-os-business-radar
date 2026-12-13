@@ -24,6 +24,8 @@ class SharedTickV3ReleaseTests(unittest.TestCase):
         self.assertIn(BASELINE, forward)
         self.assertIn(TARGET, forward)
         self.assertIn("CONTROL_TICK_WRONG_TRANSPORT", forward)
+        self.assertIn("SHARED_TICK_TREASURY_ROUTE_NOT_DISABLED_OR_DRIFT", forward)
+        self.assertNotIn("vault.update_secret", forward)
         self.assertNotIn("cron.alter_job", forward)
         self.assertTrue(forward.endswith("COMMIT;\n"))
         self.assertTrue(make_readback().startswith("BEGIN READ ONLY;"))

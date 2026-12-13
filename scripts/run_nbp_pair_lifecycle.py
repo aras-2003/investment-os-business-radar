@@ -6,6 +6,7 @@ from pathlib import Path
 
 from scripts import run_control_direct_pair as control
 from scripts.run_nbp_daily_publish import DDL
+from scripts.run_shared_tick_route_guard import rehearse as rehearse_route_guard
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = (
@@ -62,6 +63,7 @@ def run(container):
     sql += "\n" + "\n".join((ROOT / path).read_text(encoding="utf-8") for path in FILES)
     subprocess.run(cmd, input=sql + "\nROLLBACK;\n", text=True, check=True, timeout=30)
     print("PASS: NBP pair lifecycle, six facts and receipts, late rollback and replay")
+    rehearse_route_guard(cmd)
 
 
 if __name__ == "__main__":

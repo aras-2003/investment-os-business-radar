@@ -36,12 +36,13 @@ def main():
             cert.write_text(os.environ["BR_PROD_DB_CA"], encoding="utf-8")
             cert.chmod(0o600)
             env = database_env(evidence, cert)
+            args = ("-v", f"project_ref={evidence['project_ref']}")
             exact_main(commit)
-            psql(env, forward.removesuffix("COMMIT;\n") + "ROLLBACK;\n")
+            psql(env, forward.removesuffix("COMMIT;\n") + "ROLLBACK;\n", *args)
             exact_main(commit)
             write_started = True
-            psql(env, forward)
-            psql(env, make_readback())
+            psql(env, forward, *args)
+            psql(env, make_readback(), *args)
     except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
         if write_started:
             print("BLOCKED: shared tick outcome requires reconciliation; no automatic retry")
