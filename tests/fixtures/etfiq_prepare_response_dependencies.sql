@@ -21,8 +21,9 @@ CREATE TEMP TABLE etfiq_queue(
     occurrence_id bigint PRIMARY KEY,status text,next_check_at timestamptz
 ) ON COMMIT DROP;
 CREATE FUNCTION pg_temp.decision_radar_occurrence_queue_v1(p_as_of timestamptz)
-RETURNS TABLE(occurrence_id bigint,status text,next_check_at timestamptz)
+RETURNS TABLE(occurrence_id bigint,status text,next_check_at timestamptz,indicator_code text)
 LANGUAGE sql STABLE AS $$
-    SELECT q.occurrence_id,q.status,q.next_check_at FROM pg_temp.etfiq_queue q
+    SELECT q.occurrence_id,q.status,q.next_check_at,o.indicator_code FROM pg_temp.etfiq_queue q
+    JOIN pg_temp.decision_radar_source_occurrences o USING(occurrence_id)
     WHERE q.next_check_at<=p_as_of
 $$;
