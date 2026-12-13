@@ -167,9 +167,7 @@ def run(container):
             if etfiq_capture_seen != etfiq_capture_profiles:
                 raise ValueError("Incomplete ETFIQ capture runtime profiles")
             # The exact already admitted pure dependency is required by both functions.
-            dependency = next(
-                row for row in ledger["migrations"] if row["id"] == "BR-B-ETFIQ-02"
-            )
+            dependency = next(row for row in ledger["migrations"] if row["id"] == "BR-B-ETFIQ-02")
             expected_path = "business-radar/bronze/etfiq/computed_capture_v1.sql"
             expected_sha = "f450221d55f3660cecbf1199cea6d362b06d5bbeaf9b7fe1e878be9a84caefe6"
             raw = (ROOT / expected_path).read_bytes()
