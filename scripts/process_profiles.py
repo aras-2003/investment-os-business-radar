@@ -32,8 +32,10 @@ def pure_profile_valid(row):
     budget = row.get("resource_budget")
     dependencies = row.get("dependency_calls")
     batch_valid = (
-        isinstance(dependencies, dict)
+        profile == PURE_BATCH
+        and isinstance(dependencies, dict)
         and isinstance(row.get("depends_on"), list)
+        and all(isinstance(dep, str) for dep in row["depends_on"])
         and set(dependencies) == set(row["depends_on"])
         and all(isinstance(value, str) for value in dependencies.values())
         and row.get("layer") in {"bronze", "silver"}
