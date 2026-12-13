@@ -111,5 +111,11 @@ BEGIN
        OR (SELECT count(*) FROM public.market_source_candidates
            WHERE provider='NBP official Table A API + HTML daily' AND automation_status='APPROVED')<>5
     THEN RAISE EXCEPTION 'NBP_ACTIVATION_IDLE'; END IF;
+    result:=radar_runtime.runtime_health_v1();
+    IF (SELECT count(*) FROM jsonb_array_elements(result->'sources') x
+        WHERE x->>'code'='NBP_FX'
+          AND x->>'jobname'='business-radar-control-plane'
+          AND x->'active'='true'::jsonb)<>1
+    THEN RAISE EXCEPTION 'NBP_ACTIVATION_MONITORING_READBACK'; END IF;
 END
 $guard$;
