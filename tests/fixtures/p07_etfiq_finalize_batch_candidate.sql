@@ -1,4 +1,4 @@
--- TEST-only batch settlement for completed transport; failed transport handled separately.
+-- TEST-only batch settlement for all terminal page outcomes.
 CREATE FUNCTION investment_os_internal.br_control_finalize_etfiq_batch_v1(p_run_key text)
 RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY INVOKER SET search_path=''
 SET DateStyle='ISO, YMD' SET TimeZone='UTC'
@@ -28,7 +28,7 @@ BEGIN
         RETURN jsonb_build_object('status','ALREADY_FINALIZED','run_key',p_run_key,'batch_status',l.status);
     END IF;
     IF l.status<>'REQUESTED' THEN RAISE EXCEPTION 'ETFIQ_BATCH_STATE'; END IF;
-    IF (scope->>'pending')::int<>0 OR (scope->>'failed')::int<>0 THEN
+    IF (scope->>'pending')::int<>0 THEN
         RETURN jsonb_build_object('status','NOT_FINALIZED','run_key',p_run_key,'scope',scope);
     END IF;
     receipts:=investment_os_internal.br_etfiq_batch_receipts_v1(p_run_key);

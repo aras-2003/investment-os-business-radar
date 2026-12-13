@@ -19,12 +19,12 @@ BEGIN
             AND v.response_hash_basis='DECODED_HTTP_TEXT_UTF8'
         LEFT JOIN investment_os_internal.br_bronze_capture_v1 c ON c.capture_id=v.capture_id
             AND c.source_profile='ETFIQ_COMPUTED_PAGE_V1'
-        WHERE e.etfiq_dispatch_key=p_run_key AND e.state='SUCCEEDED'
+        WHERE e.etfiq_dispatch_key=p_run_key AND e.state IN ('SUCCEEDED','FAILED')
     ), checked AS (
         SELECT r.*,o.source_date,
             (o.occurrence_id IS NOT NULL AND o.source_group='ETFIQ_COMPUTED'
                 AND o.indicator_code=r.indicator_code AND o.source_provider=r.source_provider
-                AND r.source_provider='ETFIQ computed metrics' AND r.capture_url=r.source_url
+                AND r.source_provider='ETFIQ computed metrics'
                 AND r.notes->>'release_reference'=o.expected_release_reference
                 AND r.etfiq_scope @> jsonb_build_array(jsonb_build_object('occurrence_id',r.target,
                     'indicator_code',o.indicator_code,'source_date',o.source_date))
@@ -35,14 +35,12 @@ BEGIN
                 AND r.notes#>>'{worker_evidence,source_group}'='ETFIQ_COMPUTED'
                 AND r.notes#>>'{worker_evidence,run_key}'=r.run_key
                 AND r.notes#>>'{worker_evidence,execution_id}'=r.execution_id::text
-                AND r.notes#>>'{worker_evidence,capture_id}'=r.result_ref::text
                 AND r.notes#>>'{worker_evidence,request_id}'=r.request_id::text
-                AND r.notes#>>'{worker_evidence,response_sha256}'=r.response_sha256
                 AND r.notes#>'{worker_evidence,registered_scope_ids}'=jsonb_build_array(r.target)
                 AND r.notes#>'{worker_evidence,dispatch_scope_ids}'=(SELECT jsonb_agg(
                     (s->>'occurrence_id')::bigint ORDER BY (s->>'occurrence_id')::bigint)
                     FROM jsonb_array_elements(r.etfiq_scope) s)
-                AND r.recorded_at BETWEEN greatest(r.requested_at,r.event_recorded) AND r.finished_at
+                AND investment_os_internal.br_etfiq_page_transport_proof_v1(r.receipt_id)
                 AND r.status IN ('SAVED_VERIFIED','NO_NEW_DATA','FAILED')
                 AND (r.status='FAILED' OR EXISTS (
                     SELECT 1 FROM public.decision_radar_occurrence_queue_v1(r.recorded_at) q
