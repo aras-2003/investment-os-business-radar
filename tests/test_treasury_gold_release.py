@@ -1,0 +1,76 @@
+import unittest
+from datetime import datetime, timezone
+from pathlib import Path
+from unittest.mock import patch
+
+from scripts.deploy_treasury_gold import main
+from scripts.treasury_gold_release import (
+    PACKAGE,
+    REVIEWS,
+    SCOPE,
+    SETTINGS,
+    make_forward,
+    make_readback,
+    sources,
+    validate_evidence,
+)
+
+COMMIT = "a" * 40
+DIGEST = "b" * 64
+
+
+def read_source(commit, path):
+    return Path(path).read_bytes()
+
+
+class TreasuryGoldReleaseTests(unittest.TestCase):
+    def test_exact_create_only_package(self):
+        forward = make_forward(COMMIT, read_source)
+        readback = make_readback(COMMIT, read_source)
+        self.assertEqual(forward.count("CREATE FUNCTION "), 2)
+        self.assertEqual(forward.count("REVOKE ALL ON FUNCTION "), 2)
+        self.assertTrue(forward.endswith("COMMIT;\n"))
+        self.assertTrue(readback.startswith("BEGIN READ ONLY;"))
+        self.assertNotIn("CREATE FUNCTION ", readback)
+        for forbidden in ("net.http_post(", "vault.update_secret", "cron.alter_job", "INSERT INTO"):
+            self.assertNotIn(forbidden, forward)
+        self.assertIn("TREASURY_GOLD_RELEASE_PARITY", forward)
+        self.assertIn("TREASURY_GOLD_RELEASE_PARITY", readback)
+        with self.assertRaises(ValueError):
+            sources(COMMIT, lambda *_: b"tampered")
+
+    def test_evidence(self):
+        now = datetime.now(timezone.utc)
+        record = {
+            "scope": SCOPE,
+            "commit": COMMIT,
+            "candidate_sha256": DIGEST,
+            "project_ref": "x" * 20,
+            "reviewed_at": now.isoformat(),
+            **dict.fromkeys(SETTINGS.values(), "c" * 64),
+            "smoke_execution_id": "00000000-0000-4000-8000-000000000001",
+            "canonical_ingest_authorized": False,
+            "reviews": dict.fromkeys(REVIEWS, "synthetic"),
+            "rulesets": {},
+        }
+        validate_evidence(record, COMMIT, DIGEST, now)
+        for change in (
+            {"canonical_ingest_authorized": True},
+            {"parser_sha256": "bad"},
+            {"comparison_summary_sha256": "bad"},
+            {"observations_catalog_sha256": "bad"},
+            {"smoke_execution_id": "bad"},
+            {"commit": "d" * 40},
+            {"reviews": {}},
+        ):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                validate_evidence(record | change, COMMIT, DIGEST, now)
+
+    def test_no_write_without_approval(self):
+        with (
+            patch.dict("os.environ", {"BR_RELEASE_PACKAGE": PACKAGE}, clear=True),
+            patch("scripts.deploy_treasury_gold.protection_main", return_value=1),
+            patch("scripts.deploy_treasury_gold.psql") as sql,
+        ):
+            self.assertEqual(main(), 1)
+            sql.assert_not_called()
