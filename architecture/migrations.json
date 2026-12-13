@@ -1898,6 +1898,107 @@
         "transaction_boundary": "One tick transaction; existing dispatcher/finalizer atomic effects; unexpected errors propagate and roll back.",
         "test_profile": "bounded_control_tick_v3"
       }
+    },
+    {
+      "id": "BR-C-SHARED-11",
+      "process_id": "C.SHARED.EXECUTION.001",
+      "version": "3.0.0",
+      "path": "business-radar/control-plane/audit/execution_schema_v3.sql",
+      "sha256": "1cd2b05e2e69f546ad232fe989cabbfe41676f4b22c352ea5b78c0068b7b281a",
+      "depends_on": [
+        "BR-C-SHARED-08"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; later reviewed corrective migration only, preserve existing evidence.",
+      "test": "tests/fixtures/control_execution_bls_scope_parity.sql",
+      "contract": {
+        "id": "C.SHARED.EXECUTION.001",
+        "layer": "control-plane",
+        "type": "SCHEMA",
+        "class": "atomic",
+        "purpose": "Add bounded BLS single-response execution with a fixed three-occurrence scope.",
+        "algorithm": "Preserve Edge claim and NBP pair transport; add BLS-only DIRECT_SINGLE, sorted three occurrence IDs, expected period and reference, guarded immutable scope and existing cross-request exclusion.",
+        "version": "3.0.0",
+        "depends_on": [],
+        "source": "business-radar/control-plane/audit/execution_schema_v3.sql",
+        "implementation": "investment_os_internal.br_control_execution_v1",
+        "input_contract": {
+          "schema": "Exact existing execution schema v2, no pending executions at deployment."
+        },
+        "output_contract": {
+          "relation": "Same execution ledger, nullable scope for preexisting transports, explicit immutable BLS three-occurrence scope."
+        },
+        "scope": "Non-activating additive schema, no request, route, schedule, grant or publication.",
+        "trigger": "Reviewed TEST migration only.",
+        "side_effects": [
+          "extend_execution_scope"
+        ],
+        "lineage": "Request ID, release date and period, three occurrence IDs and release reference remain bound to execution.",
+        "idempotency": "Versioned successor to v2, execute once; terminal update cannot alter scope.",
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 0,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/control_execution_bls_scope_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Atomic DDL replacement and existing row validation; no role or scheduler changes.",
+        "test_profile": "control_execution_schema_v3"
+      }
+    },
+    {
+      "id": "BR-B-BLS-03",
+      "process_id": "B.BLS.CAPTURE.001",
+      "version": "1.0.0",
+      "path": "business-radar/bronze/bls/capture_current_v1.sql",
+      "sha256": "74edea4cdb92e05ed717deb9a71db849bb6afefe2a3b4e85dd6b04ec7bdfc61b",
+      "depends_on": [
+        "BR-B-BLS-02",
+        "BR-B-SHARED-05"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; removal only via reviewed corrective migration.",
+      "test": "tests/fixtures/bls_current_capture_parity.sql",
+      "contract": {
+        "id": "B.BLS.CAPTURE.001",
+        "layer": "bronze",
+        "type": "CAPTURE",
+        "class": "atomic",
+        "implementation": "investment_os_internal.br_bronze_bls_capture_current_v1",
+        "source": "business-radar/bronze/bls/capture_current_v1.sql",
+        "depends_on": [
+          "B.BLS.PARSE.001",
+          "B.SHARED.CAPTURE.001"
+        ],
+        "side_effects": [
+          "append_bronze_capture"
+        ],
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 2,
+          "writes": 1,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/bls_current_capture_parity.sql",
+        "purpose": "Retain exact validated current BLS response bytes under the admitted v5 profile.",
+        "algorithm": "Validate media, size, retrieval clock, explicit month and seven-row parser; content deduplicate, preserve original acquisition time, reject out-of-order replay.",
+        "version": "1.0.0",
+        "input_contract": {
+          "body": "Validated current BLS public API V1 bytes and explicit expected month-end",
+          "retrieved_at": "First acquisition time not in future"
+        },
+        "output_contract": {
+          "capture_id": "UUID of exact durable body and first acquisition time"
+        },
+        "scope": "Private caller; no provider request, rights or canonical publication.",
+        "trigger": "Bound response from later admitted current dispatcher.",
+        "lineage": "Exact response bytes, hash, parser version, acquisition timestamp and source profile.",
+        "idempotency": "Identical body retains capture identity and timestamp; older acquisition rejected.",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Caller transaction; no changes to historical captures.",
+        "test_profile": "bounded_bls_current_capture_v1"
+      }
     }
   ]
 }

@@ -4,6 +4,24 @@ import hashlib
 
 # Exact reviewed artifact and effect contracts; no generic network/SQL admission.
 PROFILES = {
+    "bounded_bls_current_capture_v1": {
+        "id": "B.BLS.CAPTURE.001",
+        "layer": "bronze",
+        "type": "CAPTURE",
+        "class": "atomic",
+        "implementation": "investment_os_internal.br_bronze_bls_capture_current_v1",
+        "source": "business-radar/bronze/bls/capture_current_v1.sql",
+        "depends_on": ["B.BLS.PARSE.001", "B.SHARED.CAPTURE.001"],
+        "side_effects": ["append_bronze_capture"],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 2,
+            "writes": 1,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/bls_current_capture_parity.sql",
+        "sha256": "74edea4cdb92e05ed717deb9a71db849bb6afefe2a3b4e85dd6b04ec7bdfc61b",
+    },
     "bounded_control_tick_v3": {
         "id": "C.SHARED.TICK.001",
         "layer": "control-plane",
