@@ -29,7 +29,37 @@ BEGIN
     EXCEPTION WHEN raise_exception THEN
         IF SQLERRM<>'P07_MONITOR_CORRUPT_ROLLBACK' THEN RAISE; END IF;
     END;
-    -- The prior legacy row and orphan receipt fixtures are seeded before current binding triggers.
+    SELECT * INTO STRICT health FROM radar_runtime.etfiq_health_arm_fixture()
+    WHERE run_key='SMOKE-P07-LEGACY';
+    IF health.fetch_status<>'SMOKE_PASS' OR health.data_date<>DATE '2024-01-12'
+    THEN RAISE EXCEPTION 'P07_MONITOR_LEGACY_HEALTH'; END IF;
+    INSERT INTO h15_fetch_log(run_key,mode,status,slot_at,dispatched_at,finished_at)
+    VALUES('AUTO-H15-P07-LEGACY','DUE','VERIFIED',now()-interval '2 hours',
+        now()-interval '2 hours',now()-interval '1 hour');
+    INSERT INTO market_indicators VALUES('P07_SYNTH_LEGACY',true,'PERCENT');
+    INSERT INTO decision_radar_ingestion_receipts(receipt_id,run_key,indicator_code,source_provider,
+        source_url,recorded_at,observation_ids,scoped_fact_ids,status,notes)
+    VALUES(rid,'AUTO-H15-P07-LEGACY','P07_SYNTH_LEGACY','Synthetic legacy provider',
+        'https://legacy.invalid',now()-interval '90 minutes','{}','{}','NO_NEW_DATA',
+        jsonb_build_object('provenance_kind','AUTOMATED_WORKER_BOUND',
+            'worker_evidence',jsonb_build_object('contract','worker_receipt_provenance_v1',
+                'run_key','AUTO-H15-P07-LEGACY','worker','H15','slot_at',now()-interval '2 hours',
+                'requests','[{"request_id":1}]'::jsonb)));
+    proof:=radar_runtime.worker_receipt_audit_v1();
+    IF proof->>'status'<>'OBSERVED_INTERNAL_EVIDENCE' OR proof->>'receipts'<>'62'
+        OR proof->>'valid_bindings'<>'62' OR proof->>'worker_runs'<>'2'
+    THEN RAISE EXCEPTION 'P07_MONITOR_LEGACY_AUDIT %',proof; END IF;
+    BEGIN
+        UPDATE decision_radar_ingestion_receipts SET run_key='AUTO-ETFIQ-PAGE-'||gen_random_uuid()
+        WHERE receipt_id=rid;
+        proof:=radar_runtime.worker_receipt_audit_v1();
+        IF proof->>'status'<>'EVIDENCE_GAP' OR proof->>'receipts'<>'62'
+            OR proof->>'valid_bindings'<>'61'
+        THEN RAISE EXCEPTION 'P07_MONITOR_ORPHAN_HIDDEN %',proof; END IF;
+        RAISE EXCEPTION 'P07_MONITOR_ORPHAN_ROLLBACK';
+    EXCEPTION WHEN raise_exception THEN
+        IF SQLERRM<>'P07_MONITOR_ORPHAN_ROLLBACK' THEN RAISE; END IF;
+    END;
     IF has_function_privilege('service_role',
         'investment_os_internal.br_etfiq_monitor_evidence_v1(text,timestamptz)','EXECUTE')
     THEN RAISE EXCEPTION 'P07_MONITOR_ACL'; END IF;
