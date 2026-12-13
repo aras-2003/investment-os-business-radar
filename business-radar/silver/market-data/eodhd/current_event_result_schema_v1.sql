@@ -1,7 +1,7 @@
 -- Proposed immutable result receipt; data values remain in existing vintage storage.
 CREATE TABLE investment_os_internal.br_eodhd_current_result_v1 (
     execution_id uuid PRIMARY KEY
-        REFERENCES investment_os_internal.br_eodhd_current_retrieval_v1(execution_id),
+        REFERENCES investment_os_internal.br_bronze_retrieval_event_v1(execution_id),
     instrument_id uuid NOT NULL,
     provider_symbol text NOT NULL,
     raw_code text NOT NULL,
