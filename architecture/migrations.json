@@ -3361,6 +3361,104 @@
         "transaction_boundary": "Read only; isolate and rollback tests.",
         "test_profile": "bounded_treasury_report_context_v1"
       }
+    },
+    {
+      "id": "BR-B-SHARED-07",
+      "process_id": "B.SHARED.CAPTURE.001",
+      "version": "7.0.0",
+      "path": "business-radar/bronze/shared/capture_schema_v7.sql",
+      "sha256": "49395e90294d2b9584262c589e1ad926ccba62b85bdb2d083474a3d74388e8c5",
+      "depends_on": [
+        "BR-B-SHARED-06"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; later corrective migration via protected main only. No production authorization.",
+      "test": "tests/fixtures/bronze_capture_dol_history_scope_parity.sql",
+      "contract": {
+        "id": "B.SHARED.CAPTURE.001",
+        "layer": "bronze",
+        "type": "SCHEMA",
+        "class": "domain",
+        "purpose": "Preserve all admitted Bronze storage profiles and allow only two exact immutable DOL research PDFs.",
+        "algorithm": "Replace only capture_source_scope with the exact union of v6 and two URL/length/SHA256 triples under history-only PDF profile; preserve magic, media, parser, RLS, ACL and deduplication.",
+        "version": "7.0.0",
+        "depends_on": [],
+        "source": "business-radar/bronze/shared/capture_schema_v7.sql",
+        "implementation": "investment_os_internal.br_bronze_capture_v1",
+        "input_contract": {
+          "schema": "Exact v6 shared capture catalog and managed roles."
+        },
+        "output_contract": {
+          "relation": "Same private table with ten bounded storage profiles; two immutable dated historical DOL PDFs only."
+        },
+        "scope": "TEST-only cumulative schema; no dispatch, provider rights, worker grants, raw ETFIQ HTML, EODHD retention, canonical publication or scheduler.",
+        "trigger": "Reviewed TEST migration only; production requires separate protected in-place upgrade.",
+        "side_effects": [
+          "extend_capture_scope"
+        ],
+        "lineage": "Generated body SHA256 and exact URL/length/hash identity; retains actual retrieval and recorded time.",
+        "idempotency": "Versioned successor to exact v6; apply once after target catalog verification.",
+        "resource_budget": {
+          "max_formatted_loc": 102,
+          "relation_reads": 0,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/bronze_capture_dol_history_scope_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Atomic constraint replacement, tested rollback; no runtime grants; preserve existing captures.",
+        "test_profile": "bronze_capture_schema_scope_v7"
+      }
+    },
+    {
+      "id": "BR-S-DOL-HISTORY-01",
+      "process_id": "S.DOL.HISTORY.001",
+      "version": "1.0.0",
+      "path": "business-radar/silver/dol/history_schema_v1.sql",
+      "sha256": "03fe53cafd26e57eede9c5531849042f7d73757625f9f3daa4d43f63ca12c97e",
+      "depends_on": [
+        "BR-B-SHARED-07"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; later corrective migration via protected main only. No production authorization.",
+      "test": "tests/fixtures/dol_history_research_schema_parity.sql",
+      "contract": {
+        "id": "S.DOL.HISTORY.001",
+        "layer": "silver",
+        "type": "SCHEMA",
+        "class": "atomic",
+        "purpose": "Store dated DOL research-only observations with immutable Bronze FK lineage and explicit noncanonical/PIT flags.",
+        "algorithm": "Create private table with capture/date primary key, Saturday/units/value/edition timestamp checks, fixed parser identity, false canonical/PIT flags, RLS and revocation.",
+        "version": "1.0.0",
+        "depends_on": [
+          "B.SHARED.CAPTURE.001"
+        ],
+        "source": "business-radar/silver/dol/history_schema_v1.sql",
+        "implementation": "investment_os_internal.br_dol_history_silver_v1",
+        "input_contract": {
+          "schema": "Admitted Bronze capture table; no trusted writer or source admission in this artifact."
+        },
+        "output_contract": {
+          "relation": "Private create-only research table; one observation per capture/week."
+        },
+        "scope": "Dated edition research only; not full point-in-time certification or canonical claims; source scope verified separately by trusted replay.",
+        "trigger": "Reviewed TEST-only migration.",
+        "side_effects": [
+          "create_dol_history_research_table"
+        ],
+        "lineage": "Capture FK, release date, official edition timestamp and exact parser revision.",
+        "idempotency": "Create-only schema; existing table requires separate reconciliation; unique capture/date.",
+        "transaction_boundary": "Atomic DDL with RLS and revocation; no data write, deployment or scheduler.",
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 0,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/dol_history_research_schema_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "test_profile": "dol_history_silver_schema_v1"
+      }
     }
   ]
 }
