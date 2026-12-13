@@ -11,18 +11,16 @@ PROFILES = {
         "class": "orchestration",
         "implementation": "investment_os_internal.br_control_select_bls_scope_v1",
         "source": "business-radar/control-plane/orchestration/select_bls_scope_v1.sql",
-        "depends_on": [
-            "C.SHARED.EXECUTION.001"
-        ],
+        "depends_on": ["C.SHARED.EXECUTION.001"],
         "side_effects": [],
         "resource_budget": {
             "max_formatted_loc": 100,
             "relation_reads": 8,
             "writes": 0,
-            "network_calls": 0
+            "network_calls": 0,
         },
         "test": "tests/fixtures/control_bls_single_parity.sql",
-        "sha256": "29f6b82ae6dcada68ee520fc5e8f0761c86f90fcaaa11c5dae3d176228461022"
+        "sha256": "29f6b82ae6dcada68ee520fc5e8f0761c86f90fcaaa11c5dae3d176228461022",
     },
     "bounded_bls_dispatch_v1": {
         "id": "C.BLS.DISPATCH.001",
@@ -31,23 +29,16 @@ PROFILES = {
         "class": "orchestration",
         "implementation": "investment_os_internal.br_control_dispatch_bls_single_v1",
         "source": "business-radar/control-plane/orchestration/dispatch_bls_single_v1.sql",
-        "depends_on": [
-            "C.BLS.SCOPE.001",
-            "C.SHARED.EXECUTION.001",
-            "B.BLS.REQUEST.001"
-        ],
-        "side_effects": [
-            "enqueue_execution",
-            "reserve_execution"
-        ],
+        "depends_on": ["C.BLS.SCOPE.001", "C.SHARED.EXECUTION.001", "B.BLS.REQUEST.001"],
+        "side_effects": ["enqueue_execution", "reserve_execution"],
         "resource_budget": {
             "max_formatted_loc": 150,
             "relation_reads": 20,
             "writes": 2,
-            "network_calls": 1
+            "network_calls": 1,
         },
         "test": "tests/fixtures/control_bls_single_parity.sql",
-        "sha256": "17dbf7cdc5a3b5ce30543a850353a800c8c33c756d0f48054fe3b352a28eeafd"
+        "sha256": "17dbf7cdc5a3b5ce30543a850353a800c8c33c756d0f48054fe3b352a28eeafd",
     },
     "bounded_bls_response_v1": {
         "id": "C.BLS.RESPONSE.001",
@@ -56,20 +47,16 @@ PROFILES = {
         "class": "orchestration",
         "implementation": "investment_os_internal.br_control_read_bls_single_v1",
         "source": "business-radar/control-plane/orchestration/read_bls_single_v1.sql",
-        "depends_on": [
-            "C.BLS.SCOPE.001",
-            "C.BLS.DISPATCH.001",
-            "C.SHARED.EXECUTION.001"
-        ],
+        "depends_on": ["C.BLS.SCOPE.001", "C.BLS.DISPATCH.001", "C.SHARED.EXECUTION.001"],
         "side_effects": [],
         "resource_budget": {
             "max_formatted_loc": 100,
             "relation_reads": 12,
             "writes": 0,
-            "network_calls": 0
+            "network_calls": 0,
         },
         "test": "tests/fixtures/control_bls_single_parity.sql",
-        "sha256": "e947db10ab989a6c8a26175817dd6e12b0b822d4c6cbc44bc1c7b6a643c861e7"
+        "sha256": "e947db10ab989a6c8a26175817dd6e12b0b822d4c6cbc44bc1c7b6a643c861e7",
     },
     "bounded_bls_current_capture_v1": {
         "id": "B.BLS.CAPTURE.001",
