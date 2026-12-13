@@ -36,7 +36,7 @@ BEGIN
     IF l.dispatched_at IS NULL OR l.slot_at>l.dispatched_at OR l.dispatched_at>stamp
         OR jsonb_typeof(l.requests) IS DISTINCT FROM 'array'
         OR jsonb_array_length(l.requests) NOT BETWEEN 1 AND 4
-        OR cardinality(l.due_ids) NOT BETWEEN 1 AND 512
+        OR coalesce(cardinality(l.due_ids),0) NOT BETWEEN 1 AND 512
         OR array_position(l.due_ids,NULL) IS NOT NULL
         OR (SELECT count(DISTINCT id) FROM unnest(l.due_ids) id)<>cardinality(l.due_ids)
         OR (l.original_due_ids IS NOT NULL AND l.original_due_ids IS DISTINCT FROM l.due_ids)
@@ -62,8 +62,11 @@ BEGIN
     IF stamp>l.dispatched_at+interval '10 minutes' THEN
         RETURN jsonb_build_object('status','RESPONSE_EXPIRED','request_id',p_request_id);
     END IF;
-    SELECT * INTO response FROM net._http_response WHERE id=p_request_id;
-    IF NOT FOUND THEN RETURN jsonb_build_object('status','PENDING','request_id',p_request_id); END IF;
+    BEGIN
+        SELECT * INTO STRICT response FROM net._http_response WHERE id=p_request_id;
+    EXCEPTION WHEN no_data_found THEN
+        RETURN jsonb_build_object('status','PENDING','request_id',p_request_id);
+    END;
     IF response.status_code IS DISTINCT FROM 200 OR response.timed_out IS TRUE
         OR response.error_msg IS NOT NULL OR response.created IS NULL OR response.created>stamp
         OR response.created<l.dispatched_at-interval '60 seconds'
@@ -77,7 +80,7 @@ BEGIN
     INTO targets
     FROM public.decision_radar_source_occurrences o
     JOIN public.decision_radar_occurrence_queue_v1(stamp) q USING(occurrence_id)
-    JOIN public.market_indicators i USING(indicator_code)
+    JOIN public.market_indicators i ON i.indicator_code=o.indicator_code
     JOIN public.market_source_candidates c ON c.indicator_code=o.indicator_code AND c.provider=o.source_provider
     WHERE o.occurrence_id=ANY(l.due_ids)
         AND o.source_group='ETFIQ_COMPUTED' AND o.source_provider='ETFIQ computed metrics'
