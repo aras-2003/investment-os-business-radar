@@ -33,7 +33,7 @@
     "writes": 0,
     "network_calls": 0
   },
-  "test_evidence": "Hosted TEST isolated schema-remapped complete candidate and real MED04/MED05 functions, five retained HTTP windows, ten receipts, 2,518 price facts, exact full-row parity, temp unique-key replay, ACL, revoked gate, tampered capture, future/PIT/unknown symbol rejection and rollback clean. Synthetic fixture also passed in a disposable schema.",
+  "test_evidence": "Hosted TEST isolated schema-remapped complete candidate and real MED04/MED05 functions, five retained HTTP windows, ten receipts, 2,518 price facts, exact full-row parity, temp unique-key replay, ACL, revoked gate, tampered capture, future/PIT/unknown symbol rejection and rollback clean. Synthetic fixture also passed in a disposable schema. Strict date/type/absolute-time validation revision: synthetic full reader regression PASS; both revised atoms independently verified on all five actual retained bodies, 1259 session pairs and 2518 values, identical typed results under UTC/ISO YMD and America/New_York/SQL DMY, rollback clean.",
   "remaining": [
     "P07 source-local read profile and migration/registry IDs",
     "Actual target schema installation with registered dependencies",
@@ -44,5 +44,11 @@
   "dependency_fixture": "tests/fixtures/eodhd_retained_reader_dependencies.sql",
   "dependency_fixture_sha256": "c722d0e42b14b50bffde0614351cc3407ae4ac045944d315af4359316fb07c31",
   "test_sha256": "5233cef21c9b93750e0b587320952796a9f53562d4797ce0663f22826be512c0",
-  "sha256": "4521217fcb8903059d63b147f7edda4ddd51e626c0ed72dcaf0ed5c9e3e2aa72"
+  "sha256": "4521217fcb8903059d63b147f7edda4ddd51e626c0ed72dcaf0ed5c9e3e2aa72",
+  "dependency_artifact_sha256": {
+    "business-radar/silver/market-data/eodhd/close_pair_v1.sql": "2fe0c8c1027b93d1ceb3449195b316f832d26c4faf4e4922e3c33cbc981624aa",
+    "business-radar/silver/market-data/eodhd/retained_payload_matches_v1.sql": "8c4934f93f4452ab7aa107e9aa75c9396288ebc578c9e6543bb752afef97b00c",
+    "tests/fixtures/eodhd_close_pair_parity.sql": "54fcd0b4c2e00a887e885b93cb077521f01a0d140bcf475620e83b71f47f5482",
+    "tests/fixtures/eodhd_retained_payload_parity.sql": "a678fd0a068d4159169aecef1888408c58883be638856c9b89fd2a5f1387c359"
+  }
 }
