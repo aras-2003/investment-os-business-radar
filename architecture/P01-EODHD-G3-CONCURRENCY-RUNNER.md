@@ -48,24 +48,33 @@ git hash-object. Bash syntax check PASS; remote host rejected; wrong
 database rejected. These are three shell-level checks, not SQL execution
 or overlapping runtime evidence. Actual PostgreSQL execution OPEN.
 
-## Offline Deno gate
+## Offline Deno gate — corrected for the observed v20 bundle
 
-`scripts/p01_check_eodhd_deno.sh` prepares the digest-bound candidate
-with the existing offline patch applicator and checks both original and
-candidate entrypoint in isolated copies of a private reviewed bundle.
-Require an independently recorded Deno version, config and lock hashes
-and an already populated local dependency cache. Do not copy private
-worker/config/lock or diagnostic output into public Git. Example:
+Read-only inspection of the deployed worker returned exactly one file,
+index.ts, no import map, no deno.json or deno.lock. The previous runner
+would have refused this real baseline. Independent in-memory SHA-256
+calculation (known-vector self-test PASS) verified the registered baseline,
+helper and candidate digests and all seven unique patch anchors.
+No static/dynamic imports, require calls or reference directives were found
+in the baseline; the candidate adds only the local digest-bound helper.
+The helper has no imports. No private source or payload was published.
+
+The revised runner accepts only the exact single-file private v20 bundle.
+The existing applicator validates exact source/helper/candidate hashes.
+Deno check uses --all, --no-config, --no-lock, --no-npm, --no-remote and
+--cached-only; no external dependency resolution, no invented lockfile.
+The official Deno check reference confirms these options. A changed
+bundle or future dependency graph requires separate qualification.
 
 ```sh
 BR_EODHD_DENO_VERSION=<reviewed-version> \
-BR_EODHD_CONFIG_SHA256=<reviewed-config-digest> \
-BR_EODHD_LOCK_SHA256=<reviewed-lock-digest> \
 bash scripts/p01_check_eodhd_deno.sh /private/worker-bundle
 ```
 
-The check is type checking without worker execution, not transport proof
-or a Supabase Edge deployment receipt. Deno is unavailable in this
-execution environment; the actual compile gate remains OPEN. Missing
-private config/lock, cache, runtime version or failed baseline is a
-blocker, never a reason to waive the gate.
+Actual Deno execution remains OPEN: no Deno runtime in this environment
+and no network installation available. This is not transport proof.
+The latest completed CI 49181059650 was 5/8; shared admission remains
+with P07. Hosted isolated concurrency setup was blocked before execution
+by the tool safety boundary; read-only residual namespace count 0.
+No source requests, PROD changes, shared runtime or policy changes.
+Independent review NOT_PERFORMED.
