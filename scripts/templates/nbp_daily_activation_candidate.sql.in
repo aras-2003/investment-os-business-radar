@@ -1,4 +1,4 @@
--- NBP daily activation candidate. Not admitted to protected CD.
+-- NBP daily activation candidate. Commit only via reviewed protected CD.
 -- Generated transaction defaults to ROLLBACK; never execute out of band.
 DO $guard$
 DECLARE

@@ -8,6 +8,7 @@ PACKAGES = {
     "NBP": "NBP_PRODUCTION_RELEASE_V1",
     "NBP_HISTORY": "NBP_HISTORY_PRODUCTION_RELEASE_V1",
     "NBP_DAILY_CORE": "NBP_DAILY_DISABLED_CORE_PRODUCTION_RELEASE_V1",
+    "NBP_DAILY_ACTIVATION": "NBP_DAILY_ACTIVATION_PRODUCTION_RELEASE_V1",
     "BLS": "BLS_PRODUCTION_RELEASE_V1",
     "BRONZE": "BRONZE_PRODUCTION_RELEASE_V1",
     "BRONZE_SCOPE_V5": "BRONZE_SCOPE_V5_PRODUCTION_RELEASE_V1",
@@ -65,6 +66,10 @@ def verify_artifact(package, repo, commit, run_id):
         return verify(repo, commit, run_id)
     if package == "NBP_DAILY_CORE":
         from scripts.nbp_daily_core_release import verify
+
+        return verify(repo, commit, run_id)
+    if package == "NBP_DAILY_ACTIVATION":
+        from scripts.nbp_daily_activation_release import verify
 
         return verify(repo, commit, run_id)
     if package == "BLS":
@@ -128,6 +133,10 @@ def execute_package(package):
         return main()
     if package == "NBP_DAILY_CORE":
         from scripts.deploy_nbp_daily_core import main
+
+        return main()
+    if package == "NBP_DAILY_ACTIVATION":
+        from scripts.deploy_nbp_daily_activation import main
 
         return main()
     if package == "BLS":

@@ -97,3 +97,24 @@ remain private. This proves scope, not runtime parity; the protected activation
 release must bind both original and target hashes, preserve function ACL/owner,
 verify runtime behavior and perform a rollback rehearsal. Hosted TEST lacks
 these two canonical functions and cannot certify their end-to-end behavior.
+
+## Protected daily activation package
+
+On 13 December 2026 UTC, the atomic activation body was rehearsed on hosted
+TEST using a transaction-local synthetic legacy cron and simplified monitoring
+functions matching the reviewed anchors. The actual core catalog matched the
+previous disabled-core TEST fingerprint. The switch, idle tick, monitoring
+readback, ACL checks, and preservation checks completed without error. An
+independent post-rollback read found 3,024 facts, one enabled legacy indicator,
+zero new providers/routes/pending HTTP or shared executions, no fixture jobs or
+functions, and the shared cron disabled. This is a synthetic dependency rehearsal,
+not execution of the complete private canonical reporting function.
+
+`NBP_DAILY_ACTIVATION` is separate from `NBP_DAILY_CORE` and the old `NBP`
+worker cutover. CI retains a deterministic rollback-only rehearsal. The protected
+executor binds exact-main CI, the generated forward digest and rehearsal digest,
+reviewed current target/core and monitoring hashes, private source/egress evidence,
+and same-run owner approval. It rechecks live managed egress and runs the full
+production rollback rehearsal before committing the exact forward transaction.
+It does not run a real HTTP capture as part of activation. First real ingestion
+and canonical report end-to-end acceptance remain separate operational gates.

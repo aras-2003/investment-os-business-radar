@@ -32,7 +32,9 @@ class NbpDailyActivationCandidateTests(unittest.TestCase):
         self.assertNotIn("net.http_get(", sql)
         self.assertIn("cron.alter_job(legacy_job,active=>false)", sql)
         self.assertIn("cron.alter_job(shared_job,active=>true)", sql)
-        self.assertLess(sql.index("cron.alter_job(legacy_job"), sql.index("cron.alter_job(shared_job"))
+        self.assertLess(
+            sql.index("cron.alter_job(legacy_job"), sql.index("cron.alter_job(shared_job")
+        )
         self.assertIn("NBP_MONITORING_CATALOG", sql)
         self.assertIn("NBP_ACTIVATION_CORE_OR_ACL", sql)
         for setting in SETTINGS:

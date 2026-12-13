@@ -92,6 +92,7 @@ def make_candidate(commit, read=read_commit_file):
         "@PRESERVE@", "(" + PRESERVE + ")"
     )
     setup = "BEGIN;\nSET LOCAL search_path=pg_catalog;\n"
+    setup += "SET LOCAL standard_conforming_strings=on;\n"
     setup += "SET LOCAL lock_timeout='5s';\nSET LOCAL statement_timeout='60s';\n"
     for setting in SETTINGS:
         if not re.fullmatch(r"[a-z_]+", setting):
