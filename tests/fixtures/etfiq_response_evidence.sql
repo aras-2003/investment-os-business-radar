@@ -40,9 +40,11 @@ BEGIN
         IF NOT rejected THEN RAISE EXCEPTION 'ETFIQ_EVIDENCE_TEST_INVALID_ACCEPTED'; END IF;
     END LOOP;
     IF has_function_privilege('anon',
-        'investment_os_internal.br_bronze_etfiq_response_evidence_v1(text,bigint,integer,timestamptz,timestamptz,text)', 'EXECUTE')
+        'investment_os_internal.br_bronze_etfiq_response_evidence_v1' ||
+        '(text,bigint,integer,timestamptz,timestamptz,text)', 'EXECUTE')
        OR has_function_privilege('authenticated',
-        'investment_os_internal.br_bronze_etfiq_response_evidence_v1(text,bigint,integer,timestamptz,timestamptz,text)', 'EXECUTE')
+        'investment_os_internal.br_bronze_etfiq_response_evidence_v1' ||
+        '(text,bigint,integer,timestamptz,timestamptz,text)', 'EXECUTE')
     THEN RAISE EXCEPTION 'ETFIQ_EVIDENCE_TEST_ACL'; END IF;
 END;
 $test$;
