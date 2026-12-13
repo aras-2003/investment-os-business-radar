@@ -1,6 +1,6 @@
 -- Same-snapshot elementary spreads; no canonical metric publication.
 CREATE FUNCTION investment_os_internal.br_silver_treasury_spreads_v1(
-    p_execution_id uuid,
+    p_capture_id uuid,
     p_as_of timestamptz
 )
 RETURNS jsonb
@@ -13,7 +13,7 @@ DECLARE
     evidence jsonb;
     spreads jsonb;
 BEGIN
-    evidence:=investment_os_internal.br_silver_treasury_facts_v1(p_execution_id,p_as_of);
+    evidence:=investment_os_internal.br_silver_treasury_facts_v1(p_capture_id,p_as_of);
     WITH legs AS (
         SELECT (j->>'observation_date')::date AS observation_date,
             max((j->>'observed_value')::numeric) FILTER (WHERE j->>'source_series_code'='BC_3MONTH') AS y3m,

@@ -9,6 +9,7 @@ from scripts.release_evidence import read_commit_file
 PROFILES_IN_ORDER = (
     "bounded_treasury_silver_facts_v1",
     "bounded_treasury_silver_spreads_v1",
+    "bounded_treasury_silver_binding_v1",
 )
 TEST = "tests/fixtures/treasury_silver_evidence_parity.sql"
 COUNTS = (
@@ -25,14 +26,19 @@ def rehearse(sql, commit):
         expected = PROFILES[profile]
         entry = next(row for row in ledger["migrations"] if row["path"] == expected["source"])
         raw = read_commit_file(commit, entry["path"])
-        if hashlib.sha256(raw).hexdigest() != entry["sha256"] or entry["sha256"] != expected["sha256"]:
+        if (
+            hashlib.sha256(raw).hexdigest() != entry["sha256"]
+            or entry["sha256"] != expected["sha256"]
+        ):
             raise ValueError("Treasury Silver artifact identity")
         sources.append(raw.decode())
     before = sql(COUNTS)
     absent = (
         "SELECT to_regprocedure('investment_os_internal.br_silver_treasury_facts_v1"
         "(uuid,timestamptz)') IS NULL AND to_regprocedure("
-        "'investment_os_internal.br_silver_treasury_spreads_v1(uuid,timestamptz)') IS NULL;"
+        "'investment_os_internal.br_silver_treasury_spreads_v1(uuid,timestamptz)') IS NULL"
+        " AND to_regprocedure("
+        "'investment_os_internal.br_control_read_treasury_silver_v1(uuid,timestamptz)') IS NULL;"
     )
     fixture = read_commit_file(commit, TEST).decode()
     ddl = "\n".join(sources)

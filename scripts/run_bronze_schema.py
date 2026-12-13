@@ -103,6 +103,7 @@ def run(container):
         treasury_silver_profiles = {
             "bounded_treasury_silver_facts_v1",
             "bounded_treasury_silver_spreads_v1",
+            "bounded_treasury_silver_binding_v1",
         }
         treasury_silver_seen = set()
         for path, contract in runtimes.items():
@@ -116,7 +117,7 @@ def run(container):
                 raise ValueError("Unverified runtime artifact")
             if contract["test_profile"] in treasury_silver_profiles:
                 treasury_silver_seen.add(contract["test_profile"])
-                # Run both on the completed synthetic Treasury smoke in the core runner.
+                # Run all three on the completed synthetic Treasury smoke in the core runner.
                 continue
             if contract["test_profile"] in treasury_warsaw_profiles:
                 treasury_warsaw_seen.add(contract["test_profile"])
