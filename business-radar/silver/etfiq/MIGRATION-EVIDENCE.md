@@ -112,3 +112,32 @@ CI run 49144238302: readability, bootstrap-policy, workflow-lint and secret-hist
 PASS; SQL-static and quality-matrix FAIL due to unreconciled artifacts/paths.
 P07 still owns shared files and admission. No gate bypass.
 The three dated groups of 83 open legacy occurrences are unchanged.
+
+
+## Increment 3 — capture to exact occurrence binding
+
+- Production read-only: existing worker already consumed the one-per-Warsaw-date
+  batch quota; no pending request. No additional HTTP request was made.
+- Added source-local binding function and synthetic regression fixture.
+  Reconstruct and verify the full computed envelope; use explicit actual retrieval
+  timestamp and trusted eligible target snapshot; select exact observed vintage
+  before latest eligible fallback, with stale/missing outputs unable to publish.
+  Output carries capture ID, request ID, independent hashes and source date.
+- Hosted TEST replay: actual retained 61 computed rows across four legacy request
+  IDs; historical queue as-of batch retrieval contained 144 eligible targets.
+  Result 61 EXACT_VINTAGE, 0 duplicates, 4 distinct request IDs, exact selected
+  occurrence ID set equal to saved legacy execution, projection vintage match.
+  The other 83 are not resolved or rewritten. Capture IDs and response hashes
+  were synthetic placeholders solely for temporary rehearsal; original HTTP
+  bodies are not available. No assertion of trusted durable capture.
+- Hosted TEST synthetic suite PASS: exact older target preferred over later
+  target, stale target yields null projection, empty scope, deterministic order,
+  tampered digest/body, pre-retrieval cutoff, duplicate target, wrong provider,
+  invalid date contract, ineligible/late target, revoked API role access.
+- P07 must bind capture identity and actual request/authorized scope from private
+  shared runtime (not caller assertions); verify current authority and due state
+  transactionally, handle unobserved due targets, and perform durable writer
+  and receipt binding. No persistent changes or production authorization.
+- Prior CI 49144791632: readability, secret-history, workflow-lint, bootstrap
+  passed; SQL-static and quality-matrix failed on shared admission.
+  No common registry edits or bypass. Independent review NOT_PERFORMED.
