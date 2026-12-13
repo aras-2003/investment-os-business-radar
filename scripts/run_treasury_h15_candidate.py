@@ -36,7 +36,9 @@ def rehearse_release(sql, commit, fixture):
         "indicators_catalog": h15.INDICATORS_CATALOG,
         "observations_catalog": h15.OBSERVATIONS_CATALOG,
     }
-    values = {key: sql("SET search_path=pg_catalog;\n" + query + ";") for key, query in queries.items()}
+    values = {
+        key: sql("SET search_path=pg_catalog;\n" + query + ";") for key, query in queries.items()
+    }
     values["capture_hash"] = sql(
         "SELECT body_sha256 FROM investment_os_internal.br_bronze_capture_v1 "
         "WHERE source_profile='US_TREASURY_STATIC';"
