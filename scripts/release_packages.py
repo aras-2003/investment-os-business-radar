@@ -27,6 +27,7 @@ PACKAGES = {
     "TREASURY_SMOKE": "TREASURY_ONE_SHOT_PRODUCTION_SMOKE_V1",
     "TREASURY_WARSAW_ACTIVATION": "TREASURY_WARSAW_ACTIVATION_PRODUCTION_RELEASE_V1",
     "TREASURY_SILVER": "TREASURY_SILVER_PRODUCTION_RELEASE_V1",
+    "TREASURY_H15": "TREASURY_H15_PRODUCTION_RELEASE_V1",
     "SHARED_TICK_V3": "SHARED_TICK_V3_DISABLED_PRODUCTION_RELEASE_V1",
 }
 
@@ -142,6 +143,10 @@ def verify_artifact(package, repo, commit, run_id):
         from scripts.treasury_smoke_release import verify
 
         return verify(repo, commit, run_id)
+    if package == "TREASURY_H15":
+        from scripts.treasury_h15_release import verify
+
+        return verify(repo, commit, run_id)
     if package == "TREASURY_SILVER":
         from scripts.treasury_silver_release import verify
 
@@ -237,6 +242,10 @@ def execute_package(package):
         return main()
     if package == "TREASURY_SMOKE":
         from scripts.deploy_treasury_smoke import main
+
+        return main()
+    if package == "TREASURY_H15":
+        from scripts.deploy_treasury_h15 import main
 
         return main()
     if package == "TREASURY_SILVER":
