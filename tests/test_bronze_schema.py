@@ -13,8 +13,8 @@ from scripts.check_bronze_schema import (
     EXPECTED_BLS_SCOPE,
     EXPECTED_CONTROL,
     EXPECTED_CONTROL_PAIR,
-    EXPECTED_ETFIQ_SCOPE,
     EXPECTED_CURRENT_SCOPE,
+    EXPECTED_ETFIQ_SCOPE,
     EXPECTED_NBP_SCOPE,
     EXPECTED_RETRIEVAL_EVENT,
     EXPECTED_SCOPE,
@@ -207,7 +207,9 @@ class BronzeSchemaGateTest(unittest.TestCase):
         for changed in (
             EXPECTED_RETRIEVAL_EVENT.replace("NOT NULL UNIQUE", "NOT NULL"),
             EXPECTED_RETRIEVAL_EVENT.replace("retrieved_at <= recorded_at", "true"),
-            EXPECTED_RETRIEVAL_EVENT.replace("ENABLE ROW LEVEL SECURITY", "DISABLE ROW LEVEL SECURITY"),
+            EXPECTED_RETRIEVAL_EVENT.replace(
+                "ENABLE ROW LEVEL SECURITY", "DISABLE ROW LEVEL SECURITY"
+            ),
             EXPECTED_RETRIEVAL_EVENT.replace(", service_role", ""),
             EXPECTED_RETRIEVAL_EVENT.replace(
                 "REFERENCES investment_os_internal.br_bronze_capture_v1(capture_id)", ""
