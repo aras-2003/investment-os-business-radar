@@ -70,6 +70,16 @@ class PackageReleaseTests(unittest.TestCase):
             self.assertEqual(execute_package("NBP_DAILY_ACTIVATION"), 0)
             execute.assert_called_once_with()
 
+    def test_bls_current_activation_protected_dispatch(self):
+        with patch("scripts.bls_current_activation_release.verify", return_value=DIGEST) as verify:
+            self.assertEqual(
+                verify_artifact("BLS_CURRENT_ACTIVATION", "owner/repo", COMMIT, "1"), DIGEST
+            )
+            verify.assert_called_once_with("owner/repo", COMMIT, "1")
+        with patch("scripts.deploy_bls_current_activation.main", return_value=0) as execute:
+            self.assertEqual(execute_package("BLS_CURRENT_ACTIVATION"), 0)
+            execute.assert_called_once_with()
+
     def test_treasury_smoke_protected_dispatch(self):
         with patch("scripts.treasury_smoke_release.verify", return_value=DIGEST) as verify:
             self.assertEqual(verify_artifact("TREASURY_SMOKE", "owner/repo", COMMIT, "1"), DIGEST)

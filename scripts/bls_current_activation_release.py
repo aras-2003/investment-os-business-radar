@@ -3,8 +3,14 @@
 import re
 from datetime import datetime
 
-from scripts.bls_current_activation_candidate import SETTINGS, make_candidate, make_forward
-from scripts.release_evidence import SHA, digest, verify_main
+from scripts.bls_current_activation_candidate import (
+    SETTINGS,
+    function_checks,
+    make_candidate,
+    make_forward,
+    source_files,
+)
+from scripts.release_evidence import SHA, digest, read_commit_file, verify_main
 
 PACKAGE = "BLS_CURRENT_ACTIVATION"
 SCOPE = "BLS_CURRENT_ACTIVATION_PRODUCTION_RELEASE_V1"
@@ -47,6 +53,15 @@ SELECT jsonb_build_object(
         AND x->'active'='true'::jsonb AND x->>'runtime_status' NOT IN ('DISABLED','BLOCKED_CONFIG')));
 ROLLBACK;
 """
+
+
+def make_readback(commit):
+    sources, _ = source_files(commit, read_commit_file)
+    return READBACK.replace(
+        "SET LOCAL search_path=pg_catalog;\n",
+        "SET LOCAL search_path=pg_catalog;\n" + function_checks(sources) + "\n",
+        1,
+    )
 
 
 def candidate_digest(commit):

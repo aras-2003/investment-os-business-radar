@@ -1,7 +1,13 @@
 import subprocess
 import unittest
 
-from scripts.bls_current_activation_candidate import ARTIFACTS, NEW, SETTINGS, make_candidate, make_forward
+from scripts.bls_current_activation_candidate import (
+    ARTIFACTS,
+    NEW,
+    SETTINGS,
+    make_candidate,
+    make_forward,
+)
 from scripts.bls_current_activation_release import PACKAGE, validate_readback
 from scripts.release_evidence import read_commit_file
 

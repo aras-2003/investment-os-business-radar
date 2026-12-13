@@ -1,7 +1,9 @@
 """Generate the bounded BLS cutover transaction; default to rollback."""
 
+import argparse
 import json
 import re
+from pathlib import Path
 
 from scripts.bls_cutover_patches import PATCHES
 from scripts.nbp_daily_core_candidate import function_catalog
@@ -237,7 +239,8 @@ def function_checks(sources):
     bodies = {}
     for sql in sources:
         name = re.search(r"CREATE (?:OR REPLACE )?FUNCTION investment_os_internal\.(\w+)\(", sql)[1]
-        bodies[name] = sql.split("AS $function$", 1)[1].split("$function$;", 1)[0]
+        delimiter = re.search(r"AS (\$[A-Za-z_]*\$)\n", sql)[1]
+        bodies[name] = sql.split("AS " + delimiter, 1)[1].split(delimiter + ";", 1)[0]
     if set(bodies) != set(SIGNATURES):
         raise ValueError("Unexpected BLS function set")
     checks = []
@@ -285,3 +288,18 @@ def make_forward(commit, read=read_commit_file):
     if not sql.endswith("ROLLBACK;\n") or "COMMIT;" in sql:
         raise ValueError("Invalid BLS transaction boundary")
     return sql.removesuffix("ROLLBACK;\n") + "COMMIT;\n"
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--commit", required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    sql = make_candidate(args.commit).encode()
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_bytes(sql)
+    print(f"BLS current rollback-only CANDIDATE (not authorized): SHA256 {digest(sql)}")
+    print(f"BLS_CURRENT_ACTIVATION candidate_sha256={digest(make_forward(args.commit).encode())}")
+
+
+if __name__ == "__main__":
+    main()

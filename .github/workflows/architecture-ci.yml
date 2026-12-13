@@ -212,3 +212,16 @@ jobs:
           path: ${{ runner.temp }}/nbp-daily-activation/rehearsal.sql
           if-no-files-found: error
           retention-days: 7
+      - name: Build exact BLS current activation rehearsal
+        if: success()
+        run: |
+          python3 -m scripts.bls_current_activation_candidate \
+            --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/bls-current-activation/rehearsal.sql"
+      - name: Retain immutable BLS current activation rehearsal
+        if: success()
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        with:
+          name: bls-current-activation-rehearsal-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/bls-current-activation/rehearsal.sql
+          if-no-files-found: error
+          retention-days: 7

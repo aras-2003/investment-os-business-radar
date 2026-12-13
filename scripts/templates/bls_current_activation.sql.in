@@ -47,7 +47,7 @@ $guard$;
 @TICK@
 @FUNCTION_CHECKS@
 DO $activate$
-DECLARE cfg_id uuid; cfg jsonb; result jsonb;
+DECLARE cfg_id uuid; cfg jsonb; result jsonb; checked_at timestamptz;
 BEGIN
     cfg:=jsonb_build_object('process_id','B.BLS.CAPTURE.001','transport_kind','DIRECT_SINGLE',
         'approved',true,'enabled',false,'legacy_sha256',current_setting('br.bls.macro_html_tick_v1_after'));
@@ -58,7 +58,8 @@ BEGIN
     THEN RAISE EXCEPTION 'BLS_ACTIVATION_DISABLED'; END IF;
     PERFORM vault.update_secret(cfg_id,jsonb_set(cfg,'{enabled}','true')::text);
     -- Read-only selector verifies no current due scope; no shared tick or network dispatch.
-    result:=investment_os_internal.br_control_select_bls_scope_v1(clock_timestamp(),clock_timestamp());
+    checked_at:=clock_timestamp();
+    result:=investment_os_internal.br_control_select_bls_scope_v1(checked_at,checked_at);
     IF result->>'status' IS DISTINCT FROM 'NO_DUE_OCCURRENCE'
        OR (@PRESERVE@) IS DISTINCT FROM current_setting('br.bls.preserved')
        OR EXISTS (SELECT 1 FROM net.http_request_queue)

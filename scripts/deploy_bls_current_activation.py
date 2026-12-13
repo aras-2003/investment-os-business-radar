@@ -10,8 +10,8 @@ from pathlib import Path
 from scripts.bls_current_activation_candidate import SETTINGS, make_candidate, make_forward
 from scripts.bls_current_activation_release import (
     PACKAGE,
-    READBACK,
     candidate_digest,
+    make_readback,
     validate_evidence,
     validate_readback,
 )
@@ -62,7 +62,7 @@ def main():
             verify_egress(env, evidence, commit)
             write_started = True
             psql(env, make_forward(commit), *args)
-            validate_readback(json.loads(psql(env, READBACK)), evidence)
+            validate_readback(json.loads(psql(env, make_readback(commit))), evidence)
     except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError, IndexError):
         if write_started:
             print("BLOCKED: BLS activation outcome requires reconciliation; do not retry")
