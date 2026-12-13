@@ -117,7 +117,9 @@ class PackageReleaseTests(unittest.TestCase):
 
         with (
             patch("scripts.resolve_package_release.resolve_ci_run", return_value="1"),
-            patch("scripts.dol_history_release_inputs.candidate_digest", return_value=DIGEST) as digest,
+            patch(
+                "scripts.dol_history_release_inputs.candidate_digest", return_value=DIGEST
+            ) as digest,
         ):
             self.assertEqual(resolve("owner/repo", COMMIT, "DOL_HISTORY"), ("1", "", DIGEST, ""))
             digest.assert_called_once_with(COMMIT)
