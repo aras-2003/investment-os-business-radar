@@ -30,7 +30,7 @@ BEGIN
         IF SQLERRM<>'P07_MONITOR_CORRUPT_ROLLBACK' THEN RAISE; END IF;
     END;
     SELECT * INTO STRICT health FROM radar_runtime.etfiq_health_arm_fixture()
-    WHERE run_key='SMOKE-P07-LEGACY';
+    WHERE run_key=concat('SMOKE-','P07-LEGACY');
     IF health.fetch_status<>'SMOKE_PASS' OR health.data_date<>DATE '2024-01-12'
     THEN RAISE EXCEPTION 'P07_MONITOR_LEGACY_HEALTH'; END IF;
     INSERT INTO h15_fetch_log(run_key,mode,status,slot_at,dispatched_at,finished_at)
