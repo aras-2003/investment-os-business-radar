@@ -9,6 +9,7 @@ from scripts.check_control_runtime import PROFILES, runtime_profile_valid
 class TreasuryRetrievalProfileTest(unittest.TestCase):
     def test_exact_profile_and_no_effect_expansion(self):
         row = copy.deepcopy(PROFILES["bounded_control_finalize_v3"])
+        row["test_profile"] = "bounded_control_finalize_v3"
         row["status"] = "PILOT_NOT_CONNECTED"
         self.assertTrue(runtime_profile_valid(row))
         for key, changed in (
