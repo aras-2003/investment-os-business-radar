@@ -118,7 +118,14 @@ def make_forward(commit):
 
 def make_readback():
     return (
-        "BEGIN READ ONLY;\n" + SETUP + TARGET + BASE + SCHEDULER_POST + BRIDGE_POST + POST + "ROLLBACK;\n"
+        "BEGIN READ ONLY;\n"
+        + SETUP
+        + TARGET
+        + BASE
+        + SCHEDULER_POST
+        + BRIDGE_POST
+        + POST
+        + "ROLLBACK;\n"
     )
 
 

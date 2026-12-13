@@ -170,7 +170,12 @@ def run():
         sql(route, fingerprint=expected, extra=route_extra)
         sql(absent_route, "1")
         sql(route_readback(), fingerprint=expected, extra=route_extra)
-        sql(route, fingerprint=expected, extra=route_extra, failure="TREASURY_ROUTE_EXISTS_OR_TARGET")
+        sql(
+            route,
+            fingerprint=expected,
+            extra=route_extra,
+            failure="TREASURY_ROUTE_EXISTS_OR_TARGET",
+        )
         sql(
             "SELECT investment_os_internal.br_control_dispatch_execution_v1("
             "'B.TREASURY.CAPTURE.001')->>'status';",
