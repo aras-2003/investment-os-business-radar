@@ -34,10 +34,7 @@ def rehearse(sql, commit):
     event, _ = v3.sources(commit)
     sql(v3.ABSENT, "t")
     event_catalog = sql(
-        "BEGIN;\nSET LOCAL search_path=pg_catalog;\n"
-        + event
-        + v3.EVENT_CATALOG
-        + ";\nROLLBACK;\n"
+        "BEGIN;\nSET LOCAL search_path=pg_catalog;\n" + event + v3.EVENT_CATALOG + ";\nROLLBACK;\n"
     )
     sql(v3.ABSENT, "t")
     values = {
