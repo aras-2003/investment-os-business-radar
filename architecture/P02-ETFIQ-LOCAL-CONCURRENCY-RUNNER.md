@@ -52,3 +52,29 @@ no full CI PASS asserted. Existing source-local DR04/05 regression
 and 512-target benchmark evidence retained without repetition.
 No shared files, scheduler, rights, shared DDL, production or release
 authorization changes. Independent review NOT_PERFORMED.
+
+## Subsequent owner workstation execution
+
+Status supersedes NOT_TESTED for the standalone source-local probe only.
+Owner ran the requested branch checkout and Docker commands and supplied
+terminal output confirming PostgreSQL image digest
+`sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7`.
+
+```text
+PASS: observed overlapping sessions, serialized writer, commit recovery, exact counts
+PASS: observed overlapping sessions, serialized writer, rollback recovery, exact counts
+PASS: standalone source-local concurrency test (synthetic dependency contracts)
+```
+
+Local two-session contention PASS (owner-supplied terminal evidence).
+The probe checks observed advisory lock wait, commit replay zero inserts,
+rollback recovery three inserts, and exactly three observations, receipts
+and resolved synthetic queue entries without duplicate canonical keys.
+Workstation git SHA and raw session logs were not separately captured;
+no claim of independently witnessed execution or full shared runtime parity.
+No shared runtime or production changes.
+
+P07 coordination subsequently granted integrated DR04/05 TEST parity GO
+against PR #148 (issue #96 comment 7682415014). The shared-contract
+concurrency, admission, actual transport, durable TEST and release gates
+remain distinct. Do not equate this local result with those gates.
