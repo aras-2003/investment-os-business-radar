@@ -1,0 +1,51 @@
+{
+  "status": "DRAFT_P07_ADMISSION_REQUIRED",
+  "scope": "Historical migration only; reuse existing scoped facts and receipt keys, no new price table or backdating",
+  "artifacts": [
+    {
+      "path": "business-radar/silver/market-data/eodhd/retained_lineage_schema_v1.sql",
+      "sha256": "dc42633e121783dc26cf30d610d90943196d7ffed07201f5504cf000cca41751"
+    },
+    {
+      "path": "business-radar/silver/market-data/eodhd/bind_retained_v1.sql",
+      "sha256": "7ec162fe9207356ecaf4f490e440fa92ba81af90da5b4a1c7ba10a0ff2b1d859"
+    },
+    {
+      "path": "tests/fixtures/eodhd_retained_binding_dependencies.sql",
+      "sha256": "4b1775889ce172b1c3bd2f114bd55358e517bacaf24ec2cb877b5853b2f6837e"
+    },
+    {
+      "path": "tests/fixtures/eodhd_retained_binding_parity.sql",
+      "sha256": "c8970b738fb88f0a11c5ef3f87b93c9ff2a11c8c456e8ec06645dcb7f0ae0cbb"
+    }
+  ],
+  "processes": [
+    {
+      "id": "P07_TO_ASSIGN",
+      "type": "SCHEMA",
+      "effect": "one private RLS lineage table, two foreign keys to existing receipts and original request plus capture",
+      "network_calls": 0
+    },
+    {
+      "id": "P07_TO_ASSIGN",
+      "type": "BIND",
+      "implementation": "investment_os_internal.br_silver_eodhd_bind_retained_v1",
+      "input": "exact retained request id, shared capture UUID, original receipt availability cutoff",
+      "output": "0 replay or 2 new lineage records, conflict fails atomically",
+      "depends_on": [
+        "shared Bronze capture",
+        "approved retained reader",
+        "legacy receipt and request keys",
+        "lineage schema"
+      ],
+      "resource_budget": {
+        "max_sessions": 260,
+        "max_rows_inserted": 2,
+        "network_calls": 0
+      },
+      "proposed_profile": "EODHD_RETAINED_EOD_V1 (not admitted); credential-free canonical URL reconstructed from request identity; P07 must verify against actual transport and retention rights"
+    }
+  ],
+  "evidence": "Synthetic dependency rehearsal in hosted TEST, disposable schema: first 2, repeat 0, revoked/partial reader, tampered capture, conflicting identity and ACL rejected, rollback clean. Actual shared Bronze admission and historical binding still pending.",
+  "note": "No grants, existing data writes, new capture scope, scheduler or production activation. A historical binding does not establish a fresh ingestion route."
+}
