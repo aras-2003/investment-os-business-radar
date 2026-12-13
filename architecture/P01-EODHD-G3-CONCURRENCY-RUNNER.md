@@ -39,3 +39,33 @@ source SHA. Local PostgreSQL and Deno are not available in the current
 execution environment; real concurrency and full Deno compilation remain
 OPEN. No admission, shared contract, scheduler or production changes.
 Independent review NOT_PERFORMED.
+
+## Static verification of the committed runner
+
+Exact runner Git blob `2866f7d6494f1005b58a96e25005609f9621479d` was
+copied to the local execution environment and independently matched using
+git hash-object. Bash syntax check PASS; remote host rejected; wrong
+database rejected. These are three shell-level checks, not SQL execution
+or overlapping runtime evidence. Actual PostgreSQL execution OPEN.
+
+## Offline Deno gate
+
+`scripts/p01_check_eodhd_deno.sh` prepares the digest-bound candidate
+with the existing offline patch applicator and checks both original and
+candidate entrypoint in isolated copies of a private reviewed bundle.
+Require an independently recorded Deno version, config and lock hashes
+and an already populated local dependency cache. Do not copy private
+worker/config/lock or diagnostic output into public Git. Example:
+
+```sh
+BR_EODHD_DENO_VERSION=<reviewed-version> \
+BR_EODHD_CONFIG_SHA256=<reviewed-config-digest> \
+BR_EODHD_LOCK_SHA256=<reviewed-lock-digest> \
+bash scripts/p01_check_eodhd_deno.sh /private/worker-bundle
+```
+
+The check is type checking without worker execution, not transport proof
+or a Supabase Edge deployment receipt. Deno is unavailable in this
+execution environment; the actual compile gate remains OPEN. Missing
+private config/lock, cache, runtime version or failed baseline is a
+blocker, never a reason to waive the gate.
