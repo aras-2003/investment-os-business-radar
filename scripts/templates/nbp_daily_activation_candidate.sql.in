@@ -1,0 +1,115 @@
+-- NBP daily activation candidate. Not admitted to protected CD.
+-- Generated transaction defaults to ROLLBACK; never execute out of band.
+DO $guard$
+DECLARE
+    cfg_id uuid;
+    shared_job bigint;
+    legacy_job bigint;
+    report_job bigint;
+    preserved text;
+    acl_before text;
+    acl_after text;
+    h text;
+    r text;
+    result jsonb;
+    before_facts bigint;
+    before_captures bigint;
+    staged bigint;
+BEGIN
+    IF current_user<>'postgres'
+       OR current_database()<>'postgres'
+       OR NOT pg_try_advisory_xact_lock(hashtextextended('br.shared.scheduler',0))
+       OR NOT pg_try_advisory_xact_lock(hashtextextended('B.TREASURY.CAPTURE.001',0))
+       OR NOT pg_try_advisory_xact_lock(hashtextextended('radar_runtime.record_report_slot_v1',0))
+       OR NOT pg_try_advisory_xact_lock(hashtextextended('radar_runtime.nbp_tick_v1',0))
+       OR NOT pg_try_advisory_xact_lock(hashtextextended('B.NBP.CAPTURE.001',0))
+       OR (SELECT count(*) FROM cron.job WHERE active AND command ILIKE '%nbp%')<>1
+       OR EXISTS(SELECT 1 FROM vault.secrets WHERE name LIKE 'br_control_%route_v1'
+           AND name<>'br_control_treasury_route_v1')
+       OR EXISTS(SELECT 1 FROM investment_os_internal.br_control_execution_v1 WHERE state='REQUESTED')
+       OR EXISTS(SELECT 1 FROM radar_runtime.nbp_fetch_log WHERE status='REQUESTED')
+       OR EXISTS(SELECT 1 FROM net.http_request_queue)
+       OR EXISTS(SELECT 1 FROM vault.secrets WHERE name='br_control_nbp_daily_route_v1')
+       OR EXISTS(SELECT 1 FROM vault.decrypted_secrets WHERE name='br_control_treasury_route_v1'
+           AND decrypted_secret::jsonb->'enabled' IS DISTINCT FROM 'false'::jsonb)
+       OR EXISTS(SELECT 1 FROM public.decision_radar_occurrence_queue_v1(now())
+           WHERE source_group='NBP_FX' AND status IN ('DUE','RETRY_DUE','WEEKLY_REVIEW_DUE'))
+       OR EXISTS(SELECT 1 FROM public.market_source_candidates
+           WHERE provider='NBP official Table A API + HTML daily')
+    THEN RAISE EXCEPTION 'NBP_ACTIVATION_BASELINE'; END IF;
+    SELECT jobid INTO STRICT shared_job FROM cron.job
+    WHERE jobname='business-radar-control-plane' AND NOT active
+      AND schedule='*/5 * * * *' AND command='SELECT investment_os_internal.br_control_tick_v1();'
+      AND username=current_user AND database=current_database();
+    SELECT jobid INTO STRICT legacy_job FROM cron.job
+    WHERE jobname='business-radar-nbp-autonomous' AND active
+      AND schedule='2-59/5 * * * *' AND command='select radar_runtime.nbp_tick_v1(false);'
+      AND username=current_user AND database=current_database();
+    SELECT jobid INTO STRICT report_job FROM cron.job
+    WHERE jobname='business-radar-canonical-report' AND active
+      AND schedule='27,57 * * * *' AND command='select radar_runtime.record_report_slot_v1();'
+      AND username=current_user AND database=current_database();
+    IF (SELECT count(*) FROM cron.job WHERE jobname='business-radar-control-plane'
+         OR command ILIKE '%br_control_tick_v1%')<>1
+       OR (SELECT count(*) FROM cron.job WHERE jobname='business-radar-nbp-autonomous'
+         OR command ILIKE '%radar_runtime.nbp_tick_v1%')<>1
+       OR pg_database_size(current_database())>=450000000
+    THEN RAISE EXCEPTION 'NBP_ACTIVATION_SCHEDULER_OR_CAPACITY'; END IF;
+    -- The generator substitutes an exact catalog identity and monitoring patch here.
+    @PRIVATE_MONITORING@
+    SELECT @PRESERVE@ INTO preserved;
+    SELECT count(*) INTO before_facts FROM public.market_observations
+    WHERE indicator_code LIKE 'DR_RAW_NBP_%';
+    SELECT count(*) INTO before_captures FROM investment_os_internal.br_bronze_capture_v1;
+    UPDATE public.market_source_candidates SET restriction_note=restriction_note||' NBP_AUTO_DUAL_V2'
+    WHERE indicator_code='DR_RAW_NBP_USDPLN_MID'
+      AND provider='NBP official Table A HTML manual' AND automation_status='APPROVED'
+      AND access_cost_pln=0 AND restriction_note LIKE '%NBP_AUTO_DUAL_V1%'
+      AND restriction_note NOT LIKE '%NBP_AUTO_DUAL_V2%';
+    GET DIAGNOSTICS staged=ROW_COUNT;
+    IF staged<>1 THEN RAISE EXCEPTION 'NBP_ACTIVATION_USD_BASELINE'; END IF;
+    INSERT INTO public.market_source_candidates
+        (indicator_code,provider,source_url,access_cost_pln,access_type,automation_status,
+        methodology_quality,automation_quality,restriction_note)
+    SELECT indicator_code,'NBP official Table A API + HTML daily',
+        'https://api.nbp.pl/api/exchangerates/tables/a/',0,'PUBLIC_VIEW','APPROVED',10,3,
+        'Personal noncommercial use; Narodowy Bank Polski; https://www.nbp.pl; NBP_AUTO_DUAL_V2'
+    FROM public.market_indicators
+    WHERE indicator_code IN ('DR_RAW_NBP_EURPLN_MID','DR_RAW_NBP_GBPPLN_MID',
+        'DR_RAW_NBP_CHFPLN_MID','DR_RAW_NBP_JPYPLN_MID','DR_RAW_NBP_CNYPLN_MID')
+      AND NOT is_enabled;
+    GET DIAGNOSTICS staged=ROW_COUNT;
+    IF staged<>5 THEN RAISE EXCEPTION 'NBP_ACTIVATION_SIBLING_BASELINE'; END IF;
+    UPDATE public.market_indicators SET is_enabled=true
+    WHERE indicator_code IN ('DR_RAW_NBP_EURPLN_MID','DR_RAW_NBP_GBPPLN_MID',
+        'DR_RAW_NBP_CHFPLN_MID','DR_RAW_NBP_JPYPLN_MID','DR_RAW_NBP_CNYPLN_MID');
+    cfg_id:=vault.create_secret(
+        '{"process_id":"B.NBP.CAPTURE.001","transport_kind":"DIRECT_PAIR","approved":true,"enabled":false}',
+        'br_control_nbp_daily_route_v1','NBP_DAILY_ACTIVATION_V1');
+    result:=investment_os_internal.br_control_tick_v1();
+    IF result->>'status' IS DISTINCT FROM 'IDLE'
+       OR result->>'nbp' IS DISTINCT FROM 'BLOCKED_AUTHORIZATION'
+    THEN RAISE EXCEPTION 'NBP_ACTIVATION_STAGE_DISABLED'; END IF;
+    PERFORM cron.alter_job(legacy_job,active=>false);
+    PERFORM vault.update_secret(cfg_id,
+        '{"process_id":"B.NBP.CAPTURE.001","transport_kind":"DIRECT_PAIR","approved":true,"enabled":true}');
+    PERFORM cron.alter_job(shared_job,active=>true);
+    result:=investment_os_internal.br_control_tick_v1();
+    IF result->>'status' IS DISTINCT FROM 'IDLE'
+       OR result->>'nbp' IS DISTINCT FROM 'NO_DUE_OCCURRENCE'
+       OR EXISTS(SELECT 1 FROM net.http_request_queue)
+       OR EXISTS(SELECT 1 FROM investment_os_internal.br_control_execution_v1 WHERE state='REQUESTED')
+       OR (SELECT count(*) FROM public.market_observations WHERE indicator_code LIKE 'DR_RAW_NBP_%')
+          <>before_facts
+       OR (@PRESERVE@) IS DISTINCT FROM preserved
+       OR NOT EXISTS(SELECT 1 FROM cron.job WHERE jobid=report_job AND active)
+       OR NOT EXISTS(SELECT 1 FROM cron.job WHERE jobid=shared_job AND active)
+       OR NOT EXISTS(SELECT 1 FROM cron.job WHERE jobid=legacy_job AND NOT active)
+       OR (SELECT count(*) FROM investment_os_internal.br_bronze_capture_v1)<>before_captures
+       OR (SELECT count(*) FROM public.market_indicators
+           WHERE indicator_code LIKE 'DR_RAW_NBP_%' AND is_enabled)<>6
+       OR (SELECT count(*) FROM public.market_source_candidates
+           WHERE provider='NBP official Table A API + HTML daily' AND automation_status='APPROVED')<>5
+    THEN RAISE EXCEPTION 'NBP_ACTIVATION_IDLE'; END IF;
+END
+$guard$;
