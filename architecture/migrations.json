@@ -3053,6 +3053,106 @@
           "S.ETFIQ.PROJECT.001": "investment_os_internal.br_silver_etfiq_project_v1"
         }
       }
+    },
+    {
+      "id": "BR-B-SHARED-06",
+      "process_id": "B.SHARED.CAPTURE.001",
+      "version": "6.0.0",
+      "path": "business-radar/bronze/shared/capture_schema_v6.sql",
+      "sha256": "52137951a9c873c22725f2567bbda6772fcba1632959c3655a989f7ab712f75f",
+      "depends_on": [
+        "BR-B-SHARED-05"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; after commit corrective migration via protected main. No production authorization.",
+      "test": "tests/fixtures/bronze_capture_etfiq_scope_parity.sql",
+      "contract": {
+        "id": "B.SHARED.CAPTURE.001",
+        "layer": "bronze",
+        "type": "SCHEMA",
+        "class": "atomic",
+        "purpose": "Extend the shared Bronze capture table to approved derived ETFIQ computed pages, preserving all eight prior storage profiles.",
+        "algorithm": "Replace only capture_source_scope with the exact union of v5 and four fixed ETFIQ computed page URLs, custom derived JSON media, parser version 1.0.0 and 64 KiB cap. Keep RLS, ACL and deduplication.",
+        "version": "6.0.0",
+        "depends_on": [],
+        "source": "business-radar/bronze/shared/capture_schema_v6.sql",
+        "implementation": "investment_os_internal.br_bronze_capture_v1",
+        "input_contract": {
+          "schema": "Exact v5 shared capture catalog and managed roles."
+        },
+        "output_contract": {
+          "relation": "Same private table with nine bounded storage profiles; ETFIQ computed envelope only, four approved URLs, up to 65536 bytes."
+        },
+        "scope": "Schema only, no source authority, raw HTML retention, EODHD raw retention, worker grant, route or scheduler.",
+        "trigger": "Reviewed TEST migration only; production requires separate protected in-place upgrade.",
+        "side_effects": [
+          "extend_capture_scope"
+        ],
+        "lineage": "Generated capture body SHA-256 covers derived JSON bytes, not original HTTP response; shared event separately records response digest and basis.",
+        "idempotency": "Versioned successor to exact v5; apply once with catalog drift and exclusive lock guard.",
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 0,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/bronze_capture_etfiq_scope_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Atomic constraint replacement, tested rollback; no runtime grants; preserve existing captures.",
+        "test_profile": "bronze_capture_schema_scope_v6"
+      }
+    },
+    {
+      "id": "BR-C-RETRIEVAL-01",
+      "process_id": "C.SHARED.RETRIEVAL.001",
+      "version": "1.0.0",
+      "path": "business-radar/control-plane/audit/retrieval_event_schema_v1.sql",
+      "sha256": "2d42e626b04a5096de8106f5e9546a43ff608de193bf460aba54ad71fa9ba73d",
+      "depends_on": [
+        "BR-B-SHARED-06",
+        "BR-C-SHARED-11"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; after commit corrective migration via protected main. No production authorization.",
+      "test": "tests/fixtures/shared_retrieval_event_schema_parity.sql",
+      "contract": {
+        "id": "C.SHARED.RETRIEVAL.001",
+        "layer": "control-plane",
+        "type": "SCHEMA",
+        "class": "atomic",
+        "purpose": "Record distinct single-response retrieval events separately from deduplicated Bronze content.",
+        "algorithm": "Create private RLS metadata relation with execution primary key, unique positive control request, capture FK, lowercase SHA-256 response digest, explicit hash basis, finite ordered retrieval and recording times. Exact identity correspondence is checked by a trusted separately admitted linker.",
+        "version": "1.0.0",
+        "depends_on": [
+          "B.SHARED.CAPTURE.001",
+          "C.SHARED.EXECUTION.001"
+        ],
+        "source": "business-radar/control-plane/audit/retrieval_event_schema_v1.sql",
+        "implementation": "investment_os_internal.br_bronze_retrieval_event_v1",
+        "input_contract": {
+          "schema": "Exact admitted capture and shared execution schemas."
+        },
+        "output_contract": {
+          "relation": "One metadata row per single-response execution with distinct response and content identities."
+        },
+        "scope": "Private metadata only; no payload, request, provider entitlement, route, new grants, fact publication or scheduler.",
+        "trigger": "Reviewed TEST migration only.",
+        "side_effects": [
+          "create_retrieval_event_table"
+        ],
+        "lineage": "Execution ID and request identity, capture FK, response digest/hash basis, retrieval and recorded time; no source self-attestation.",
+        "idempotency": "Create-only, versioned schema. Trusted linker checks exact replay; table uniqueness rejects duplicate event identities.",
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 0,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/shared_retrieval_event_schema_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Atomic create with RLS and revocation; no actual runtime or data writes.",
+        "test_profile": "shared_retrieval_event_schema_v1"
+      }
     }
   ]
 }
