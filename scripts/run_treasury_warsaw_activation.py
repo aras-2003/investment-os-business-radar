@@ -7,6 +7,7 @@ from scripts.treasury_warsaw_release import (
     HELPER_HASH,
     OTHER_CORE,
     PLANNER,
+    candidate_digest,
     make_forward,
     make_readback,
 )
@@ -43,6 +44,12 @@ def rehearse(sql, commit, expected, route_extra):
     extra += tuple(item for k, v in values.items() for item in ("-v", f"{k}={v}"))
     before = sql(LEDGER)
     forward = make_forward(commit)
+    wrong = tuple(
+        "expected_smoke_capture=" + "0" * 64 if v.startswith("expected_smoke_capture=") else v
+        for v in extra
+    )
+    sql(forward, fingerprint=expected, extra=wrong, failure="TREASURY_WARSAW_IDENTITY")
+    sql(LEDGER, before)
     sql(forward.removesuffix("COMMIT;\n") + "ROLLBACK;\n", fingerprint=expected, extra=extra)
     sql(f"SELECT to_regprocedure('{PLANNER}') IS NULL;", "t")
     sql(LEDGER, before)
@@ -51,4 +58,7 @@ def rehearse(sql, commit, expected, route_extra):
     sql(LEDGER, before)
     sql("SELECT count(*) FROM net.mock_queue;", "1")
     sql("SELECT active FROM cron.job WHERE jobname='business-radar-control-plane';", "t")
+    sql(forward, fingerprint=expected, extra=extra, failure="TREASURY_ROUTE_READBACK_REJECTED")
+    sql(LEDGER, before)
     print("PASS: exact Warsaw activation, smoke preserved, rollback and no dispatch")
+    print(f"TREASURY_WARSAW_ACTIVATION candidate_sha256={candidate_digest(commit)} commit={commit}")
