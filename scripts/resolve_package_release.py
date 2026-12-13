@@ -78,6 +78,10 @@ def resolve(repo, commit, package):
         from scripts.nbp_daily_core_release import candidate_digest
 
         return run_id, "", candidate_digest(commit), ""
+    if package == "NBP_DAILY_ACTIVATION":
+        from scripts.nbp_daily_activation_release import candidate_digest
+
+        return run_id, "", candidate_digest(commit), ""
     if package == "NBP_HISTORY":
         from scripts.nbp_history_release import candidate_digest
 
@@ -130,10 +134,18 @@ def resolve(repo, commit, package):
         from scripts.treasury_route_release import candidate_digest
 
         return run_id, "", candidate_digest(commit), ""
+    if package == "TREASURY_SMOKE":
+        from scripts.treasury_smoke_release import candidate_digest
+
+        return run_id, "", candidate_digest(commit), ""
     if package == "SHARED_TICK_V3":
         from scripts.shared_tick_v3_release import candidate_digest
 
         return run_id, "", candidate_digest(commit), ""
+    if package == "DOL":
+        from scripts.dol_activation_release import CANDIDATE_SHA256
+
+        return run_id, "", CANDIDATE_SHA256, ""
     private, candidate, preflight = resolve_preflight(repo, commit)
     return run_id, private, candidate, preflight
 

@@ -37,7 +37,7 @@ class PackageReleaseTests(unittest.TestCase):
                     self.check(package, commit, digest)
 
     def test_unadmitted_package_and_path_injection(self):
-        for package in ("DOL", "BEA", "../scripts/deploy_nbp_cutover"):
+        for package in ("BEA", "FED", "../scripts/deploy_nbp_cutover"):
             with self.subTest(package=package):
                 with self.assertRaises(ValueError):
                     verify_artifact(package, "owner/repo", COMMIT, "1")
@@ -58,6 +58,24 @@ class PackageReleaseTests(unittest.TestCase):
             verify.assert_called_once_with("owner/repo", COMMIT, "1")
         with patch("scripts.deploy_nbp_daily_core.main", return_value=0) as execute:
             self.assertEqual(execute_package("NBP_DAILY_CORE"), 0)
+            execute.assert_called_once_with()
+
+    def test_nbp_daily_activation_protected_dispatch(self):
+        with patch("scripts.nbp_daily_activation_release.verify", return_value=DIGEST) as verify:
+            self.assertEqual(
+                verify_artifact("NBP_DAILY_ACTIVATION", "owner/repo", COMMIT, "1"), DIGEST
+            )
+            verify.assert_called_once_with("owner/repo", COMMIT, "1")
+        with patch("scripts.deploy_nbp_daily_activation.main", return_value=0) as execute:
+            self.assertEqual(execute_package("NBP_DAILY_ACTIVATION"), 0)
+            execute.assert_called_once_with()
+
+    def test_treasury_smoke_protected_dispatch(self):
+        with patch("scripts.treasury_smoke_release.verify", return_value=DIGEST) as verify:
+            self.assertEqual(verify_artifact("TREASURY_SMOKE", "owner/repo", COMMIT, "1"), DIGEST)
+            verify.assert_called_once_with("owner/repo", COMMIT, "1")
+        with patch("scripts.deploy_treasury_smoke.main", return_value=0) as execute:
+            self.assertEqual(execute_package("TREASURY_SMOKE"), 0)
             execute.assert_called_once_with()
 
     def test_bls_public_verify_does_not_claim_private_artifact(self):

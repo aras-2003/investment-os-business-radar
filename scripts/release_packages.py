@@ -8,6 +8,7 @@ PACKAGES = {
     "NBP": "NBP_PRODUCTION_RELEASE_V1",
     "NBP_HISTORY": "NBP_HISTORY_PRODUCTION_RELEASE_V1",
     "NBP_DAILY_CORE": "NBP_DAILY_DISABLED_CORE_PRODUCTION_RELEASE_V1",
+    "NBP_DAILY_ACTIVATION": "NBP_DAILY_ACTIVATION_PRODUCTION_RELEASE_V1",
     "BLS": "BLS_PRODUCTION_RELEASE_V1",
     "BRONZE": "BRONZE_PRODUCTION_RELEASE_V1",
     "BRONZE_SCOPE_V5": "BRONZE_SCOPE_V5_PRODUCTION_RELEASE_V1",
@@ -18,9 +19,11 @@ PACKAGES = {
     "TREASURY": "TREASURY_DISABLED_CORE_PRODUCTION_RELEASE_V1",
     "SHARED_SCHEDULER": "SHARED_SCHEDULER_DISABLED_PRODUCTION_RELEASE_V1",
     "DOL_EDGE": "DOL_EDGE_TRANSPORT_PRODUCTION_RELEASE_V1",
+    "DOL": "DOL_SQL_ACTIVATION_PRODUCTION_RELEASE_V1",
     "TREASURY_EDGE": "TREASURY_EDGE_TRANSPORT_PRODUCTION_RELEASE_V1",
     "TREASURY_BRIDGE": "TREASURY_DISABLED_CLAIM_BRIDGE_PRODUCTION_RELEASE_V1",
     "TREASURY_ROUTE": "TREASURY_DISABLED_ROUTE_PRODUCTION_RELEASE_V1",
+    "TREASURY_SMOKE": "TREASURY_ONE_SHOT_PRODUCTION_SMOKE_V1",
     "SHARED_TICK_V3": "SHARED_TICK_V3_DISABLED_PRODUCTION_RELEASE_V1",
 }
 
@@ -68,6 +71,10 @@ def verify_artifact(package, repo, commit, run_id):
         return verify(repo, commit, run_id)
     if package == "NBP_DAILY_CORE":
         from scripts.nbp_daily_core_release import verify
+
+        return verify(repo, commit, run_id)
+    if package == "NBP_DAILY_ACTIVATION":
+        from scripts.nbp_daily_activation_release import verify
 
         return verify(repo, commit, run_id)
     if package == "BLS":
@@ -124,8 +131,16 @@ def verify_artifact(package, repo, commit, run_id):
         from scripts.treasury_route_release import verify
 
         return verify(repo, commit, run_id)
+    if package == "TREASURY_SMOKE":
+        from scripts.treasury_smoke_release import verify
+
+        return verify(repo, commit, run_id)
     if package == "SHARED_TICK_V3":
         from scripts.shared_tick_v3_release import verify
+
+        return verify(repo, commit, run_id)
+    if package == "DOL":
+        from scripts.dol_activation_release import verify
 
         return verify(repo, commit, run_id)
     raise ValueError("No qualified package verifier")
@@ -143,6 +158,10 @@ def execute_package(package):
         return main()
     if package == "NBP_DAILY_CORE":
         from scripts.deploy_nbp_daily_core import main
+
+        return main()
+    if package == "NBP_DAILY_ACTIVATION":
+        from scripts.deploy_nbp_daily_activation import main
 
         return main()
     if package == "BLS":
@@ -197,8 +216,16 @@ def execute_package(package):
         from scripts.deploy_treasury_route import main
 
         return main()
+    if package == "TREASURY_SMOKE":
+        from scripts.deploy_treasury_smoke import main
+
+        return main()
     if package == "SHARED_TICK_V3":
         from scripts.deploy_shared_tick_v3 import main
+
+        return main()
+    if package == "DOL":
+        from scripts.deploy_dol_activation import main
 
         return main()
     raise ValueError("No qualified package executor")

@@ -1,38 +1,29 @@
-# Treasury Warsaw cadence — qualification, not runtime activation
+# Treasury Warsaw cadence — isolated runtime candidate
 
-Refs #98 and #112. Existing shared scheduler stays at its five-minute tick.
-Treasury v1 is still daily UTC; this change adds regression evidence only.
-It does not replace the dispatcher, admit a package or authorize production
-execution. Reuse the already deployed `public.decision_radar_warsaw_slot_v1`
-dependency, rather than implement another time-zone conversion.
+Reuse the existing five-minute shared scheduler and its private dispatcher
+entrypoint. The new read-only planner uses the existing Warsaw slot helper;
+no additional scheduler, clock conversion, provider, or credential is needed.
 
-The target recurring policy is 08:00 and 20:00 Europe/Warsaw with distinct
-UTC timestamptz slot identities, including 11/13-hour DST intervals. A
-conservative proposed catch-up policy is latest due slot within the current
-Warsaw calendar day only (no overnight or multi-day replay). If delayed past
-20:00, do not replay the morning occurrence. A terminal failed attempt uses
-its slot; finalize a pending execution before any new reservation. Count
-all attempts in the current Warsaw date, including old-format smoke rows,
-against a two-attempt daily ceiling. An unchanged snapshot or weekend
-retrieval is not evidence of fresh source publication.
+Policy: 08:00 and 20:00 Europe/Warsaw; latest due slot on the current local day
+only, no overnight replay. At 20:00 a missed morning slot is not replayed.
+A failed attempt consumes its slot. Pending execution takes priority. At most
+two Treasury attempts per local day, including historical UTC-midnight
+reservations. Historical reservations are mapped by actual requested_at for
+compatibility; their recorded IDs, slot_at and terminal evidence are never
+rewritten. The actual one-shot production smoke is preserved.
+Unchanged snapshots and weekends are not evidence of fresh publication.
 
-Preserve prior UTC-midnight ledger identities, timestamps and terminal states.
-For cutover compatibility use the actual requested_at to identify the
-corresponding Warsaw occurrence of an old-format attempt. Do not rewrite
-historical execution identities. The existing unique process/slot constraint
-continues to reject duplicate canonical reservations.
+Dispatcher v2 requires an approved route with cadence WARSAW_08_20 and no
+due_hour_utc field. Existing disabled routes remain disabled. The existing
+shared tick, fixed Edge URL, claim bridge, receipt validator, Bronze parser
+and deduplication are unchanged. Only a separate protected activation may
+change the route. No new source or security rights.
 
-The SQL fixture uses a disposable copy of the existing slot dependency and
-the real isolated ledger/planner. It exercises the 2026–2027 calendar
-boundaries, DST, prior-format reservation, morning/evening identities,
-duplicate rejection and pending-first planning. Its transaction rolls back
-all synthetic rows and makes no network requests. Actual hosted helper
-parity was checked read-only separately; private target evidence is not
-included in this public repository.
-
-Remaining: approve precise catch-up policy in the runtime integration,
-qualify a versioned Treasury dispatcher under the existing process/migration
-contracts, test all effects under isolated and hosted TEST boundaries,
-complete separately protected production smoke and immutable approval,
-then activate via the shared scheduler. No new cron job, source rights,
-credential changes, canonical publication or production writes in this PR.
+Isolated CI binds exact artifacts and tests fixed 2026–2027 slot boundaries,
+DST, legacy reservation, pending-first, failed slot, two-attempt ceiling,
+and actual new dispatcher behavior at the test clock with mock transport.
+The complete migration and synthetic fixture roll back; existing smoke
+ledger and scheduler state must survive. No actual hosted request in this PR.
+Subsequent gates: hosted TEST rollback rehearsal with actual helper parity,
+protected exact-main installation/activation with private evidence and owner
+approval, then observe natural AM/PM cycles. No Silver/Gold publication.
