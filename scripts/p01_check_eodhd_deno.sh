@@ -3,14 +3,14 @@
 set -euo pipefail
 umask 077
 [[ $# == 1 ]] || { echo 'Usage: bash scripts/p01_check_eodhd_deno.sh PRIVATE_BUNDLE_DIRECTORY' >&2; exit 2; }
-command -v deno >/dev/null
+command -v deno >/dev/null || { echo 'BLOCKED: Deno unavailable' >&2; exit 2; }
 command -v node >/dev/null
 : "${BR_EODHD_DENO_VERSION:?reviewed exact Deno version required}"
 : "${BR_EODHD_CONFIG_SHA256:?reviewed private deno.json SHA-256 required}"
 : "${BR_EODHD_LOCK_SHA256:?reviewed private deno.lock SHA-256 required}"
-root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
 bundle=$(cd "$1" && pwd -P)
-[[ "$bundle" != "$root" && "$bundle" != "$root/"* ]]
+[[ "$bundle" != "$root" && "$bundle" != "$root/"* && "$root" != "$bundle/"* ]]
 [[ -f "$bundle/index.ts" && -f "$bundle/deno.json" && -f "$bundle/deno.lock" ]]
 [[ -z $(find "$bundle" -type l -print -quit) ]]
 [[ ! -e "$bundle/.git" && ! -e "$bundle/node_modules" ]]
@@ -26,8 +26,9 @@ git -C "$root" diff --quiet HEAD -- scripts/p01_check_eodhd_deno.sh \
   scripts/p01_apply_eodhd_worker_patch.mjs architecture/P01-EODHD-WORKER-PATCH-DRAFT.json \
   business-radar/bronze/market-data/eodhd/capture_response_v1.mjs
 tmp=$(mktemp -d)
+tmp=$(cd "$tmp" && pwd -P)
 trap 'rm -rf "$tmp"' EXIT
-[[ "$tmp" != "$root" && "$tmp" != "$root/"* ]]
+[[ "$tmp" != "$root" && "$tmp" != "$root/"* && "$tmp" != "$bundle" && "$tmp" != "$bundle/"* ]]
 mkdir "$tmp/baseline" "$tmp/candidate"
 cp -R "$bundle/." "$tmp/baseline/"
 cp -R "$bundle/." "$tmp/candidate/"
