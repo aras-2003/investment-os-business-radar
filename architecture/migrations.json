@@ -2153,6 +2153,218 @@
       }
     },
     {
+      "id": "BR-B-BLS-04",
+      "process_id": "B.BLS.CAPTURE.001",
+      "version": "2.0.0",
+      "path": "business-radar/bronze/bls/capture_current_v2.sql",
+      "sha256": "ab815898064eb5b40ddcd253d10d088805172f8caabdeabdaf09e8c3dc9df619",
+      "depends_on": [
+        "BR-B-BLS-03"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; removal only via reviewed corrective migration.",
+      "test": "tests/fixtures/control_bls_publication_parity.sql",
+      "contract": {
+        "id": "B.BLS.CAPTURE.001",
+        "layer": "bronze",
+        "type": "CAPTURE",
+        "class": "atomic",
+        "implementation": "investment_os_internal.br_bronze_bls_capture_current_v1",
+        "source": "business-radar/bronze/bls/capture_current_v2.sql",
+        "depends_on": [
+          "B.BLS.PARSE.001",
+          "B.SHARED.CAPTURE.001"
+        ],
+        "side_effects": [
+          "append_bronze_capture"
+        ],
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 2,
+          "writes": 1,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/control_bls_publication_parity.sql",
+        "purpose": "Retain exact validated current BLS response bytes under the admitted v5 profile.",
+        "algorithm": "Validate actual first database observation clock and explicitly record current insertion time; preserve exact bytes and prior content deduplication.",
+        "version": "2.0.0",
+        "input_contract": {
+          "body": "Validated current BLS public API V1 bytes and explicit expected month-end",
+          "retrieved_at": "First acquisition time not in future"
+        },
+        "output_contract": {
+          "capture_id": "UUID of exact durable body and first acquisition time"
+        },
+        "scope": "Private caller; no provider request, rights or canonical publication.",
+        "trigger": "Bound response from later admitted current dispatcher.",
+        "lineage": "Exact response bytes, hash, parser version, acquisition timestamp and source profile.",
+        "idempotency": "Identical body retains capture identity and timestamp; older acquisition rejected.",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Caller transaction; no changes to historical captures.",
+        "test_profile": "bounded_bls_capture_clock_v2"
+      }
+    },
+    {
+      "id": "BR-S-BLS-02",
+      "process_id": "S.BLS.CURRENT.001",
+      "version": "1.0.0",
+      "path": "business-radar/silver/bls/plan_current_v1.sql",
+      "sha256": "1bc3a93618214d1bb6b3357d19e859e43dfe628f47b00c704f219ec20d009c29",
+      "depends_on": [
+        "BR-B-BLS-04",
+        "BR-B-BLS-02"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; later reviewed corrective migration only.",
+      "test": "tests/fixtures/control_bls_publication_parity.sql",
+      "contract": {
+        "id": "S.BLS.CURRENT.001",
+        "layer": "silver",
+        "type": "PLAN",
+        "class": "domain",
+        "implementation": "investment_os_internal.br_silver_bls_plan_current_v1",
+        "source": "business-radar/silver/bls/plan_current_v1.sql",
+        "depends_on": [
+          "B.BLS.CAPTURE.001",
+          "B.BLS.PARSE.001"
+        ],
+        "side_effects": [],
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 20,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/control_bls_publication_parity.sql",
+        "purpose": "Plan seven source-bound facts against current canonical revision state.",
+        "algorithm": "Validate immutable Bronze capture, explicit period and registered scope; validate series and units, plan matches and first/revised facts without Control Plane dependency.",
+        "version": "1.0.0",
+        "input_contract": {
+          "scope": "Validated Bronze capture UUID and explicit period, release reference, occurrence IDs and as-of"
+        },
+        "output_contract": {
+          "scope": "Validated plan, bound receipt, or atomic terminal result"
+        },
+        "scope": "TEST-only source-bounded candidate; activation and disjoint production receipt routing are separate gates.",
+        "trigger": "Future trusted shared scheduler after protected cutover; isolated TEST only.",
+        "lineage": "Execution, request, capture hash, three occurrence IDs, observed timestamp, release reference and prior revision IDs.",
+        "idempotency": "Terminal replay never writes; no overwrite of existing facts; exception rolls back all publication writes.",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Same transaction; no network or new scheduler; protected production activation required.",
+        "test_profile": "bounded_bls_plan_current_v1"
+      }
+    },
+    {
+      "id": "BR-C-BLS-04",
+      "process_id": "C.BLS.BIND.001",
+      "version": "1.0.0",
+      "path": "business-radar/control-plane/audit/bind_bls_single_receipt_v1.sql",
+      "sha256": "a15e6f2d23982143f74323996561aebab6a4cc3b05aeebfc1e7ed2c89945ad23",
+      "depends_on": [
+        "BR-C-BLS-03",
+        "BR-B-BLS-03"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; later reviewed corrective migration only.",
+      "test": "tests/fixtures/control_bls_publication_parity.sql",
+      "contract": {
+        "id": "C.BLS.BIND.001",
+        "layer": "control-plane",
+        "type": "VALIDATE",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_bls_bind_single_receipt_v1",
+        "source": "business-radar/control-plane/audit/bind_bls_single_receipt_v1.sql",
+        "depends_on": [
+          "C.BLS.RESPONSE.001",
+          "B.BLS.CAPTURE.001",
+          "B.BLS.PARSE.001"
+        ],
+        "side_effects": [
+          "bind_receipt_provenance"
+        ],
+        "resource_budget": {
+          "max_formatted_loc": 150,
+          "relation_reads": 50,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/control_bls_publication_parity.sql",
+        "purpose": "Bind each success receipt to one exact occurrence, request, Bronze response and fact references.",
+        "algorithm": "Require private invoker, approved pending execution, current occurrence, exact decoded capture, values and new/matched lineage; bind provenance with the registered and dispatch scopes.",
+        "version": "1.0.0",
+        "input_contract": {
+          "scope": "Exact private pending execution and bound current response; no caller-provided arbitrary facts"
+        },
+        "output_contract": {
+          "scope": "Validated plan, bound receipt, or atomic terminal result"
+        },
+        "scope": "TEST-only source-bounded candidate; activation and disjoint production receipt routing are separate gates.",
+        "trigger": "Future trusted shared scheduler after protected cutover; isolated TEST only.",
+        "lineage": "Execution, request, capture hash, three occurrence IDs, observed timestamp, release reference and prior revision IDs.",
+        "idempotency": "Terminal replay never writes; no overwrite of existing facts; exception rolls back all publication writes.",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Same transaction; no network or new scheduler; protected production activation required.",
+        "test_profile": "bounded_bls_receipt_bind_v1"
+      }
+    },
+    {
+      "id": "BR-C-BLS-05",
+      "process_id": "C.BLS.PUBLISH.001",
+      "version": "1.0.0",
+      "path": "business-radar/control-plane/orchestration/publish_bls_single_v1.sql",
+      "sha256": "22a96915fbad6b3c147888e412239a4be04e58bc9348daae471361376c64d0f4",
+      "depends_on": [
+        "BR-S-BLS-02",
+        "BR-C-BLS-04"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; later reviewed corrective migration only.",
+      "test": "tests/fixtures/control_bls_publication_parity.sql",
+      "contract": {
+        "id": "C.BLS.PUBLISH.001",
+        "layer": "control-plane",
+        "type": "FINALIZE",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_control_publish_bls_single_v1",
+        "source": "business-radar/control-plane/orchestration/publish_bls_single_v1.sql",
+        "depends_on": [
+          "S.BLS.CURRENT.001",
+          "C.BLS.BIND.001",
+          "C.BLS.RESPONSE.001",
+          "B.BLS.CAPTURE.001"
+        ],
+        "side_effects": [
+          "append_bronze_capture",
+          "append_observations",
+          "append_receipt",
+          "finalize_execution"
+        ],
+        "resource_budget": {
+          "max_formatted_loc": 150,
+          "relation_reads": 100,
+          "writes": 12,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/control_bls_publication_parity.sql",
+        "purpose": "Publish bound BLS current data atomically without inventing original vintage.",
+        "algorithm": "Lock canonical relations and recheck execution; capture then plan; write only new/revised facts, match existing validated facts, bind three receipts and require three resolved occurrences before success.",
+        "version": "1.0.0",
+        "input_contract": {
+          "scope": "Exact private pending execution and bound current response; no caller-provided arbitrary facts"
+        },
+        "output_contract": {
+          "scope": "Validated plan, bound receipt, or atomic terminal result"
+        },
+        "scope": "TEST-only source-bounded candidate; activation and disjoint production receipt routing are separate gates.",
+        "trigger": "Future trusted shared scheduler after protected cutover; isolated TEST only.",
+        "lineage": "Execution, request, capture hash, three occurrence IDs, observed timestamp, release reference and prior revision IDs.",
+        "idempotency": "Terminal replay never writes; no overwrite of existing facts; exception rolls back all publication writes.",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Same transaction; no network or new scheduler; protected production activation required.",
+        "test_profile": "bounded_bls_publish_v1"
+      }
+    },
+    {
       "id": "BR-C-TREASURY-01",
       "process_id": "C.TREASURY.PLAN.001",
       "version": "1.0.0",
