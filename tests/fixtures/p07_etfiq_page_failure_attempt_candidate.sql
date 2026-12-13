@@ -67,10 +67,10 @@ BEGIN
         OR EXISTS(SELECT 1 FROM radar_runtime.manual_ohlcv_failure_attempts
             WHERE occurrence_id=target AND slot_at>=slot)
         OR NOT EXISTS(SELECT 1 FROM public.decision_radar_occurrence_queue_v1(r.recorded_at) q
-            WHERE q.occurrence_id=target 
+            WHERE q.occurrence_id=target
             AND q.status IN ('DUE','RETRY_DUE','WEEKLY_REVIEW_DUE') AND q.next_check_at<=slot)
         OR NOT EXISTS(SELECT 1 FROM public.decision_radar_occurrence_queue_v1(stamp) q
-            WHERE q.occurrence_id=target 
+            WHERE q.occurrence_id=target
             AND q.status IN ('DUE','RETRY_DUE','WEEKLY_REVIEW_DUE') AND q.next_check_at<=slot)
     THEN RAISE EXCEPTION 'ETFIQ_ATTEMPT_NOT_DUE'; END IF;
     INSERT INTO public.decision_radar_occurrence_attempts(
