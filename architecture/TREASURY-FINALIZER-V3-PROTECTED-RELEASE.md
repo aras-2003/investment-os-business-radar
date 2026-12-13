@@ -1,0 +1,35 @@
+# Treasury G2 finalizer v3 — protected inactive installation (P05)
+
+Owner GO allows preparation independent of ETFIQ. Shared admission and deployment
+serialization remain with P07; separate exact owner PROD approval required.
+Install exactly BR-C-RETRIEVAL-01 and BR-C-SHARED-13, already merged TEST_ONLY.
+Do not install ETFIQ execution v4, terminal guard, new source scope or new cron.
+This package is intentionally **inactive**: existing tick calls v2 unchanged.
+
+The release reuses Treasury Silver baseline checks (target catalog digests,
+parser, known successful retained capture); verifies exact existing v2, tick v4,
+capture adapter function bodies/ACL and target event catalog hash. Transaction
+takes existing shared scheduler + Treasury locks, no pending executions.
+Create-only event RLS/revoke and v3 private function; empty events at readback.
+No historic receipts invented, no provider calls, no scheduler/route writes.
+
+## Admission checklist for P07
+1. Add TREASURY_FINALIZER_V3 and scope to the existing protected package allowlist,
+   verifier/executor, resolver, protection checks and workflow, using the
+   existing Treasury H15 path. No second workflow.
+2. Run coordinated hosted TEST on actual compatible execution/capture schema
+   with exact v2, tick v4, parser and capture adapter; derive expected event
+   catalog from independent exact-DDL rollback rehearsal. Rendered package
+   negative fingerprint, rollback, exact install, readback and replay denial.
+   Existing G2 fixture remains the execution parity test.
+3. Separately admit exact tick successor (current v4, only replace the Treasury
+   v2 call with v3). Preserve NBP/BLS branches, dispatch order, lock keys,
+   scheduler job and ACL. Prove 3-route regression, natural slot and rollback
+   via reviewed corrective commit. No generic caller-supplied event API.
+4. Bind exact-main CI digest, private target evidence and owner authorization.
+   First inactive installation then separately approved caller activation;
+   no ETFIQ dependency. Do not retry unknown outcome.
+5. Gold #141 remains separate; report generation must explicitly expose
+   pre-v3 event absence and use recorded cutoff, not fabricated freshness.
+
+No production execution or shared files changed in this proposal.
