@@ -44,7 +44,7 @@ BEGIN
                 AND vintage ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
                 AND r->>'release_reference' = 'ETFIQ ' || vintage
                 AND (
-                    jsonb_typeof(r->'value') = 'number'
+                    (jsonb_typeof(r->'value') = 'number' AND NOT (r ? 'reason'))
                     OR (flow AND jsonb_typeof(r->'value') = 'null'
                         AND r->>'reason' = 'PERCENT_NOT_PUBLISHED')
                 )
