@@ -43,6 +43,18 @@ def run(container):
     print(
         "PASS: shared direct pair reservation shape, cross-role uniqueness and legacy claim parity"
     )
+    sql = "BEGIN;\nCREATE SCHEMA investment_os_internal;\n"
+    sql += "\n".join(
+        (ROOT / path).read_text(encoding="utf-8")
+        for path in (
+            SCHEMA,
+            CANDIDATE,
+            "business-radar/control-plane/audit/execution_schema_v3.sql",
+            "tests/fixtures/control_execution_bls_scope_parity.sql",
+        )
+    )
+    subprocess.run(cmd, input=sql + "\nROLLBACK;\n", text=True, check=True, timeout=30)
+    print("PASS: BLS immutable three-occurrence single-response scope")
 
 
 if __name__ == "__main__":

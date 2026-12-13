@@ -10,6 +10,7 @@ from textwrap import dedent
 from pglast import prettify
 from pglast.parser import parse_sql_json
 
+from scripts.check_bronze_schema import schema_paths
 from scripts.check_sql import ADAPTER_FIXTURES, CATALOG_EXPORTS, strings, walk
 from scripts.check_treasury_control_candidate import FIXTURES as TREASURY_CONTROL_FIXTURES
 from scripts.check_worker_claim_bridge import PATH as BRIDGE_PATH
@@ -63,7 +64,7 @@ def main():
     errors = []
     try:
         ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
-        procedural = procedural_paths(ledger)
+        procedural = procedural_paths(ledger) | schema_paths(ledger)
         fixtures = dependency_fixtures(ledger)
         for name in tracked:
             if (

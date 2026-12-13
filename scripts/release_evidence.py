@@ -41,6 +41,7 @@ def valid_bundle_scope(entry):
     from scripts.check_bronze_schema import (
         CONTROL_PAIR_PROFILE,
         CONTROL_PROFILE,
+        CONTROL_SINGLE_PROFILE,
         schema_profile_valid,
     )
     from scripts.check_control_claim import claim_profile_valid
@@ -50,6 +51,7 @@ def valid_bundle_scope(entry):
     control_schema = contract.get("test_profile") in {
         CONTROL_PROFILE,
         CONTROL_PAIR_PROFILE,
+        CONTROL_SINGLE_PROFILE,
     } and schema_profile_valid(contract)
     return (
         bool(re.fullmatch(r"business-radar/control-plane/[a-zA-Z0-9_./-]+\.sql", path))
