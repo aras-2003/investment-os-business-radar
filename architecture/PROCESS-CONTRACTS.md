@@ -217,3 +217,26 @@ unexpected exceptions roll back and propagate. No new grants, schedule, source
 rights, direct network call or legacy changes. The scheduler binding itself
 is separate infrastructure admission. Future routes must preserve bounded
 cardinality and isolate failures, not add per-source schedules.
+
+
+## Proposed reusable pure JSONB batch profile (TEST only)
+
+The `pure_jsonb_batch_v1` proposal uses the same process registry, immutable
+migration ledger, DDL identity, formatter, and offline PostgreSQL runner.
+The existing `pure_plpgsql_v1` admission remains unchanged. This batch
+profile accepts Bronze/Silver deterministic transforms with zero relation
+reads, writes or network calls; local JSONB rows and nonrecursive lexical
+CTEs only. The new AST gate rejects relation access, data-changing CTEs,
+implicit clocks, dynamic statements and unqualified callable identities.
+Only approved pure builtins and explicitly mapped earlier pure process
+dependencies are admitted. The latter must match the exact prior migration
+identities and hashes; the runtime runner installs those bytes before the
+candidate, in a disposable database. API roles including service_role have
+no execute grant. Resource bounds and determinism require actual negative
+and replay tests; static analysis is not a general SQL sandbox.
+
+The ETFIQ pilot is a draft TEST-only use of this profile. It does not admit
+new source rights, raw HTML retention, capture persistence, a route, a
+scheduler or canonical writes. The shared writer/capture profile and actual
+trusted response lineage remain separate. Final shared registry merge is
+coordinated by P07 and requires successful CI and reviewed exact artifacts.
