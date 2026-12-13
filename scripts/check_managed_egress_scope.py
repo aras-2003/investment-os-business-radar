@@ -58,8 +58,7 @@ def nbp_daily_requests_match(requests, now):
         return False
     method, url = next(iter(requests - {("GET", NBP_DAILY_HTML)}))
     match = re.fullmatch(
-        re.escape(NBP_DAILY_API_PREFIX)
-        + r"([0-9]{4}-[0-9]{2}-[0-9]{2})/\1/\?format=json",
+        re.escape(NBP_DAILY_API_PREFIX) + r"([0-9]{4}-[0-9]{2}-[0-9]{2})/\1/\?format=json",
         url,
     )
     if method != "GET" or match is None:
