@@ -58,7 +58,9 @@ def rehearse(cmd):
     for mutation in mutations:
         execute(VALID + mutation + ROUTE_GUARD, reject=True)
     execute(
-        VALID + ROUTE_GUARD + "DELETE FROM vault.secrets; DELETE FROM vault.decrypted_secrets;"
+        VALID
+        + ROUTE_GUARD
+        + "DELETE FROM vault.secrets; DELETE FROM vault.decrypted_secrets;"
         + ROUTE_GUARD,
         reject=True,
     )
