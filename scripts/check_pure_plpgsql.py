@@ -110,9 +110,11 @@ def check_tokens(body):
     return sorted(set(errors))
 
 
-def builtin_type(node):
+def builtin_type(node, extended=False):
     names = strings(node.get("names", []))
     allowed = CAST_TYPES | {"INT4", "INT8", "BOOL"}
+    if extended:
+        allowed |= {"UUID", "TIMESTAMPTZ", "TIMESTAMP", "BYTEA"}
     if (
         len(names) not in (1, 2)
         or (len(names) == 2 and names[0] != "pg_catalog")
@@ -171,6 +173,9 @@ def function_body(opts):
 
 def check_function(sql, contract):
     """Check exact function DDL, token-preserving format and bounded procedure."""
+    from scripts.check_pure_jsonb_batch import PROFILE, check_batch_expressions
+
+    batch = contract.get("test_profile") == PROFILE
     ast = json.loads(parse_sql_json(sql))
     statements = [item["stmt"] for item in ast["stmts"]]
     if [next(iter(stmt)) for stmt in statements] != ["CreateFunctionStmt", "GrantStmt"]:
@@ -213,15 +218,29 @@ def check_function(sql, contract):
         for p in parameters
     ):
         return errors + ["Only simple input parameters are supported"]
-    signature = ", ".join(builtin_type(p["argType"]) for p in parameters)
-    builtin_type(node["returnType"])
+    signature = ", ".join(builtin_type(p["argType"], extended=batch) for p in parameters)
+    builtin_type(node["returnType"], extended=batch)
+    roles = "PUBLIC, anon, authenticated, service_role" if batch else "PUBLIC, anon, authenticated"
     expected_acl = parse_sql(
-        f"REVOKE ALL ON FUNCTION {'.'.join(names)}({signature}) FROM PUBLIC, anon, authenticated;"
+        f"REVOKE ALL ON FUNCTION {'.'.join(names)}({signature}) FROM {roles};"
     )[0].stmt
     if parsed[1].stmt != expected_acl:
         errors.append("ACL revoke must match exact function signature and roles")
-    errors.extend(check_tokens(body))
-    errors.extend(check_expressions(sql))
+    if batch:
+        words = [token.upper() for token in tokens(body)]
+        if any(
+            word in (FORBIDDEN - {"JOIN", "WITH"}) or word.startswith(('"', 'U&"'))
+            for word in words
+        ):
+            errors.append("Forbidden batch token")
+        if any(
+            word == "RAISE" and words[i + 1] != "EXCEPTION" for i, word in enumerate(words[:-1])
+        ):
+            errors.append("Only explicit failure exceptions are allowed")
+        errors.extend(check_batch_expressions(sql, set(contract["dependency_calls"].values())))
+    else:
+        errors.extend(check_tokens(body))
+        errors.extend(check_expressions(sql))
     measures = inspect_function(sql)
     if measures["nesting"] > 3 or measures["dynamic_statements"]:
         errors.append("Procedural complexity or dynamic SQL rejected")
