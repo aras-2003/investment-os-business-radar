@@ -42,6 +42,7 @@ def valid_bundle_scope(entry):
         CONTROL_PAIR_PROFILE,
         CONTROL_PROFILE,
         CONTROL_SINGLE_PROFILE,
+        RETRIEVAL_EVENT_PROFILE,
         schema_profile_valid,
     )
     from scripts.check_control_claim import claim_profile_valid
@@ -53,6 +54,13 @@ def valid_bundle_scope(entry):
         CONTROL_PAIR_PROFILE,
         CONTROL_SINGLE_PROFILE,
     } and schema_profile_valid(contract)
+    if contract.get("test_profile") == RETRIEVAL_EVENT_PROFILE:
+        return (
+            path == "business-radar/control-plane/audit/retrieval_event_schema_v1.sql"
+            and contract.get("source") == path
+            and contract.get("id") == entry.get("process_id") == "C.SHARED.RETRIEVAL.001"
+            and schema_profile_valid(contract)
+        )
     return (
         bool(re.fullmatch(r"business-radar/control-plane/[a-zA-Z0-9_./-]+\.sql", path))
         and contract.get("layer") == "control-plane"
