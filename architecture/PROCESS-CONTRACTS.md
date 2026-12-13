@@ -284,3 +284,23 @@ shared capture schema. Zero network calls; no source authority or event
 publication. CI requires the complete pair, exact digests and existing
 schema rehearsal; tests perform deduplication, explicit cutoff rejection,
 replay and rollback. Trusted request-to-event binding remains separate.
+
+## DOL dated history schema qualification (TEST-only proposal)
+
+Reuse the existing exact schema gate and disposable PostgreSQL runner.
+The cumulative v7 capture scope retains all v6 predicates and admits only
+two exact URL/length/SHA256 combinations under a distinct history-only PDF
+profile. No broad PDF retention, dispatch, quota or rights change. The
+cumulative source-domain DDL is 102 formatted nonblank lines; classify it
+as domain within the existing 200-line limit, not a generic atomic exception.
+The second exact create-only shape is a private Silver research table with
+FK lineage, unique capture/date and enforced false canonical and PIT flags.
+
+This SDLC-only proposal admits no application artifacts. A separate
+append-only registry/ledger PR must exercise the exact bytes with the
+existing runner, preserve prior scope and reject altered documents and
+authority flags. Owner review of this narrow schema qualification is
+required before merge. The actual immutable originals and private release
+evidence remain outside public Git; protected deployment and the guarded
+data replay package are separate. No runtime, scheduler, grants or production
+authorization.
