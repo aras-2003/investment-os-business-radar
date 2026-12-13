@@ -79,12 +79,16 @@ def build(package, record, commit, candidate):
         from scripts.treasury_edge_release import validate_evidence
 
         validate_evidence(evidence, commit, candidate, datetime.now(timezone.utc))
-    elif package == "SHARED_TICK_V3":
-        from scripts.shared_tick_v3_release import validate_evidence
-
-        validate_evidence(evidence, commit, candidate, datetime.now(timezone.utc))
     elif package == "TREASURY_BRIDGE":
         from scripts.treasury_bridge_release import validate_evidence
+
+        validate_evidence(evidence, commit, candidate, datetime.now(timezone.utc))
+    elif package == "TREASURY_ROUTE":
+        from scripts.treasury_route_release import validate_evidence
+
+        validate_evidence(evidence, commit, candidate, datetime.now(timezone.utc))
+    elif package == "SHARED_TICK_V3":
+        from scripts.shared_tick_v3_release import validate_evidence
 
         validate_evidence(evidence, commit, candidate, datetime.now(timezone.utc))
     else:
