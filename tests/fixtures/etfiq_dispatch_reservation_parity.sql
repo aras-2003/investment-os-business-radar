@@ -14,6 +14,8 @@ DECLARE
     rejected boolean;
     prior int;
 BEGIN
+    -- Match the real log's separate slot uniqueness, including SMOKE.
+    ALTER TABLE radar_runtime.etfiq_fetch_log ADD UNIQUE(slot_at);
     SELECT count(*) INTO prior FROM investment_os_internal.br_control_execution_v1;
     INSERT INTO public.market_indicators SELECT code,true FROM (VALUES
         ('DR_EQ_SECTOR_ENERGY_TR1W'),('DR_EQ_SECTOR_ENERGY_FLOW1M'),('DR_EQ_VOO_TR1W'),
@@ -86,7 +88,7 @@ BEGIN
         IF SQLERRM<>'ETFIQ_DISPATCH_CAP' THEN RAISE; END IF;
     END;
     INSERT INTO radar_runtime.etfiq_fetch_log(run_key,mode,status,slot_at,dispatched_at,requests,due_ids)
-    VALUES('SMOKE-SYNTHETIC','SMOKE','REQUESTED',t,t,req,'{}');
+    VALUES('SMOKE-SYNTHETIC','SMOKE','REQUESTED',t-interval '1 minute',t,req,'{}');
     IF n<>6 OR (SELECT count(*) FROM investment_os_internal.br_control_execution_v1)<>prior+5
         OR (SELECT original_due_ids FROM radar_runtime.etfiq_fetch_log WHERE mode='SMOKE') IS NOT NULL
         OR has_function_privilege('service_role',
