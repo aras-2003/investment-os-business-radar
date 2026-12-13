@@ -1,0 +1,23 @@
+-- Disposable publication dependency doubles; never install in actual environments.
+CREATE FUNCTION public.decision_radar_global_input_valid_v1(bigint,timestamptz)
+RETURNS boolean LANGUAGE sql STABLE AS $mock$
+    SELECT EXISTS (SELECT 1 FROM public.market_observations o
+        JOIN public.decision_radar_ingestion_receipts r ON o.observation_id=ANY(r.observation_ids)
+        WHERE o.observation_id=$1 AND o.quality_status='VERIFIED' AND r.status='SAVED_VERIFIED'
+          AND r.recorded_at BETWEEN o.retrieved_at AND $2)
+$mock$;
+CREATE TRIGGER ci_bls_bind BEFORE INSERT ON public.decision_radar_ingestion_receipts
+FOR EACH ROW WHEN (NEW.run_key LIKE 'AUTO-BLS-SINGLE-%')
+EXECUTE FUNCTION investment_os_internal.br_bls_bind_single_receipt_v1();
+CREATE FUNCTION public.ci_bls_resolve() RETURNS trigger LANGUAGE plpgsql AS $mock$
+BEGIN
+    IF NEW.run_key LIKE 'AUTO-BLS-SINGLE-%' AND NEW.notes->>'provenance_kind'='AUTOMATED_WORKER_BOUND'
+       AND NEW.status IN ('SAVED_VERIFIED','NO_NEW_DATA') THEN
+        UPDATE public.bls_mock_due SET status='RESOLVED' WHERE occurrence_id IN (
+            SELECT x::bigint FROM jsonb_array_elements_text(NEW.notes#>'{worker_evidence,registered_scope_ids}') x);
+    END IF;
+    RETURN NEW;
+END;
+$mock$;
+CREATE TRIGGER ci_bls_resolve AFTER INSERT ON public.decision_radar_ingestion_receipts
+FOR EACH ROW EXECUTE FUNCTION public.ci_bls_resolve();
