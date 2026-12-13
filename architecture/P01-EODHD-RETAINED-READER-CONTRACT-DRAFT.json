@@ -33,11 +33,16 @@
     "writes": 0,
     "network_calls": 0
   },
-  "test_evidence": "Actual read-only source selection CTEs 5 exact matches / 1259 sessions; separately composed atom rehearsal hosted TEST 2518 values; exact installed reader integration pending actual TEST dependencies and admission",
+  "test_evidence": "Hosted TEST isolated schema-remapped complete candidate and real MED04/MED05 functions, five retained HTTP windows, ten receipts, 2,518 price facts, exact full-row parity, temp unique-key replay, ACL, revoked gate, tampered capture, future/PIT/unknown symbol rejection and rollback clean. Synthetic fixture also passed in a disposable schema.",
   "remaining": [
     "P07 source-local read profile and migration/registry IDs",
-    "Actual TEST installation and runtime integration",
+    "Actual target schema installation with registered dependencies",
     "Shared Bronze capture and canonical Silver writer/unique constraint",
     "Source approvals unchanged"
-  ]
+  ],
+  "test": "tests/fixtures/eodhd_retained_reader_parity.sql",
+  "dependency_fixture": "tests/fixtures/eodhd_retained_reader_dependencies.sql",
+  "dependency_fixture_sha256": "c722d0e42b14b50bffde0614351cc3407ae4ac045944d315af4359316fb07c31",
+  "test_sha256": "5233cef21c9b93750e0b587320952796a9f53562d4797ce0663f22826be512c0",
+  "sha256": "4521217fcb8903059d63b147f7edda4ddd51e626c0ed72dcaf0ed5c9e3e2aa72"
 }
