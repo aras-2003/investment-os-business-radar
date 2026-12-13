@@ -594,17 +594,18 @@
       "layer": "control-plane",
       "type": "FINALIZE",
       "class": "orchestration",
-      "purpose": "Finalize one trusted execution and atomically link the persisted Bronze capture.",
-      "algorithm": "Lock execution; verify current route authority and exact bound response with committed claim; bound pg_net transport transaction timestamp by request and expiry; independently require acquisition after claim and before expiry, validate identity, size and digest; atomically append Bronze and terminal state.",
-      "version": "2.0.0",
+      "purpose": "Finalize one trusted Treasury response and append one execution-specific retrieval event before terminal success.",
+      "algorithm": "Retain v2 authority, claim, exact bound response and original-byte validation; require EDGE_CLAIM receipt transport; deduplicate capture, append distinct retrieval event and terminal update atomically.",
+      "version": "3.0.0",
       "depends_on": [
         "C.SHARED.EXECUTION.001",
         "C.SHARED.CLAIM.001",
         "C.SHARED.DISPATCH.001",
-        "B.TREASURY.CAPTURE.001"
+        "B.TREASURY.CAPTURE.001",
+        "C.SHARED.RETRIEVAL.001"
       ],
-      "source": "business-radar/control-plane/orchestration/finalize_execution_v2.sql",
-      "implementation": "investment_os_internal.br_control_finalize_execution_v2",
+      "source": "business-radar/control-plane/orchestration/finalize_execution_v3.sql",
+      "implementation": "investment_os_internal.br_control_finalize_execution_v3",
       "input_contract": {
         "execution_id": "UUID from durable execution ledger; no caller supplied response"
       },
@@ -612,24 +613,25 @@
         "type": "jsonb",
         "meaning": "Pending, terminal status with result reference or bounded reason, or unknown identity"
       },
-      "scope": "Treasury first admitted route only; invoker, no network, grants or canonical publication.",
+      "scope": "Treasury only, existing private EDGE_CLAIM receipt; no new transport, rights, scheduler, grants or canonical publication.",
       "trigger": "Future trusted Control Plane tick.",
       "side_effects": [
         "append_bronze_capture",
+        "append_retrieval_event",
         "finalize_execution"
       ],
-      "lineage": "Bound request, committed claim, transport transaction start timestamp, source acquisition timestamp, exact response and verified Bronze content digest; terminal result reference.",
-      "idempotency": "Terminal replay returns stored status; capture deduplicates content; lock serializes finalization.",
+      "lineage": "Execution ID, request ID, verified original HTTP bytes digest, exact capture identity, retrieval and event recording timestamps; no invented historical events.",
+      "idempotency": "Execution lock serializes terminal update; exact terminal replay does not append; distinct successful executions of identical content each append an event.",
       "resource_budget": {
         "max_formatted_loc": 150,
         "relation_reads": 4,
-        "writes": 2,
+        "writes": 3,
         "network_calls": 0
       },
-      "test": "tests/fixtures/control_finalize_pgnet_clock_parity.sql",
+      "test": "tests/fixtures/treasury_retrieval_event_parity.sql",
       "status": "PILOT_NOT_CONNECTED",
-      "transaction_boundary": "Execution lock, Bronze append and terminal update are atomic; rollback on unexpected database errors.",
-      "test_profile": "bounded_control_finalize_v2"
+      "transaction_boundary": "Capture, event append and terminal success share transaction; unexpected event conflict aborts transaction.",
+      "test_profile": "bounded_control_finalize_v3"
     },
     {
       "id": "C.SHARED.TICK.001",
