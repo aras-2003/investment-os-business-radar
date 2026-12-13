@@ -88,7 +88,10 @@ def run(container):
             "bounded_control_tick_v3",
         }
         lifecycle_seen = set()
-        treasury_warsaw_profiles = {"bounded_treasury_warsaw_plan_v1", "bounded_control_dispatch_v2"}
+        treasury_warsaw_profiles = {
+            "bounded_treasury_warsaw_plan_v1",
+            "bounded_control_dispatch_v2",
+        }
         treasury_warsaw_seen = set()
         for path, contract in runtimes.items():
             entry = next(row for row in ledger["migrations"] if row["path"] == path)
