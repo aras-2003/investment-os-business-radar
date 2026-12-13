@@ -8,11 +8,15 @@ DECLARE
     e3 uuid;
     req bigint:=900000001;
     prior_count int;
+    prior_executions int;
+    prior_captures int;
     c record;
     rejected boolean;
     n int:=0;
 BEGIN
     SELECT count(*) INTO prior_count FROM investment_os_internal.br_bronze_retrieval_event_v1;
+    SELECT count(*) INTO prior_executions FROM investment_os_internal.br_control_execution_v1;
+    SELECT count(*) INTO prior_captures FROM investment_os_internal.br_bronze_capture_v1;
     INSERT INTO investment_os_internal.br_bronze_capture_v1(
         source_profile,source_url,retrieved_at,media_type,parser_version,body)
     VALUES('US_TREASURY_STATIC','https://home.treasury.gov/sites/default/files/interest-rates/yield.xml',
@@ -65,6 +69,13 @@ BEGIN
                 OR has_any_column_privilege(oid,'investment_os_internal.br_bronze_retrieval_event_v1',
                     'SELECT,INSERT,UPDATE,REFERENCES')))
     THEN RAISE EXCEPTION 'EVENT_SCHEMA_PARITY'; END IF;
+    DELETE FROM investment_os_internal.br_bronze_retrieval_event_v1 WHERE execution_id IN (e1,e2);
+    DELETE FROM investment_os_internal.br_control_execution_v1 WHERE execution_id IN (e1,e2,e3);
+    DELETE FROM investment_os_internal.br_bronze_capture_v1 WHERE capture_id=cap;
+    IF (SELECT count(*) FROM investment_os_internal.br_bronze_retrieval_event_v1)<>prior_count
+        OR (SELECT count(*) FROM investment_os_internal.br_control_execution_v1)<>prior_executions
+        OR (SELECT count(*) FROM investment_os_internal.br_bronze_capture_v1)<>prior_captures
+    THEN RAISE EXCEPTION 'EVENT_SCHEMA_CLEANUP'; END IF;
     RAISE NOTICE 'PASS: two events one capture, ten constraint rejections and ACL';
 END;
 $test$;

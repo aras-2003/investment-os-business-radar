@@ -82,6 +82,10 @@ BEGIN
                 OR has_any_column_privilege(oid,'investment_os_internal.br_bronze_capture_v1',
                     'SELECT,INSERT,UPDATE,REFERENCES')))
     THEN RAISE EXCEPTION 'SCOPE_V6_PRESERVATION'; END IF;
+    DELETE FROM investment_os_internal.br_bronze_capture_v1 WHERE capture_id=ANY(added);
+    SELECT coalesce(jsonb_agg(to_jsonb(x) ORDER BY capture_id),'[]'::jsonb)
+    INTO after_rows FROM investment_os_internal.br_bronze_capture_v1 x;
+    IF prior IS DISTINCT FROM after_rows THEN RAISE EXCEPTION 'SCOPE_V6_CLEANUP'; END IF;
     RAISE NOTICE 'PASS: eight existing profiles, four computed URLs, seven rejections, replay, ACL and preservation';
 END;
 $test$;
