@@ -9,6 +9,7 @@ else:
 
 PURE_PLPGSQL = "pure_plpgsql_v1"
 PURE_SQL = "pure_sql_atom_v1"
+PURE_BATCH = "pure_jsonb_batch_v1"
 
 
 def plpgsql_paths(ledger):
@@ -16,7 +17,7 @@ def plpgsql_paths(ledger):
     return {
         entry["path"]: entry["contract"]
         for entry in ledger["migrations"]
-        if entry["contract"].get("test_profile") == PURE_PLPGSQL
+        if entry["contract"].get("test_profile") in {PURE_PLPGSQL, PURE_BATCH}
     }
 
 
@@ -26,8 +27,18 @@ def pure_profile_valid(row):
     classes = {
         PURE_SQL: {"atomic"},
         PURE_PLPGSQL: {"atomic", "domain"},
+        PURE_BATCH: {"atomic", "domain"},
     }
     budget = row.get("resource_budget")
+    dependencies = row.get("dependency_calls")
+    batch_valid = (
+        isinstance(dependencies, dict)
+        and isinstance(row.get("depends_on"), list)
+        and set(dependencies) == set(row["depends_on"])
+        and all(isinstance(value, str) for value in dependencies.values())
+        and row.get("layer") in {"bronze", "silver"}
+        and row.get("type") == "TRANSFORM"
+    )
     return (
         isinstance(profile, str)
         and profile in classes
@@ -38,6 +49,7 @@ def pure_profile_valid(row):
         and all(budget.get(k) == 0 for k in ("relation_reads", "writes", "network_calls"))
         and row.get("status") == "PILOT_NOT_CONNECTED"
         and (profile != PURE_PLPGSQL or row.get("depends_on") == [])
+        and (profile != PURE_BATCH or batch_valid)
     )
 
 
