@@ -14,6 +14,11 @@ DECLARE
     );
     raw jsonb;
     adj jsonb;
+    bad jsonb;
+    mutated jsonb;
+    baseline jsonb;
+    actual jsonb;
+    key text;
 BEGIN
     raw := envelope || jsonb_build_object(
         'indicator_code', 'DR_SCOPE_ETF_DAILY_CLOSE_RAW',
@@ -72,5 +77,38 @@ BEGIN
     ) THEN
         RAISE EXCEPTION 'SYNTHETIC_UNADMITTED_SERIES';
     END IF;
+    PERFORM set_config('TimeZone','UTC',true);
+    PERFORM set_config('DateStyle','ISO, YMD',true);
+    SELECT jsonb_agg(to_jsonb(x) ORDER BY session_date) INTO baseline
+    FROM investment_os_internal.br_silver_eodhd_close_pair_v1(instrument,'SYNTH.LSE','USD',cutoff,expected,raw,adj) x;
+    PERFORM set_config('TimeZone','America/New_York',true);
+    PERFORM set_config('DateStyle','SQL, DMY',true);
+    CREATE TEMP TABLE p01_determinism_rows ON COMMIT DROP AS
+    SELECT * FROM investment_os_internal.br_silver_eodhd_close_pair_v1(
+        instrument,'SYNTH.LSE','USD',cutoff,expected,raw,adj);
+    PERFORM set_config('TimeZone','UTC',true);
+    PERFORM set_config('DateStyle','ISO, YMD',true);
+    SELECT jsonb_agg(to_jsonb(x) ORDER BY session_date) INTO actual FROM p01_determinism_rows x;
+    IF actual IS DISTINCT FROM baseline THEN RAISE EXCEPTION 'session setting drift'; END IF;
+    FOREACH key IN ARRAY ARRAY['retrieved_at','recorded_at','window_start','window_end','last_session'] LOOP
+        FOREACH bad IN ARRAY ARRAY['"today"'::jsonb,'"infinity"'::jsonb,'"2025-01-08T08:00:00"'::jsonb] LOOP
+            mutated := jsonb_set(raw,ARRAY[key],bad);
+            IF EXISTS (SELECT 1 FROM investment_os_internal.br_silver_eodhd_close_pair_v1(
+                instrument,'SYNTH.LSE','USD',cutoff,expected,mutated,adj))
+                THEN RAISE EXCEPTION 'ambiguous receipt metadata'; END IF;
+        END LOOP;
+    END LOOP;
+    FOREACH bad IN ARRAY ARRAY[
+        jsonb_set(raw_rows,'{0,date}','"today"'),jsonb_set(raw_rows,'{0,date}','"2025-02-30"'),
+        jsonb_set(raw_rows,'{0,value}','"10"'),jsonb_set(raw_rows,'{0,value}','"NaN"')
+    ] LOOP
+        mutated := raw||jsonb_build_object('rows',bad,'sha256',encode(sha256(convert_to(bad::text,'UTF8')),'hex'));
+        IF EXISTS (SELECT 1 FROM investment_os_internal.br_silver_eodhd_close_pair_v1(
+            instrument,'SYNTH.LSE','USD',cutoff,expected,mutated,adj))
+            THEN RAISE EXCEPTION 'invalid canonical row'; END IF;
+    END LOOP;
+    IF EXISTS (SELECT 1 FROM investment_os_internal.br_silver_eodhd_close_pair_v1(
+        instrument,'SYNTH.LSE','USD','infinity'::timestamptz,expected,raw,adj))
+        THEN RAISE EXCEPTION 'nonfinite cutoff'; END IF;
 END;
 $test$;
