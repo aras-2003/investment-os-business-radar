@@ -33,7 +33,7 @@
     "writes": 0,
     "network_calls": 0
   },
-  "test_evidence": "Hosted TEST isolated schema-remapped complete candidate and real MED04/MED05 functions, five retained HTTP windows, ten receipts, 2,518 price facts, exact full-row parity, temp unique-key replay, ACL, revoked gate, tampered capture, future/PIT/unknown symbol rejection and rollback clean. Synthetic fixture also passed in a disposable schema. Strict date/type/absolute-time validation revision: synthetic full reader regression PASS; both revised atoms independently verified on all five actual retained bodies, 1259 session pairs and 2518 values, identical typed results under UTC/ISO YMD and America/New_York/SQL DMY, rollback clean.",
+  "test_evidence": "Hosted TEST isolated schema-remapped complete candidate and real MED04/MED05 functions, five retained HTTP windows, ten receipts, 2,518 price facts, exact full-row parity, temp unique-key replay, ACL, revoked gate, tampered capture, future/PIT/unknown symbol rejection and rollback clean. Synthetic fixture also passed in a disposable schema. Strict date/type/absolute-time validation revision: synthetic full reader regression PASS; both revised atoms independently verified on all five actual retained bodies, 1259 session pairs and 2518 values, identical typed results under UTC/ISO YMD and America/New_York/SQL DMY, rollback clean. Synthetic fixture clock removed: fixed explicit horizon 2026-01-06T10:00:00Z, exact boundary accepted, +1 microsecond and infinity rejected; isolated hosted TEST full reader regression PASS and rollback clean. Production source unchanged.",
   "remaining": [
     "P07 source-local read profile and migration/registry IDs",
     "Actual target schema installation with registered dependencies",
@@ -42,8 +42,8 @@
   ],
   "test": "tests/fixtures/eodhd_retained_reader_parity.sql",
   "dependency_fixture": "tests/fixtures/eodhd_retained_reader_dependencies.sql",
-  "dependency_fixture_sha256": "c722d0e42b14b50bffde0614351cc3407ae4ac045944d315af4359316fb07c31",
-  "test_sha256": "5233cef21c9b93750e0b587320952796a9f53562d4797ce0663f22826be512c0",
+  "dependency_fixture_sha256": "3a0091af76aee98dccb4b1d49de1074e51e7c85d3f23b7ae0861ec5fb45656ed",
+  "test_sha256": "de4c2f3e121c6ee1920c9fcba53de66e40af2585ab16ccbe99b4a7175288c9de",
   "sha256": "4521217fcb8903059d63b147f7edda4ddd51e626c0ed72dcaf0ed5c9e3e2aa72",
   "dependency_artifact_sha256": {
     "business-radar/silver/market-data/eodhd/close_pair_v1.sql": "2fe0c8c1027b93d1ceb3449195b316f832d26c4faf4e4922e3c33cbc981624aa",
