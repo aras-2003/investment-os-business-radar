@@ -240,3 +240,36 @@ new source rights, raw HTML retention, capture persistence, a route, a
 scheduler or canonical writes. The shared writer/capture profile and actual
 trusted response lineage remain separate. Final shared registry merge is
 coordinated by P07 and requires successful CI and reviewed exact artifacts.
+
+## Shared market capture schema qualification (proposed TEST only)
+
+The exact v6 capture constraint preserves every v5 source predicate and
+adds only four fixed ETFIQ page URLs with a derived-computed JSON media
+type, parser version 1.0.0 and 64 KiB cap. This is storage shape, not
+source authority or validation of contents; the licensed-field gate and
+trusted finalizer remain mandatory. No EODHD raw-retention authorization.
+
+One shared retrieval event relation is cross-cutting Control Plane audit
+metadata for a single-response execution, not a fourth data layer or a
+second scheduler. An execution and unique request identify an event;
+capture FK links deduplicated content. Response hash basis distinguishes
+original entity bytes and decoded HTTP text. The exact source-specific
+linker must validate the correspondence of execution/request/capture,
+actual response, authorization and timestamps in a locked transaction.
+Foreign keys do not prove that authority. No grants, transport admission,
+writer, canonical publication or first cutover. The existing exact schema
+runner and ledger remain mandatory; no generalized schema exemption.
+
+The legacy create-only production Bronze package remains frozen at v4 and
+continues to reject v6. The offline rehearsal alone verifies that rejection,
+then rehearses the byte-identical frozen package against a synthetic v4
+reference; the exact v6 migration runs in the separate schema rehearsal.
+This is not a production release generator or approval for an in-place
+upgrade. Later unrecognized successors and invalid v6 identity fail closed.
+
+The public TEST evidence bundle admits the exact retrieval metadata
+contract C.SHARED.RETRIEVAL.001 at its one registered source path, with
+the same reviewed schema profile, TEST_ONLY status and migration digest.
+Other identities, paths, effects and active status remain rejected.
+This changes neither protected production authorization nor the frozen
+create-only release generator.
