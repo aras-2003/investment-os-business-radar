@@ -31,6 +31,14 @@ BEGIN
     INSERT INTO etfiq_fetch_log VALUES(k,'DUE','REQUESTED',t,t,
         jsonb_build_array(jsonb_build_object('kind','VOO','url',u,'request_id',101)),
         ARRAY[1,2,3,4]::bigint[],ARRAY[1,2,3,4]::bigint[]);
+    -- Real adapter, no simulated HTTP response at all.
+    UPDATE etfiq_fetch_log SET dispatched_at=a-interval '1 minute',slot_at=a-interval '1 minute';
+    IF pg_temp.br_bronze_etfiq_prepare_response_v1(k,101)->>'status' IS DISTINCT FROM 'PENDING'
+    THEN RAISE EXCEPTION 'TEST_FAILURE_PENDING'; END IF;
+    UPDATE etfiq_fetch_log SET dispatched_at=t,slot_at=t;
+    IF pg_temp.br_bronze_etfiq_prepare_response_v1(k,101)->>'status' IS DISTINCT FROM 'RESPONSE_EXPIRED'
+        OR EXISTS(SELECT 1 FROM _http_response)
+    THEN RAISE EXCEPTION 'TEST_FAILURE_EXPIRED'; END IF;
     INSERT INTO br_control_execution_v1 VALUES(e,'DIRECT_ETFIQ_PAGE','B.ETFIQ.VOO.001',
         'FAILED','RESPONSE_EXPIRED',t,t,t+interval '11 minutes',k,scope,101);
     result:=pg_temp.br_etfiq_failure_scope_v1(e,a);
