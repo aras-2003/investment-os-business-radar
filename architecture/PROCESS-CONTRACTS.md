@@ -273,3 +273,14 @@ the same reviewed schema profile, TEST_ONLY status and migration digest.
 Other identities, paths, effects and active status remain rejected.
 This changes neither protected production authorization nor the frozen
 create-only release generator.
+
+## ETFIQ bounded capture I/O qualification (TEST only)
+
+Use the existing exact bounded runtime profile, not a generic write gate.
+The private computed store performs at most one content insert and one
+match lookup (two relation operations), the private reader one lookup.
+Both require the already admitted computed envelope function and v6
+shared capture schema. Zero network calls; no source authority or event
+publication. CI requires the complete pair, exact digests and existing
+schema rehearsal; tests perform deduplication, explicit cutoff rejection,
+replay and rollback. Trusted request-to-event binding remains separate.

@@ -107,6 +107,11 @@ def run(container):
             "bounded_treasury_h15_reconcile_v1",
         }
         treasury_silver_seen = set()
+        etfiq_capture_profiles = {
+            "bounded_etfiq_store_computed_v1",
+            "bounded_etfiq_read_computed_v1",
+        }
+        etfiq_capture_seen = set()
         for path, contract in runtimes.items():
             entry = next(row for row in ledger["migrations"] if row["path"] == path)
             raw = (ROOT / path).read_bytes()
@@ -116,6 +121,9 @@ def run(container):
                 or entry["sha256"] != PROFILES[contract["test_profile"]]["sha256"]
             ):
                 raise ValueError("Unverified runtime artifact")
+            if contract["test_profile"] in etfiq_capture_profiles:
+                etfiq_capture_seen.add(contract["test_profile"])
+                continue
             if contract["test_profile"] in treasury_silver_profiles:
                 treasury_silver_seen.add(contract["test_profile"])
                 # Run all three on the completed synthetic Treasury smoke in the core runner.
@@ -155,6 +163,28 @@ def run(container):
             subprocess.run(
                 cmd, input=(ROOT / contract["test"]).read_bytes(), check=True, timeout=30
             )
+        if etfiq_capture_seen:
+            if etfiq_capture_seen != etfiq_capture_profiles:
+                raise ValueError("Incomplete ETFIQ capture runtime profiles")
+            # The exact already admitted pure dependency is required by both functions.
+            dependency = next(row for row in ledger["migrations"] if row["id"] == "BR-B-ETFIQ-02")
+            expected_path = "business-radar/bronze/etfiq/computed_capture_v1.sql"
+            expected_sha = "f450221d55f3660cecbf1199cea6d362b06d5bbeaf9b7fe1e878be9a84caefe6"
+            raw = (ROOT / expected_path).read_bytes()
+            if (
+                dependency["path"] != expected_path
+                or dependency["status"] != "TEST_ONLY"
+                or dependency["sha256"] != expected_sha
+                or hashlib.sha256(raw).hexdigest() != expected_sha
+            ):
+                raise ValueError("Unverified ETFIQ computed envelope dependency")
+            subprocess.run(cmd, input=raw, check=True, timeout=30)
+            for profile in sorted(etfiq_capture_profiles, reverse=True):
+                path = PROFILES[profile]["source"]
+                subprocess.run(cmd, input=(ROOT / path).read_bytes(), check=True, timeout=30)
+            fixture = ROOT / PROFILES["bounded_etfiq_store_computed_v1"]["test"]
+            subprocess.run(cmd, input=fixture.read_bytes(), check=True, timeout=30)
+            print("PASS: exact ETFIQ computed capture store/read, replay and rollback")
         if treasury_silver_seen and treasury_silver_seen != treasury_silver_profiles:
             raise ValueError("Incomplete Treasury Silver runtime profiles")
         if treasury_warsaw_seen and treasury_warsaw_seen != treasury_warsaw_profiles:

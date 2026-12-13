@@ -3153,6 +3153,112 @@
         "transaction_boundary": "Atomic create with RLS and revocation; no actual runtime or data writes.",
         "test_profile": "shared_retrieval_event_schema_v1"
       }
+    },
+    {
+      "id": "BR-B-ETFIQ-03",
+      "process_id": "B.ETFIQ.STORE.003",
+      "version": "1.0.0",
+      "path": "business-radar/bronze/etfiq/store_computed_v1.sql",
+      "sha256": "cd85f24034c25233ddd067260761d325f544a42a370bf37c5af8d26c1e102fbb",
+      "depends_on": [
+        "BR-B-ETFIQ-02",
+        "BR-B-SHARED-06"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback or separate reviewed corrective migration; no production authorization.",
+      "test": "tests/fixtures/etfiq_durable_capture_parity.sql",
+      "contract": {
+        "id": "B.ETFIQ.STORE.003",
+        "layer": "bronze",
+        "type": "CAPTURE",
+        "class": "atomic",
+        "purpose": "Persist a validated derived ETFIQ computed envelope in the shared content-addressed Bronze table.",
+        "algorithm": "Revalidate licensed envelope, remove response hash metadata, enforce canonical content size, hash and insert or match exact capture; reject conflicting bytes, URL, media, version or earlier retrieval.",
+        "version": "1.0.0",
+        "depends_on": [
+          "B.ETFIQ.COMPUTED.002",
+          "B.SHARED.CAPTURE.001"
+        ],
+        "source": "business-radar/bronze/etfiq/store_computed_v1.sql",
+        "implementation": "investment_os_internal.br_bronze_etfiq_store_computed_v1",
+        "input_contract": {
+          "envelope": "Exact computed-only validated page envelope",
+          "retrieved_at": "Explicit finite timestamp from trusted response finalizer."
+        },
+        "output_contract": {
+          "type": "jsonb",
+          "fields": "Capture ID, body/projection/response digests, event and first capture times, inserted count 0 or 1."
+        },
+        "scope": "Private TEST-only low-level function; no raw HTML, provider request, event authority, canonical publication, scheduler or grants.",
+        "trigger": "Future trusted finalizer only, not connected.",
+        "side_effects": [
+          "append_bronze_capture"
+        ],
+        "lineage": "Capture content SHA256 and separately supplied response SHA256; caller must independently verify actual request, approval, event and timestamps.",
+        "idempotency": "One capture per source profile/content hash; exact replay returns 0 inserts, first timestamp unchanged.",
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 2,
+          "writes": 1,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/etfiq_durable_capture_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Atomic append or match inside trusted finalizer transaction; rollback discards new content.",
+        "test_profile": "bounded_etfiq_store_computed_v1"
+      }
+    },
+    {
+      "id": "BR-B-ETFIQ-04",
+      "process_id": "B.ETFIQ.READ.004",
+      "version": "1.0.0",
+      "path": "business-radar/bronze/etfiq/read_computed_v1.sql",
+      "sha256": "b82be32b8721fb180c5902a5336f1b5e3a1c001c4fa87b72c5ee7513befbb507",
+      "depends_on": [
+        "BR-B-ETFIQ-02",
+        "BR-B-SHARED-06"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback or separate reviewed corrective migration; no production authorization.",
+      "test": "tests/fixtures/etfiq_durable_capture_parity.sql",
+      "contract": {
+        "id": "B.ETFIQ.READ.004",
+        "layer": "bronze",
+        "type": "READ",
+        "class": "atomic",
+        "purpose": "Reconstruct the validated computed envelope from an immutable Bronze content identity and explicit event evidence.",
+        "algorithm": "Read exact approved profile and media by capture ID, check finite retrieval/cutoff and recorded time, verify digest, reconstruct canonical envelope and compare exact stored bytes.",
+        "version": "1.0.0",
+        "depends_on": [
+          "B.ETFIQ.COMPUTED.002",
+          "B.SHARED.CAPTURE.001"
+        ],
+        "source": "business-radar/bronze/etfiq/read_computed_v1.sql",
+        "implementation": "investment_os_internal.br_bronze_etfiq_read_computed_v1",
+        "input_contract": {
+          "capture_id": "Actual capture UUID",
+          "event_evidence": "Response SHA256 and explicit event retrieval and as-of timestamps from trusted caller."
+        },
+        "output_contract": {
+          "type": "jsonb",
+          "fields": "Reconstructed exact licensed computed envelope, response and projection digests."
+        },
+        "scope": "Private TEST-only low-level function; no raw HTML, provider request, event authority, canonical publication, scheduler or grants.",
+        "trigger": "Future trusted finalizer only, not connected.",
+        "side_effects": [],
+        "lineage": "Capture content SHA256 and separately supplied response SHA256; caller must independently verify actual request, approval, event and timestamps.",
+        "idempotency": "Exact stored bytes and explicit event/cutoff yield identical envelope; reject invalid temporal availability.",
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 1,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/etfiq_durable_capture_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Read-only, no publication; trusted caller owns event binding.",
+        "test_profile": "bounded_etfiq_read_computed_v1"
+      }
     }
   ]
 }

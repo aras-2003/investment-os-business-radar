@@ -15,9 +15,11 @@ DECLARE
     replay jsonb;
     cid uuid;
     expected jsonb;
+    prior_count bigint;
     rejected boolean;
     scenario record;
 BEGIN
+    SELECT count(*) INTO prior_count FROM investment_os_internal.br_bronze_capture_v1;
     first_env := investment_os_internal.br_bronze_etfiq_computed_capture_v1(url,repeat('a',64),rows);
     second_env := investment_os_internal.br_bronze_etfiq_computed_capture_v1(url,repeat('b',64),rows);
     first_result := investment_os_internal.br_bronze_etfiq_store_computed_v1(first_env,first_time);
@@ -101,5 +103,9 @@ BEGIN
         OR has_function_privilege('service_role',
         'investment_os_internal.br_bronze_etfiq_read_computed_v1(uuid,text,timestamptz,timestamptz)','EXECUTE')
     THEN RAISE EXCEPTION 'ETFIQ_STORE_TEST_ACL'; END IF;
+    DELETE FROM investment_os_internal.br_bronze_capture_v1 WHERE capture_id=cid;
+    IF (SELECT count(*) FROM investment_os_internal.br_bronze_capture_v1)<>prior_count
+    THEN RAISE EXCEPTION 'ETFIQ_STORE_TEST_CLEANUP'; END IF;
+    RAISE NOTICE 'PASS: computed-only capture, replay, PIT, rollback, ACL and cleanup';
 END;
 $test$;

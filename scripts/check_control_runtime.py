@@ -4,6 +4,42 @@ import hashlib
 
 # Exact reviewed artifact and effect contracts; no generic network/SQL admission.
 PROFILES = {
+    "bounded_etfiq_store_computed_v1": {
+        "id": "B.ETFIQ.STORE.003",
+        "layer": "bronze",
+        "type": "CAPTURE",
+        "class": "atomic",
+        "implementation": "investment_os_internal.br_bronze_etfiq_store_computed_v1",
+        "source": "business-radar/bronze/etfiq/store_computed_v1.sql",
+        "depends_on": ["B.ETFIQ.COMPUTED.002", "B.SHARED.CAPTURE.001"],
+        "side_effects": ["append_bronze_capture"],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 2,
+            "writes": 1,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/etfiq_durable_capture_parity.sql",
+        "sha256": "cd85f24034c25233ddd067260761d325f544a42a370bf37c5af8d26c1e102fbb",
+    },
+    "bounded_etfiq_read_computed_v1": {
+        "id": "B.ETFIQ.READ.004",
+        "layer": "bronze",
+        "type": "READ",
+        "class": "atomic",
+        "implementation": "investment_os_internal.br_bronze_etfiq_read_computed_v1",
+        "source": "business-radar/bronze/etfiq/read_computed_v1.sql",
+        "depends_on": ["B.ETFIQ.COMPUTED.002", "B.SHARED.CAPTURE.001"],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 1,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/etfiq_durable_capture_parity.sql",
+        "sha256": "b82be32b8721fb180c5902a5336f1b5e3a1c001c4fa87b72c5ee7513befbb507",
+    },
     "bounded_treasury_h15_reconcile_v1": {
         "id": "S.TREASURY.H15.001",
         "layer": "silver",
