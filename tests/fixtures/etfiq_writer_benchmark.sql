@@ -1,4 +1,5 @@
--- Synthetic full 61-code reserved transport-to-Silver composition; actual queue, Gold and parser definitions loaded separately.
+-- Synthetic full 61-code reserved transport-to-Silver composition; actual queue, Gold and parser definitions
+-- loaded separately.
 CREATE TEMP TABLE etfiq_reserved_result(page text PRIMARY KEY,rows int) ON COMMIT DROP;
 CREATE FUNCTION pg_temp.etfiq_bench(p_extra int) RETURNS jsonb LANGUAGE plpgsql AS $test$
 DECLARE
@@ -148,7 +149,8 @@ BEGIN
         THEN RAISE EXCEPTION 'SILVER_WRITE'; END IF;
         UPDATE investment_os_internal.br_control_execution_v1 SET state='SUCCEEDED',finished_at=clock_timestamp(),
             result_ref=(response->>'capture_id')::uuid WHERE execution_id=eid;
-        timings:=timings||jsonb_build_array(jsonb_build_object('page',page.j->>'kind','publication_ms',round(extract(epoch from (clock_timestamp()-page_at))*1000,3)));
+        timings:=timings||jsonb_build_array(jsonb_build_object('page',page.j->>'kind','publication_ms',
+            round(extract(epoch from (clock_timestamp()-page_at))*1000,3)));
         DELETE FROM _http_response WHERE id=req;
         replay_at:=clock_timestamp();
         replay:=investment_os_internal.br_bronze_etfiq_capture_reserved_v1(eid);
@@ -157,12 +159,14 @@ BEGIN
         replay:=investment_os_internal.br_silver_etfiq_write_event_v1(eid,response->'targets');
         IF replay->>'status'<>'ALREADY_RECORDED' OR replay->>'inserted'<>'0'
         THEN RAISE EXCEPTION 'SILVER_RECEIPT_REPLAY'; END IF;
-        timings:=timings||jsonb_build_array(jsonb_build_object('page',page.j->>'kind','replay_ms',round(extract(epoch from (clock_timestamp()-replay_at))*1000,3)));
+        timings:=timings||jsonb_build_array(jsonb_build_object('page',page.j->>'kind','replay_ms',round(extract(epoch
+            from (clock_timestamp()-replay_at))*1000,3)));
         INSERT INTO etfiq_reserved_result VALUES(page.j->>'kind',jsonb_array_length(response#>'{envelope,rows}'));
     END LOOP;
     IF (SELECT count(*) FROM market_observations)<>61
         OR (SELECT count(*) FROM decision_radar_ingestion_receipts)<>61
-        OR (SELECT count(*) FROM public.decision_radar_occurrence_queue_v1(clock_timestamp()) WHERE status='RESOLVED')<>61
+        OR (SELECT count(*) FROM public.decision_radar_occurrence_queue_v1(clock_timestamp()) WHERE
+            status='RESOLVED')<>61
         OR (SELECT count(*) FROM investment_os_internal.br_control_execution_v1 WHERE state='SUCCEEDED')<>4
         OR (SELECT count(*) FROM investment_os_internal.br_bronze_capture_v1)<>4
         OR (SELECT count(*) FROM investment_os_internal.br_bronze_retrieval_event_v1)<>4
@@ -172,16 +176,20 @@ BEGIN
                 OR NOT public.decision_radar_global_input_valid_v1(observation_id,clock_timestamp()))
         OR EXISTS(SELECT 1 FROM decision_radar_ingestion_receipts WHERE notes?'group_payload')
     THEN RAISE EXCEPTION 'SILVER_FULL_PARITY'; END IF;
-    IF (SELECT count(*) FROM public.decision_radar_occurrence_queue_v1(clock_timestamp()) WHERE status='DUE')<>p_extra THEN RAISE EXCEPTION 'BACKLOG_PARITY'; END IF;
-    RETURN jsonb_build_object('targets',cardinality(ids),'deferred',p_extra,'facts',61,'receipts',61,'total_ms',round(extract(epoch from(clock_timestamp()-start_at))*1000,3),'pages',timings);
+    IF (SELECT count(*) FROM public.decision_radar_occurrence_queue_v1(clock_timestamp()) WHERE status='DUE')<>p_extra
+        THEN RAISE EXCEPTION 'BACKLOG_PARITY'; END IF;
+    RETURN jsonb_build_object('targets',cardinality(ids),'deferred',p_extra,'facts',61,'receipts',61,'total_ms',
+        round(extract(epoch from(clock_timestamp()-start_at))*1000,3),'pages',timings);
 END;
 $test$;
 
 CREATE TEMP TABLE measurements(result jsonb) ON COMMIT DROP;
 DO $$DECLARE x jsonb; extra int; BEGIN
 FOREACH extra IN ARRAY ARRAY[0,0,451] LOOP
-  BEGIN x:=pg_temp.etfiq_bench(extra); RAISE EXCEPTION 'BENCH_ROLLBACK'; EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'BENCH_ROLLBACK' THEN RAISE; END IF; END;
+  BEGIN x:=pg_temp.etfiq_bench(extra); RAISE EXCEPTION 'BENCH_ROLLBACK'; EXCEPTION WHEN raise_exception THEN IF
+      SQLERRM<>'BENCH_ROLLBACK' THEN RAISE; END IF; END;
   INSERT INTO measurements VALUES(x);
 END LOOP;
 END$$;
-SELECT 'PASS' AS status,jsonb_agg(result) AS measurements,(SELECT count(*) FROM market_observations) AS after_rollback FROM measurements;
+SELECT 'PASS' AS status,jsonb_agg(result) AS measurements,(SELECT count(*) FROM market_observations) AS after_rollback
+    FROM measurements;

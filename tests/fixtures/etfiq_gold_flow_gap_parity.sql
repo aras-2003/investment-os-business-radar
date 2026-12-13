@@ -10,7 +10,8 @@ BEGIN
         OR d5->>'status' IS DISTINCT FROM 'DATA_GAP'
         OR d5->'ranking' IS DISTINCT FROM '[]'::jsonb
         OR op->>'status' IS DISTINCT FROM 'OBSERVED_ALL_SECTORS'
-        OR (d4->>'score')::numeric IS DISTINCT FROM 83.125::numeric OR (op->>'flow1m_covered')::int<>0 OR (op->>'flow3m_covered')::int<>0
+        OR (d4->>'score')::numeric IS DISTINCT FROM 83.125::numeric OR (op->>'flow1m_covered')::int<>0 OR
+            (op->>'flow3m_covered')::int<>0
     THEN RAISE EXCEPTION 'ETFIQ_GOLD_FLOW_GAP % % %',d4,d5,op; END IF;
 END;
 $test$;

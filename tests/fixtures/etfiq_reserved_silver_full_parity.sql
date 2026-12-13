@@ -1,4 +1,5 @@
--- Synthetic full 61-code reserved transport-to-Silver composition; actual queue, Gold and parser definitions loaded separately.
+-- Synthetic full 61-code reserved transport-to-Silver composition; actual queue, Gold and parser definitions
+-- loaded separately.
 CREATE TEMP TABLE etfiq_reserved_result(page text PRIMARY KEY,rows int) ON COMMIT DROP;
 DO $test$
 DECLARE
@@ -147,7 +148,8 @@ BEGIN
     END LOOP;
     IF (SELECT count(*) FROM market_observations)<>61
         OR (SELECT count(*) FROM decision_radar_ingestion_receipts)<>61
-        OR (SELECT count(*) FROM public.decision_radar_occurrence_queue_v1(clock_timestamp()) WHERE status='RESOLVED')<>61
+        OR (SELECT count(*) FROM public.decision_radar_occurrence_queue_v1(clock_timestamp()) WHERE
+            status='RESOLVED')<>61
         OR (SELECT count(*) FROM investment_os_internal.br_control_execution_v1 WHERE state='SUCCEEDED')<>4
         OR (SELECT count(*) FROM investment_os_internal.br_bronze_capture_v1)<>4
         OR (SELECT count(*) FROM investment_os_internal.br_bronze_retrieval_event_v1)<>4

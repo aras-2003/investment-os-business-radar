@@ -71,13 +71,18 @@ BEGIN
         result:=investment_os_internal.br_silver_etfiq_bind_event_v1(eid,t,targets);
         IF jsonb_array_length(result)<>55
             OR (SELECT count(*) FROM jsonb_array_elements(result) j WHERE j->>'status'='EXACT_VINTAGE')<>expected_exact
-            OR (SELECT count(*) FROM jsonb_array_elements(result) j WHERE j->>'status'='INVALID_SCHEMA')<>55-expected_exact
+            OR (SELECT count(*) FROM jsonb_array_elements(result) j WHERE
+                j->>'status'='INVALID_SCHEMA')<>55-expected_exact
             OR EXISTS(SELECT 1 FROM jsonb_array_elements(result) j WHERE j->>'status'='INVALID_SCHEMA'
-                AND (j->'projection' IS DISTINCT FROM 'null'::jsonb OR j->'observed_date' IS DISTINCT FROM 'null'::jsonb))
-            OR EXISTS(SELECT 1 FROM jsonb_array_elements(result) j WHERE j#>>'{lineage,capture_id}' IS DISTINCT FROM cid::text)
-            OR (SELECT j->>'expected_date' FROM jsonb_array_elements(result) j WHERE j->>'indicator_code'='DR_EQ_SECTOR_ENERGY_TR1W')
+                AND (j->'projection' IS DISTINCT FROM 'null'::jsonb OR j->'observed_date' IS DISTINCT FROM
+                    'null'::jsonb))
+            OR EXISTS(SELECT 1 FROM jsonb_array_elements(result) j WHERE j#>>'{lineage,capture_id}' IS DISTINCT FROM
+                cid::text)
+            OR (SELECT j->>'expected_date' FROM jsonb_array_elements(result) j WHERE
+                j->>'indicator_code'='DR_EQ_SECTOR_ENERGY_TR1W')
                 IS DISTINCT FROM (CASE WHEN mode='FLOW_ONLY' THEN '2024-01-15' ELSE '2024-01-12' END)
-            OR (SELECT j->>'expected_date' FROM jsonb_array_elements(result) j WHERE j->>'indicator_code'='DR_EQ_SECTOR_ENERGY_FLOW1M')
+            OR (SELECT j->>'expected_date' FROM jsonb_array_elements(result) j WHERE
+                j->>'indicator_code'='DR_EQ_SECTOR_ENERGY_FLOW1M')
                 IS DISTINCT FROM (CASE WHEN mode='PRICE_ONLY' THEN '2024-01-15' ELSE '2024-01-11' END)
             OR EXISTS(SELECT 1 FROM jsonb_array_elements(result) j WHERE j->>'occurrence_id' IN ('101','103'))
         THEN RAISE EXCEPTION 'ETFIQ_FAMILY_VINTAGE_PARITY %',mode; END IF;

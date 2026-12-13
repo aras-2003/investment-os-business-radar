@@ -15,7 +15,8 @@ BEGIN
     dr04:=pg_temp.decision_radar_score_math_v1('DR04',m);
     dr05:=pg_temp.decision_radar_sector_rotation_v1(t);
     op:=pg_temp.decision_radar_operational_sector_rotation_v1(t);
-    IF m IS DISTINCT FROM '{"sector_positive_1m":100,"sector_positive_3m":100,"spy_ma200_distance":2.5,"rsp_ivv_excess_3m":0}'::jsonb
+    IF m IS DISTINCT FROM
+        '{"sector_positive_1m":100,"sector_positive_3m":100,"spy_ma200_distance":2.5,"rsp_ivv_excess_3m":0}'::jsonb
         OR n<>4 OR dr04->>'status' IS DISTINCT FROM 'FULL'
         OR (dr04->>'score')::numeric IS DISTINCT FROM 83.125::numeric
         OR dr05->>'status' IS DISTINCT FROM 'FULL'

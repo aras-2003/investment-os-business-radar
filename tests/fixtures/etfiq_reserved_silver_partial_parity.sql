@@ -1,4 +1,5 @@
--- Synthetic full 61-code reserved transport-to-Silver composition; actual queue, Gold and parser definitions loaded separately.
+-- Synthetic full 61-code reserved transport-to-Silver composition; actual queue, Gold and parser definitions
+-- loaded separately.
 CREATE TEMP TABLE etfiq_reserved_result(page text PRIMARY KEY,rows int) ON COMMIT DROP;
 DO $test$
 DECLARE
@@ -132,7 +133,8 @@ BEGIN
             OR response#>>'{envelope,response_sha256}' IS DISTINCT FROM encode(sha256(convert_to(html,'UTF8')),'hex')
         THEN RAISE EXCEPTION 'SILVER_CAPTURE'; END IF;
         outcome:=investment_os_internal.br_silver_etfiq_write_event_v1(eid,response->'targets');
-        IF (outcome->>'inserted')::int<>(CASE WHEN req=104 THEN 0 ELSE jsonb_array_length(response#>'{envelope,rows}') END)
+        IF (outcome->>'inserted')::int<>(CASE WHEN req=104 THEN 0 ELSE jsonb_array_length(response#>'{envelope,rows}')
+            END)
             OR (outcome->>'failed')::int<>(CASE WHEN req=101 THEN 22 WHEN req=104 THEN 1 ELSE 0 END)
         THEN RAISE EXCEPTION 'SILVER_WRITE'; END IF;
         UPDATE investment_os_internal.br_control_execution_v1 SET state='SUCCEEDED',finished_at=clock_timestamp(),
@@ -148,7 +150,8 @@ BEGIN
     END LOOP;
     IF (SELECT count(*) FROM market_observations)<>38
         OR (SELECT count(*) FROM decision_radar_ingestion_receipts)<>61
-        OR (SELECT count(*) FROM public.decision_radar_occurrence_queue_v1(clock_timestamp()) WHERE status='RESOLVED')<>38
+        OR (SELECT count(*) FROM public.decision_radar_occurrence_queue_v1(clock_timestamp()) WHERE
+            status='RESOLVED')<>38
         OR (SELECT count(*) FROM investment_os_internal.br_control_execution_v1 WHERE state='SUCCEEDED')<>4
         OR (SELECT count(*) FROM investment_os_internal.br_bronze_capture_v1)<>4
         OR (SELECT count(*) FROM investment_os_internal.br_bronze_retrieval_event_v1)<>4
@@ -156,9 +159,12 @@ BEGIN
             WHERE observation_date<>CASE WHEN indicator_code LIKE '%FLOW%' THEN fd ELSE d END
                 OR observed_value<>CASE WHEN indicator_code LIKE '%FLOW%' THEN 1.2 ELSE 2.5 END
                 OR NOT public.decision_radar_global_input_valid_v1(observation_id,clock_timestamp()))
-        OR (SELECT count(*) FROM decision_radar_ingestion_receipts WHERE status='FAILED' AND notes->>'reason'='INVALID_SCHEMA')<>22
-        OR (SELECT count(*) FROM decision_radar_ingestion_receipts WHERE status='FAILED' AND notes->>'reason'='STALE_VINTAGE')<>1
-        OR EXISTS(SELECT 1 FROM decision_radar_ingestion_receipts WHERE status='FAILED' AND cardinality(observation_ids)<>0)
+        OR (SELECT count(*) FROM decision_radar_ingestion_receipts WHERE status='FAILED' AND
+            notes->>'reason'='INVALID_SCHEMA')<>22
+        OR (SELECT count(*) FROM decision_radar_ingestion_receipts WHERE status='FAILED' AND
+            notes->>'reason'='STALE_VINTAGE')<>1
+        OR EXISTS(SELECT 1 FROM decision_radar_ingestion_receipts WHERE status='FAILED' AND
+            cardinality(observation_ids)<>0)
         OR EXISTS(SELECT 1 FROM decision_radar_ingestion_receipts WHERE notes?'group_payload')
     THEN RAISE EXCEPTION 'SILVER_FULL_PARITY'; END IF;
 END;
