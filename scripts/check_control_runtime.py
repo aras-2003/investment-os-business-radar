@@ -4,6 +4,42 @@ import hashlib
 
 # Exact reviewed artifact and effect contracts; no generic network/SQL admission.
 PROFILES = {
+    "bounded_treasury_gold_context_v1": {
+        "id": "G.TREASURY.CURVE.001",
+        "layer": "gold",
+        "type": "TRANSFORM",
+        "class": "domain",
+        "implementation": "investment_os_internal.br_gold_treasury_curve_context_v1",
+        "source": "business-radar/gold/decision-radar/dr01/treasury_curve_context_v1.sql",
+        "depends_on": ["S.TREASURY.SPREADS.001", "S.TREASURY.H15.001"],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 4,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/treasury_gold_context_parity.sql",
+        "sha256": "91094733cae5de536d1962acecb00555a252a098165dee0066b1b9be340d2a2d",
+    },
+    "bounded_treasury_report_context_v1": {
+        "id": "C.TREASURY.REPORT.001",
+        "layer": "control-plane",
+        "type": "VALIDATE",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_control_treasury_report_context_v1",
+        "source": "business-radar/control-plane/orchestration/read_treasury_report_context_v1.sql",
+        "depends_on": ["C.SHARED.EXECUTION.001", "G.TREASURY.CURVE.001"],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 5,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/treasury_report_context_parity.sql",
+        "sha256": "241a56b7ab1c95ee43f0bfa1e436309c5324dfad929cc8cd8012b6433b824f99",
+    },
     "bounded_etfiq_store_computed_v1": {
         "id": "B.ETFIQ.STORE.003",
         "layer": "bronze",

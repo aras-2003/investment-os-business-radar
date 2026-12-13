@@ -1943,6 +1943,81 @@
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "Read-only, no publication; trusted caller owns event binding.",
       "test_profile": "bounded_etfiq_read_computed_v1"
+    },
+    {
+      "id": "G.TREASURY.CURVE.001",
+      "layer": "gold",
+      "type": "TRANSFORM",
+      "class": "domain",
+      "implementation": "investment_os_internal.br_gold_treasury_curve_context_v1",
+      "source": "business-radar/gold/decision-radar/dr01/treasury_curve_context_v1.sql",
+      "depends_on": [
+        "S.TREASURY.SPREADS.001",
+        "S.TREASURY.H15.001"
+      ],
+      "side_effects": [],
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 4,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/treasury_gold_context_parity.sql",
+      "purpose": "Consolidate latest-date nominal yield-curve context for DR01 without changing MSS.",
+      "algorithm": "Read existing Silver spreads and H15 classifications for the same capture and explicit cutoff. Retain latest observation date without fallback, UTC calendar-age check, classify each pair independently, preserve leg observation IDs and explicit noncanonical/no-signal flags.",
+      "version": "1.0.0",
+      "input_contract": {
+        "capture_id": "Exact immutable qualified Treasury Bronze capture UUID; caller must select authorized completed execution separately.",
+        "as_of": "Finite explicit timestamp, current retained H15 observations only; no historical PIT certification."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "facts": "Two dated spreads in percentage points, per-spread H15 state and leg lineage, five-UTC-calendar-day diagnostic freshness, source/capture/cutoff and noncanonical flags."
+      },
+      "scope": "DR01 dated context only; no canonical scoring or publication; issue #861 and strict unchanged. Existing 10Y-3M age threshold reused for context; same diagnostic limit adopted for 10Y-2Y, not a new strict rule.",
+      "trigger": "Private on-demand consumer after coordinated admission.",
+      "lineage": "Exact capture SHA256, observation date, acquisition/availability, H15 comparison cutoff and eligible observation IDs; not execution-bound.",
+      "idempotency": "Same capture, cutoff and unchanged retained H15/configuration yield same result.",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Read only; no table writes or provider calls; isolated rollback for qualification.",
+      "test_profile": "bounded_treasury_gold_context_v1"
+    },
+    {
+      "id": "C.TREASURY.REPORT.001",
+      "layer": "control-plane",
+      "type": "VALIDATE",
+      "class": "orchestration",
+      "implementation": "investment_os_internal.br_control_treasury_report_context_v1",
+      "source": "business-radar/control-plane/orchestration/read_treasury_report_context_v1.sql",
+      "depends_on": [
+        "C.SHARED.EXECUTION.001",
+        "G.TREASURY.CURVE.001"
+      ],
+      "side_effects": [],
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 5,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/treasury_report_context_parity.sql",
+      "purpose": "Bind the most recently completed eligible Treasury execution to report-time noncanonical Gold context.",
+      "algorithm": "Require finite report cutoff. Select successful claimed Treasury execution with slot and completion at or before cutoff, ordering by completion then execution ID. Return explicit no-capture gap if absent. Invoke Gold for exact capture and cutoff, verify capture availability <= completion and noncanonical flags; invalid selected evidence raises, never falls back.",
+      "version": "1.0.0",
+      "input_contract": {
+        "as_of": "Explicit finite immutable report timestamp; caller must use report generation cutoff, not current time on delivery."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "facts": "NO_ELIGIBLE_CAPTURE or AVAILABLE_NONCANONICAL; exact execution, slot, completion, report cutoff and nested Gold context; nested quality/freshness flags preserved; no MSS or automatic signal."
+      },
+      "scope": "Private read-only report-generation binding; no archive write or delivery integration yet, no scheduler or strict change.",
+      "trigger": "Explicit consumer invocation during future admitted natural report generation.",
+      "lineage": "Execution ID, slot, completion, report as_of, nested Gold capture ID/hash and H15 leg lineage.",
+      "idempotency": "Same cutoff and unchanged eligible execution ledger and retained Silver data yield same result; no writes.",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Read only; isolate and rollback tests.",
+      "test_profile": "bounded_treasury_report_context_v1"
     }
   ],
   "contract_schema_version": 1
