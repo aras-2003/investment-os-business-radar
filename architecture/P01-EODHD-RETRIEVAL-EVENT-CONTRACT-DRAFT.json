@@ -2,40 +2,30 @@
   "status": "DRAFT_P07_ADMISSION_REQUIRED",
   "artifacts": [
     {
-      "path": "business-radar/bronze/market-data/eodhd/current_retrieval_schema_v1.sql",
-      "sha256": "fc39b7211088a658303cd0fea808e2ef9319a0b729c48fdd86f696f09e5636bc"
-    },
-    {
       "path": "business-radar/bronze/market-data/eodhd/record_retrieval_v1.sql",
-      "sha256": "7ecc9c5264188a03cb049fd5f0821369ee3f152e864535159209fb607b9a13e7"
+      "sha256": "5577af816b709343a263c7f27fff01d2f7fa3d91304d14cf9917de4c628f1b59"
     },
     {
       "path": "business-radar/silver/market-data/eodhd/prepare_event_v1.sql",
-      "sha256": "ddf96c9bb8d4ff06240891c7810deacece2ca126e68b78e399c885d38967ece0"
+      "sha256": "0deff8c660a567ae83a75a95a0659f58cddfe681918b3a98800b7da3770e9e6b"
     },
     {
       "path": "tests/fixtures/eodhd_retrieval_event_dependencies.sql",
-      "sha256": "29792a7a48b2d730ef97a10a2b151a682ed6c3dfc6bd3573d26ffb2939379e06"
+      "sha256": "ecad23ca8c1b4aca1563897fb570d89c6bb123317489468e6567ed4757a7a779"
     },
     {
       "path": "tests/fixtures/eodhd_retrieval_event_parity.sql",
-      "sha256": "ae324b72c8e8191b58b05680dc8296eb87d6b330c3548c65c5ddd0cf00e5cd95"
+      "sha256": "f5ed5392e39efdb041ffc4aa2bfbd6030d30a39b841f9f01e36ad4463a9e98a1"
     }
   ],
   "processes": [
     {
       "id": "P07_TO_ASSIGN",
       "layer": "bronze",
-      "type": "SCHEMA",
-      "effect": "one private RLS metadata row per successful execution, existing capture and execution foreign keys; no duplicate body"
-    },
-    {
-      "id": "P07_TO_ASSIGN",
-      "layer": "bronze",
       "type": "BIND",
       "implementation": "investment_os_internal.br_eodhd_record_retrieval_v1",
       "input": "trusted finalizer verified retrieval metadata and already succeeded execution; no client-supplied authority",
-      "output": "1 new event or 0 exact replay; conflict fails",
+      "output": "delegates one new event or zero exact replay to shared P07 linker; no local metadata table; conflict fails",
       "max_rows_inserted": 1
     },
     {
@@ -49,6 +39,22 @@
     }
   ],
   "network_calls": 0,
-  "evidence": "Hosted synthetic TEST PASS isolated schema: two successful execution identities with one body, two event rows, same event replay 0, conflict/timestamp/PIT/partial/revoked/bytes/ACL rejection, clean rollback. Fixture recorded_at simulated only for test cutoff.",
-  "remaining": "P07 must supply exact registered process id and independently trusted finalizer with quota/identity/body binding, coordinate reuse of shared event metadata if already provided. No new transport authority. Event-aware atomic publication and per-request Silver result still open."
+  "evidence": "Hosted TEST shared registered event schema and exact candidate linker: two executions / one content / two common event rows, replay zero, conflict, older timestamp, PIT, wrong hash basis, wrong request, partial, revoked, bytes and ACL rejected; rollback clean. Synthetic fixture times only.",
+  "remaining": "P07 must supply exact registered process IDs, admitted common linker and independently trusted finalizer with quota/identity/body binding. Raw retention authority and actual fresh acceptance remain open. No new transport authority.",
+  "shared_dependencies": [
+    {
+      "process_id": "C.SHARED.RETRIEVAL.001",
+      "migration_id": "BR-C-RETRIEVAL-01",
+      "path": "business-radar/control-plane/audit/retrieval_event_schema_v1.sql",
+      "ref": "294936267ecb72525381e5241700adaec35e1c0b",
+      "sha256": "2d42e626b04a5096de8106f5e9546a43ff608de193bf460aba54ad71fa9ba73d",
+      "status": "REGISTERED_TEST_ONLY"
+    },
+    {
+      "path": "tests/fixtures/shared_retrieval_event_scoped_link_candidate.sql",
+      "ref": "30fe5c551a75a78ae9ed71508d4d03e61f639bf9",
+      "sha256": "ba0918a0098b199bf5f5db6de6ee20a09e08a62413f9631247894c70168db703",
+      "status": "DRAFT_P07_LINKER_NOT_ADMITTED"
+    }
+  ]
 }
