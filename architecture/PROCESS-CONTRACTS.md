@@ -304,3 +304,22 @@ required before merge. The actual immutable originals and private release
 evidence remain outside public Git; protected deployment and the guarded
 data replay package are separate. No runtime, scheduler, grants or production
 authorization.
+
+## P07 trusted Treasury retrieval finalization (TEST-only proposal)
+
+Qualify the exact successor to the Treasury finalizer, not a generic caller
+supplied event writer. Reuse the current bound pg_net response, route approval,
+committed claim, execution lock, original HTTP bytes and digest checks.
+The only new effect is append of one durable retrieval event, bound to
+the same execution/request, capture and actual acquired timestamp before
+the terminal update in the same transaction. Content deduplication remains
+independent of execution identity. No event on invalid response; a write
+conflict rolls back the transaction. Terminal replay returns the prior state,
+including historical v2 executions without retroactive event fabrication.
+
+The candidate is exact-digest qualified, SECURITY INVOKER, private, no new
+grants or transport. Separate application admission adds the source and
+synthetic parity fixture, exercised by the existing isolated schema runner.
+Owner approval of the shared-runtime qualification and later protected
+activation is separate. This does not admit ETFIQ/EODHD profiles, change
+the common scheduler or allow production writes.
