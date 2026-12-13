@@ -4,6 +4,7 @@ import subprocess
 import time
 
 from scripts.release_evidence import read_commit_file
+from scripts.run_treasury_smoke_candidate import rehearse as rehearse_smoke
 from scripts.shared_bronze_release import PATHS
 from scripts.shared_scheduler_release import CORE_CATALOG, LEGACY_CATALOG
 from scripts.treasury_bridge_release import make_forward as bridge_forward
@@ -184,6 +185,7 @@ def run():
         sql("SELECT count(*) FROM investment_os_internal.br_control_execution_v1;", "0")
         sql("SELECT count(*) FROM net.mock_queue;", "0")
         print("PASS: disabled Treasury route, target-bound anon, rollback and replay rejection")
+        rehearse_smoke(sql, commit, expected, route_extra)
     finally:
         subprocess.run(["docker", "rm", "-f", NAME], capture_output=True, timeout=15)
 
