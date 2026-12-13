@@ -48,7 +48,9 @@ def main():
             psql(env, make_readback(commit), *args)
     except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError, IndexError):
         if write_started:
-            print("BLOCKED: Treasury Gold/report context outcome requires reconciliation; do not retry")
+            print(
+                "BLOCKED: Treasury Gold/report context outcome requires reconciliation; do not retry"
+            )
         else:
             print("BLOCKED: Treasury Gold/report context protected preflight or rollback rehearsal")
         return 1

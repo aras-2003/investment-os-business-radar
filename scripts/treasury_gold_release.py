@@ -133,7 +133,9 @@ def make_forward(commit, read=read_commit_file):
 
 
 def make_readback(commit, read=read_commit_file):
-    return "BEGIN READ ONLY;\n" + h15.SETUP + post(commit, read, sources(commit, read)) + "ROLLBACK;\n"
+    return (
+        "BEGIN READ ONLY;\n" + h15.SETUP + post(commit, read, sources(commit, read)) + "ROLLBACK;\n"
+    )
 
 
 def candidate_digest(commit):
