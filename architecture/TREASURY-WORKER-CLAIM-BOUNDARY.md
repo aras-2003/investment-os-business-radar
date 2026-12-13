@@ -62,3 +62,31 @@ are required for the proposed worker; existing server credential must remain
 server-only. If the private RPC boundary cannot be proven, stop rather than
 grant broader access. First production cutover requires separate exact-main
 approval and protected CD.
+
+## Protected disabled installation
+
+TREASURY_BRIDGE admits only the pinned existing SQL artifact. The exact
+transaction requires the inactive scheduler, no route or execution rows,
+current core/Bronze/legacy fingerprints and no client data or control
+function access. Existing service-role internal schema USAGE on PROD is
+preserved, not added by this release. Rollback rehearsal, negative claim
+under service_role, exact narrow ACL checks and committed readback are
+mandatory. Existing bridge or catalog drift fails closed. Fresh actual
+Data API exposure evidence is required before promotion; the private
+schema and Vault must not be exposed. No new scheduler or route, no
+external HTTP calls, no secret writes, no activation. Existing legacy
+grants are not changed. Activation remains a separate release.
+
+## Disabled route provisioning
+
+TREASURY_ROUTE creates one Vault configuration, never enables it. Reuse the
+existing project-local anon gateway JWT already held in Vault for DOL. The
+protected transaction validates role=anon, exact project reference and expiry;
+no key bytes or decoded payload are returned or logged. The existing DOL key
+and all other Vault records remain unchanged. The copied token is not a
+runtime reference to DOL configuration. The route uses the TEST due-hour
+placeholder 0 UTC while disabled; activation must explicitly set the intended
+production cadence (current Treasury dispatch supports one daily UTC slot).
+Require exact protected CI, rollback rehearsal and post-readback, one inactive
+scheduler and zero executions, with core/Bronze/legacy fingerprints. Do not
+activate until shared tick v3 and coordinated schedule policy are qualified.
