@@ -619,3 +619,19 @@ savepoint on the disposable database, with the attempt tables and Warsaw
 slot fixture recreated only inside that savepoint. Hosted full-route
 composition and actual queue/trigger, concurrency, DR04/05 and protected
 CD remain separate. Functional source/fixture admission follows separately.
+
+## P02 ETFIQ exact batch route qualification (TEST only)
+
+Qualify the existing exact #148 private route over admitted page, transport
+failure and batch finalizers, original scope and terminal audit. No source
+requests, archive, scheduler, grants or Gold changes. The conservative
+514-write and 28000-read envelopes are composed estimates, not measured
+full-batch performance. Actual route contention, full 61-target workload,
+real queue and parsers, deadline and hosted TEST remain release gates.
+
+The focused isolated two-page fixture uses exact registered SQL remapped
+to temporary clones, synthetic queue/slot/parser/HTTP, actual reservation,
+capture, event, fact, receipt binders, attempts, settlement and audit.
+Exercise empty pending, partial pending, HTTP failure, rollback at both
+success and failure boundaries, terminal replay, corrupt proof and ACL.
+No durable application writes. Functional registration follows separately.
