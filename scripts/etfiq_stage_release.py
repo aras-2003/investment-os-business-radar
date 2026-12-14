@@ -12,6 +12,7 @@ PACKAGE = "ETFIQ_STAGE"
 SCOPE = "ETFIQ_DISABLED_STAGE_PRODUCTION_RELEASE_V1"
 CANDIDATE_SHA256 = "0ea1574de26c1f59b84cf5c56f1d4f16995bac4922911f076ce2f4c695b4f0a4"
 SOURCE_PIN = "architecture/ETFIQ-STAGE-V1-SOURCES.json"
+SOURCE_PIN_SHA256 = "0be1a4dd0bb4617f695b7690cd6f719756b62d25a9360ab431a094408552676e"
 FILES = ("forward.sql", "rollback.sql", "verification.sql", "test-evidence.json")
 REVIEWS = {"exact_source", "hosted_test", "corrective", "production_baseline", "disabled_route"}
 MAX_BYTES = 512 * 1024
@@ -49,7 +50,10 @@ $cron_post$;
 def candidate_digest(commit, read=read_commit_file):
     if not SHA.fullmatch(commit):
         raise ValueError("Invalid ETFIQ commit")
-    pin = json.loads(read(commit, SOURCE_PIN))
+    raw = read(commit, SOURCE_PIN)
+    if digest(raw) != SOURCE_PIN_SHA256:
+        raise ValueError("ETFIQ pinned source set drift")
+    pin = json.loads(raw)
     ledger = json.loads(read(commit, "architecture/migrations.json"))
     entries = ledger["migrations"]
     sources = pin["sources"]
@@ -160,11 +164,17 @@ def prepare(private, read=read_file):
     if (
         evidence["scope"] != "STAGING_ONLY_NO_ACTIVATION"
         or test["result"] != "PASS_FORWARD_VERIFY_NEGATIVE_CORRECTIVE"
-        or any(test[key] != "PASS" for key in (
-            "forward", "independent_readback", "corrective",
-            "reject_enabled_reservation", "reject_pending_dispatch",
-            "predecessor_schema_fingerprints",
-        ))
+        or any(
+            test[key] != "PASS"
+            for key in (
+                "forward",
+                "independent_readback",
+                "corrective",
+                "reject_enabled_reservation",
+                "reject_pending_dispatch",
+                "predecessor_schema_fingerprints",
+            )
+        )
         or test["helper_absent_after_corrective"] is not True
         or test["etfiq_columns_after_corrective"] != 0
         or test["transaction_rollback_readback"]["runtime_match"] != 28
