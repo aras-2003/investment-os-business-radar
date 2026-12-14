@@ -500,3 +500,22 @@ The 110 write envelope is a cardinality bound; the read envelope is a
 conservative estimate, not measured query cost. Full-page performance,
 actual queue/Gold, routing, concurrency and hosted durable TEST are separate
 gates. No policy relaxation or production authority.
+
+## P02 ETFIQ transport preparation qualification (TEST only)
+
+Exact private Control Plane orchestration of the existing transport response,
+one locked dispatch, one request, four bounded approved URLs, at most 512
+candidate occurrences and 55 computed rows. No HTTP, independent data write,
+new grant or route. Owner approved absolute dispatch + 10 minute deadline
+on 2026-12-14; late available and missing responses expire, with terminal
+failure accounting in the separate finalizer. No additional requests.
+
+Pin source and focused fixture hashes; reuse the three canonical pure helpers.
+Offline CI uses temporary synthetic dispatch, queue, transport and parser
+doubles; it exercises adapter control flow, not production parsing parity.
+Hosted TEST with actual unchanged legacy parser definitions is separate
+evidence. Private parser catalog definitions are not committed. Require exact
+parser identity and actual queue/receipt parity before runtime release.
+Declared read budget is a direct relation-operation estimate; full-page
+performance, concurrency, durable TEST and protected CD remain separate.
+No production authorization or gate weakening.
