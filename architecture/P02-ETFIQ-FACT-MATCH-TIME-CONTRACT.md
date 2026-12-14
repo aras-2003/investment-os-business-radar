@@ -33,3 +33,27 @@ exact CI before admission. Previous integrated and contention evidence
 remains historical. No claim of production state, live source calls,
 new rights, shared schema/runtime/CI changes or deployment.
 Independent review NOT_PERFORMED.
+
+## Integrated requalification after correction
+
+PASS_P02_CANONICAL_FACT_TIME_END_TO_END on actual hosted isolated
+PostgreSQL TEST, exact P02 72131163d10c13c0262db9505692c7053efb4a0b, main
+8b5d2b67eadfeb37962b73c735425b988c7cdbd1, P07
+aef79766249249c8d24f25e94431466e38586c9c.
+
+All six P02 application SQL paths loaded directly, including corrected
+fact match and canonical prepare/bind paths; no duplicate fixture
+definitions. Four admitted read validators from main, exact patched
+tick, full audit/health, actual read-only catalog parser, queue,
+slot, validity, attempt, classifiers and DR04/05 definitions.
+Independent helper savepoint: 60 checks, three timezones. Previous
+six-case cutoff suite rerun unchanged: empty/partial pending,
+full/FLOW gap/PRICE gap/mixed delayed SPY503. Terminal facts
+61/39/28/60, valid bindings 61/61 each, Gold, PIT, corruption,
+rollback and replay assertions PASS. Mixed DR04 score not asserted.
+Same synthetic HTTP/empty unrelated dependencies/readiness mocks
+as prior isolated regressions. Independent cleanup: zero temp
+tables/functions/durable ETFIQ captures. No actual provider call,
+durable deployment, or new two-session contention proof.
+Exact code CI 49186663450 in progress at readback. P02/P07 branches
+still require serial admission and synchronization to latest main.
