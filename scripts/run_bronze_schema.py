@@ -174,7 +174,9 @@ def run(container):
             ):
                 raise ValueError("Unverified runtime artifact")
             if contract["test_profile"] == "bounded_etfiq_prepare_response_v1":
-                run_etfiq_prepare_response(cmd, ledger, PROFILES["bounded_etfiq_prepare_response_v1"])
+                run_etfiq_prepare_response(
+                    cmd, ledger, PROFILES["bounded_etfiq_prepare_response_v1"]
+                )
                 continue
             if contract["test_profile"] == "bounded_etfiq_atomic_writer_v1":
                 etfiq_writer_seen = True
