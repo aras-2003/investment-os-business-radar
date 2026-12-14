@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "status": "TEST_REHEARSED_DELTA_DRAFT_NOT_DEPLOYABLE",
+  "main": "f2e96a76aee8db8de5b3758b3b323bff616313e9",
+  "scope": "SHARED_ETFIQ_CORE_SCHEMA_ONLY",
+  "target": "BRONZE_V7_EXECUTION_V4",
+  "sources": [
+    {
+      "id": "BR-B-SHARED-07",
+      "path": "business-radar/bronze/shared/capture_schema_v7.sql",
+      "sha256": "49395e90294d2b9584262c589e1ad926ccba62b85bdb2d083474a3d74388e8c5"
+    },
+    {
+      "id": "BR-C-SHARED-11",
+      "path": "business-radar/control-plane/audit/execution_schema_v3.sql",
+      "sha256": "1cd2b05e2e69f546ad232fe989cabbfe41676f4b22c352ea5b78c0068b7b281a"
+    },
+    {
+      "id": "BR-C-SHARED-14",
+      "path": "business-radar/control-plane/audit/execution_schema_v4.sql",
+      "sha256": "0834d04e7e4595a812fe13d4d151b6f39b4f26c90d6b9f685309915389c3ef2a"
+    },
+    {
+      "id": "BR-C-RETRIEVAL-01",
+      "path": "business-radar/control-plane/audit/retrieval_event_schema_v1.sql",
+      "sha256": "2d42e626b04a5096de8106f5e9546a43ff608de193bf460aba54ad71fa9ba73d"
+    },
+    {
+      "id": "BR-C-ETFIQ-GUARD-01",
+      "path": "business-radar/control-plane/audit/etfiq_terminal_guard_v1.sql",
+      "sha256": "59399e47ce0d76f20b7fa8d078378731bff9a5966b9a80d5d37145135a739257"
+    }
+  ],
+  "test": {
+    "baseline": "BRONZE_V5_EXECUTION_V2_NO_RETRIEVAL",
+    "ordered_delta": [
+      "BR-B-SHARED-07",
+      "BR-C-SHARED-11",
+      "BR-C-SHARED-14",
+      "BR-C-RETRIEVAL-01",
+      "BR-C-ETFIQ-GUARD-01"
+    ]
+  },
+  "prod": {
+    "baseline": "DOL_ONLY_V5_PLUS_HISTORY_EXECUTION_V3_RETRIEVAL_PRESENT",
+    "ordered_delta": [
+      "BR-B-SHARED-07",
+      "BR-C-SHARED-14",
+      "BR-C-ETFIQ-GUARD-01"
+    ],
+    "verify_existing": [
+      "BR-C-SHARED-11",
+      "BR-C-RETRIEVAL-01"
+    ],
+    "bronze_constraint_catalog_sha256": "f904911760ad844c6ec695ce6c04bab13df5828b3ab0e7b86bdba8fab27f1392"
+  },
+  "exclude": [
+    "BR-B-SHARED-06",
+    "BR-B-SHARED-08"
+  ],
+  "preconditions": [
+    "Fresh exact-main CI and artifact admission; shared scope serialization with P01 and P07.",
+    "Verify exact target catalog fingerprint including constraints, indexes, RLS, ownership and ACL; existing BLS guard and Retrieval Event must be preserved.",
+    "Check all existing rows against intended constraints; do not replay v6 over DOL history or recreate existing tables.",
+    "Acquire the existing shared Bronze-release, scheduler and source coordination locks under protected CD; verify no outstanding execution and bounded capacity."
+  ],
+  "activation_allowed": false,
+  "rollback": "Before commit, transactional rollback. After commit, preserve newly written data; no inverse schema shrink or drop of shared Retrieval Event while evidence exists. Separate reviewed corrective package required.",
+  "test_evidence": "PASS_P02_TWO_TARGET_DELTA_V7_V4"
+}
