@@ -62,7 +62,8 @@ BEGIN
     END IF;
     RETURN jsonb_build_object('status','RESPONSE_READY',
         'request_id',p_request_id,'index_date',to_char(p_index_date,'YYYY-MM-DD'),
-        'source_url',expected_url,'retrieved_at',p_response_at,
+        'source_url',expected_url,
+        'retrieved_at',to_char(p_response_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
         'response_hash_basis','DECODED_HTTP_TEXT_UTF8',
         'response_sha256',encode(sha256(response_bytes),'hex'),
         'response_bytes',octet_length(response_bytes));
