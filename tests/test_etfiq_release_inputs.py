@@ -25,9 +25,7 @@ class EtfiqReleaseInputsTests(unittest.TestCase):
             "schema_version": 1,
             "scope": "ETFIQ_TEST_INPUT_CLOSURE_ONLY",
             "rehearsed_main": "a" * 40,
-            "canonical": [
-                {key: self.base[key] for key in ("id", "process_id", "path", "sha256")}
-            ],
+            "canonical": [{key: self.base[key] for key in ("id", "process_id", "path", "sha256")}],
             "pending": [
                 {
                     "name": "page",
