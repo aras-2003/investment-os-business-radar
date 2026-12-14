@@ -24,12 +24,12 @@ PROFILES = {
         "sha256": "22de52428cc0ce40ed18ba0abc6bae73c854e28f265805076fe477309915457e",
     },
     "bounded_etfiq_bind_event_v1": {
-        "id": "S.ETFIQ.EVENTBIND.001",
-        "layer": "silver",
+        "id": "C.ETFIQ.EVENTBIND.001",
+        "layer": "control-plane",
         "type": "VALIDATE",
         "class": "atomic",
         "implementation": "investment_os_internal.br_silver_etfiq_bind_event_v1",
-        "source": "business-radar/silver/etfiq/bind_event_v1.sql",
+        "source": "business-radar/control-plane/audit/bind_etfiq_event_v1.sql",
         "depends_on": [
             "C.SHARED.EXECUTION.001",
             "C.ETFIQ.GUARD.001",

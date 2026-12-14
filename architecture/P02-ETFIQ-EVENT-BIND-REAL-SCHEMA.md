@@ -20,3 +20,14 @@ must execute actual isolated schema runner and all mandatory gates.
 Caller owns target authority, transport and transaction. No new grants,
 live data, persistent TEST installation, activation or PROD.
 Independent review NOT_PERFORMED.
+
+## Control Plane boundary correction (#177)
+
+The first functional CI passed PostgreSQL but correctly rejected the declared
+Silver-to-Control Plane dependencies. The event binder is a Control Plane
+validation adapter: it reads execution/retrieval evidence and delegates to
+admitted Bronze and Silver functions. Register C.ETFIQ.EVENTBIND.001 under
+control-plane/audit. Keep the existing private function name for compatibility
+with the tested G2 candidate. SQL and fixture bytes, hashes, dependency list,
+ACL and effect budgets are unchanged. No policy exception or new rights.
+Fresh exact CI is mandatory after this correction.
