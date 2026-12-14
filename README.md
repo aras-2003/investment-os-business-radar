@@ -26,6 +26,7 @@ only reviewed documentation; they are not implemented or released components.
 ## Engineering entry points
 
 - [Agent instructions](AGENTS.md)
+- [Federated SDLC v3.0 and protected release policy](architecture/RELEASE-POLICY.md)
 - [Architecture contract](architecture/README.md)
 - [Quality gates](architecture/HARDENING.md)
 - [Human-readable code standard](architecture/READABILITY.md)
