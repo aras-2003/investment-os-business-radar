@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
+from scripts import deploy_dol_gold as deploy
 from scripts import dol_gold_release as release
 from scripts.build_private_release_envelope import build
 from scripts.release_packages import execute_package, unwrap_evidence, verify_artifact
@@ -78,6 +79,29 @@ class DolGoldProtectedTest(unittest.TestCase):
             with self.subTest(key=key):
                 with self.assertRaises(ValueError):
                     release.validate_evidence(dict(evidence, **{key: value}), COMMIT, DIGEST, now)
+
+    def test_executor_rejects_residual_after_rehearsal(self):
+        env = {
+            "BR_RELEASE_PACKAGE": release.PACKAGE,
+            "GITHUB_SHA": COMMIT,
+            "CANDIDATE_SHA256": DIGEST,
+            "BR_RELEASE_EVIDENCE": build(release.PACKAGE, self.evidence(), COMMIT, DIGEST),
+            "BR_PROD_DB_CA": "synthetic certificate",
+        }
+        with (
+            patch.dict("os.environ", env, clear=True),
+            patch.object(deploy, "protection_main", return_value=0),
+            patch.object(deploy, "candidate_digest", return_value=DIGEST),
+            patch.object(deploy, "database_env", return_value={}),
+            patch.object(deploy, "exact_main"),
+            patch.object(deploy, "make_forward", return_value="ROLLBACK;") as forward,
+            patch.object(deploy, "psql", side_effect=["", "f"]) as sql,
+            patch.object(deploy, "make_readback") as readback,
+        ):
+            self.assertEqual(deploy.main(), 1)
+            forward.assert_called_once_with(COMMIT, rollback=True)
+            self.assertEqual(sql.call_count, 2)
+            readback.assert_not_called()
 
     def test_package_dispatch_and_identity(self):
         package = release.PACKAGE
