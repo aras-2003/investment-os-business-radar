@@ -122,3 +122,62 @@ admission when allocation would be exceeded; do not silently delete existing
 captures or detach retrieval-event foreign keys. A separate reviewed retention
 migration is required for any destructive lifecycle. Respect existing daily and
 per-date caps, no new scheduler, no backfill or full-document downloads.
+
+## Observed concurrency and source budget reconciliation
+
+[PR #203](https://github.com/aras-2003/investment-os-business-radar/pull/203),
+exact head a00203906bf0142d100ef1845382f250ee3a4ad5, isolated PostgreSQL job
+[151950727428](https://github.com/aras-2003/investment-os-business-radar/actions/runs/49373031654/job/151950727428)
+completed SUCCESS. Three ledger SQL SHA256 pins verified. Docker image digest
+sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7.
+All four cases observed a genuine blocking PID before the first transaction ended:
+
+| Case | A | B | Capture | Events/checks |
+| --- | --- | --- | ---: | ---: |
+| Same request, commit | FINALIZED | ALREADY_TERMINAL | 1 | 1 |
+| Same request, rollback | FINALIZED | FINALIZED | 1 | 1 |
+| Distinct attempts, commit | FINALIZED | FINALIZED | 1 | 2 |
+| Distinct attempts, rollback | FINALIZED | FINALIZED | 1 | 1 |
+
+Each case also rejected malformed content, revoked synthetic authority, and
+injected writer failure without leaking success writes. Actual blocking evidence
+is isolated reference-model evidence, not actual shared-schema certification.
+Full CI did NOT pass: SQL-static rejected the unqualified callable PL/pgSQL
+fixture; quality-summary correctly failed. Keep #203 draft DO NOT MERGE. Do not
+relax the gate; qualify the eventual exact application artifact and its dedicated
+fixture under the existing admission process. The PostgreSQL job result remains
+valid as an executed experiment, not release authority.
+
+Read-only actual legacy SEC budget policy and access-hold pure functions:
+14/14 policy cases and 7/7 hold boundary cases matched the expected result.
+Reuse the current shared index/document transaction advisory lock, combined
+cap of two requests per New York day, document cap of one, pending-request
+exclusion, index priority and 24-hour access hold for 403/429. Dispatch and
+reservation must share that lock and transaction; no parallel budget counter.
+Preserve stricter approved per-date retry limits.
+
+## Proposed exact Control Plane delta (not admitted)
+
+- Treat the existing SEC index date/attempt/request ledger as source-event
+  identity; do not create a fictitious financial-indicator occurrence.
+- Qualify a distinct SEC single-response transport profile in the current
+  cumulative execution schema; bind the exact process, INDEX role, finite
+  expected date, request ID and slot, no BLS occurrence arrays or claim fields.
+  Preserve existing request disjointness and add immutable reservation identity
+  enforcement plus terminal binding validation. Do not alias BLS DIRECT_SINGLE.
+- Extend only the cumulative capture scope with the exact dated official SEC
+  master URL, decoded text profile, explicit parser version and bounded size.
+  Reuse canonical uniqueness (source_profile, body_sha256), not the reference
+  fixture's URL-based unique key. Before reuse, compare the exact stored URL,
+  bytes, digest and source profile. Keep retrieval metadata distinct by request.
+- Verify exact reservation/response and current authority, compute projection,
+  record capture/event then existing scoped check, read it back, settle last.
+  Maintain legacy missing-response deadline semantics without overriding a
+  terminal state when a late response appears. Reconcile this explicitly with
+  control execution expiry and test against actual shared schema constraints.
+- Gate durable captures on a finite source byte allocation and retention scope;
+  public reuse rights alone do not authorize a new budget, transport or purge.
+
+No new source profile, shared migration, runtime installation, or PROD authority
+is claimed by this design. Coordinate exact cumulative baseline with P01/P02/P07
+before drafting application admission. Independent review NOT_PERFORMED.
