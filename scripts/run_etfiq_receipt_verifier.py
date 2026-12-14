@@ -38,7 +38,9 @@ def run(cmd, ledger, raw, contract):
             raise ValueError("Unverified ETFIQ receipt verifier migration")
         chunks.append(verified_bytes(path, digest).replace(b"investment_os_internal.", b"pg_temp."))
     # Remap only the exact already hash-checked function to fixture relations.
-    chunks.append(raw.replace(b"investment_os_internal.", b"pg_temp.").replace(b"public.", b"pg_temp."))
+    chunks.append(
+        raw.replace(b"investment_os_internal.", b"pg_temp.").replace(b"public.", b"pg_temp.")
+    )
     chunks.append(verified_bytes(contract["test"], contract["test_sha256"]))
     subprocess.run(cmd, input=b"\n".join(chunks), check=True, timeout=30)
     print("PASS: ETFIQ exact receipt verifier, cutoff, identity, replay and private ACL")
