@@ -83,9 +83,6 @@ def validate_variant(commit, read_file=read_commit_file):
             raise ValueError("DOL_HISTORY_VARIANT_REGISTRY")
     base = read_file(commit, variant["baseline"]["path"])
     scope = extend_scope(base).encode()
-    if (
-        digest(scope) != variant["bronze"]["sha256"]
-        or b"ETFIQ_COMPUTED_PAGE_V1" in scope
-    ):
+    if digest(scope) != variant["bronze"]["sha256"] or b"ETFIQ_COMPUTED_PAGE_V1" in scope:
         raise ValueError("DOL_HISTORY_VARIANT_RENDER")
     return variant

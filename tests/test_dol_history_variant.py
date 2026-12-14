@@ -37,14 +37,12 @@ class DOLVariantTests(unittest.TestCase):
 
     def test_reject_missing_baseline_or_historical_edge_rewrite(self):
         def remove_baseline(row):
-            row["migrations"] = [
-                x for x in row["migrations"] if x["id"] != "BR-B-SHARED-05"
-            ]
+            row["migrations"] = [x for x in row["migrations"] if x["id"] != "BR-B-SHARED-05"]
 
         def rewrite_edge(row):
-            next(
-                x for x in row["migrations"] if x["id"] == "BR-S-DOL-HISTORY-01"
-            )["depends_on"] = ["BR-B-SHARED-05"]
+            next(x for x in row["migrations"] if x["id"] == "BR-S-DOL-HISTORY-01")["depends_on"] = [
+                "BR-B-SHARED-05"
+            ]
 
         for change in (remove_baseline, rewrite_edge):
             with self.assertRaisesRegex(ValueError, "VARIANT_(LEDGER|HISTORICAL_EDGE)"):
@@ -52,9 +50,7 @@ class DOLVariantTests(unittest.TestCase):
 
     def test_reject_missing_process_and_render_drift(self):
         def remove_process(row):
-            row["processes"] = [
-                x for x in row["processes"] if x["id"] != "S.DOL.HISTORY.001"
-            ]
+            row["processes"] = [x for x in row["processes"] if x["id"] != "S.DOL.HISTORY.001"]
 
         with self.assertRaisesRegex(ValueError, "VARIANT_REGISTRY"):
             validate_variant("a" * 40, self.changed(REGISTRY, remove_process))
