@@ -4,6 +4,7 @@ import json
 
 from scripts import treasury_finalizer_v3_release as v3
 from scripts import treasury_silver_release as silver
+from scripts import treasury_tick_v3_release_candidate as tick
 from scripts.release_evidence import digest, read_commit_file
 
 SCHEMA_V3 = "business-radar/control-plane/audit/execution_schema_v3.sql"
@@ -66,3 +67,22 @@ def rehearse(sql, commit):
     sql(LEDGER, before)
     sql(COUNTS, counts)
     print(f"TREASURY_FINALIZER_V3 candidate_sha256={v3.candidate_digest(commit)} commit={commit}")
+
+    # A disposable queue double only. No provider requests or scheduler changes.
+    sql("CREATE TABLE net.http_request_queue(id bigint);")
+    activate = tick.make_forward(commit)
+    sql("INSERT INTO net.http_request_queue VALUES (1);")
+    sql(activate, extra=args, failure="TREASURY_TICK_NOT_DRAINED")
+    sql("DELETE FROM net.http_request_queue;")
+    sql(activate, extra=bad, failure="TREASURY_TICK_EVENT_DRIFT")
+    sql(activate.removesuffix("COMMIT;\n") + "ROLLBACK;\n", extra=args)
+    sql(v3.make_readback(commit), extra=args)
+    sql(LEDGER, before)
+    sql(COUNTS, counts)
+    sql(activate, extra=args)
+    sql(tick.make_readback(commit), extra=args)
+    sql(activate, extra=args, failure="TREASURY_WARSAW_FUNCTION")
+    sql(LEDGER, before)
+    sql(COUNTS, counts)
+    sql("SELECT count(*) FROM investment_os_internal.br_bronze_retrieval_event_v1;", "0")
+    print(f"TREASURY_TICK_V3 draft_candidate_sha256={tick.candidate_digest(commit)} commit={commit}")
