@@ -142,6 +142,10 @@ def run(container):
                 or entry["sha256"] != PROFILES[contract["test_profile"]]["sha256"]
             ):
                 raise ValueError("Unverified runtime artifact")
+            if contract["test_profile"] == "bounded_control_tick_v5":
+                # The exact registered bytes run in the isolated Treasury core
+                # candidate and NBP/BLS regressions in this same CI job.
+                continue
             if contract["test_profile"] in etfiq_settlement_profiles:
                 etfiq_settlement_seen.add(contract["test_profile"])
                 continue

@@ -4,7 +4,6 @@ import unittest
 
 from scripts.check_control_runtime import PROFILES, runtime_profile_valid
 from scripts.release_evidence import digest
-
 from scripts.treasury_tick_activation_candidate import (
     NEW,
     OLD,
