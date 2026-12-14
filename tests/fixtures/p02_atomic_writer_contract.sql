@@ -85,7 +85,8 @@ BEGIN
     END;
     BEGIN
         outcome:=pg_temp.br_silver_etfiq_write_event_v1(e,targets);
-        IF outcome IS DISTINCT FROM '{"status":"RECORDED","inserted":1,"receipts":3,"saved":1,"no_new":1,"failed":1}'::jsonb
+        IF outcome IS DISTINCT FROM
+            '{"status":"RECORDED","inserted":1,"receipts":3,"saved":1,"no_new":1,"failed":1}'::jsonb
         THEN RAISE EXCEPTION 'TEST_WRITER_COUNTS %',outcome; END IF;
         RAISE EXCEPTION 'TEST_INJECTED_ROLLBACK';
     EXCEPTION WHEN raise_exception THEN
@@ -110,7 +111,8 @@ BEGIN
     UPDATE investment_os_internal.br_control_execution_v1
         SET state='SUCCEEDED',finished_at=clock_timestamp(),result_ref=c WHERE execution_id=e;
     outcome:=pg_temp.br_silver_etfiq_write_event_v1(e,targets);
-    IF outcome IS DISTINCT FROM '{"status":"ALREADY_RECORDED","inserted":0,"receipts":3,"saved":1,"no_new":1,"failed":1}'::jsonb
+    IF outcome IS DISTINCT FROM
+            '{"status":"ALREADY_RECORDED","inserted":0,"receipts":3,"saved":1,"no_new":1,"failed":1}'::jsonb
         OR (SELECT jsonb_agg(to_jsonb(r) ORDER BY indicator_code) FROM decision_radar_ingestion_receipts r)
             IS DISTINCT FROM previous
         OR (SELECT count(*) FROM market_observations)<>2

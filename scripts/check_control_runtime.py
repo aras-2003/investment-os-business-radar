@@ -94,7 +94,7 @@ PROFILES = {
             "network_calls": 0,
         },
         "test": "tests/fixtures/p02_atomic_writer_contract.sql",
-        "test_sha256": "e3fc0510d80808a33abd0f3d1440972ce5cd054d7fdf45563898549a6ea19526",
+        "test_sha256": "1b6ce12f5f254dfcda14071437a0efba549bac96a4073078285ff8e3da5b48a4",
         "dependency_fixture": "tests/fixtures/p02_atomic_writer_dependencies.sql",
         "dependency_fixture_sha256": "d85614aecc1d5653d0477c1b8473dadc4131cfad407a8a31300a6e273ec58610",
         "sha256": "63d5523313c9f95e3d3212f27dd1f0ab7950d948b9a26c9996a87e0080d0d792",
