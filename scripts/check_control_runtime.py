@@ -4,6 +4,44 @@ import hashlib
 
 # Exact reviewed artifact and effect contracts; no generic network/SQL admission.
 PROFILES = {
+    "bounded_sec_index_decoder_v1": {
+        "id": "B.SEC.INDEX.DECODE.001",
+        "layer": "bronze",
+        "type": "TRANSFORM",
+        "class": "domain",
+        "implementation": "investment_os_internal.br_bronze_sec_decode_daily_index_v1",
+        "source": "business-radar/bronze/sec/decode_daily_index_v1.sql",
+        "depends_on": [],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 0,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/p03_sec_daily_index_decoder.sql",
+        "test_sha256": "8a5b95b1603b3e3fcddafde989f973ac7dde9fedfcfc69019d18376f978f00d6",
+        "sha256": "2381f8147c821e318cf9ddfb82b9fed8f99f30bbc60bc5e8cfb8143c58ed95fd",
+    },
+    "bounded_sec_index_projection_v1": {
+        "id": "S.SEC.INDEX.PROJECT.001",
+        "layer": "silver",
+        "type": "TRANSFORM",
+        "class": "domain",
+        "implementation": "investment_os_internal.br_silver_sec_daily_index_project_v1",
+        "source": "business-radar/silver/fundamentals/sec_daily_index_project_v1.sql",
+        "depends_on": ["B.SEC.INDEX.DECODE.001"],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 0,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/p03_sec_daily_index_projection.sql",
+        "test_sha256": "225968576305a35c42e5a7bad699894561f65ece3160442195c49d51b85223e1",
+        "sha256": "642a0e5f9fbb730d68da4811b08a9e5c614ec17d7bfb4a0c95bc8bc4176d141c",
+    },
     "bounded_etfiq_prepare_response_v1": {
         "id": "C.ETFIQ.PREPARE.001",
         "layer": "control-plane",
