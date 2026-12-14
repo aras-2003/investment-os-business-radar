@@ -89,10 +89,7 @@ BEGIN
     second_proof := investment_os_internal.br_bronze_sec_response_proof_v1(
         d,1,101,url,dispatched,dispatched+interval '1 minute',101,
         dispatched+interval '1 second',200,false,false,content);
-    -- A timestamptz rendered into JSON uses the session zone; compare instants.
-    IF first_proof - 'retrieved_at' IS DISTINCT FROM second_proof - 'retrieved_at'
-        OR (first_proof->>'retrieved_at')::timestamptz IS DISTINCT FROM
-            (second_proof->>'retrieved_at')::timestamptz THEN
+    IF first_proof IS DISTINCT FROM second_proof THEN
         RAISE EXCEPTION 'TimeZone or DateStyle changed response identity';
     END IF;
     second_proof := investment_os_internal.br_bronze_sec_response_proof_v1(
