@@ -39,6 +39,7 @@ class SharedTestConvergenceTest(unittest.TestCase):
     def test_ledger_drift_fails_closed(self):
         for field, value in (("status", "ACTIVE"), ("depends_on", []), ("path", "other.sql")):
             with self.subTest(field=field):
+
                 def altered(c, p):
                     raw = read(c, p)
                     if p != LEDGER:

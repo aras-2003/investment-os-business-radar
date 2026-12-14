@@ -33,7 +33,10 @@ MIGRATIONS = (
         "BR-C-RETRIEVAL-01",
         "business-radar/control-plane/audit/retrieval_event_schema_v1.sql",
         "2d42e626b04a5096de8106f5e9546a43ff608de193bf460aba54ad71fa9ba73d",
-        ("BR-B-SHARED-06", "BR-C-SHARED-11",),
+        (
+            "BR-B-SHARED-06",
+            "BR-C-SHARED-11",
+        ),
     ),
     (
         "BR-C-SHARED-14",
@@ -45,13 +48,21 @@ MIGRATIONS = (
         "BR-C-ETFIQ-GUARD-01",
         "business-radar/control-plane/audit/etfiq_terminal_guard_v1.sql",
         "59399e47ce0d76f20b7fa8d078378731bff9a5966b9a80d5d37145135a739257",
-        ("BR-C-SHARED-14", "BR-C-RETRIEVAL-01", "BR-B-SHARED-07",),
+        (
+            "BR-C-SHARED-14",
+            "BR-C-RETRIEVAL-01",
+            "BR-B-SHARED-07",
+        ),
     ),
     (
         "BR-C-EODHD-GUARD-01",
         "business-radar/control-plane/audit/eodhd_terminal_guard_v1.sql",
         "55798bef2c313597652954797c35b109c11d4eea1320a98642d5af51e8ba35c1",
-        ("BR-C-SHARED-14", "BR-C-RETRIEVAL-01", "BR-B-SHARED-08",),
+        (
+            "BR-C-SHARED-14",
+            "BR-C-RETRIEVAL-01",
+            "BR-B-SHARED-08",
+        ),
     ),
 )
 SCHEMA = "investment_os_internal"
