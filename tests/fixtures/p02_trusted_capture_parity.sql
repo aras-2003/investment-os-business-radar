@@ -73,6 +73,7 @@ BEGIN
         OR has_function_privilege('authenticated','pg_temp.br_bronze_etfiq_capture_reserved_v1(uuid)','EXECUTE')
         OR has_function_privilege('service_role','pg_temp.br_bronze_etfiq_capture_reserved_v1(uuid)','EXECUTE')
     THEN RAISE EXCEPTION 'CAPTURE_FINAL'; END IF;
-    RAISE NOTICE 'PASS: trusted capture, exact response event, pending, HTTP error, authority, rollback, replay, scope, ACL';
+    RAISE NOTICE 'PASS: trusted capture, exact response event, pending, HTTP error, authority, '
+        'rollback, replay, scope, ACL';
 END;
 $test$;
