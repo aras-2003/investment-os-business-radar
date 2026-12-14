@@ -4,9 +4,7 @@ import re
 import unittest
 from datetime import date, datetime, timezone
 
-FORMS = frozenset(
-    ("10-K", "10-Q", "6-K", "8-K", "10-K/A", "10-Q/A", "6-K/A", "8-K/A")
-)
+FORMS = frozenset(("10-K", "10-Q", "6-K", "8-K", "10-K/A", "10-Q/A", "6-K/A", "8-K/A"))
 CIK = re.compile(r"[0-9]{1,10}")
 ACCESSION = re.compile(r"[0-9]{10}-[0-9]{2}-[0-9]{6}")
 
@@ -37,6 +35,7 @@ def reference_manifest(rows, approved_ciks, cutoff):
         key = normalize_identity(cik, accession)
         if key[0] not in approved:
             continue
+        observed = observed.astimezone(timezone.utc)
         if filed > indexed or indexed > observed.date():
             raise ValueError("impossible date ordering")
         previous = records.get(key)
