@@ -3243,6 +3243,43 @@
       "transaction_boundary": "No effects; caller owns transaction.",
       "status": "PILOT_NOT_CONNECTED",
       "test_profile": "bounded_etfiq_manifest_v1"
+    },
+    {
+      "id": "B.EODHD.DECODE.001",
+      "version": "1.0.0",
+      "layer": "bronze",
+      "type": "TRANSFORM",
+      "class": "domain",
+      "purpose": "Validate and decode original EOD response bytes into a deterministic pair of source-shaped close rows.",
+      "algorithm": "Require matching SHA256, 1..1048576 bytes, ordered distinct 200..260 expected dates, exact OHLCV shape and valid positive prices with integral bounded volume. Require exact session sequence and normalize decimal scale. Return raw and adjusted close rows and their hashes; reject invalid input without qualification.",
+      "depends_on": [],
+      "source": "business-radar/bronze/market-data/eodhd/decode_close_v1.sql",
+      "implementation": "investment_os_internal.br_bronze_eodhd_decode_close_v1",
+      "input_contract": {
+        "body": "Original captured UTF8 response bytes, bounded to 1 MiB.",
+        "sha256": "Exact lowercase SHA256 digest of body.",
+        "expected": "Explicit ordered distinct 200..260 session dates, supplied by trusted caller."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "DECODED_NOT_QUALIFIED, session count, body and row digests, raw and adjusted close rows; null on rejected input."
+      },
+      "scope": "Pure byte validation only. No relation access, writes, network, authorization or canonical publication.",
+      "trigger": "Trusted Bronze finalizer or later Silver validation consumes the exact response.",
+      "side_effects": [],
+      "lineage": "Original byte digest and explicit expected calendar; row hashes bind normalized values but confer no authority.",
+      "idempotency": "Immutable deterministic output for identical bytes, digest and expected dates.",
+      "resource_budget": {
+        "max_formatted_loc": 150,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/eodhd_decode_close_parity.sql",
+      "test_sha256": "b75ea33c3b628766024a03be0314f0f212b8f4ff7020e39eeb421089a8a29570",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "No side effects; caller owns transport, qualification and persistence.",
+      "test_profile": "bounded_eodhd_close_decoder_v1"
     }
   ],
   "contract_schema_version": 1
