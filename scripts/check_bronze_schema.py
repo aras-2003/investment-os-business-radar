@@ -787,7 +787,8 @@ def schema_profile_valid(row):
         return (
             row.get("id") == "C.EODHD.GUARD.001"
             and row.get("version") == "1.0.0"
-            and row.get("source") == "business-radar/control-plane/audit/eodhd_terminal_guard_v1.sql"
+            and row.get("source")
+            == "business-radar/control-plane/audit/eodhd_terminal_guard_v1.sql"
             and row.get("layer") == "control-plane"
             and row.get("class") == "atomic"
             and row.get("type") == "SCHEMA"
