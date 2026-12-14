@@ -163,6 +163,7 @@ def run(container):
         }
         etfiq_projection_seen = set()
         etfiq_failure_bind_seen = False
+        etfiq_failure_attempt_seen = False
         for path, contract in runtimes.items():
             entry = next(row for row in ledger["migrations"] if row["path"] == path)
             raw = (ROOT / path).read_bytes()
@@ -183,6 +184,9 @@ def run(container):
                 continue
             if contract["test_profile"] == "bounded_etfiq_verify_receipts_v1":
                 run_etfiq_receipt_verifier(cmd, ledger, raw, contract)
+                continue
+            if contract["test_profile"] == "bounded_etfiq_failure_attempt_v1":
+                etfiq_failure_attempt_seen = True
                 continue
             if contract["test_profile"] == "bounded_etfiq_failure_bind_v1":
                 etfiq_failure_bind_seen = True
@@ -384,6 +388,28 @@ def run(container):
             subprocess.run(cmd, input=(ROOT / proof["source"]).read_bytes(), check=True, timeout=30)
             subprocess.run(cmd, input=(ROOT / proof["test"]).read_bytes(), check=True, timeout=30)
             print("PASS: ETFIQ exact terminal failure binding, scope and receipt proof")
+        if etfiq_failure_attempt_seen:
+            if not etfiq_failure_bind_seen:
+                raise ValueError("Missing admitted ETFIQ terminal failure binder")
+            proof = PROFILES["bounded_etfiq_failure_attempt_v1"]
+            chunks = [b"SAVEPOINT etfiq_attempt_fixture;"]
+            slot_profile = PROFILES["bounded_treasury_warsaw_plan_v1"]
+            slot = (ROOT / slot_profile["dependency_fixture"]).read_bytes()
+            if hashlib.sha256(slot).hexdigest() != slot_profile["dependency_fixture_sha256"]:
+                raise ValueError("Unverified synthetic Warsaw slot dependency")
+            chunks.append(slot)
+            for field in ("dependency_fixture", "source", "test"):
+                raw = (ROOT / proof[field]).read_bytes()
+                digest = proof["sha256" if field == "source" else field + "_sha256"]
+                if hashlib.sha256(raw).hexdigest() != digest:
+                    raise ValueError("Unverified ETFIQ failure attempt artifact")
+                chunks.append(raw)
+            chunks.append(
+                b"ROLLBACK TO SAVEPOINT etfiq_attempt_fixture; "
+                b"RELEASE SAVEPOINT etfiq_attempt_fixture;"
+            )
+            subprocess.run(cmd, input=b"\n".join(chunks), check=True, timeout=30)
+            print("PASS: ETFIQ exact failure attempt, synthetic slot/queue, replay and rollback")
         if treasury_silver_seen and treasury_silver_seen != treasury_silver_profiles:
             raise ValueError("Incomplete Treasury Silver runtime profiles")
         if treasury_warsaw_seen and treasury_warsaw_seen != treasury_warsaw_profiles:

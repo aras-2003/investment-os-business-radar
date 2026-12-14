@@ -500,3 +500,24 @@ The 110 write envelope is a cardinality bound; the read envelope is a
 conservative estimate, not measured query cost. Full-page performance,
 actual queue/Gold, routing, concurrency and hosted durable TEST are separate
 gates. No policy relaxation or production authority.
+
+## P07 ETFIQ terminal failure attempt qualification (TEST only)
+
+Qualify the existing private page-failure attempt atom from #148. One bound
+receipt, current terminal execution, exact occurrence and transport proof;
+serialize by shared ETFIQ and occurrence advisory locks, reject stale or
+conflicting attempts, append at most one existing-ledger row. No archive,
+retrieval event, observation, route, network or grant changes. The caller
+owns the outer page transaction. Read budget is a conservative envelope.
+
+Pin exact source and fixture hashes. Reuse the registered v8/v4 schema,
+read/settlement proof and failure binder fixtures. The isolated CI runner
+uses the existing pinned synthetic Warsaw slot function, synthetic queue,
+receipt and attempt tables with PK/FKs and binding CHECK, and rolls the
+whole attempt rehearsal back to a savepoint. Hosted #148 separately tested
+the actual private slot function and attempt identity trigger. CI does not
+copy or certify those private definitions. Focused fixture covers terminal
+transport failure, replay, forged digest, same-slot conflict, manual conflict,
+retry-wait, ACL and zero archive/retrieval events. Successful transport with
+failed page dispositions and integrated contention remain separate gates.
+Functional admission is separate; no PROD authorization.
