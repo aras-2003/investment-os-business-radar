@@ -55,7 +55,7 @@ WITH params AS MATERIALIZED (
         AND ((s.status='VERIFIED_WRITTEN' AND s.facts_written=2*s.session_count)
             OR (s.status='VERIFIED_NO_CHANGE' AND s.facts_written=0))
 ), decoded AS (
-    SELECT b.*,investment_os_internal.br_silver_eodhd_decode_close_v1(
+    SELECT b.*,investment_os_internal.br_bronze_eodhd_decode_close_v1(
         b.body,b.body_sha256,investment_os_internal.eodhd_expected_sessions_v1(
             b.provider_symbol,b.window_start,b.window_end)) data
     FROM bound b
