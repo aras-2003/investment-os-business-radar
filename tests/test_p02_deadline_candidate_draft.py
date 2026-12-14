@@ -30,15 +30,13 @@ class DeadlineCandidateTest(unittest.TestCase):
             with self.subTest(process=artifact["process"]):
                 source = (ROOT / artifact["path"]).read_text()
                 self.assertEqual(sha256(source), artifact["base_sha256"])
-                baseline, = [
+                (baseline,) = [
                     row for row in ledger["migrations"] if row["id"] == artifact["base_migration"]
                 ]
                 self.assertEqual(baseline["sha256"], artifact["base_sha256"])
                 candidate = source
                 for replacement in artifact["replacements"]:
-                    self.assertEqual(
-                        candidate.count(replacement["anchor"]), replacement["count"]
-                    )
+                    self.assertEqual(candidate.count(replacement["anchor"]), replacement["count"])
                     candidate = candidate.replace(replacement["anchor"], replacement["replacement"])
                 candidate = candidate.replace("CREATE FUNCTION ", "CREATE OR REPLACE FUNCTION ", 1)
                 self.assertEqual(sha256(candidate), artifact["candidate_sha256"])
@@ -55,4 +53,6 @@ class DeadlineCandidateTest(unittest.TestCase):
                     )
                 # Report formatted debt independently; no new profile has been admitted.
                 limit = baseline["contract"]["resource_budget"]["max_formatted_loc"]
-                self.assertLessEqual(sum(bool(line.strip()) for line in candidate.splitlines()), limit)
+                self.assertLessEqual(
+                    sum(bool(line.strip()) for line in candidate.splitlines()), limit
+                )
