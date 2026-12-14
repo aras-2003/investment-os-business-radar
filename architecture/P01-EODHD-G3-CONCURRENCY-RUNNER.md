@@ -10,8 +10,9 @@ requests, production credentials or source authority.
 
 Prerequisite: a fresh local PostgreSQL database named
 `br_p01_concurrency_test` on 127.0.0.1, with separately reviewed,
-digest-pinned G3 shared v4/v7 baseline, candidate capture scope, shared
-event/claim and ETFIQ guard, synthetic vault/net and trusted dependencies,
+digest-pinned G3 shared execution v4 and cumulative capture v8 baseline,
+shared retrieval event/claim, ETFIQ and EODHD terminal guards, canonical
+Bronze decoder, synthetic vault/net and trusted dependencies,
 the nine exact private legacy definitions and trusted Silver dependencies
 and source-local functions installed in the same order as the G3 rehearsal.
 The old parity fixture must NOT be run before this runner. Private setup
@@ -78,3 +79,27 @@ with P07. Hosted isolated concurrency setup was blocked before execution
 by the tool safety boundary; read-only residual namespace count 0.
 No source requests, PROD changes, shared runtime or policy changes.
 Independent review NOT_PERFORMED.
+
+## Canonical baseline reconciliation — 2026-12-15
+
+Exact protected main `3c5a5ea67690a7ba8eba9665bb7ffc028adefcb3`, CI
+`49420195423` 8/8 PASS, contains all three EODHD prerequisite migrations:
+`BR-B-SHARED-08`, `BR-C-EODHD-GUARD-01`, `BR-B-EODHD-DECODE-01`.
+Follow the append-only dependency ledger in order and use the exact SQL bytes
+pinned by the G3 admission manifest. Capture v7 remains a prerequisite of v8,
+not the final constraint. The old candidate capture-scope fixture is historical
+only and must not be executed as an additional migration. Its SQL predicate
+matches canonical v8 when comments are excluded.
+
+Install shared execution and retrieval schemas and their prerequisites before
+the registered terminal guards; install the canonical Bronze decoder before
+both Bronze finalization and Silver preparation. Use separately reviewed
+private legacy definitions and synthetic dependencies. Do not copy production
+data, use credentials or substitute stubs for private algorithm parity.
+
+The P01 draft was reconciled with current main without modifying any main file:
+745 existing blobs/modes preserved, 70 source-local files added, two overlaps
+identical. This is repository and baseline evidence, not execution evidence.
+The changed G3 finalizer, Silver preparation, cross-window replay and six
+actual overlap cases still require execution against the exact revised baseline.
+No live source requests, PROD changes or activation.
