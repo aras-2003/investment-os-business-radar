@@ -1,0 +1,63 @@
+# P03 — response evidence and settlement reference
+
+Status: reference fixture only, NOT_ADMITTED. No runtime or policy change.
+
+## Hosted synthetic performance rehearsal
+
+Exact decoder and projection from reviewed P03 #190, in a rollback-only TEST
+transaction. Generate unique synthetic rows, 1,000 issuer IDs and a 49-ID
+qualified scope. The body and decoded JSON are transient, not persistent.
+
+| Rows | Synthetic input bytes | Decode ms | Project ms | Candidates |
+| ---: | ---: | ---: | ---: | ---: |
+| 5307 | 535809 | 773.54 | 44.64 | 294 |
+| 10000 | 1008948 | 1423.99 | 83.51 | 490 |
+| 50000 | 5040388 | 7286.16 | 438.06 | 2450 |
+
+All source/parsed/scoped counts matched expected values. One measurement per
+size; not a production SLA, memory or storage-compression measurement. All
+temporary objects and functions were absent after rollback. Do not retain
+large decoded JSON projections or infer an unlimited raw-body budget.
+
+## Transport evidence
+
+The existing SEC worker consumes decoded HTTP text, not independently verified
+original wire bytes. The rollback-only reference fixture validates exact
+reserved request/response identity, expected dated master URL, status,
+timeout/error disposition, eligible ET date/window, timestamps and bounded
+content. Its SHA-256 basis is DECODED_HTTP_TEXT_UTF8; it claims no original
+HTTP bytes and retains no body. Verified in hosted TEST, including 16
+rejection cases, timezone/DateStyle invariance, and changed-content digest.
+These are checks on supplied values, not proof of their authority. Runtime
+admission must read the reservation and transport response from trusted
+relations; a caller must not self-attest them.
+
+## Finalizer boundaries
+
+1. Reuse existing SEC target-date selector and document queue. Preserve
+   existing publication window, bounded lookback, daily cap and retry spacing;
+   apply any stricter approved attempt cap. No additional scheduler.
+2. Lock the exact reserved execution/request and verify current source scope,
+   date, URL, response identity and authorization; no alias to BLS or ETFIQ.
+3. Compute the decoder and scoped projection before settlement. Use exact
+   qualified CIKs; preserve all 17 legacy forms.
+4. Only when exact retention rights and shared capture schema permit: append
+   deduplicated capture, then distinct retrieval event, then existing scoped
+   index check; independently read back counts and identity. Mark execution
+   terminal last, within the same transaction. On failure roll back the
+   successful-publication path, retain only permitted failure evidence, leave
+   the target date eligible subject to existing caps.
+5. Replay must match capture/event/queue identity and avoid duplicate records.
+   Different attempts remain distinct. Concurrent calls and actual target
+   schema must be tested before runtime admission.
+
+The current shared retrieval event requires an actual capture FK. Do not
+invent a capture ID or store a substitute body to satisfy the FK. The
+metadata sweep authorization is not proof of full raw-index retention rights.
+Reconcile the exact approved transport/retention profile, shared execution
+shape and resource budget before adding any shared migration. A source
+occurrence for an event-metadata scan must not be misrepresented as a dated
+financial-indicator publication.
+
+Independent review NOT_PERFORMED. No provider fetch, permission change,
+application migration, durable TEST or PROD deployment in this reference PR.
