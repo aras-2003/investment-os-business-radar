@@ -1,0 +1,177 @@
+{
+  "status": "DRAFT_REV3_TEST_ONLY_NOT_ADMITTED",
+  "references": [
+    "#218",
+    "#96",
+    "#216"
+  ],
+  "policy": {
+    "hard_deadline_seconds": 600,
+    "missing_response_or_no_eligible_target_cutoff_seconds": 240,
+    "success_settlement_reserve_seconds": 60,
+    "max_local_race_rereads": 1,
+    "http_requests_added": 0,
+    "existing_schedule_unchanged": true
+  },
+  "rendering": "Verify base_sha256 on exact registered bytes, require each literal anchor count, apply replacements in order, change the first CREATE FUNCTION to CREATE OR REPLACE FUNCTION, verify candidate_sha256. This is a rollback-only candidate, not an admitted migration.",
+  "artifacts": [
+    {
+      "process": "C.ETFIQ.PREPARE.001",
+      "path": "business-radar/control-plane/orchestration/prepare_etfiq_response_v1.sql",
+      "replacements": [
+        {
+          "anchor": "    IF l.dispatched_at IS NULL OR l.slot_at>l.dispatched_at OR l.dispatched_at>stamp\n        OR jsonb_typeof(l.requests) IS DISTINCT FROM 'array'\n        OR jsonb_array_length(l.requests) NOT BETWEEN 1 AND 4\n        OR coalesce(cardinality(l.due_ids),0) NOT BETWEEN 1 AND 512\n        OR array_position(l.due_ids,NULL) IS NOT NULL\n        OR (SELECT count(DISTINCT id) FROM unnest(l.due_ids) id)<>cardinality(l.due_ids)\n        OR (l.original_due_ids IS NOT NULL AND l.original_due_ids IS DISTINCT FROM l.due_ids)\n    THEN RAISE EXCEPTION 'ETFIQ_TRANSPORT_DISPATCH'; END IF;\n    IF EXISTS (\n        SELECT 1 FROM jsonb_array_elements(l.requests) j\n        WHERE jsonb_typeof(j) IS DISTINCT FROM 'object'\n            OR coalesce(j->>'request_id','') !~ '^[1-9][0-9]*$'\n            OR j->>'url' IS DISTINCT FROM CASE j->>'kind'\n                WHEN 'SECTOR' THEN 'https://etfiq.com/markets/sectors/'\n                WHEN 'VOO' THEN 'https://etfiq.com/markets/'\n                WHEN 'RSP' THEN 'https://etfiq.com/funds/rsp/technical/'\n                WHEN 'SPY' THEN 'https://etfiq.com/funds/spy/technical/' END\n            OR j->>'kind' IS NULL OR j->>'kind' NOT IN ('SECTOR','VOO','RSP','SPY')\n    ) OR (SELECT count(DISTINCT j->>'kind') FROM jsonb_array_elements(l.requests) j)\n        <>jsonb_array_length(l.requests)\n        OR (SELECT count(DISTINCT j->>'request_id') FROM jsonb_array_elements(l.requests) j)\n        <>jsonb_array_length(l.requests)\n    THEN RAISE EXCEPTION 'ETFIQ_TRANSPORT_REQUESTS'; END IF;\n    SELECT j INTO STRICT req FROM jsonb_array_elements(l.requests) j\n    WHERE (j->>'request_id')::bigint=p_request_id;\n",
+          "replacement": "    req:=investment_os_internal.br_etfiq_validate_request_manifest_v1(\n        l.dispatched_at,l.slot_at,stamp,l.requests,l.due_ids,l.original_due_ids,p_request_id);\n",
+          "count": 1
+        },
+        {
+          "anchor": "stamp>l.dispatched_at+interval '10 minutes'",
+          "replacement": "stamp>=l.dispatched_at+interval '9 minutes'",
+          "count": 2
+        },
+        {
+          "anchor": "RETURN jsonb_build_object('status','PENDING','request_id',p_request_id);",
+          "replacement": "RETURN jsonb_build_object('status',CASE WHEN clock_timestamp()>=l.dispatched_at+interval '4 minutes'\n            THEN 'RESPONSE_EXPIRED' ELSE 'PENDING' END,'request_id',p_request_id);",
+          "count": 1
+        },
+        {
+          "anchor": "RETURN jsonb_build_object('status','NO_ELIGIBLE_TARGETS','request_id',p_request_id);",
+          "replacement": "RETURN jsonb_build_object('status',CASE WHEN clock_timestamp()>=l.dispatched_at+interval '4 minutes'\n            THEN 'RESPONSE_EXPIRED' ELSE 'NO_ELIGIBLE_TARGETS' END,'request_id',p_request_id);",
+          "count": 1
+        }
+      ],
+      "base_migration": "BR-C-ETFIQ-PREPARE-01",
+      "base_sha256": "b6119a4e3f15360c7f37ff60ab1b8a95c7325904df985f78b2d01a5fec4258da",
+      "candidate_sha256": "6b4849c8077b8ab170915a1592b119945c819f1be8dda454b665cc8b6895a2b1"
+    },
+    {
+      "process": "C.ETFIQ.PAGEFINAL.001",
+      "path": "business-radar/control-plane/orchestration/finalize_etfiq_page_v1.sql",
+      "replacements": [
+        {
+          "anchor": "    expected int;\n",
+          "replacement": "    expected int;\n    completed_at timestamptz;\n",
+          "count": 1
+        },
+        {
+          "anchor": "    WHERE execution_id=p_execution_id;\n    RETURN outcome",
+          "replacement": "    WHERE execution_id=p_execution_id\n    RETURNING finished_at INTO STRICT completed_at;\n    IF completed_at>=e.expires_at-interval '1 minute' THEN\n        RAISE EXCEPTION USING ERRCODE='P0201', MESSAGE='ETFIQ_PAGE_SETTLEMENT_RESERVE';\n    END IF;\n    RETURN outcome",
+          "count": 1
+        },
+        {
+          "anchor": "'capture_id',response->>'capture_id','state','SUCCEEDED');\nEND;",
+          "replacement": "'capture_id',response->>'capture_id','state','SUCCEEDED');\nEXCEPTION WHEN SQLSTATE 'P0201' THEN\n    -- Subtransaction rolls back capture, event, facts and success receipts.\n    RETURN jsonb_build_object('status','NOT_FINALIZED','execution_id',p_execution_id,\n        'transport_status','RESPONSE_EXPIRED');\nEND;",
+          "count": 1
+        }
+      ],
+      "base_migration": "BR-C-ETFIQ-PAGEFINAL-01",
+      "base_sha256": "ab75173796bf6d4ddbdf2224c701725984cc0d162a8f5a18a7f754ee457ae2ec",
+      "candidate_sha256": "f3b6bf84287ae88432fddac4cdf9030b6665133f9875341957b30dd2e14fb101"
+    },
+    {
+      "process": "C.ETFIQ.FAILFINAL.001",
+      "path": "business-radar/control-plane/orchestration/finalize_etfiq_transport_failure_v1.sql",
+      "replacements": [
+        {
+          "anchor": "    response:=investment_os_internal.br_bronze_etfiq_capture_reserved_v1(p_execution_id);\n    terminal_reason:=response->>'status';",
+          "replacement": "    PERFORM investment_os_internal.br_etfiq_batch_scope_v1(e.etfiq_dispatch_key);\n    IF EXISTS(SELECT 1 FROM investment_os_internal.br_bronze_retrieval_event_v1 WHERE execution_id=p_execution_id)\n    THEN RAISE EXCEPTION 'ETFIQ_TRANSPORT_NOT_FAILURE'; END IF;\n    response:=investment_os_internal.br_bronze_etfiq_prepare_response_v1(e.etfiq_dispatch_key,e.request_id);\n    terminal_reason:=response->>'status';\n    IF terminal_reason='PREPARED' THEN\n        -- A response may have arrived after the first page read. Never fabricate a failure.\n        RETURN jsonb_build_object('status','NOT_FINALIZED','transport_status','RESPONSE_READY');\n    END IF;",
+          "count": 1
+        }
+      ],
+      "base_migration": "BR-C-ETFIQ-FAILFINAL-01",
+      "base_sha256": "076810fe0253b4eaaa8680b2ed1685a4b28ea1f990e6d431404c757ccff8249f",
+      "candidate_sha256": "9608e84ee7510a97d66c26fc432a246b30d81cdeefa06625d601251d22e387a6"
+    },
+    {
+      "process": "C.ETFIQ.ROUTE.001",
+      "path": "business-radar/control-plane/orchestration/process_etfiq_batch_v1.sql",
+      "replacements": [
+        {
+          "anchor": "            result:=investment_os_internal.br_control_finalize_etfiq_transport_failure_v1(e.execution_id);\n        END IF;",
+          "replacement": "            result:=investment_os_internal.br_control_finalize_etfiq_transport_failure_v1(e.execution_id);\n        END IF;\n        IF result->>'transport_status'='RESPONSE_READY' THEN\n            -- At most one local re-read, never another HTTP request.\n            result:=investment_os_internal.br_control_finalize_etfiq_page_v1(e.execution_id);\n            IF result->>'status'='NOT_FINALIZED' AND result->>'transport_status' IN\n                ('RESPONSE_EXPIRED','RESPONSE_INVALID','ADAPTER_REJECTED') THEN\n                result:=investment_os_internal.br_control_finalize_etfiq_transport_failure_v1(e.execution_id);\n            END IF;\n        END IF;",
+          "count": 1
+        },
+        {
+          "anchor": "NOT IN ('PENDING','NO_ELIGIBLE_TARGETS')",
+          "replacement": "NOT IN ('PENDING','NO_ELIGIBLE_TARGETS','RESPONSE_READY')",
+          "count": 1
+        }
+      ],
+      "base_migration": "BR-C-ETFIQ-ROUTE-01",
+      "base_sha256": "024006fe26b13d2d988b7d7c59f33771e77567ba3d221ed17ca013a55271043a",
+      "candidate_sha256": "c37fc8343638faa64cbb91c8fb12762fe71e97b6646513531d0a3308e3747988"
+    },
+    {
+      "process": "C.ETFIQ.MONITOR.001",
+      "path": "business-radar/control-plane/audit/etfiq_monitor_evidence_v1.sql",
+      "replacements": [
+        {
+          "anchor": "    receipts jsonb;\n",
+          "replacement": "    receipts jsonb;\n    l record;\n",
+          "count": 1
+        },
+        {
+          "anchor": "    proof:=investment_os_internal.br_etfiq_batch_audit_v1(p_run_key,p_as_of);",
+          "replacement": "    proof:=investment_os_internal.br_etfiq_batch_audit_v1(p_run_key,p_as_of);\n    SELECT dispatched_at,receipt_finalized_at INTO STRICT l FROM radar_runtime.etfiq_fetch_log\n    WHERE run_key=p_run_key AND mode='DUE';\n    IF (l.receipt_finalized_at IS NULL AND p_as_of>=l.dispatched_at+interval '10 minutes')\n        OR l.receipt_finalized_at>l.dispatched_at+interval '10 minutes' THEN\n        RETURN jsonb_build_object('status','EVIDENCE_GAP','reason','DEADLINE_BREACH',\n            'run_key',p_run_key,'receipt_ids','[]'::jsonb,'binding_status',proof->>'status',\n            'deadline_at',l.dispatched_at+interval '10 minutes');\n    END IF;",
+          "count": 1
+        }
+      ],
+      "base_migration": "BR-C-ETFIQ-MONITOR-01",
+      "base_sha256": "39f4f28d8ba4b641972b3ff3e78e52c3a74753cc26eac6652acd26c7f702c03e",
+      "candidate_sha256": "04199f7e9fb99ba2370a517b542ba92f2377140e620b23332a8089c66a53c63b"
+    }
+  ],
+  "validation": {
+    "prior_rev1_single_page_scenarios": "7/7 PASS",
+    "prior_rev1_full_batch": "5/5 PASS",
+    "prior_rev1_race_injection": "2/2 PASS",
+    "prior_rev1_ci_actual_overlap": "4/4 PASS",
+    "rev2_exact_static": "nesting PASS 5/5; formatted prepare LOC 190 > 150 FAIL",
+    "rev3_exact_static": "OPEN",
+    "rev3_regression": "OPEN",
+    "rev3_ci": "OPEN",
+    "immutable_registered_successor_and_ci": "OPEN",
+    "durable_test": "OPEN",
+    "hard_wall_clock_sla": "NOT_PROVEN",
+    "release_authorization": "NONE"
+  },
+  "limitations": [
+    "The 240s cutoff is an internal no-response/no-authority settlement policy, not the vendor HTTP timeout. Available valid responses may still be accepted until 540s.",
+    "A delayed or absent scheduler invocation cannot be guaranteed to settle by 600s; the candidate explicitly reports a breach, never hides it.",
+    "A second local prepare is not another provider request. Need to qualify the response-arrival race and revised upper resource bound.",
+    "No registered source, contract, historical migration, scheduler, access right, Gold or production change."
+  ],
+  "revision": {
+    "prior_revision": 2,
+    "prior_prepare_sha256": "302bd095a5ae2e72568a806a8f8b65df93aff30d0ecc2a165cb2c3c1cebf5ace",
+    "change": "Extract pure explicit-time request manifest validation into one reusable atom; preserve all existing validation and error classes; no new transport or runtime authority. Enforce actual formatted LOC <=150 (or <=100 for new atom)."
+  },
+  "proposed_resource_budget": {
+    "basis": "Conservative upper accounting relative to v1 route declared bounds; not a measured guarantee; resource qualification pending.",
+    "original_route_relation_reads": 28000,
+    "additional_page_failure_pairs_max": 4,
+    "additional_pair_reads": 5300,
+    "proposed_route_relation_reads": 49200,
+    "original_route_writes": 514,
+    "additional_pair_attempted_writes": 169,
+    "proposed_route_attempted_writes": 1190,
+    "network_calls": 0,
+    "maximum_local_prepare_invocations_per_page": 4,
+    "maximum_pages": 4
+  },
+  "additional_artifacts": [
+    {
+      "process": "C.ETFIQ.MANIFEST.001",
+      "implementation": "investment_os_internal.br_etfiq_validate_request_manifest_v1",
+      "class": "atomic",
+      "sha256": "27e20bc380ac3fcd22bb1f833dd0c031dbd42d79ba5f22585366ea78b53cf1b4",
+      "sql": "-- Pure validation of a reserved ETFIQ dispatch manifest and request identity.\nCREATE FUNCTION investment_os_internal.br_etfiq_validate_request_manifest_v1(\n    p_dispatched_at timestamptz,p_slot_at timestamptz,p_as_of timestamptz,\n    p_requests jsonb,p_due_ids bigint[],p_original_due_ids bigint[],p_request_id bigint\n) RETURNS jsonb\nLANGUAGE plpgsql IMMUTABLE SECURITY INVOKER SET search_path=''\nSET DateStyle='ISO, YMD' SET TimeZone='UTC'\nAS $function$\nDECLARE\n    req jsonb;\nBEGIN\n    IF p_as_of IS NULL OR NOT isfinite(p_as_of) OR p_request_id IS NULL OR p_request_id<=0\n    THEN RAISE EXCEPTION 'ETFIQ_TRANSPORT_INPUT'; END IF;\n    IF p_dispatched_at IS NULL OR p_slot_at>p_dispatched_at OR p_dispatched_at>p_as_of\n        OR jsonb_typeof(p_requests) IS DISTINCT FROM 'array'\n        OR jsonb_array_length(p_requests) NOT BETWEEN 1 AND 4\n        OR coalesce(cardinality(p_due_ids),0) NOT BETWEEN 1 AND 512\n        OR array_position(p_due_ids,NULL) IS NOT NULL\n        OR (SELECT count(DISTINCT id) FROM unnest(p_due_ids) id)<>cardinality(p_due_ids)\n        OR (p_original_due_ids IS NOT NULL AND p_original_due_ids IS DISTINCT FROM p_due_ids)\n    THEN RAISE EXCEPTION 'ETFIQ_TRANSPORT_DISPATCH'; END IF;\n    IF EXISTS (\n        SELECT 1 FROM jsonb_array_elements(p_requests) j\n        WHERE jsonb_typeof(j) IS DISTINCT FROM 'object'\n            OR coalesce(j->>'request_id','') !~ '^[1-9][0-9]*$'\n            OR j->>'url' IS DISTINCT FROM CASE j->>'kind'\n                WHEN 'SECTOR' THEN 'https://etfiq.com/markets/sectors/'\n                WHEN 'VOO' THEN 'https://etfiq.com/markets/'\n                WHEN 'RSP' THEN 'https://etfiq.com/funds/rsp/technical/'\n                WHEN 'SPY' THEN 'https://etfiq.com/funds/spy/technical/' END\n            OR j->>'kind' IS NULL OR j->>'kind' NOT IN ('SECTOR','VOO','RSP','SPY')\n    ) OR (SELECT count(DISTINCT j->>'kind') FROM jsonb_array_elements(p_requests) j)\n        <>jsonb_array_length(p_requests)\n        OR (SELECT count(DISTINCT j->>'request_id') FROM jsonb_array_elements(p_requests) j)\n        <>jsonb_array_length(p_requests)\n    THEN RAISE EXCEPTION 'ETFIQ_TRANSPORT_REQUESTS'; END IF;\n    SELECT j INTO STRICT req FROM jsonb_array_elements(p_requests) j\n    WHERE (j->>'request_id')::bigint=p_request_id;\n    RETURN req;\nEND;\n$function$;\nREVOKE ALL ON FUNCTION investment_os_internal.br_etfiq_validate_request_manifest_v1(\n    timestamptz,timestamptz,timestamptz,jsonb,bigint[],bigint[],bigint)\n    FROM PUBLIC, anon, authenticated, service_role;\n",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0
+      }
+    }
+  ]
+}
