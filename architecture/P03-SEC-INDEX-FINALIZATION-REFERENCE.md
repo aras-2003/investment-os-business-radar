@@ -1,6 +1,6 @@
 # P03 — response evidence and settlement reference
 
-Status: reference fixture only, NOT_ADMITTED. No runtime or policy change.
+Status: resource and settlement evidence only, NOT_ADMITTED. No runtime or policy change.
 
 ## Hosted synthetic performance rehearsal
 
@@ -22,13 +22,13 @@ large decoded JSON projections or infer an unlimited raw-body budget.
 ## Transport evidence
 
 The existing SEC worker consumes decoded HTTP text, not independently verified
-original wire bytes. The rollback-only reference fixture validates exact
+original wire bytes. The independent rollback-only reference fixture validates exact
 reserved request/response identity, expected dated master URL, status,
 timeout/error disposition, eligible ET date/window, timestamps and bounded
 content. Its SHA-256 basis is DECODED_HTTP_TEXT_UTF8; it claims no original
 HTTP bytes and retains no body. Verified in hosted TEST, including 16
 rejection cases, timezone/DateStyle invariance, and changed-content digest.
-These are checks on supplied values, not proof of their authority. Runtime
+The independently executed reference fixture remains traceable at commit d7822fb70d0e7976ab27b99ae8b5b106748cb19d. Its duplicate file is removed from this PR: #197 is the single response-proof candidate, with broader classification coverage. These are checks on supplied values, not proof of their authority. Runtime
 admission must read the reservation and transport response from trusted
 relations; a caller must not self-attest them.
 
