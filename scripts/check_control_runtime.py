@@ -92,7 +92,7 @@ PROFILES = {
             "network_calls": 0,
         },
         "test": "tests/fixtures/p02_page_receipt_contract.sql",
-        "test_sha256": "31f2b556429873271ad8b79659cd31c2ff012d29cc911dd54ab5a5f78111ef91",
+        "test_sha256": "8ad6db11a1a2dd65b372769b75ca4cfa5e476f353b614fa3129974e688fc5a97",
         "dependency_fixture": "tests/fixtures/p02_page_receipt_dependencies.sql",
         "dependency_fixture_sha256": "5e056000ef13fb170fa8b055f5a04131a0b5d9121bd7d68d6512e154c3b4c914",
         "sha256": "723080c3ff715d97fe78d6dfbeaae89e190df83a37544381effe37e76710efa6",
