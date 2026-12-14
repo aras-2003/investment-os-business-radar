@@ -5004,7 +5004,7 @@
           "network_calls": 0
         },
         "test": "tests/fixtures/p02_transport_failure_finalizer_parity.sql",
-        "test_sha256": "df58ece5a4be2ec5ca51a339c60a3b0ab78170e09224e20ec64d11a73824d92d",
+        "test_sha256": "0c6cdb1a4948db8e9a72843ddacfe2dfa0476bcea96178f5f4577e459802610b",
         "dependency_fixture": "tests/fixtures/p02_page_finalizer_dependencies.sql",
         "dependency_fixture_sha256": "17eb0c791fdf52bf4cbaf0fd9b12aee8f1b0a059d0854f3eddf410f81b31cd63",
         "version": "1.0.0",

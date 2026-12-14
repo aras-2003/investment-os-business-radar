@@ -84,19 +84,19 @@ BEGIN
             outcome:=pg_temp.br_control_finalize_etfiq_transport_failure_v1(eid);
             IF outcome->>'status' IS DISTINCT FROM 'FINALIZED_FAILURE'
                 OR outcome->>'reason' IS DISTINCT FROM reason
-                OR (outcome->>'receipts')::int IS DISTINCT FROM CASE WHEN scenario>=4 THEN 0 ELSE 1 END
+                OR (outcome->>'receipts')::int IS DISTINCT FROM (CASE WHEN scenario>=4 THEN 0 ELSE 1 END)
                 OR NOT EXISTS(SELECT 1 FROM pg_temp.br_control_execution_v1
                     WHERE execution_id=eid AND state='FAILED' AND result_ref IS NULL)
             THEN RAISE EXCEPTION 'FAILURE_TERMINAL %',outcome; END IF;
             IF scenario<=3 AND NOT EXISTS(SELECT 1 FROM decision_radar_ingestion_receipts
                 WHERE run_key='AUTO-ETFIQ-PAGE-'||eid AND status='FAILED'
                     AND notes->'target_occurrence_ids'='[7]'::jsonb
-                    AND notes->>'reason'=CASE WHEN scenario=2 THEN 'INVALID_SCHEMA' ELSE 'SOURCE_UNAVAILABLE' END
+                    AND notes->>'reason'=(CASE WHEN scenario=2 THEN 'INVALID_SCHEMA' ELSE 'SOURCE_UNAVAILABLE' END)
                     AND pg_temp.br_etfiq_page_transport_proof_v1(receipt_id,clock_timestamp())
                     AND NOT (notes->'worker_evidence' ?| ARRAY['capture_id','response_sha256']))
             THEN RAISE EXCEPTION 'FAILURE_RECEIPT_PROOF'; END IF;
             IF pg_temp.br_control_finalize_etfiq_transport_failure_v1(eid)->>'status'<>'ALREADY_TERMINAL'
-                OR (SELECT count(*) FROM decision_radar_ingestion_receipts)<>CASE WHEN scenario>=4 THEN 0 ELSE 1 END
+                OR (SELECT count(*) FROM decision_radar_ingestion_receipts)<>(CASE WHEN scenario>=4 THEN 0 ELSE 1 END)
                 OR EXISTS(SELECT 1 FROM pg_temp.br_bronze_capture_v1)
                 OR EXISTS(SELECT 1 FROM pg_temp.br_bronze_retrieval_event_v1)
                 OR EXISTS(SELECT 1 FROM market_observations)
