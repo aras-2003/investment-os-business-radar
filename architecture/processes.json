@@ -2386,6 +2386,118 @@
       "test_profile": "eodhd_terminal_guard_schema_v1"
     },
     {
+      "id": "G.DOL.HISTORY.001",
+      "layer": "gold",
+      "type": "TRANSFORM",
+      "class": "domain",
+      "purpose": "Read historical initial-claims trend context using qualified DOL Silver facts and capture metadata only.",
+      "algorithm": "Use finite explicit cutoff; require publication and acquisition at or before cutoff; choose unique newest eligible edition per weekly date, then calculate 100*(current MA4/exact 28-day earlier MA4-1). Missing or ambiguous edition yields unavailable value; no imputation, canonical publication or MSS.",
+      "version": "1.0.0",
+      "depends_on": [
+        "S.DOL.HISTORY.001",
+        "B.SHARED.CAPTURE.001"
+      ],
+      "source": "business-radar/gold/decision-radar/dr01/dol_history_context_v1.sql",
+      "implementation": "investment_os_internal.br_gold_dol_history_context_v1",
+      "input_contract": {
+        "as_of": "Finite explicit timestamptz; invalid cutoff returns no rows.",
+        "silver": "Qualified DOL history editions; immutable capture metadata required for acquisition cutoff and lineage only."
+      },
+      "output_contract": {
+        "metrics": "One row per eligible observation date; metric_code, percent change or unavailable status, both MA4 inputs, lineage, explicit as_of and false PIT/MSS flags."
+      },
+      "scope": "Historical noncanonical trend context only; not live model input, PIT backtest or archival recomputation.",
+      "trigger": "Private on-demand consumer after protected installation; no scheduled work.",
+      "side_effects": [],
+      "lineage": "Both selected Silver dates/values and Bronze capture UUID, SHA256, publication and retrieval timestamps; ambiguous or missing inputs are explicit.",
+      "idempotency": "Same retained editions and finite cutoff yield same result; no writes.",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 2,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/dol_history_gold_candidate.sql",
+      "test_sha256": "ea8845ab5a97041260d49741963ded2231de474ea2d358f787783502772c4c56",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Read only; creation and ACL revocation in one reviewed transaction, isolated rollback qualification.",
+      "test_profile": "bounded_dol_gold_history_context_v1"
+    },
+    {
+      "id": "S.ETFIQ.FACTMATCH.001",
+      "version": "1.0.0",
+      "layer": "silver",
+      "type": "TRANSFORM",
+      "class": "atomic",
+      "purpose": "Compare one existing canonical ETFIQ fact to one exact dated authorized projection.",
+      "algorithm": "Require finite typed cutoff and explicit ISO retrieval timestamp with offset. Compare code, vintage, numeric value, source identity, verification and metadata excluding legacy capture method/batch. Reject missing or implicit timestamps; invalid calendar date fails closed.",
+      "depends_on": [],
+      "source": "business-radar/silver/etfiq/fact_matches_v1.sql",
+      "implementation": "investment_os_internal.br_silver_etfiq_fact_matches_v1",
+      "input_contract": {
+        "fact": "One canonical fact JSON object with explicit retrieval timestamp.",
+        "projection": "One exact projected observation JSON object.",
+        "event_at": "Explicit finite timestamptz cutoff."
+      },
+      "output_contract": {
+        "type": "boolean",
+        "fields": "True only for exact fact identity available by cutoff."
+      },
+      "scope": "One ETFIQ fact or bound target. No database access, writes, network, grants or activation.",
+      "trigger": "Future trusted source-local writer; pilot not connected.",
+      "side_effects": [],
+      "lineage": "Preserve explicit caller-provided identity; not independent transport or authority proof.",
+      "idempotency": "Deterministic for identical validated input.",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/etfiq_fact_match_time_contract.sql",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "No writes; caller owns authorization, locking and transaction.",
+      "test_profile": "pure_jsonb_batch_v1",
+      "dependency_calls": {}
+    },
+    {
+      "id": "S.ETFIQ.RECEIPTNOTES.001",
+      "version": "1.0.0",
+      "layer": "silver",
+      "type": "TRANSFORM",
+      "class": "atomic",
+      "purpose": "Construct deterministic notes for one trusted bound ETFIQ target.",
+      "algorithm": "Map explicit execution and target identity, lineage, expected and observed dates, reason and optional matched fact ID to one receipt metadata object; no external access or authority check.",
+      "depends_on": [],
+      "source": "business-radar/silver/etfiq/receipt_notes_v1.sql",
+      "implementation": "investment_os_internal.br_silver_etfiq_receipt_notes_v1",
+      "input_contract": {
+        "execution_id": "Trusted caller execution UUID.",
+        "bound": "One validated occurrence disposition including lineage.",
+        "matched_id": "Nullable existing fact ID."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "Execution, lineage, release reference, target identity, observed date, reason, matched existing IDs and limitation."
+      },
+      "scope": "One ETFIQ fact or bound target. No database access, writes, network, grants or activation.",
+      "trigger": "Future trusted source-local writer; pilot not connected.",
+      "side_effects": [],
+      "lineage": "Preserve explicit caller-provided identity; not independent transport or authority proof.",
+      "idempotency": "Deterministic for identical validated input.",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/etfiq_receipt_notes_parity.sql",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "No writes; caller owns authorization, locking and transaction.",
+      "test_profile": "pure_jsonb_batch_v1",
+      "dependency_calls": {}
+    },
+    {
       "id": "S.ETFIQ.EVENTBIND.001",
       "version": "1.0.0",
       "layer": "silver",
