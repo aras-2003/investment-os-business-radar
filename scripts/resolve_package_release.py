@@ -150,6 +150,10 @@ def resolve(repo, commit, package):
         from scripts.treasury_finalizer_v3_release import candidate_digest
 
         return run_id, "", candidate_digest(commit), ""
+    if package == "TREASURY_TICK_V5_ACTIVATION":
+        from scripts.treasury_tick_v5_release import candidate_digest
+
+        return run_id, "", candidate_digest(commit), ""
     if package == "TREASURY_H15":
         from scripts.treasury_h15_release import candidate_digest
 
