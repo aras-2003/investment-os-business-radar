@@ -3959,6 +3959,54 @@
       }
     },
     {
+      "id": "BR-B-SHARED-08",
+      "process_id": "B.SHARED.CAPTURE.001",
+      "version": "8.0.0",
+      "path": "business-radar/bronze/shared/capture_schema_v8.sql",
+      "sha256": "88f12068ebb67f2c6eec1f04494e2fa1a1e7f2e631ea6e5ba36549e4bc575d84",
+      "depends_on": [
+        "BR-B-SHARED-07"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; later reviewed corrective migration through protected main only. Preserve existing captures; no production authorization.",
+      "test": "tests/fixtures/eodhd_scope_v8_parity.sql",
+      "contract": {
+        "id": "B.SHARED.CAPTURE.001",
+        "layer": "bronze",
+        "type": "SCHEMA",
+        "class": "domain",
+        "purpose": "Preserve all admitted Bronze storage profiles and allow only eight exact EODHD current listings.",
+        "algorithm": "Replace only capture_source_scope with the exact union of v7 and the bounded current EODHD URL, UTC window, media, parser, finite time and original-byte predicates.",
+        "version": "8.0.0",
+        "depends_on": [],
+        "source": "business-radar/bronze/shared/capture_schema_v8.sql",
+        "implementation": "investment_os_internal.br_bronze_capture_v1",
+        "input_contract": {
+          "schema": "Exact v7 shared capture catalog and managed roles."
+        },
+        "output_contract": {
+          "relation": "Same private table with eleven bounded storage profiles; eight exact EODHD current listing URL shapes."
+        },
+        "scope": "TEST-only cumulative storage shape; private source authority, trusted transport, runtime grants and first cutover remain separate. No dispatch or scheduler.",
+        "trigger": "Reviewed TEST migration only; production requires separate protected in-place upgrade.",
+        "side_effects": [
+          "extend_capture_scope"
+        ],
+        "lineage": "Generated body SHA256 and original capture URL/time; distinct trusted retrieval events bind individual requests.",
+        "idempotency": "Versioned successor to exact v7; apply once after target catalog verification.",
+        "resource_budget": {
+          "max_formatted_loc": 115,
+          "relation_reads": 0,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/eodhd_scope_v8_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Atomic constraint replacement, tested rollback; no runtime grants; preserve existing captures.",
+        "test_profile": "bronze_capture_schema_scope_v8"
+      }
+    },
+    {
       "id": "BR-C-ETFIQ-FAILURE-01",
       "process_id": "C.ETFIQ.FAILURE.001",
       "version": "1.0.0",
