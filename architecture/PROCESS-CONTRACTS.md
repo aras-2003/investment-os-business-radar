@@ -425,6 +425,25 @@ Read budget is a conservative envelope, not a measured latency claim.
 Separate functional TEST admission and actual routing qualification required;
 no first activation authorization. Independent review NOT_PERFORMED.
 
+## P02 ETFIQ event binding read qualification (TEST only)
+
+Qualify the exact private read-only event binder, not a generic writer.
+It accepts one execution, a finite caller cutoff and up to 512 validated
+candidate occurrences; reads the actual event/capture/execution and existing
+computed reader. Uses admitted pure projection and binding dependencies.
+Returns at most 55 dispositions for one sector page; select exact vintage
+before newer/older alternatives; missing family is explicit INVALID_SCHEMA
+with no projected fact. Caller remains responsible for target authority,
+trusted response acquisition, page scope and locking.
+
+Pin exact source and fixture hashes. Reuse existing schema runner and
+real cumulative v7 capture/v4 execution plus retrieval and terminal guard.
+Install exact prior pure dependencies, exercise full/price-only/flow-only
+capture with 59 candidates, 55 dispositions, replay, cutoff before event
+and terminal completion, private ACL and cleanup. No HTTP, canonical writes,
+permission or route changes. Functional admission is a separate append-only
+registry/ledger PR. Federated scoped promotion, no production authority.
+
 ## P02 ETFIQ receipt verifier qualification (TEST only)
 
 Qualify the exact private read-only verifier, not the writer or a generic
