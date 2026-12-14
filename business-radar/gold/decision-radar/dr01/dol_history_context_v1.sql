@@ -47,18 +47,19 @@ AS $function$
     ), unique_editions AS (
         SELECT * FROM latest WHERE edition_count = 1
     )
-    SELECT a.observation_date, 'claims_ma4_change4w'::text,
+    SELECT d.observation_date, 'claims_ma4_change4w'::text,
         100 * (a.observed_value::numeric / nullif(b.observed_value, 0) - 1),
         'PERCENT'::text,
-        CASE WHEN b.capture_id IS NOT NULL THEN 'AVAILABLE_HISTORY_NONCANONICAL'
+        CASE WHEN a.capture_id IS NULL THEN 'AMBIGUOUS_CURRENT_EDITION'
+            WHEN b.capture_id IS NOT NULL THEN 'AVAILABLE_HISTORY_NONCANONICAL'
             ELSE 'NO_UNIQUE_EXACT_28_DAY_COMPARATOR' END,
         a.observed_value, b.observed_value,
         pg_catalog.jsonb_build_object(
-            'current', pg_catalog.jsonb_build_object(
+            'current', CASE WHEN a.capture_id IS NOT NULL THEN pg_catalog.jsonb_build_object(
                 'date', a.observation_date, 'value', a.observed_value,
                 'capture_id', a.capture_id, 'sha256', a.body_sha256,
                 'published_at', a.published_at, 'retrieved_at', a.retrieved_at
-            ),
+            ) ELSE NULL END,
             'previous', CASE WHEN b.capture_id IS NOT NULL THEN
                 pg_catalog.jsonb_build_object(
                     'date', b.observation_date, 'value', b.observed_value,
@@ -67,10 +68,10 @@ AS $function$
                 ) ELSE NULL END
         ),
         p_as_of, false, false
-    FROM unique_editions AS a
-    LEFT JOIN unique_editions AS b
-        ON b.observation_date = a.observation_date - 28
-    ORDER BY a.observation_date;
+    FROM (SELECT DISTINCT observation_date FROM eligible) AS d
+    LEFT JOIN unique_editions AS a ON a.observation_date = d.observation_date
+    LEFT JOIN unique_editions AS b ON b.observation_date = d.observation_date - 28
+    ORDER BY d.observation_date;
 $function$;
 REVOKE ALL ON FUNCTION investment_os_internal.br_gold_dol_history_context_v1(timestamptz)
     FROM PUBLIC, anon, authenticated, service_role;
