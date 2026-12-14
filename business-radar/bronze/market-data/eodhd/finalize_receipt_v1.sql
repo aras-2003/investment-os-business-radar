@@ -39,7 +39,13 @@ BEGIN
             JOIN investment_os_internal.br_bronze_capture_v1 b ON b.capture_id=e.capture_id
             WHERE e.execution_id=a.execution_id AND e.control_request_id=a.request_id
                 AND e.capture_id=a.result_ref AND e.response_hash_basis='ORIGINAL_HTTP_BYTES'
-                AND b.source_profile='EODHD_CURRENT_EOD_V1' AND b.source_url=url
+                AND b.source_profile='EODHD_CURRENT_EOD_V1'
+                AND b.source_url='https://eodhd.com/api/eod/'||sym
+                    ||'?from='||to_char((b.retrieved_at AT TIME ZONE 'UTC')::date-365,'YYYY-MM-DD')
+                    ||'&to='||to_char((b.retrieved_at AT TIME ZONE 'UTC')::date-1,'YYYY-MM-DD')
+                    ||'&period=d&order=a&fmt=json'
+                AND b.media_type='application/json' AND b.parser_version='1.0.0'
+                AND (e.retrieved_at AT TIME ZONE 'UTC')::date=target+1
                 AND e.response_sha256=b.body_sha256 AND b.body_sha256=encode(sha256(b.body),'hex')
                 AND e.retrieved_at BETWEEN a.claimed_at AND least(a.expires_at,a.finished_at)
                 AND b.retrieved_at<=e.retrieved_at AND b.recorded_at<=e.recorded_at
@@ -117,10 +123,15 @@ BEGIN
                 (source_profile,source_url,retrieved_at,recorded_at,media_type,parser_version,body)
             VALUES('EODHD_CURRENT_EOD_V1',url,acquired,clock_timestamp(),'application/json','1.0.0',bytes)
             ON CONFLICT(source_profile,body_sha256) DO NOTHING;
-            SELECT capture_id INTO STRICT saved_id FROM investment_os_internal.br_bronze_capture_v1
-            WHERE source_profile='EODHD_CURRENT_EOD_V1' AND source_url=url
-                AND body_sha256=encode(sha256(bytes),'hex') AND body=bytes
-                AND media_type='application/json' AND parser_version='1.0.0' AND retrieved_at<=acquired;
+            -- The content row keeps its original URL; the execution binds the new request window.
+            SELECT b.capture_id INTO STRICT saved_id FROM investment_os_internal.br_bronze_capture_v1 b
+            WHERE b.source_profile='EODHD_CURRENT_EOD_V1'
+                AND b.source_url='https://eodhd.com/api/eod/'||sym
+                    ||'?from='||to_char((b.retrieved_at AT TIME ZONE 'UTC')::date-365,'YYYY-MM-DD')
+                    ||'&to='||to_char((b.retrieved_at AT TIME ZONE 'UTC')::date-1,'YYYY-MM-DD')
+                    ||'&period=d&order=a&fmt=json'
+                AND b.body_sha256=encode(sha256(bytes),'hex') AND b.body=bytes
+                AND b.media_type='application/json' AND b.parser_version='1.0.0' AND b.retrieved_at<=acquired;
             INSERT INTO investment_os_internal.br_bronze_retrieval_event_v1
                 (execution_id,control_request_id,capture_id,response_sha256,response_hash_basis,retrieved_at)
             VALUES(a.execution_id,a.request_id,saved_id,encode(sha256(bytes),'hex'),'ORIGINAL_HTTP_BYTES',acquired);

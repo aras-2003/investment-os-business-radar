@@ -22,7 +22,8 @@ BEGIN
     IF p_execution_id IS NULL OR p_as_of IS NULL OR NOT isfinite(p_as_of)
         OR p_as_of>statement_timestamp() THEN RETURN NULL; END IF;
     SELECT a.execution_id,a.capture_id,a.response_sha256 AS body_sha256,a.retrieved_at,a.recorded_at,
-        x.process_id,c.body,c.source_url,split_part(split_part(c.source_url,'/api/eod/',2),'?',1) AS provider_symbol,
+        x.process_id,c.body,c.source_url,c.retrieved_at AS capture_retrieved_at,
+        split_part(split_part(c.source_url,'/api/eod/',2),'?',1) AS provider_symbol,
         (x.slot_at AT TIME ZONE 'UTC')::date-365 AS window_start,
         (x.slot_at AT TIME ZONE 'UTC')::date-1 AS window_end
     INTO r FROM investment_os_internal.br_bronze_retrieval_event_v1 a
@@ -42,8 +43,11 @@ BEGIN
     route := investment_os_internal.br_eodhd_approved_route_v1(r.process_id);
     IF route->'authorized' IS DISTINCT FROM 'true'::jsonb
         OR r.provider_symbol IS DISTINCT FROM route->>'symbol' THEN RETURN NULL; END IF;
+    -- Validate original content provenance separately from the execution's requested window.
     IF r.source_url IS DISTINCT FROM ('https://eodhd.com/api/eod/'||r.provider_symbol
-        ||'?from='||r.window_start::text||'&to='||r.window_end::text||'&period=d&order=a&fmt=json') THEN
+        ||'?from='||to_char((r.capture_retrieved_at AT TIME ZONE 'UTC')::date-365,'YYYY-MM-DD')
+        ||'&to='||to_char((r.capture_retrieved_at AT TIME ZONE 'UTC')::date-1,'YYYY-MM-DD')
+        ||'&period=d&order=a&fmt=json') THEN
         RETURN NULL;
     END IF;
     codes := ARRAY[route#>>'{codes,0}',route#>>'{codes,1}'];

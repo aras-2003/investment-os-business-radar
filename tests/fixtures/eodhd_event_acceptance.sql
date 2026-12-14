@@ -43,8 +43,10 @@ WITH params AS MATERIALIZED (
         AND c.retrieved_at<=r.retrieved_at AND c.recorded_at<=r.recorded_at
         AND r.recorded_at<=x.finished_at AND x.finished_at<=s.recorded_at AND s.recorded_at<=p.as_of
         AND c.source_profile='EODHD_CURRENT_EOD_V1'
-        AND c.source_url='https://eodhd.com/api/eod/'||r.provider_symbol||'?from='||r.window_start::text
-            ||'&to='||r.window_end::text||'&period=d&order=a&fmt=json'
+        AND c.source_url='https://eodhd.com/api/eod/'||r.provider_symbol
+            ||'?from='||to_char((c.retrieved_at AT TIME ZONE 'UTC')::date-365,'YYYY-MM-DD')
+            ||'&to='||to_char((c.retrieved_at AT TIME ZONE 'UTC')::date-1,'YYYY-MM-DD')
+            ||'&period=d&order=a&fmt=json'
         AND c.media_type='application/json' AND c.parser_version='1.0.0'
         AND octet_length(c.body) BETWEEN 1 AND 1048576 AND c.body_sha256=r.body_sha256
         AND encode(sha256(c.body),'hex')=r.body_sha256

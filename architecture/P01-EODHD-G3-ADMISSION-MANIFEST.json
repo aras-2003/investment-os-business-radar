@@ -1,6 +1,6 @@
 {
-  "status": "SOURCE_LOCAL_DRAFT_NOT_ADMITTED_NOT_ROUTED",
-  "source_snapshot": "2c2791f5a0c5e02919da7aea0db1e93723f1da77",
+  "status": "SOURCE_LOCAL_CROSS_WINDOW_FIX_DRAFT_NOT_ADMITTED_NOT_ROUTED",
+  "source_snapshot": "c4490e0f5f53de628c4beb930d9ff45b513e5ad4",
   "latest_observed_main": "af2a3f2666888323b52d88fe7bf7286f9f479e2f",
   "latest_observed_main_ci": {
     "run_id": 49184252540,
@@ -21,7 +21,7 @@
     "unqualified_plpgsql": 11
   },
   "scope": "Current trusted EODHD Bronze to Silver only. Historical lineage is separate. No new source or retention rights.",
-  "identity": "Git blob IDs bind exact source bytes. SHA-256 independently recomputed for the nine active artifacts and exact base/candidate capture scope; remaining fixtures and shared dependencies retain Git pins and require separately computed migration/evidence digests before admission.",
+  "identity": "Git blob and SHA-256 pin the exact candidate bytes; the cross-window amendment supersedes the earlier hosted evidence for changed artifacts.",
   "chronology": "capture.recorded_at <= event.recorded_at <= execution.finished_at; separate transaction Silver; no generic linker",
   "active_artifacts": [
     {
@@ -48,14 +48,14 @@
     },
     {
       "path": "business-radar/bronze/market-data/eodhd/finalize_receipt_v1.sql",
-      "git_blob": "06449cdc4668628fb06e50c1fb68c518e85e9427",
+      "git_blob": "be3c570bebea3a0177b691f050dfa0ea671d99a2",
       "purpose": "trusted response finalization",
       "proposed_class": "domain",
-      "raw_lines": 144,
+      "raw_lines": 155,
       "formatted_loc": "UNVERIFIED",
       "effect": "row lock; bounded original bytes, up to one capture and one event, one terminal update; atomic",
-      "status": "P07_ADMISSION_REQUIRED",
-      "sha256": "76089946158dd920e7a41438d3ab2d3b6190f681dc702bee311214ffceff536a"
+      "status": "REVISED_DRAFT_RUNTIME_REGRESSION_NOT_EXECUTED",
+      "sha256": "47dc526b57ac019b5721c1232c2816863a3465fb9abd0afc466d42e47c82c03b"
     },
     {
       "path": "business-radar/bronze/market-data/eodhd/capture_response_v1.mjs",
@@ -81,14 +81,14 @@
     },
     {
       "path": "business-radar/silver/market-data/eodhd/prepare_event_v1.sql",
-      "git_blob": "cc4bfc058cca04cb9cf569d249674fc41b02bdd5",
+      "git_blob": "b3cffbe7b6a206683860b0408a07c7f44933c292",
       "purpose": "read-only event validation",
       "proposed_class": "atomic",
-      "raw_lines": 64,
+      "raw_lines": 68,
       "formatted_loc": "UNVERIFIED",
       "effect": "exact route, current authorization, receipt/capture/terminal chronology, finite as-of",
-      "status": "P07_ADMISSION_REQUIRED",
-      "sha256": "7c3b20a99304d11f2f760552eb5d6dde52c61e15b00cbcca7ec96fb2882f32aa"
+      "status": "REVISED_DRAFT_RUNTIME_REGRESSION_NOT_EXECUTED",
+      "sha256": "eaba1a748056c2a1c1218918065a56a0f446bd9cbc985252e2dd67824e4053e1"
     },
     {
       "path": "business-radar/silver/market-data/eodhd/verify_current_v1.sql",
@@ -171,7 +171,9 @@
     },
     {
       "path": "tests/fixtures/eodhd_event_acceptance.sql",
-      "git_blob": "44ed5a42c7566e438ccfa7d9f0784a6c5f3f0334"
+      "git_blob": "52d91ccd91ed07be7ead782ac47e6e51fda3c432",
+      "sha256": "ed9c8634ad483defc346de904b0ecf59828fb735dbea9888abc90c57c573e863",
+      "raw_lines": 134
     },
     {
       "path": "tests/fixtures/eodhd_concurrency_seed.sql",
@@ -188,6 +190,12 @@
     {
       "path": "tests/fixtures/eodhd_claimed_receipt_v1.test.mjs",
       "git_blob": "c24d500d689a8f0c002823026a8aa7e0108db845"
+    },
+    {
+      "path": "tests/fixtures/eodhd_cross_window_dedup_parity.sql",
+      "git_blob": "ced082bf0827218595453e1d8bf8f923c283bec1",
+      "sha256": "042b927559086e06fd14657857ab8bd9bd196282d94bf69e037af182a62dd2de",
+      "raw_lines": 160
     }
   ],
   "historical_separate_scope": [
@@ -259,7 +267,7 @@
   "hosted_evidence": {
     "ref": "2eb546313f47c15fa069fb813f5f000048c16278",
     "path": "architecture/P01-EODHD-G3-COMMON-RUNTIME-EVIDENCE.md",
-    "status": "HOSTED_ISOLATED_SEQUENTIAL_PASS",
+    "status": "PREVIOUS_BYTES_ONLY_HOSTED_ISOLATED_SEQUENTIAL_PASS",
     "concurrency": "NOT_EXECUTED",
     "deno": "NOT_EXECUTED",
     "live_transport": "NOT_EXECUTED"
@@ -270,7 +278,8 @@
     "P07 classify and qualify exact artifacts with explicit clock contracts and formatted LOC; finalizer and verifier proposed domain, not approved exception.",
     "Resolve layer-direction review: trusted Bronze finalizer invokes pure decoder currently under Silver; no generic policy waiver.",
     "Exclude superseded generic linker and its old fixtures from release closure; coordinate archival/removal separately, do not register obsolete source.",
-    "Full overlap and Deno tests; actual protected fresh transport; CI 8/8; exact main and separate owner-approved protected CD."
+    "Full overlap and Deno tests; actual protected fresh transport; CI 8/8; exact main and separate owner-approved protected CD.",
+    "P07 must review immutable process/slot/request binding for a derived event URL distinct from original content URL, and rerun full G3 regression on revised bytes."
   ],
   "no_change": [
     "No application code, shared registry, migration ledger, policy, scheduler, grants, TEST or PROD changes in this reconciliation.",
@@ -343,5 +352,23 @@
       "conditions": "Actual entitlement and private access verified before activation; no redistribution, public payloads, expanded API usage, additional instruments or rights. No destructive cleanup or retention period extension inferred.",
       "release_authority": "NOT_GRANTED; no configuration or database changes authorized by this decision alone."
     }
+  },
+  "cross_window_defect": {
+    "status": "CANDIDATE_PATCH_NOT_RUNTIME_TESTED",
+    "basis": "Read-only actual calendar check found identical IUIT sessions for adjacent acquisition days 2026-12-06/07 and 2026-12-13/14; original source URL changes while body may stay identical.",
+    "rule": "Same listing, exact bytes and original canonical capture URL based on capture retrieval day; independently validate each current receipt URL and event window from exact process/slot and retrieval day. Original capture and provenance unchanged. Existing Silver exact-window methodology unchanged; changed window may legitimately write a new vintage. Cross-listing hash collision continues to fail closed.",
+    "fixture": {
+      "path": "tests/fixtures/eodhd_cross_window_dedup_parity.sql",
+      "git_blob": "ced082bf0827218595453e1d8bf8f923c283bec1",
+      "sha256": "042b927559086e06fd14657857ab8bd9bd196282d94bf69e037af182a62dd2de",
+      "raw_lines": 160
+    },
+    "previous_source_ref": "c4490e0f5f53de628c4beb930d9ff45b513e5ad4",
+    "requires": [
+      "P07 immutable EODHD execution/terminal guard and derived request identity approval",
+      "Full isolated G3 and cross-window SQL runtime regression",
+      "Full concurrency, Deno, CI and protected acceptance"
+    ],
+    "notes": "Synthetic historical reservation fixture tests finalization and publication only, not real claim or transport. Run only on fresh disposable local fixture DB. No shared DDL, rights, schema, production or scheduler change."
   }
 }
