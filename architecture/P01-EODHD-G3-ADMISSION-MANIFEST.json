@@ -306,7 +306,7 @@
     "concurrency": "NOT_EXECUTED_RUNTIME_UNAVAILABLE_AND_PRIOR_HOSTED_SETUP_BLOCKED"
   },
   "retention_authority_review": {
-    "status": "PROVIDER_PUBLIC_TERMS_SUPPORT_PRIVATE_USE_INTERNAL_APPROVAL_PENDING",
+    "status": "OWNER_SCOPE_APPROVED_ENTITLEMENT_AND_RUNTIME_ADMISSION_PENDING",
     "reviewed_on": "2026-12-14",
     "sources": [
       {
@@ -334,6 +334,14 @@
       "Record explicit per-series owner retention decision and reviewed reference in the private control plane; do not infer from existing canonical price approvals.",
       "Keep current route authorization, independent identity/quality gates, local retention budget, quota and no-dual-fetch rules; separate first-cutover authority."
     ],
-    "not_authorized": "No live route, provider request, configuration, credential, license/rights change or database write in this review. Actual private environment entitlement and access controls must be verified before activation."
+    "not_authorized": "No live route, provider request, configuration, credential, license/rights change or database write in this review. Actual private environment entitlement and access controls must be verified before activation.",
+    "owner_decision": {
+      "id": "P01-RETENTION-2026-12-14",
+      "date": "2026-12-14",
+      "decision": "APPROVED",
+      "scope": "Private personal noncommercial Business Radar only, existing free plan, original EOD responses for EIMI.LSE, IUIT.LSE, IWDA.LSE, SMH.LSE, WSML.LSE, XDWT.LSE, CLD.WAR, DIG.WAR; existing paired raw/adjusted closing-price series only.",
+      "conditions": "Actual entitlement and private access verified before activation; no redistribution, public payloads, expanded API usage, additional instruments or rights. No destructive cleanup or retention period extension inferred.",
+      "release_authority": "NOT_GRANTED; no configuration or database changes authorized by this decision alone."
+    }
   }
 }
