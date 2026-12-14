@@ -51,7 +51,7 @@ BEGIN
         RETURN NULL;
     END IF;
     codes := ARRAY[route#>>'{codes,0}',route#>>'{codes,1}'];
-    decoded := investment_os_internal.br_silver_eodhd_decode_close_v1(r.body,r.body_sha256,
+    decoded := investment_os_internal.br_bronze_eodhd_decode_close_v1(r.body,r.body_sha256,
         investment_os_internal.eodhd_expected_sessions_v1(r.provider_symbol,r.window_start,r.window_end));
     IF decoded->>'status' IS DISTINCT FROM 'DECODED_NOT_QUALIFIED' THEN RETURN NULL; END IF;
     series := jsonb_build_object(codes[1],decoded->'raw_rows',codes[2],decoded->'adjusted_rows');
