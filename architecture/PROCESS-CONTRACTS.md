@@ -339,3 +339,34 @@ response; the guard does not attest caller-supplied digests. Both schema
 profiles must be rehearsed together in the existing isolated runner.
 No scheduler, route, rights, generic event API, canonical writes or PROD
 activation. Explicit owner review of this narrow qualification is required.
+
+## P07 ETFIQ read-only proof qualification (TEST-only proposal)
+
+Use the existing exact bounded runtime profile, not a generic procedural
+or clock exception. The two private, atomic validators have no writes or
+network calls. The batch scope validator reconciles the original occurrence
+union and exact reserved request set, with a bound of 512 occurrences and
+four requests. The page proof uses explicit finite as-of time and checks
+terminal execution, actual receipt/request identity, correct capture and
+response digest, or a terminal failure with no fabricated capture evidence.
+It is not a full receipt scope or queue/authority validator; the trusted
+binder and settlement still own those checks.
+
+Pin both source digests and the synthetic dependency and parity fixture
+digests. The existing disposable schema runner must admit and run the
+pair together against the v4 execution and event guard. No independent
+generic event writer, scheduler change, route activation, grant or PROD
+approval. Owner review of this narrow SDLC profile is required before merge.
+
+## P07 ETFIQ settlement read proof qualification (TEST-only proposal)
+
+Two additional private atomic validators, zero writes/network, explicit
+finite as-of. The receipt set validates every selected terminal-page receipt,
+exact occurrence and transport proof, and historical queue resolution for
+successful receipts. Failure scope chooses the newest currently eligible
+vintage per code, defers older eligible targets and excludes revoked authority.
+The caller owns trusted cutoff and locking; no attempt write or finalization
+is admitted. Both profiles depend on the existing read proof pair and run
+with exact pinned synthetic dependency and parity fixture in the disposable
+runner. Actual queue regression remains separate. No clock exception, new
+authority, routing, scheduler or production activation.

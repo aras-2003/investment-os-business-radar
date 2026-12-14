@@ -27,3 +27,13 @@ main, current review window and candidate digest after admission.
 
 Owner decision required on this admission (and separately on the actual
 protected deploy run). Independent review NOT_PERFORMED.
+
+## Restack and parser prerequisite
+
+Main 8b5d2b67eadfeb37962b73c735425b988c7cdbd1 includes all 15 source-local files from #122;
+all 15 blob IDs match the previous stacked branch. The six remaining
+CD paths are retained. For DOL_HISTORY only, provision distro-signed
+Poppler if absent, verify pdftotext and log its version before invoking
+the credential-bearing executor. No deployment credentials in provisioning.
+All existing protection checks remain intact. Exact alternate v5 plus
+history dependency/effect qualification and fresh CI remain required.

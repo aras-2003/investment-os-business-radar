@@ -70,6 +70,15 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Provision DOL history PDF parser (no deployment credentials)
+        if: inputs.package == 'DOL_HISTORY'
+        run: |
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends poppler-utils
+          fi
+          command -v pdftotext >/dev/null
+          pdftotext -v
       - name: Execute reviewed package (forward only)
         env:
           GH_TOKEN: ${{ github.token }}
