@@ -1,9 +1,11 @@
 """Fail-closed tests for the source-local, read-only ETFIQ input inventory."""
 
 import hashlib
+import json
 import unittest
+from pathlib import Path
 
-from scripts.etfiq_release_inputs import git_blob, inspect
+from scripts.etfiq_release_inputs import LEDGER, SPEC, git_blob, inspect
 
 
 class EtfiqReleaseInputsTests(unittest.TestCase):
@@ -83,3 +85,15 @@ class EtfiqReleaseInputsTests(unittest.TestCase):
         duplicate = self.page | {"id": "DUPLICATE"}
         result = self.check([self.base, self.page, duplicate])
         self.assertIn("page:AMBIGUOUS_ADMISSION", result["blockers"])
+
+    def test_exact_repository_canonical_artifacts_and_profiles(self):
+        spec = json.loads(Path(SPEC).read_text())
+        ledger = json.loads(Path(LEDGER).read_text())
+        canonical_ids = {pin["id"] for pin in spec["canonical"]}
+        canonical = [entry for entry in ledger["migrations"] if entry["id"] in canonical_ids]
+        result = inspect(spec, {"migrations": canonical}, lambda path: Path(path).read_bytes())
+        self.assertEqual(result["expected"], 41)
+        self.assertEqual(result["matched"], 34)
+        self.assertEqual(result["blockers"], [])
+        self.assertEqual(len(result["pending_admission"]), 7)
+        self.assertEqual(result["status"], "BLOCKED")
