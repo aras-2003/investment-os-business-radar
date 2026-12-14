@@ -62,3 +62,34 @@ capture, request, occurrence, actual scope snapshot and event, then record and
 verify the existing queue within the transaction. Preserve current security and
 retry limits. First activation remains separately approved. Independent review
 NOT_PERFORMED. No production writes or scheduler changes.
+
+## Admission baseline and next integration boundary
+
+SDLC profile qualification #192 merged through protected main at
+`5fdccdcbd6eca7eece7c43e4a9894af7deddd2f3`; exact-main CI 49364216059
+8/8 PASS and all three reviewed blobs matched. Functional candidate #190 now
+retargets main; a fresh synchronize event is required because the previous
+stack base was outside the architecture CI pull-request branch filters.
+
+Read-only dependency reconciliation found that the current execution transport
+shape is not a generic SEC single-response route, the capture scope does not
+admit a SEC daily index profile, and dated occurrence registration cannot be
+assumed for this event-metadata source. Do not masquerade as an existing
+Treasury, BLS, NBP, ETFIQ or EODHD process or infer permission from Company Facts.
+Reuse the qualified shared retrieval event model, including its distinction
+between original HTTP bytes and decoded HTTP text, rather than inventing raw
+bytes. The transport boundary and exact retention scope require independent
+qualification under the existing policy before a live request or stored body.
+
+Proposed integration order (no installed route): reconcile the bounded source
+occurrence and exact request reservation; bind authenticated response bytes
+and permitted URL, status, timestamps and digest; decode and project against
+the current qualified issuer set; append authorized capture then retrieval
+event; invoke the existing daily-index writer in the same transaction, verify
+its persisted counts and candidate identity, and only then settle execution.
+Failure must not advance the existing target-date selector; replay must not
+create a second check or conflate distinct retrieval attempts. Keep metadata
+availability separate from filing acceptance time. No synthetic evidence is a
+substitute for a real authorized source response. Preserve existing source
+budgets, retention constraints and scheduler; coordinate exact shared schema
+deltas with P01/P02/P07 before admission. No new transport authority is claimed.
