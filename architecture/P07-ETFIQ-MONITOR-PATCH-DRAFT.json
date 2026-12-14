@@ -1,0 +1,68 @@
+{
+  "status": "DRAFT_TEST_ONLY",
+  "functions": [
+    {
+      "function": "radar_runtime.worker_receipt_audit_v1()",
+      "catalog_sha256": "e9e39a2a8aceb0a28767224cb0b86f7a40d4f2cb78156c0e2ccd799010bdd687",
+      "replacements": [
+        {
+          "anchor": "with jobs as materialized(",
+          "replacement": "with cutoff as materialized(select clock_timestamp() as as_of), jobs as materialized("
+        },
+        {
+          "anchor": "), rec as materialized(\nselect r.*,j.worker,j.status worker_status,j.archived_at,j.finished_at,\ncase when",
+          "replacement": "), p07 as materialized(\nselect l.run_key,investment_os_internal.br_etfiq_monitor_evidence_v1(l.run_key,c.as_of) proof\nfrom radar_runtime.etfiq_fetch_log l cross join cutoff c\nwhere l.mode='DUE' and (l.page_results->>'contract'='P07_BATCH_DISPOSITION_V1'\nor exists(select 1 from investment_os_internal.br_control_execution_v1 e\nwhere e.etfiq_dispatch_key=l.run_key and e.transport_kind='DIRECT_ETFIQ_PAGE'))\n), rec as materialized(\nselect r.*,j.run_key batch_run_key,j.worker,j.status worker_status,j.archived_at,j.finished_at,\ncase when r.run_key like 'AUTO-ETFIQ-PAGE-%' or p07.run_key is not null then\n coalesce(e.execution_id is not null and p07.proof->>'status' in ('PENDING','OBSERVED_INTERNAL_EVIDENCE')\n and (p07.proof->'receipt_ids') @> jsonb_build_array(r.receipt_id),false)\nwhen"
+        },
+        {
+          "anchor": "from public.decision_radar_ingestion_receipts r left join jobs j using(run_key)",
+          "replacement": "from public.decision_radar_ingestion_receipts r\nleft join investment_os_internal.br_control_execution_v1 e\n on e.transport_kind='DIRECT_ETFIQ_PAGE' and r.run_key='AUTO-ETFIQ-PAGE-'||e.execution_id\nleft join jobs j on j.run_key=coalesce(e.etfiq_dispatch_key,r.run_key)\nleft join p07 on p07.run_key=j.run_key and j.worker='ETFIQ'"
+        },
+        {
+          "anchor": "from jobs j left join rec r using(run_key)",
+          "replacement": "from jobs j left join rec r on r.batch_run_key=j.run_key"
+        },
+        {
+          "anchor": "'checked_at',now(),",
+          "replacement": "'checked_at',(select as_of from cutoff),"
+        },
+        {
+          "anchor": "'status',case when not exists(select 1 from jobs) then 'NO_AUTONOMOUS_DUE_RUNS_OBSERVED' when exists(select 1 from rec where not binding_valid) or exists(select 1 from runs where status in ('VERIFIED','PARTIAL','FAILED') and receipts=0) then 'EVIDENCE_GAP' else 'OBSERVED_INTERNAL_EVIDENCE' end,",
+          "replacement": "'status',case when exists(select 1 from p07 where proof->>'status'='EVIDENCE_GAP')\nor exists(select 1 from rec where not binding_valid)\nor exists(select 1 from runs where status in ('VERIFIED','PARTIAL','FAILED') and receipts=0)\nthen 'EVIDENCE_GAP' when not exists(select 1 from jobs) then 'NO_AUTONOMOUS_DUE_RUNS_OBSERVED'\nelse 'OBSERVED_INTERNAL_EVIDENCE' end,"
+        },
+        {
+          "anchor": "'source_finalization_evidence_gaps',(select count(*) from runs where receipt_finalized_at is not null and status in ('VERIFIED','PARTIAL','FAILED') and (receipts=0 or bound<>receipts)),",
+          "replacement": "'source_finalization_evidence_gaps',(select count(*) from runs r where receipt_finalized_at is not null\nand ((status in ('VERIFIED','PARTIAL','FAILED') and (receipts=0 or bound<>receipts))\nor exists(select 1 from p07 where p07.run_key=r.run_key and proof->>'status'='EVIDENCE_GAP'))),"
+        }
+      ]
+    },
+    {
+      "function": "radar_runtime.runtime_health_v1()",
+      "catalog_sha256": "bcc86b3f4f182e2ef03b29f3952a67699e2908b1c01735d85ee7c85fcb34aee0",
+      "replacements": [
+        {
+          "anchor": "with sources(code,jobname,groups) as (",
+          "replacement": "with cutoff as materialized(select clock_timestamp() as as_of), sources(code,jobname,groups) as ("
+        },
+        {
+          "anchor": " union all select 'ETFIQ_COMPUTED',dispatched_at,finished_at,status,mode,archive_error,archived_at,receipt_finalized_at,run_key,(select max((z->>'date')::date) from jsonb_array_elements(coalesce(l.parsed,'[]'::jsonb)) z) from radar_runtime.etfiq_fetch_log l ",
+          "replacement": " union all select 'ETFIQ_COMPUTED',l.dispatched_at,l.finished_at,\n case when m.proof->>'status'='EVIDENCE_GAP' then 'EVIDENCE_GAP' else l.status end,\n l.mode,l.archive_error,l.archived_at,l.receipt_finalized_at,l.run_key,\n case when m.proof is not null then (m.proof->>'data_date')::date\n else (select max((z->>'date')::date) from jsonb_array_elements(coalesce(l.parsed,'[]'::jsonb)) z) end\n from radar_runtime.etfiq_fetch_log l cross join cutoff c\n left join lateral(select investment_os_internal.br_etfiq_monitor_evidence_v1(l.run_key,c.as_of) proof\n where l.mode='DUE' and (l.page_results->>'contract'='P07_BATCH_DISPOSITION_V1'\n or exists(select 1 from investment_os_internal.br_control_execution_v1 e\n where e.etfiq_dispatch_key=l.run_key and e.transport_kind='DIRECT_ETFIQ_PAGE'))) m on true"
+        },
+        {
+          "anchor": "when cron_status='failed' or stuck_fetches>0 or archive_errors>0 then 'DEGRADED'",
+          "replacement": "when cron_status='failed' or stuck_fetches>0 or archive_errors>0 or fetch_status='EVIDENCE_GAP' then 'DEGRADED'"
+        }
+      ]
+    }
+  ],
+  "preconditions": [
+    "Exact catalog SHA256 and unique literal anchors; fail closed on drift.",
+    "Existing trusted page runtime and batch proof admitted, owner-approved protected route cutover.",
+    "No scheduler, ACL, source-rights or public contract expansion."
+  ],
+  "postconditions": [
+    "Count real page receipts, including invalid or orphan receipts; never infer receipt identity from a prefix.",
+    "Bad terminal marker, disposition or evidence is EVIDENCE_GAP, not a successful empty audit.",
+    "For event-bound batches health date is bound source vintage; no legacy parsed-payload fallback.",
+    "Preserve legacy branches and report fields."
+  ]
+}
