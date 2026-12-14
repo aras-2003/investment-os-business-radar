@@ -147,8 +147,10 @@ class EtfiqStageTests(unittest.TestCase):
             deploy.assert_called_once_with()
         with (
             patch("scripts.resolve_package_release.resolve_ci_run", return_value="1"),
-            patch("scripts.etfiq_stage_release.candidate_digest",
-                  return_value=stage.CANDIDATE_SHA256),
+            patch(
+                "scripts.etfiq_stage_release.candidate_digest",
+                return_value=stage.CANDIDATE_SHA256,
+            ),
         ):
             self.assertEqual(
                 resolve("owner/repo", COMMIT, stage.PACKAGE),
