@@ -67,3 +67,28 @@ The current reference is not a deployable finalizer: actual production authority
 and byte allocation need a trusted implementation; the reference caller's
 explicit cutoff is only for TEST. Independent review NOT_PERFORMED.
 No network, durable new TEST objects, source grants, schedule or PROD writes.
+
+## Owner mandate — 2026-12-15
+
+Deliver a reliable SEC publication index stream, not a document-analysis platform.
+Minimum operational contract: issuer CIK and approved instrument mapping,
+accession/document identity, filing date and form, source URL, observed availability
+and retrieval time with explicit provenance (never infer exact publication time
+from the index date), capture/event lineage and deterministic duplicate handling.
+Amendments with different accessions remain distinct. No document-content crawling,
+LLM extraction, embeddings, full-text analysis or new analytics in P03.
+
+Closure gates, in order:
+1. Current exact candidate CI including composed settlement, rollback and scope lock.
+2. Actual hosted TEST writer/transport parity; verify issuer mapping, date semantics,
+   capture/event lineage, deduplication, freshness and bounded failure recovery.
+3. Admit only required runtime contracts through separate SDLC and functional changes.
+   Confirm source authority, fair-access budget and retention allocation; reuse scheduler.
+4. Protected CD from main; first production activation requires owner approval.
+5. Operational evidence: publication stream, freshness and errors; no duplicate records
+   or unexplained gaps across the agreed seven-day acceptance window.
+
+CI 1221 (b0f5503): six jobs PASS; integration and summary FAIL because the
+composed shell runner had a malformed quote and duplicated loop, before database
+assertions. Corrected in 54b0edf; new execution remains unverified.
+This evidence PR remains DO NOT MERGE. No production authorization or source grant.
