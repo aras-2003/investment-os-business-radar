@@ -58,7 +58,7 @@ PROFILES = {
             "network_calls": 0,
         },
         "test": "tests/fixtures/p02_reservation_parity.sql",
-        "test_sha256": "b5fb013b26c52cc4424952f692df77e58302a91cc604c95083dd82ae2500d437",
+        "test_sha256": "5a84fbba07d1cf17bad2502755672d917f434d601058caef8427fe13a3835665",
         "dependency_fixture": "tests/fixtures/p02_reservation_dependencies.sql",
         "dependency_fixture_sha256": "5d521c73a487076bff4d70e9ce5a9c96acfdcdd5ff04a224dcee70ba715ed4b2",
         "sha256": "04d69da72c2255d5a71ef704848305da2af230cb13eff886515af0e3345306c5",
