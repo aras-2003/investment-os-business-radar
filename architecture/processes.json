@@ -2384,6 +2384,50 @@
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "Trigger runs within caller transaction; success requires committed or same-transaction event; no writes by guard.",
       "test_profile": "eodhd_terminal_guard_schema_v1"
+    },
+    {
+      "id": "S.ETFIQ.EVENTBIND.001",
+      "version": "1.0.0",
+      "layer": "silver",
+      "type": "VALIDATE",
+      "class": "atomic",
+      "purpose": "Bind validated target vintages to one actual ETFIQ retrieval event.",
+      "algorithm": "Read exact execution, event and capture at finite cutoff; use admitted computed reader and pure binder. Select exact vintage first, return explicit missing-family INVALID_SCHEMA and immutable event lineage.",
+      "depends_on": [
+        "C.SHARED.EXECUTION.001",
+        "C.ETFIQ.GUARD.001",
+        "C.SHARED.RETRIEVAL.001",
+        "B.SHARED.CAPTURE.001",
+        "B.ETFIQ.READ.004",
+        "S.ETFIQ.BIND.002"
+      ],
+      "source": "business-radar/silver/etfiq/bind_event_v1.sql",
+      "implementation": "investment_os_internal.br_silver_etfiq_bind_event_v1",
+      "input_contract": {
+        "execution_id": "Trusted execution UUID.",
+        "as_of": "Explicit finite caller cutoff.",
+        "targets": "Validated occurrence targets, up to 512; trusted caller owns scope and authority."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "Up to 55 selected target dispositions, exact projected values or explicit failure without projection, event lineage."
+      },
+      "scope": "Private read-only ETFIQ source-local event binding; no acquisition or authorization, no writes, network, grants or activation.",
+      "trigger": "Future trusted source-local writer; pilot not connected.",
+      "side_effects": [],
+      "lineage": "Execution, capture, request, response digest, retrieval time and projection hash.",
+      "idempotency": "Deterministic for identical validated targets, database state and cutoff.",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 4,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/etfiq_event_bind_real_schema_parity.sql",
+      "test_sha256": "636d8b16ecc705e23a9bc82159bd74e317730b0f8ff985e1457eb0912c82f89a",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "No writes; caller owns authorization, locking and transaction.",
+      "test_profile": "bounded_etfiq_bind_event_v1"
     }
   ],
   "contract_schema_version": 1
