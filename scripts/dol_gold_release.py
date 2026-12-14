@@ -237,13 +237,16 @@ def validate_evidence(evidence, commit, candidate, now):
     stamp = datetime.fromisoformat(evidence["reviewed_at"])
     cutoff = datetime.fromisoformat(evidence["as_of"])
     if (
-        stamp.tzinfo is None or cutoff.tzinfo is None
+        stamp.tzinfo is None
+        or cutoff.tzinfo is None
         or not 0 <= (now - stamp).total_seconds() <= 86400
         or not 0 <= (stamp - cutoff).total_seconds() <= 86400
     ):
         raise ValueError("DOL Gold evidence freshness or cutoff")
     reviews = evidence["reviews"]
-    if not isinstance(reviews, dict) or set(reviews) != REVIEWS or not all(
-        isinstance(value, str) and value.strip() for value in reviews.values()
+    if (
+        not isinstance(reviews, dict)
+        or set(reviews) != REVIEWS
+        or not all(isinstance(value, str) and value.strip() for value in reviews.values())
     ):
         raise ValueError("DOL Gold review references")
