@@ -99,6 +99,10 @@ def build(package, record, commit, candidate):
         from scripts.shared_tick_v3_release import validate_evidence
 
         validate_evidence(evidence, commit, candidate, datetime.now(timezone.utc))
+    elif package == "TREASURY_TICK_V5_ACTIVATION":
+        from scripts.treasury_tick_v5_release import validate_evidence
+
+        validate_evidence(evidence, commit, candidate, datetime.now(timezone.utc))
     elif package == "DOL_GOLD":
         from scripts.dol_gold_release import validate_evidence
 

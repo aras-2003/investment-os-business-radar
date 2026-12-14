@@ -31,6 +31,7 @@ PACKAGES = {
     "TREASURY_SILVER": "TREASURY_SILVER_PRODUCTION_RELEASE_V1",
     "TREASURY_GOLD": "TREASURY_GOLD_CONTEXT_PRODUCTION_RELEASE_V1",
     "TREASURY_FINALIZER_V3": "TREASURY_FINALIZER_V3_DISABLED_PRODUCTION_RELEASE_V1",
+    "TREASURY_TICK_V5_ACTIVATION": "TREASURY_TICK_V5_ACTIVATION_PRODUCTION_RELEASE_V1",
     "TREASURY_H15": "TREASURY_H15_PRODUCTION_RELEASE_V1",
     "SHARED_TICK_V3": "SHARED_TICK_V3_DISABLED_PRODUCTION_RELEASE_V1",
 }
@@ -155,6 +156,10 @@ def verify_artifact(package, repo, commit, run_id):
         from scripts.treasury_finalizer_v3_release import verify
 
         return verify(repo, commit, run_id)
+    if package == "TREASURY_TICK_V5_ACTIVATION":
+        from scripts.treasury_tick_v5_release import verify
+
+        return verify(repo, commit, run_id)
     if package == "TREASURY_H15":
         from scripts.treasury_h15_release import verify
 
@@ -270,6 +275,10 @@ def execute_package(package):
         return main()
     if package == "TREASURY_FINALIZER_V3":
         from scripts.deploy_treasury_finalizer_v3 import main
+
+        return main()
+    if package == "TREASURY_TICK_V5_ACTIVATION":
+        from scripts.deploy_treasury_tick_v5 import main
 
         return main()
     if package == "TREASURY_H15":
