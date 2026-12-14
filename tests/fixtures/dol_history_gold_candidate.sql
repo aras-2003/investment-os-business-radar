@@ -48,7 +48,7 @@ VALUES
     ('00000000-0000-0000-0000-000000000001', '2026-01-24', 100000, '2026-02-05T13:30:00Z'),
     ('00000000-0000-0000-0000-000000000001', '2026-01-31', 125000, '2026-02-05T13:30:00Z'),
     ('00000000-0000-0000-0000-000000000002', '2026-01-03', 125000, '2026-02-12T13:30:00Z'),
-    ('00000000-0000-0000-0000-000000000002', '2026-02-14', 150000, '2026-02-12T13:30:00Z'),
+    ('00000000-0000-0000-0000-000000000002', '2026-02-07', 150000, '2026-02-12T13:30:00Z'),
     ('00000000-0000-0000-0000-000000000003', '2026-01-03', 126000, '2026-02-12T13:30:00Z');
 \ir ../../business-radar/gold/decision-radar/dr01/dol_history_context_v1.sql
 DO $test$
@@ -69,7 +69,7 @@ BEGIN
     THEN RAISE EXCEPTION 'revision lineage'; END IF;
     IF NOT EXISTS (
         SELECT 1 FROM investment_os_internal.br_gold_dol_history_context_v1('2026-02-13T00:00:00Z')
-        WHERE observation_date = '2026-02-14' AND value IS NULL
+        WHERE observation_date = '2026-01-24' AND value IS NULL
             AND status = 'NO_UNIQUE_EXACT_28_DAY_COMPARATOR'
     ) THEN RAISE EXCEPTION 'missing exact week'; END IF;
     IF NOT EXISTS (
@@ -77,6 +77,11 @@ BEGIN
         WHERE observation_date = '2026-01-31' AND value IS NULL
             AND status = 'NO_UNIQUE_EXACT_28_DAY_COMPARATOR'
     ) THEN RAISE EXCEPTION 'ambiguous comparator must fail closed'; END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM investment_os_internal.br_gold_dol_history_context_v1('2026-02-20T00:00:00Z')
+        WHERE observation_date = '2026-01-03' AND value IS NULL
+            AND status = 'AMBIGUOUS_CURRENT_EDITION'
+    ) THEN RAISE EXCEPTION 'ambiguous current edition must be explicit'; END IF;
     IF EXISTS (
         SELECT 1 FROM investment_os_internal.br_gold_dol_history_context_v1('2026-02-13T00:00:00Z')
         WHERE point_in_time_certified OR included_in_mss
