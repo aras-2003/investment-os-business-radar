@@ -2345,6 +2345,50 @@
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "No writes; caller supplies cutoff and owns runtime transaction and authorization.",
       "test_profile": "bounded_etfiq_monitor_evidence_v1"
+    },
+    {
+      "id": "C.ETFIQ.FAILURE.001",
+      "version": "1.0.0",
+      "layer": "control-plane",
+      "type": "VALIDATE",
+      "class": "atomic",
+      "purpose": "Bind exact terminal transport failure to the authorized ETFIQ receipt target without inventing capture.",
+      "algorithm": "Require trusted caller, exact failed identity and selected authorized vintage; derive receipt provenance and timestamp from terminal execution, admitted failure scope and request URL.",
+      "depends_on": [
+        "C.ETFIQ.FAILSCOPE.001",
+        "C.ETFIQ.PROOF.001",
+        "C.SHARED.EXECUTION.001"
+      ],
+      "source": "business-radar/control-plane/audit/bind_etfiq_transport_failure_v1.sql",
+      "implementation": "investment_os_internal.br_etfiq_bind_transport_failure_v1",
+      "input_contract": {
+        "type": "trigger NEW",
+        "fields": "Failed receipt, exact reserved execution run key, selected occurrence ID, indicator, provider and URL; empty facts."
+      },
+      "output_contract": {
+        "type": "trigger NEW",
+        "fields": "Trusted recorded_at and terminal failure provenance; no capture identity or response digest."
+      },
+      "scope": "Existing ETFIQ DUE terminal failed page, selected authorized vintage, private TEST-only trigger function; no installed route.",
+      "trigger": "Future trusted receipt caller; fixture trigger only.",
+      "side_effects": [
+        "bind_receipt_provenance"
+      ],
+      "lineage": "Execution, request, exact original scope, selected occurrence, terminal reason and receipt identity.",
+      "idempotency": "No independent writes; caller owns unique receipt and replay semantics.",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 20,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/etfiq_failure_bind_parity.sql",
+      "test_sha256": "4ea1d9560d43268718e08225330d752773e6b714caad9b77f8d009e47dc709c7",
+      "dependency_fixture": "tests/fixtures/etfiq_failure_bind_dependencies.sql",
+      "dependency_fixture_sha256": "2e4a3e9372c14599f5c72793756a15989d82366f9c22ed6cbe22b5bb77742a0b",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Lock existing execution; mutate NEW only within caller transaction; caller owns receipt write and rollback.",
+      "test_profile": "bounded_etfiq_failure_bind_v1"
     }
   ],
   "contract_schema_version": 1
