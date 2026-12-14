@@ -553,3 +553,15 @@ CI uses cloned shared schema and exact registered dependencies with synthetic
 SPY parser, checks identity, pending, HTTP error, revocation, rollback,
 replay, scope and ACL. Prior four-page actual-parser hosted parity is distinct.
 Separate functional admission; no production installation or route.
+
+## P02 ETFIQ page finalizer qualification (TEST only)
+
+Exact previously hosted-tested successful page orchestration; preserves
+capture/event, fact/receipt and terminal transition in one transaction.
+Bounded composed writes: 2 capture/event, up to 110 writer, 1 execution.
+Read budget 4100 conservatively sums admitted dependencies and local reads;
+full-page performance and actual transport remain separately gated.
+Focused CI uses exact admitted functions with temporary application relations
+and synthetic SPY response/parser. Proves pending, invalid response, revoked
+authority, partial prior, unbound receipt rejection, rollback, replay and ACL.
+Failure settlement and batch route are separate. No runtime install or PROD.

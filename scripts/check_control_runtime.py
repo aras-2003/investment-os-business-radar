@@ -4,6 +4,38 @@ import hashlib
 
 # Exact reviewed artifact and effect contracts; no generic network/SQL admission.
 PROFILES = {
+    "bounded_etfiq_page_finalizer_v1": {
+        "id": "C.ETFIQ.PAGEFINAL.001",
+        "layer": "control-plane",
+        "type": "FINALIZE",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_control_finalize_etfiq_page_v1",
+        "source": "business-radar/control-plane/orchestration/finalize_etfiq_page_v1.sql",
+        "depends_on": [
+            "C.SHARED.EXECUTION.001",
+            "C.SHARED.RETRIEVAL.001",
+            "C.ETFIQ.CAPTURE.001",
+            "C.ETFIQ.WRITE.001",
+        ],
+        "side_effects": [
+            "append_bronze_capture",
+            "append_retrieval_event",
+            "append_observations",
+            "append_receipt",
+            "finalize_execution",
+        ],
+        "resource_budget": {
+            "max_formatted_loc": 150,
+            "relation_reads": 4100,
+            "writes": 113,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/p02_page_finalizer_parity.sql",
+        "test_sha256": "21e9524e25abeabfeab765eac4598ba2df09aabfd6145ed0b9946271e290f3f0",
+        "dependency_fixture": "tests/fixtures/p02_page_finalizer_dependencies.sql",
+        "dependency_fixture_sha256": "17eb0c791fdf52bf4cbaf0fd9b12aee8f1b0a059d0854f3eddf410f81b31cd63",
+        "sha256": "ab75173796bf6d4ddbdf2224c701725984cc0d162a8f5a18a7f754ee457ae2ec",
+    },
     "bounded_etfiq_trusted_capture_v1": {
         "id": "C.ETFIQ.CAPTURE.001",
         "layer": "control-plane",
