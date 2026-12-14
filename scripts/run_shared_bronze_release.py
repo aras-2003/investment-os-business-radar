@@ -14,7 +14,11 @@ def rehearsal_forward(commit, read_file=read_commit_file):
     rows = [row for row in ledger["migrations"] if row["id"].startswith("BR-B-SHARED-")]
     ids = tuple(row["id"] for row in rows)
     admitted = (*MIGRATIONS, "BR-B-SHARED-05", "BR-B-SHARED-06")
-    if ids not in (admitted, (*admitted, "BR-B-SHARED-07")):
+    if ids not in (
+        admitted,
+        (*admitted, "BR-B-SHARED-07"),
+        (*admitted, "BR-B-SHARED-07", "BR-B-SHARED-08"),
+    ):
         return make_forward(commit, read_file)
     for version, candidate in enumerate(rows[len(MIGRATIONS) + 1 :], start=6):
         path = f"business-radar/bronze/shared/capture_schema_v{version}.sql"
@@ -35,7 +39,9 @@ def rehearsal_forward(commit, read_file=read_commit_file):
     # Keep the actual release builder fail-closed. Rehearse only its historical
     # package in a disposable CI database, after independently testing successor DDL.
     ledger["migrations"] = [
-        row for row in ledger["migrations"] if row["id"] not in {"BR-B-SHARED-06", "BR-B-SHARED-07"}
+        row
+        for row in ledger["migrations"]
+        if row["id"] not in {"BR-B-SHARED-06", "BR-B-SHARED-07", "BR-B-SHARED-08"}
     ]
 
     def frozen_read(sha, name):
