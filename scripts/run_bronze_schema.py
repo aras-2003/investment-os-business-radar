@@ -19,6 +19,7 @@ from scripts.run_control_claim import concurrent_claim
 from scripts.run_control_direct_pair import run as run_nbp_pair
 from scripts.run_etfiq_atomic_writer import run as run_etfiq_atomic_writer
 from scripts.run_etfiq_page_receipt import run as run_etfiq_page_receipt
+from scripts.run_etfiq_prepare_response import run as run_etfiq_prepare_response
 from scripts.run_etfiq_receipt_verifier import run as run_etfiq_receipt_verifier
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -172,6 +173,11 @@ def run(container):
                 or entry["sha256"] != PROFILES[contract["test_profile"]]["sha256"]
             ):
                 raise ValueError("Unverified runtime artifact")
+            if contract["test_profile"] == "bounded_etfiq_prepare_response_v1":
+                run_etfiq_prepare_response(
+                    cmd, ledger, PROFILES["bounded_etfiq_prepare_response_v1"]
+                )
+                continue
             if contract["test_profile"] == "bounded_etfiq_atomic_writer_v1":
                 etfiq_writer_seen = True
                 continue
