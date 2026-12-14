@@ -1,0 +1,33 @@
+# P03 — response identity rehearsal
+
+Status: HOSTED_TEST_SYNTHETIC_PASS, NOT_ADMITTED. This is a rollback-only
+fixture, not a deployable migration, transport adapter, or source grant.
+
+Read-only target reconciliation: existing SEC request log uses unique
+request_id and primary key (index_date, attempt_no). The current worker uses
+a ten-minute threshold for a missing response, not a hard completion deadline
+when a response is already observed. Existing request selection and caps are
+unchanged. The existing transport response stores decoded text, not HTTP bytes.
+
+The fixture uses explicit reservation and observation timestamps, the exact
+official daily-index URL derived from the target date, exact request identity,
+bounded response content, HTTP status, timeout and transport error. It returns
+only a classification and successful response digest/length, never a body.
+Hash basis is DECODED_HTTP_TEXT_UTF8; no original-byte or source-authenticity claim.
+A trusted future adapter must bind the actual locked request and response,
+source authority, complete decoder output and current qualified issuer scope.
+RESPONSE_READY is not a verified index or authorization to store content.
+
+Hosted TEST executed the exact fixture: 12 classification scenarios, 12
+identity/scope/time rejection scenarios, UTF8 byte/digest equality, client ACL
+denial, no digest on non-ready outcomes, and rollback removed the schema.
+The synthetic cases preserve the existing missing-response threshold and
+distinguish a late observed response from an expired absent response.
+This does not certify actual SEC network access, original bytes, concurrency,
+canonical queue persistence or authorized retention. No provider fetch, shared
+registry change, persistent TEST change, new scheduler, or PROD write.
+
+Next: source-specific reservation/occurrence and retention qualification,
+trusted transaction and concurrency rehearsal, then exact profile/ledger
+admission if warranted. No second queue or substitute financial-fact grant.
+Independent review NOT_PERFORMED.
