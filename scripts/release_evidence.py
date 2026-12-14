@@ -43,6 +43,7 @@ def valid_bundle_scope(entry):
         CONTROL_PAIR_PROFILE,
         CONTROL_PROFILE,
         CONTROL_SINGLE_PROFILE,
+        EODHD_TERMINAL_GUARD_PROFILE,
         ETFIQ_TERMINAL_GUARD_PROFILE,
         RETRIEVAL_EVENT_PROFILE,
         schema_profile_valid,
@@ -71,6 +72,13 @@ def valid_bundle_scope(entry):
             (path, entry.get("process_id")) == etfiq_schema
             and contract.get("source") == path
             and contract.get("id") == entry.get("process_id")
+            and schema_profile_valid(contract)
+        )
+    if contract.get("test_profile") == EODHD_TERMINAL_GUARD_PROFILE:
+        return (
+            path == "business-radar/control-plane/audit/eodhd_terminal_guard_v1.sql"
+            and contract.get("source") == path
+            and contract.get("id") == entry.get("process_id") == "C.EODHD.GUARD.001"
             and schema_profile_valid(contract)
         )
     if contract.get("test_profile") == RETRIEVAL_EVENT_PROFILE:
