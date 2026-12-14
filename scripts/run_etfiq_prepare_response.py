@@ -42,4 +42,6 @@ def run(cmd, ledger, profile):
     chunks.append(remap(verified_bytes(profile["source"], profile["sha256"])))
     chunks.append(verified_bytes(profile["test"], profile["test_sha256"]))
     subprocess.run(cmd, input=b"\n".join(chunks), check=True, timeout=30)
-    print("PASS: ETFIQ exact transport adapter, hard deadline, authority and ACL; synthetic parsers")
+    print(
+        "PASS: ETFIQ exact transport adapter, hard deadline, authority and ACL; synthetic parsers"
+    )
