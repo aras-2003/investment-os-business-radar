@@ -1,7 +1,8 @@
 -- Synthetic dispatch insertion, no network calls. Actual execution schema and candidate guards.
 DO $test$
 DECLARE
-    t timestamptz:=(((clock_timestamp() AT TIME ZONE 'Europe/Warsaw')::date-1)+time '08:00') AT TIME ZONE 'Europe/Warsaw';
+    t timestamptz:=(((clock_timestamp() AT TIME ZONE 'Europe/Warsaw')::date-1)+time '08:00')
+        AT TIME ZONE 'Europe/Warsaw';
     k text:='AUTO-ETFIQ-'||to_char(t AT TIME ZONE 'Europe/Warsaw','YYYYMMDD-HH24MI');
     d date:=(t AT TIME ZONE 'America/New_York')::date-2;
     ids bigint[]:=ARRAY[1,2,3,4,5]::bigint[];
