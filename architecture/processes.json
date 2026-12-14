@@ -2882,6 +2882,42 @@
       "test_profile": "bounded_etfiq_reservation_v1"
     },
     {
+      "id": "B.SEC.EVIDENCE.001",
+      "layer": "bronze",
+      "type": "VALIDATE",
+      "class": "domain",
+      "implementation": "investment_os_internal.br_bronze_sec_response_proof_v1",
+      "source": "business-radar/bronze/sec/response_proof_v1.sql",
+      "depends_on": [],
+      "side_effects": [],
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p03_sec_response_proof_rehearsal.sql",
+      "test_sha256": "56e6585dcda8f976559da1968e76190376c4adc6dfad42d4459391e293e05e2c",
+      "version": "1.0.0",
+      "purpose": "Classify one supplied SEC daily index response and emit bounded identity evidence.",
+      "algorithm": "Validate exact reservation/date/URL/request/attempt/time, classify absent or invalid response, SHA256 exact UTF8 decoded text and emit canonical UTC retrieved timestamp only on READY.",
+      "input_contract": {
+        "reservation": "Explicit expected index date, attempt, request ID, exact URL, dispatch and as-of time.",
+        "response": "Matched transport ID, observed time, HTTP status, timeout and error classification, decoded text."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "Classification; ready only: request ID, index date, URL, UTC retrieval time, decoded text digest basis, SHA256 and byte length."
+      },
+      "scope": "Pure TEST-only response evidence; no I/O, source authority, capture or document publication.",
+      "trigger": "Future trusted finalizer supplies fields read from authoritative locked reservation and response.",
+      "lineage": "Caller binds actual locked request and transport response, authority and retention; decoded text digest is not original HTTP bytes.",
+      "idempotency": "Immutable canonical JSON for identical explicit inputs.",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "No side effects; caller owns transaction.",
+      "test_profile": "bounded_sec_response_proof_v1"
+    },
+    {
       "id": "C.ETFIQ.CAPTURE.001",
       "layer": "control-plane",
       "type": "CAPTURE",
