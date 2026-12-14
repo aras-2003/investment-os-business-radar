@@ -4063,6 +4063,60 @@
         "transaction_boundary": "Caller transaction; no new scheduler; unknown state aborts.",
         "test_profile": "bounded_control_tick_v5"
       }
+    },
+    {
+      "id": "BR-C-EODHD-GUARD-01",
+      "process_id": "C.EODHD.GUARD.001",
+      "version": "1.0.0",
+      "path": "business-radar/control-plane/audit/eodhd_terminal_guard_v1.sql",
+      "sha256": "55798bef2c313597652954797c35b109c11d4eea1320a98642d5af51e8ba35c1",
+      "depends_on": [
+        "BR-C-SHARED-14",
+        "BR-C-RETRIEVAL-01",
+        "BR-B-SHARED-08"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; later reviewed corrective migration via protected main. No production authorization.",
+      "test": "tests/fixtures/eodhd_terminal_guard_parity.sql",
+      "contract": {
+        "id": "C.EODHD.GUARD.001",
+        "version": "1.0.0",
+        "layer": "control-plane",
+        "type": "SCHEMA",
+        "class": "atomic",
+        "purpose": "Bind EODHD execution identity, one-use claim and terminal evidence.",
+        "algorithm": "Reject changed reservation or terminal identity, constrain claim transition, require exact original-byte retrieval and same listing capture for success, prohibit event on failure.",
+        "depends_on": [
+          "C.SHARED.EXECUTION.001",
+          "C.SHARED.RETRIEVAL.001",
+          "B.SHARED.CAPTURE.001"
+        ],
+        "source": "business-radar/control-plane/audit/eodhd_terminal_guard_v1.sql",
+        "implementation": "investment_os_internal.br_control_guard_eodhd_v1",
+        "input_contract": {
+          "row": "Existing execution reservation, trigger OLD and NEW, exact v4 ledger and v8 capture."
+        },
+        "output_contract": {
+          "row": "Unchanged non-EODHD or verified EODHD transition; otherwise check violation."
+        },
+        "scope": "Eight existing EODHD process IDs; TEST-only, private, no authority to dispatch or publish.",
+        "trigger": "Before insert or update on existing execution ledger; scoped to EODHD.",
+        "side_effects": [
+          "create_eodhd_terminal_guard"
+        ],
+        "lineage": "Immutable reservation, request and claim; same listing original capture and distinct event with original bytes digest and ordered clocks.",
+        "idempotency": "Terminal identical update is unchanged; different terminal state rejected.",
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 2,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/eodhd_terminal_guard_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Trigger runs within caller transaction; success requires committed or same-transaction event; no writes by guard.",
+        "test_profile": "eodhd_terminal_guard_schema_v1"
+      }
     }
   ]
 }

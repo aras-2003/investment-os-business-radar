@@ -404,3 +404,23 @@ fixture and separate real NBP/BLS function regressions exercise the exact digest
 with synthetic transport. This profile PR admits no SQL or migration; the next
 functional PR registers the exact bytes and runs the same gates. No generic
 profile or gate relaxation, no production authority.
+
+## P07 ETFIQ terminal failure receipt binding (TEST-only qualification)
+
+Exact private trigger function, existing bounded runtime checker. Reuse the
+admitted failure-scope and page-proof profiles. The binder locks the existing
+terminal execution and derives receipt provenance from its authorized scope,
+not caller-supplied evidence. Null status/provider/key are rejected explicitly.
+It only mutates NEW in the trusted caller transaction; no independent table
+writes, retrieval event, network call, new grant or installed route.
+
+Pin source and focused fixture digests; isolated runner uses the registered
+capture/execution/guard schema and admitted read proof dependencies. The fixture
+attaches the function to a synthetic receipt table only and removes its trigger
+at the end. Hosted rollback test PASS on exact v7/v4, real guard and validators,
+synthetic queue/receipt shapes: eight invalid cases, revoked authority, valid
+selected newest vintage, proof before/after terminal state, private ACL and
+zero retrieval events. No provider traffic or actual receipt-route parity.
+Read budget is a conservative envelope, not a measured latency claim.
+Separate functional TEST admission and actual routing qualification required;
+no first activation authorization. Independent review NOT_PERFORMED.
