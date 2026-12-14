@@ -9,6 +9,25 @@ else:
 
 # Exact reviewed artifact and effect contracts; no generic network/SQL admission.
 PROFILES = {
+    "bounded_eodhd_close_decoder_v1": {
+        "id": "B.EODHD.DECODE.001",
+        "layer": "bronze",
+        "type": "TRANSFORM",
+        "class": "domain",
+        "implementation": "investment_os_internal.br_bronze_eodhd_decode_close_v1",
+        "source": "business-radar/bronze/market-data/eodhd/decode_close_v1.sql",
+        "depends_on": [],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 150,
+            "relation_reads": 0,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/eodhd_decode_close_parity.sql",
+        "test_sha256": "b75ea33c3b628766024a03be0314f0f212b8f4ff7020e39eeb421089a8a29570",
+        "sha256": "a493e9277de7ff4a67b795a9e7634ccf02b237ba9ebb9026c248c23c0bca0ec8",
+    },
     "bounded_etfiq_batch_route_v1": {
         "id": "C.ETFIQ.ROUTE.001",
         "layer": "control-plane",
