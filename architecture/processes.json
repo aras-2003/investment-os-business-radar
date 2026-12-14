@@ -2721,6 +2721,48 @@
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "Lock existing execution; mutate NEW only within caller transaction; caller owns receipt write and rollback.",
       "test_profile": "bounded_etfiq_failure_bind_v1"
+    },
+    {
+      "id": "C.ETFIQ.PREPARE.001",
+      "layer": "control-plane",
+      "type": "VALIDATE",
+      "class": "orchestration",
+      "implementation": "investment_os_internal.br_bronze_etfiq_prepare_response_v1",
+      "source": "business-radar/control-plane/orchestration/prepare_etfiq_response_v1.sql",
+      "depends_on": [
+        "B.ETFIQ.EVIDENCE.001",
+        "B.ETFIQ.COMPUTED.002",
+        "S.ETFIQ.PROJECT.001"
+      ],
+      "side_effects": [],
+      "resource_budget": {
+        "max_formatted_loc": 150,
+        "relation_reads": 16,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p02_prepare_response_contract.sql",
+      "test_sha256": "929487e7e2a0fa3c9f82c4ccad65d91311cc3bbe2e9a86bb1802d479e97fa188",
+      "dependency_fixture": "tests/fixtures/p02_prepare_response_dependencies.sql",
+      "dependency_fixture_sha256": "960e35a5b2501d917cc001300e341cbcd36d95f72281d3513799e3fa959ff16f",
+      "version": "1.0.0",
+      "purpose": "Prepare one exact authorized ETFIQ response before the approved hard deadline.",
+      "algorithm": "Lock exact dispatch, validate request set and time, read bound response, enforce eligible occurrence scope, invoke existing independent family parsers and admitted evidence/envelope/projection helpers.",
+      "input_contract": {
+        "run_key": "Existing DUE REQUESTED dispatch key.",
+        "request_id": "Exact positive reserved transport request ID."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "Status, request identity, retrieved_at, bounded computed envelope, eligible targets and family errors."
+      },
+      "scope": "Private Control Plane orchestration, TEST only. No acquisition, persistence, route, new grants or Gold change.",
+      "trigger": "Future trusted source-local capture finalizer only.",
+      "lineage": "Bound dispatch/request, observed timestamp, decoded response SHA-256 and computed projection.",
+      "idempotency": "Preparation alone is not durable replay evidence; trusted caller records event once.",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Caller owns transaction and execution reservation; dispatch row lock, transient read and validation only.",
+      "test_profile": "bounded_etfiq_prepare_response_v1"
     }
   ],
   "contract_schema_version": 1
