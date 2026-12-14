@@ -181,3 +181,49 @@ Preserve stricter approved per-date retry limits.
 No new source profile, shared migration, runtime installation, or PROD authority
 is claimed by this design. Coordinate exact cumulative baseline with P01/P02/P07
 before drafting application admission. Independent review NOT_PERFORMED.
+
+## Actual cumulative shared schema rehearsal (TEST only)
+
+Canonical main baseline 059b40faae63a6b4b3ef8b611a94f3aa5ddbd7cc.
+Seven exact ledger SQL SHA256 pins verified inside PostgreSQL:
+BR-B-SHARED-01, BR-B-SHARED-08, BR-C-SHARED-02, BR-C-SHARED-08,
+BR-C-SHARED-11, BR-C-SHARED-14, BR-C-RETRIEVAL-01. Bronze v1 plus
+cumulative v8 reconstructs the final source constraint; this is not a replay
+of all eight chronological Bronze migrations. Execution v1 through v4 and
+retrieval v1 installed in a source-local rollback-only schema via namespace
+rebinding. No actual shared table altered. Read-only PROD catalog has earlier
+source/transport scopes than these Git candidates; production parity is OPEN.
+
+Synthetic SEC-only extension proposed DIRECT_SEC_INDEX / B.SEC.CAPTURE.001,
+INDEX response role, exact finite index date and attempt, ten-minute expiry,
+seven-day ET lookback, weekday and 04:00 ET dispatch window, no unrelated
+claim/occurrence fields, unique date/attempt and existing global request
+exclusion. These are structural checks, not dispatch authority. Proposed
+capture profile SEC_DAILY_INDEX_TEXT_V1, dated SEC master URL, text/plain,
+explicit parser version, 1,000..15,000,000 bytes technical bound (not a
+retention allocation). Exact expected URL/date rechecked at event binding.
+
+Hosted sequential scope rehearsal completed: baseline rejects SEC, preserved
+synthetic BLS execution and Treasury capture; 16 negative execution/capture/
+terminal checks rejected; two SEC executions, two distinct retrieval events,
+one canonical (source_profile, body_sha256) capture, same stored URL. Terminal
+transition requires bound event, matching request, source, digest, hash basis
+and time; identity/terminal mutation rejected. All objects rolled back.
+
+Separate hosted lineage guard experiment on the same seven pinned artifacts:
+10 negative cases (request ID, digest, hash basis, dated URL, retrieved time,
+cross-source event, event update/delete, capture update/delete) rejected.
+SEC-specific candidate append-only guards preserved a synthetic non-SEC capture
+update. Rollback clean. Both experiments used synthetic payloads and sequential
+assertions, not a fully composed or admitted runtime. Guard locking and actual
+shared-schema concurrent settlement remain to qualify; these experiments do not
+replace the prior isolated four-case reference concurrency test. Candidate SQL
+was assembled and executed in memory; no deployable migration or complete
+versioned executable fixture is yet published for these two experiments.
+
+Before functional admission, consolidate tested deltas into exact reviewed
+artifacts, bind actual legacy reservation and writer in a single transaction,
+add current authority and finite byte allocation checks, then execute actual
+concurrent tests on the cumulative schema. Source metadata permission is not
+full-body retention or a new transport grant. No scheduler, shared runtime,
+source permissions, actual provider request or PROD mutation performed.
