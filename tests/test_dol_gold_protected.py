@@ -34,6 +34,7 @@ class DolGoldProtectedTest(unittest.TestCase):
             "as_of": stamp.isoformat(),
             "reviewed_at": stamp.isoformat(),
             "reviews": dict.fromkeys(release.REVIEWS, "synthetic review"),
+            "rulesets": {},
         }
 
     def test_exact_render_and_rollback(self):
@@ -72,6 +73,7 @@ class DolGoldProtectedTest(unittest.TestCase):
             ("as_of", (now + timedelta(days=1)).isoformat()),
             ("reviewed_at", (now - timedelta(days=2)).isoformat()),
             ("reviews", {}),
+            ("rulesets", "invalid review"),
         ):
             with self.subTest(key=key):
                 with self.assertRaises(ValueError):
