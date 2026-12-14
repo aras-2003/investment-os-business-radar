@@ -5,7 +5,7 @@ import hashlib
 # Exact reviewed artifact and effect contracts; no generic network/SQL admission.
 PROFILES = {
     "bounded_sec_index_decoder_v1": {
-        "id": "B.SEC.INDEX.DECODE.001",
+        "id": "B.SEC.DECODE.001",
         "layer": "bronze",
         "type": "TRANSFORM",
         "class": "domain",
@@ -24,13 +24,13 @@ PROFILES = {
         "sha256": "2381f8147c821e318cf9ddfb82b9fed8f99f30bbc60bc5e8cfb8143c58ed95fd",
     },
     "bounded_sec_index_projection_v1": {
-        "id": "S.SEC.INDEX.PROJECT.001",
+        "id": "S.SEC.PROJECT.001",
         "layer": "silver",
         "type": "TRANSFORM",
         "class": "domain",
         "implementation": "investment_os_internal.br_silver_sec_daily_index_project_v1",
         "source": "business-radar/silver/fundamentals/sec_daily_index_project_v1.sql",
-        "depends_on": ["B.SEC.INDEX.DECODE.001"],
+        "depends_on": ["B.SEC.DECODE.001"],
         "side_effects": [],
         "resource_budget": {
             "max_formatted_loc": 100,
