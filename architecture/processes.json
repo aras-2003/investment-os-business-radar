@@ -2585,6 +2585,100 @@
       "test_profile": "bounded_etfiq_bind_event_v1"
     },
     {
+      "id": "C.ETFIQ.PAGERECEIPT.001",
+      "version": "1.0.0",
+      "layer": "control-plane",
+      "type": "VALIDATE",
+      "class": "atomic",
+      "purpose": "Independently bind one ETFIQ page receipt to immutable execution, capture and authorized occurrence.",
+      "algorithm": "Validate trusted dispatch and active authorization; recompute one disposition via admitted event binder, verify exact fact and notes, enrich NEW with actual lineage.",
+      "depends_on": [
+        "C.ETFIQ.EVENTBIND.001",
+        "C.SHARED.EXECUTION.001",
+        "C.SHARED.RETRIEVAL.001",
+        "S.ETFIQ.FACTMATCH.001",
+        "S.ETFIQ.RECEIPTNOTES.001"
+      ],
+      "source": "business-radar/control-plane/audit/bind_etfiq_page_receipt_v1.sql",
+      "implementation": "investment_os_internal.br_etfiq_bind_page_receipt_v1",
+      "input_contract": {
+        "receipt": "One proposed NEW receipt from trusted caller, exact ETFIQ page scope."
+      },
+      "output_contract": {
+        "type": "trigger",
+        "result": "Validated NEW with worker evidence, otherwise raises."
+      },
+      "scope": "Private Control Plane trigger, TEST only. No installed route, source acquisition, new grant or independent writes.",
+      "trigger": "Future source-specific BEFORE INSERT route in trusted transaction; pilot not connected.",
+      "side_effects": [
+        "bind_receipt_provenance"
+      ],
+      "lineage": "Execution, dispatch scope, selected occurrence, capture, request and response digest.",
+      "idempotency": "Deterministic selected target and provenance for same state; receipt clock belongs to trusted trigger.",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 40,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p02_page_receipt_contract.sql",
+      "test_sha256": "8ad6db11a1a2dd65b372769b75ca4cfa5e476f353b614fa3129974e688fc5a97",
+      "dependency_fixture": "tests/fixtures/p02_page_receipt_dependencies.sql",
+      "dependency_fixture_sha256": "5e056000ef13fb170fa8b055f5a04131a0b5d9121bd7d68d6512e154c3b4c914",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Only modifies NEW; caller owns write, locks and transaction.",
+      "test_profile": "bounded_etfiq_page_receipt_v1"
+    },
+    {
+      "id": "C.ETFIQ.WRITE.001",
+      "version": "1.0.0",
+      "layer": "control-plane",
+      "type": "FINALIZE",
+      "class": "orchestration",
+      "purpose": "Atomically publish authorized page facts and independently bound receipts.",
+      "algorithm": "Lock execution and source authority, bind exact page dispositions, reject conflicts, insert bounded facts and receipts, independently verify all receipts; replay without writes.",
+      "depends_on": [
+        "C.SHARED.EXECUTION.001",
+        "C.SHARED.RETRIEVAL.001",
+        "C.ETFIQ.EVENTBIND.001",
+        "C.ETFIQ.PAGERECEIPT.001",
+        "S.ETFIQ.FACTMATCH.001",
+        "S.ETFIQ.RECEIPTNOTES.001",
+        "S.ETFIQ.VERIFYRECEIPTS.001"
+      ],
+      "source": "business-radar/control-plane/orchestration/write_etfiq_event_v1.sql",
+      "implementation": "investment_os_internal.br_silver_etfiq_write_event_v1",
+      "input_contract": {
+        "execution_id": "Trusted page execution UUID.",
+        "targets": "Validated occurrence targets; at most 512 candidates and 55 selected codes."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "Status and inserted/saved/no_new/failed/receipts counts."
+      },
+      "scope": "Private Control Plane orchestration, TEST only. No acquisition, terminal state change, new grants, or installed routing.",
+      "trigger": "Future trusted source-local page finalizer; pilot not connected.",
+      "side_effects": [
+        "append_observations",
+        "append_receipt"
+      ],
+      "lineage": "Execution, capture, request, response digest, selected occurrence and bound receipt.",
+      "idempotency": "Complete verified replay returns original disposition counts without new fact or receipt.",
+      "resource_budget": {
+        "max_formatted_loc": 150,
+        "relation_reads": 4000,
+        "writes": 110,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p02_atomic_writer_contract.sql",
+      "test_sha256": "1b6ce12f5f254dfcda14071437a0efba549bac96a4073078285ff8e3da5b48a4",
+      "dependency_fixture": "tests/fixtures/p02_atomic_writer_dependencies.sql",
+      "dependency_fixture_sha256": "d85614aecc1d5653d0477c1b8473dadc4131cfad407a8a31300a6e273ec58610",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Caller owns transaction; advisory/table locks, fact and receipt inserts and verification are atomic.",
+      "test_profile": "bounded_etfiq_atomic_writer_v1"
+    },
+    {
       "id": "C.ETFIQ.FAILURE.001",
       "version": "1.0.0",
       "layer": "control-plane",

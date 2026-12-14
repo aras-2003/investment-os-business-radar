@@ -464,3 +464,39 @@ reordered replay, 19 invalid cases, private ACL and final count checks.
 This is not actual receipt-trigger or Gold certification. Existing hosted
 rollback evidence is recorded in #133. Separate functional admission and
 exact CI required; no production authorization or gate weakening.
+
+## P02 ETFIQ page receipt binding qualification (TEST only)
+
+Qualify the exact private trigger as a Control Plane adapter. It validates
+immutable dispatch scope and current source authority, reads the real event,
+rebinds the selected target and validates new or matched fact and notes.
+Only NEW is mutated, no independent writes or network calls. Reuse the
+admitted event binder and pure helpers. Pin source and focused fixture bytes.
+
+The isolated runner reuses the actual admitted execution/capture/event and
+guard, with synthetic application relations and queue/validity doubles.
+Attach the exact trigger to a temporary receipt table only. Test saved,
+matched and stale failure, forged status/notes/fact, revoked authorization,
+lineage, private ACL and cleanup. This is not actual queue/Gold parity or
+legacy trigger routing certification. Read budget is a conservative direct
+relation envelope, not measured cost of nested validators. No activation,
+new rights or policy relaxation. Separate functional admission follows.
+
+## P02 ETFIQ atomic writer qualification (TEST only)
+
+Qualify the existing private 127-line orchestration function at the Control
+Plane boundary. Reuse the exact Event Binder, Page Receipt Binder, Receipt
+Verifier and pure helpers. One page, up to 55 new facts and 55 receipts;
+lock authority/facts, reject revoked or conflicting inputs and partial
+replay, verify every receipt before returning. No terminal state write,
+network, new grant, route or archive change. The caller owns the transaction.
+
+Pin source and focused fixture bytes. The disposable runner reuses the actual
+admitted event/capture/execution guard and exact trigger/verifier; only the
+application-side relations and queue/validity predicate are synthetic.
+Test saved/matched/stale dispositions, missing trigger, revoked authority,
+existing conflict, injected rollback, partial replay and terminal replay.
+The 110 write envelope is a cardinality bound; the read envelope is a
+conservative estimate, not measured query cost. Full-page performance,
+actual queue/Gold, routing, concurrency and hosted durable TEST are separate
+gates. No policy relaxation or production authority.

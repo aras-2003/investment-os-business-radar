@@ -17,6 +17,8 @@ from scripts.check_control_claim import SHA256, claim_paths, claim_profile_valid
 from scripts.check_control_runtime import PROFILES, runtime_paths, runtime_profile_valid
 from scripts.run_control_claim import concurrent_claim
 from scripts.run_control_direct_pair import run as run_nbp_pair
+from scripts.run_etfiq_atomic_writer import run as run_etfiq_atomic_writer
+from scripts.run_etfiq_page_receipt import run as run_etfiq_page_receipt
 from scripts.run_etfiq_receipt_verifier import run as run_etfiq_receipt_verifier
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -142,6 +144,8 @@ def run(container):
             "bounded_etfiq_read_computed_v1",
         }
         etfiq_capture_seen = set()
+        etfiq_writer_seen = False
+        etfiq_page_receipt_seen = False
         etfiq_event_bind_seen = False
         etfiq_read_proof_profiles = {
             "bounded_etfiq_batch_scope_v1",
@@ -168,6 +172,12 @@ def run(container):
                 or entry["sha256"] != PROFILES[contract["test_profile"]]["sha256"]
             ):
                 raise ValueError("Unverified runtime artifact")
+            if contract["test_profile"] == "bounded_etfiq_atomic_writer_v1":
+                etfiq_writer_seen = True
+                continue
+            if contract["test_profile"] == "bounded_etfiq_page_receipt_v1":
+                etfiq_page_receipt_seen = True
+                continue
             if contract["test_profile"] == "bounded_etfiq_bind_event_v1":
                 etfiq_event_bind_seen = True
                 continue
@@ -298,6 +308,14 @@ def run(container):
             subprocess.run(cmd, input=source, check=True, timeout=30)
             subprocess.run(cmd, input=fixture, check=True, timeout=30)
             print("PASS: ETFIQ exact event binding, family/vintage selection and terminal PIT")
+        if etfiq_page_receipt_seen:
+            if not etfiq_event_bind_seen:
+                raise ValueError("Missing admitted ETFIQ event binder")
+            run_etfiq_page_receipt(cmd, ledger, PROFILES["bounded_etfiq_page_receipt_v1"])
+        if etfiq_writer_seen:
+            if not (etfiq_event_bind_seen and etfiq_page_receipt_seen):
+                raise ValueError("Missing admitted ETFIQ writer dependencies")
+            run_etfiq_atomic_writer(cmd, ledger, PROFILES["bounded_etfiq_atomic_writer_v1"])
         if etfiq_read_proof_seen:
             if etfiq_read_proof_seen != etfiq_read_proof_profiles:
                 raise ValueError("Incomplete ETFIQ read proof profiles")
