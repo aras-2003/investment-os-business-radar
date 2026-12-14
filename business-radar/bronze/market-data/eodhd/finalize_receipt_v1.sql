@@ -106,7 +106,7 @@ BEGIN
                         AND q.issued_at=a.claimed_at AND q.claimed_at=a.claimed_at
                         AND acquired BETWEEN q.claimed_at AND q.expires_at AND d.reserved_calls BETWEEN 2 AND 20
                 ) THEN RAISE EXCEPTION 'EODHD_BYTES_TIME_OR_RESERVATION'; END IF;
-            decoded := investment_os_internal.br_silver_eodhd_decode_close_v1(bytes,receipt->>'body_sha256',
+            decoded := investment_os_internal.br_bronze_eodhd_decode_close_v1(bytes,receipt->>'body_sha256',
                 investment_os_internal.eodhd_expected_sessions_v1(sym,target-364,target));
             IF decoded->>'status' IS DISTINCT FROM 'DECODED_NOT_QUALIFIED'
                 THEN RAISE EXCEPTION 'EODHD_DECODE'; END IF;
