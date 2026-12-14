@@ -53,9 +53,9 @@ def inspect(spec, ledger, read, qualified=valid_bundle_scope):
     for pin in spec["canonical"]:
         entry = index.get(pin["id"])
         if entry is None:
-            blockers.append(f'{pin["id"]}:MISSING_CANONICAL')
+            blockers.append(f"{pin['id']}:MISSING_CANONICAL")
         elif any(entry[key] != pin[key] for key in ("path", "process_id", "sha256")):
-            blockers.append(f'{pin["id"]}:LEDGER_DRIFT')
+            blockers.append(f"{pin['id']}:LEDGER_DRIFT")
         else:
             admit(entry, pin["sha256"], pin["id"])
 
@@ -68,9 +68,9 @@ def inspect(spec, ledger, read, qualified=valid_bundle_scope):
         if not matches:
             pending.append(pin["name"])
         elif len(matches) != 1:
-            blockers.append(f'{pin["name"]}:AMBIGUOUS_ADMISSION')
+            blockers.append(f"{pin['name']}:AMBIGUOUS_ADMISSION")
         elif not matches[0]["process_id"].startswith("C.ETFIQ."):
-            blockers.append(f'{pin["name"]}:PROCESS_SCOPE')
+            blockers.append(f"{pin['name']}:PROCESS_SCOPE")
         else:
             admit(matches[0], pin["git_blob"], pin["name"], match_blob=True)
 
@@ -80,7 +80,7 @@ def inspect(spec, ledger, read, qualified=valid_bundle_scope):
         if entry["id"] not in selected:
             continue
         if not set(entry["depends_on"]) <= seen:
-            blockers.append(f'{entry["id"]}:DEPENDENCY_NOT_IN_ORDERED_CLOSURE')
+            blockers.append(f"{entry['id']}:DEPENDENCY_NOT_IN_ORDERED_CLOSURE")
         seen.add(entry["id"])
 
     return {
