@@ -4898,6 +4898,70 @@
         "transaction_boundary": "Caller transaction; capture and event roll back atomically.",
         "test_profile": "bounded_etfiq_trusted_capture_v1"
       }
+    },
+    {
+      "id": "BR-C-ETFIQ-PAGEFINAL-01",
+      "process_id": "C.ETFIQ.PAGEFINAL.001",
+      "version": "1.0.0",
+      "path": "business-radar/control-plane/orchestration/finalize_etfiq_page_v1.sql",
+      "sha256": "ab75173796bf6d4ddbdf2224c701725984cc0d162a8f5a18a7f754ee457ae2ec",
+      "depends_on": [
+        "BR-C-SHARED-14",
+        "BR-C-RETRIEVAL-01",
+        "BR-C-ETFIQ-CAPTURE-01",
+        "BR-C-ETFIQ-WRITE-01"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; later reviewed corrective migration through protected main.",
+      "test": "tests/fixtures/p02_page_finalizer_parity.sql",
+      "contract": {
+        "id": "C.ETFIQ.PAGEFINAL.001",
+        "layer": "control-plane",
+        "type": "FINALIZE",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_control_finalize_etfiq_page_v1",
+        "source": "business-radar/control-plane/orchestration/finalize_etfiq_page_v1.sql",
+        "depends_on": [
+          "C.SHARED.EXECUTION.001",
+          "C.SHARED.RETRIEVAL.001",
+          "C.ETFIQ.CAPTURE.001",
+          "C.ETFIQ.WRITE.001"
+        ],
+        "side_effects": [
+          "append_bronze_capture",
+          "append_retrieval_event",
+          "append_observations",
+          "append_receipt",
+          "finalize_execution"
+        ],
+        "resource_budget": {
+          "max_formatted_loc": 150,
+          "relation_reads": 4100,
+          "writes": 113,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/p02_page_finalizer_parity.sql",
+        "test_sha256": "21e9524e25abeabfeab765eac4598ba2df09aabfd6145ed0b9946271e290f3f0",
+        "dependency_fixture": "tests/fixtures/p02_page_finalizer_dependencies.sql",
+        "dependency_fixture_sha256": "17eb0c791fdf52bf4cbaf0fd9b12aee8f1b0a059d0854f3eddf410f81b31cd63",
+        "version": "1.0.0",
+        "purpose": "Atomically finalize one successfully captured ETFIQ page.",
+        "algorithm": "Lock execution; replay terminal identity or obtain trusted capture, validate writer receipt counts and update execution only after verified facts and receipts.",
+        "input_contract": {
+          "execution_id": "Exact reserved ETFIQ page UUID."
+        },
+        "output_contract": {
+          "type": "jsonb",
+          "fields": "NOT_FINALIZED, ALREADY_TERMINAL or FINALIZED with verified disposition counts and capture identity."
+        },
+        "scope": "Private TEST-only success finalizer; no source requests, failure settlement, batch routing or grants.",
+        "trigger": "Future trusted batch route; pilot not connected.",
+        "lineage": "Execution, capture, retrieval event, bound facts and independently verified receipts.",
+        "idempotency": "Terminal replay returns original execution identity; partial prior state rejected.",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Single caller transaction, including capture, event, facts, receipts and terminal state; any failure rolls back.",
+        "test_profile": "bounded_etfiq_page_finalizer_v1"
+      }
     }
   ]
 }
