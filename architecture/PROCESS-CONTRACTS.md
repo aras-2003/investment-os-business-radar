@@ -392,3 +392,15 @@ is a conservative declared relation-operation envelope, not measured query
 latency. Maximum batch scope remains 512 occurrences and four requests.
 No effect expansion, scheduler, route, canonical write or production
 approval. Separate application admission and explicit owner review required.
+
+## Treasury shared tick v5 (exact TEST-only qualification)
+
+Reuse the bounded runtime checker for the exact v4 successor: replace only
+Treasury's finalizer call with the admitted v3. NBP/BLS ordering, transport,
+locks, private invoker ACL, existing scheduler and source rights are unchanged.
+Budget inherits v4 with one additional event write and one additional read
+allowance; no increased network bound. The existing disposable Treasury routing
+fixture and separate real NBP/BLS function regressions exercise the exact digest
+with synthetic transport. This profile PR admits no SQL or migration; the next
+functional PR registers the exact bytes and runs the same gates. No generic
+profile or gate relaxation, no production authority.
