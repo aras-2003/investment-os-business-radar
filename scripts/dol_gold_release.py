@@ -208,7 +208,8 @@ def make_readback(commit, read=read_commit_file):
 
 def candidate_digest(commit, read=read_commit_file):
     material = (
-        make_forward(commit, read) + make_forward(commit, read, rollback=True)
+        make_forward(commit, read)
+        + make_forward(commit, read, rollback=True)
         + make_readback(commit, read)
     )
     return digest(material.encode())
@@ -227,17 +228,18 @@ def validate_evidence(evidence, commit, candidate, now):
         or evidence["candidate_sha256"] != candidate
         or not HEX.fullmatch(candidate)
         or not re.fullmatch(r"[a-z0-9]{20}", evidence["project_ref"])
-        or any(not HEX.fullmatch(evidence[k]) for k in (
-            "bronze_catalog_sha256", "silver_catalog_sha256", "history_sha256"
-        ))
+        or any(
+            not HEX.fullmatch(evidence[k])
+            for k in ("bronze_catalog_sha256", "silver_catalog_sha256", "history_sha256")
+        )
     ):
         raise ValueError("DOL Gold evidence identity")
     stamp = datetime.fromisoformat(evidence["reviewed_at"])
     cutoff = datetime.fromisoformat(evidence["as_of"])
     if (
         stamp.tzinfo is None or cutoff.tzinfo is None
-        or not 0 <= (now-stamp).total_seconds() <= 86400
-        or not 0 <= (stamp-cutoff).total_seconds() <= 86400
+        or not 0 <= (now - stamp).total_seconds() <= 86400
+        or not 0 <= (stamp - cutoff).total_seconds() <= 86400
     ):
         raise ValueError("DOL Gold evidence freshness or cutoff")
     reviews = evidence["reviews"]
