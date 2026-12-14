@@ -2384,6 +2384,44 @@
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "Trigger runs within caller transaction; success requires committed or same-transaction event; no writes by guard.",
       "test_profile": "eodhd_terminal_guard_schema_v1"
+    },
+    {
+      "id": "G.DOL.HISTORY.001",
+      "layer": "gold",
+      "type": "TRANSFORM",
+      "class": "domain",
+      "purpose": "Read historical initial-claims trend context using qualified DOL Silver facts and capture metadata only.",
+      "algorithm": "Use finite explicit cutoff; require publication and acquisition at or before cutoff; choose unique newest eligible edition per weekly date, then calculate 100*(current MA4/exact 28-day earlier MA4-1). Missing or ambiguous edition yields unavailable value; no imputation, canonical publication or MSS.",
+      "version": "1.0.0",
+      "depends_on": [
+        "S.DOL.HISTORY.001",
+        "B.SHARED.CAPTURE.001"
+      ],
+      "source": "business-radar/gold/decision-radar/dr01/dol_history_context_v1.sql",
+      "implementation": "investment_os_internal.br_gold_dol_history_context_v1",
+      "input_contract": {
+        "as_of": "Finite explicit timestamptz; invalid cutoff returns no rows.",
+        "silver": "Qualified DOL history editions; immutable capture metadata required for acquisition cutoff and lineage only."
+      },
+      "output_contract": {
+        "metrics": "One row per eligible observation date; metric_code, percent change or unavailable status, both MA4 inputs, lineage, explicit as_of and false PIT/MSS flags."
+      },
+      "scope": "Historical noncanonical trend context only; not live model input, PIT backtest or archival recomputation.",
+      "trigger": "Private on-demand consumer after protected installation; no scheduled work.",
+      "side_effects": [],
+      "lineage": "Both selected Silver dates/values and Bronze capture UUID, SHA256, publication and retrieval timestamps; ambiguous or missing inputs are explicit.",
+      "idempotency": "Same retained editions and finite cutoff yield same result; no writes.",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 2,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/dol_history_gold_candidate.sql",
+      "test_sha256": "ea8845ab5a97041260d49741963ded2231de474ea2d358f787783502772c4c56",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Read only; creation and ACL revocation in one reviewed transaction, isolated rollback qualification.",
+      "test_profile": "bounded_dol_gold_history_context_v1"
     }
   ],
   "contract_schema_version": 1
