@@ -214,3 +214,6 @@ python3 -m scripts.run_bronze_scope_v5_release --container "$name"
 # NBP daily candidate: isolated Bronze/Silver and shared lifecycle rehearsals.
 python3 -m scripts.run_nbp_daily_publish --container "$name"
 python3 -m scripts.run_nbp_pair_lifecycle --container "$name"
+
+# Exact ETFIQ deadline successor profile and registered closure qualification.
+bash tests/fixtures/run_p02_deadline_admission.sh "$name"

@@ -2,6 +2,11 @@
 
 import hashlib
 
+if __package__:
+    from scripts.etfiq_deadline_profiles import DEADLINE_PROFILES
+else:
+    from etfiq_deadline_profiles import DEADLINE_PROFILES
+
 # Exact reviewed artifact and effect contracts; no generic network/SQL admission.
 PROFILES = {
     "bounded_etfiq_batch_route_v1": {
@@ -1392,6 +1397,9 @@ PROFILES = {
 }
 
 
+PROFILES.update(DEADLINE_PROFILES)
+
+
 def runtime_profile_valid(row):
     expected = PROFILES.get(row.get("test_profile"))
     return (
@@ -1443,6 +1451,13 @@ def check_runtime(sql, contract):
         measures = inspect_function(sql)
         if measures["nesting"] > 3 or measures["dynamic_statements"]:
             return ["Bounded runtime procedural budget"]
+    if contract["test_profile"] in DEADLINE_PROFILES:
+        from scripts.check_plpgsql import format_function
+
+        formatted = format_function(sql)
+        if inspect_function(formatted) != inspect_function(sql):
+            return ["ETFIQ deadline formatter changed structural metrics"]
+        sql = formatted
     loc = sum(bool(line.strip()) for line in sql.splitlines())
     if loc > contract["resource_budget"]["max_formatted_loc"]:
         return ["Bounded runtime LOC budget"]

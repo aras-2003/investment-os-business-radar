@@ -1,0 +1,238 @@
+{
+  "kind": "TEST_ONLY_DEADLINE_CONCURRENCY_FIXTURE_DO_NOT_MERGE",
+  "candidate_ref": "756373b824429e9213d33fc261c820813913be5a",
+  "synthetic_fixture_ref": "8d9c581e381941c21bf11ca7f556c3be35fb4346",
+  "registered": [
+    {
+      "id": "BR-B-SHARED-01",
+      "path": "business-radar/bronze/shared/capture_schema_v1.sql",
+      "sha256": "05b94c9ae90c01bc978dfda4302976412d995e4b075fcd0c9a79df5f878fa7fc"
+    },
+    {
+      "id": "BR-B-SHARED-02",
+      "path": "business-radar/bronze/shared/capture_schema_v2.sql",
+      "sha256": "5c143566f415e8db7d8122a4a8aae30413bef7c5a98b2fbba0941eb4fdf4e2af"
+    },
+    {
+      "id": "BR-B-SHARED-03",
+      "path": "business-radar/bronze/shared/capture_schema_v3.sql",
+      "sha256": "d9c80b4cc206f7308b9483dad42b4aa2d05d2374356fd66e6bda8ea15915106c"
+    },
+    {
+      "id": "BR-B-SHARED-04",
+      "path": "business-radar/bronze/shared/capture_schema_v4.sql",
+      "sha256": "b26347a1948be2e88580736778e70bb5b40bf82cda0a32b22bb3f79dcb68af0f"
+    },
+    {
+      "id": "BR-B-SHARED-05",
+      "path": "business-radar/bronze/shared/capture_schema_v5.sql",
+      "sha256": "7a4b7ceedb07a1085cc61d2b2b2142e52eb73834ae2a8b7f5fc5042d03a5223e"
+    },
+    {
+      "id": "BR-B-SHARED-06",
+      "path": "business-radar/bronze/shared/capture_schema_v6.sql",
+      "sha256": "52137951a9c873c22725f2567bbda6772fcba1632959c3655a989f7ab712f75f"
+    },
+    {
+      "id": "BR-B-SHARED-07",
+      "path": "business-radar/bronze/shared/capture_schema_v7.sql",
+      "sha256": "49395e90294d2b9584262c589e1ad926ccba62b85bdb2d083474a3d74388e8c5"
+    },
+    {
+      "id": "BR-B-SHARED-08",
+      "path": "business-radar/bronze/shared/capture_schema_v8.sql",
+      "sha256": "88f12068ebb67f2c6eec1f04494e2fa1a1e7f2e631ea6e5ba36549e4bc575d84"
+    },
+    {
+      "id": "BR-C-SHARED-02",
+      "path": "business-radar/control-plane/audit/execution_schema_v1.sql",
+      "sha256": "3b3a6100a6a4f7698b37ec04508c473af746ef9a158cd26c9181842cdfac8f00"
+    },
+    {
+      "id": "BR-C-SHARED-08",
+      "path": "business-radar/control-plane/audit/execution_schema_v2.sql",
+      "sha256": "096bde3ff6671301896514c04a3962fa01b31f1cd9914eed285bce2ed1698723"
+    },
+    {
+      "id": "BR-C-SHARED-11",
+      "path": "business-radar/control-plane/audit/execution_schema_v3.sql",
+      "sha256": "1cd2b05e2e69f546ad232fe989cabbfe41676f4b22c352ea5b78c0068b7b281a"
+    },
+    {
+      "id": "BR-C-SHARED-14",
+      "path": "business-radar/control-plane/audit/execution_schema_v4.sql",
+      "sha256": "0834d04e7e4595a812fe13d4d151b6f39b4f26c90d6b9f685309915389c3ef2a"
+    },
+    {
+      "id": "BR-C-RETRIEVAL-01",
+      "path": "business-radar/control-plane/audit/retrieval_event_schema_v1.sql",
+      "sha256": "2d42e626b04a5096de8106f5e9546a43ff608de193bf460aba54ad71fa9ba73d"
+    },
+    {
+      "id": "BR-C-ETFIQ-GUARD-01",
+      "path": "business-radar/control-plane/audit/etfiq_terminal_guard_v1.sql",
+      "sha256": "59399e47ce0d76f20b7fa8d078378731bff9a5966b9a80d5d37145135a739257"
+    },
+    {
+      "id": "BR-B-ETFIQ-01",
+      "path": "business-radar/bronze/etfiq/response_evidence_v1.sql",
+      "sha256": "7b5c9c001e0909a777d6ee509f1d294a7b98b2210fdaf3f202e3321fae3be2c7"
+    },
+    {
+      "id": "BR-B-ETFIQ-02",
+      "path": "business-radar/bronze/etfiq/computed_capture_v1.sql",
+      "sha256": "f450221d55f3660cecbf1199cea6d362b06d5bbeaf9b7fe1e878be9a84caefe6"
+    },
+    {
+      "id": "BR-S-ETFIQ-01",
+      "path": "business-radar/silver/etfiq/project_v1.sql",
+      "sha256": "ee882c8c7f1822e7f0903afdbaadf82211545f5a3c50b7b5378a92862accf8ab"
+    },
+    {
+      "id": "BR-S-ETFIQ-02",
+      "path": "business-radar/silver/etfiq/bind_capture_v1.sql",
+      "sha256": "4c34743e6dad9378eae5c698617b41cab8e1a02028362eb5d63d4b24584c175b"
+    },
+    {
+      "id": "BR-B-ETFIQ-03",
+      "path": "business-radar/bronze/etfiq/store_computed_v1.sql",
+      "sha256": "cd85f24034c25233ddd067260761d325f544a42a370bf37c5af8d26c1e102fbb"
+    },
+    {
+      "id": "BR-B-ETFIQ-04",
+      "path": "business-radar/bronze/etfiq/read_computed_v1.sql",
+      "sha256": "b82be32b8721fb180c5902a5336f1b5e3a1c001c4fa87b72c5ee7513befbb507"
+    },
+    {
+      "id": "BR-C-ETFIQ-BATCHSCOPE-01",
+      "path": "business-radar/control-plane/audit/etfiq_batch_scope_v1.sql",
+      "sha256": "78b35d689a0a77904cd4fdeb5a3fb0d3bd3543d1ab946b88877cd491d2fffd95"
+    },
+    {
+      "id": "BR-S-ETFIQ-FACTMATCH-01",
+      "path": "business-radar/silver/etfiq/fact_matches_v1.sql",
+      "sha256": "23d10cc78ef41a0b09b8dedf9af18be2b63a8d851e4271a97218e4f32c18e7a7"
+    },
+    {
+      "id": "BR-S-ETFIQ-RECEIPTNOTES-01",
+      "path": "business-radar/silver/etfiq/receipt_notes_v1.sql",
+      "sha256": "00d62871eef4d20525237ebadb58b67ca7a685f2fa683346dcbfff97b1f5de7f"
+    },
+    {
+      "id": "BR-S-ETFIQ-VERIFYRECEIPTS-01",
+      "path": "business-radar/silver/etfiq/verify_receipts_v1.sql",
+      "sha256": "5596f1cf7179f8b71bc5e51f1e3d66c4157ae1ddeda8dda783323462f50cbdff"
+    },
+    {
+      "id": "BR-C-ETFIQ-EVENTBIND-01",
+      "path": "business-radar/control-plane/audit/bind_etfiq_event_v1.sql",
+      "sha256": "ee9e2344bafe0ad8162c652b059ec8feba18f6a656c0e643d304885038d709c6"
+    },
+    {
+      "id": "BR-C-ETFIQ-PAGERECEIPT-01",
+      "path": "business-radar/control-plane/audit/bind_etfiq_page_receipt_v1.sql",
+      "sha256": "723080c3ff715d97fe78d6dfbeaae89e190df83a37544381effe37e76710efa6"
+    },
+    {
+      "id": "BR-C-ETFIQ-WRITE-01",
+      "path": "business-radar/control-plane/orchestration/write_etfiq_event_v1.sql",
+      "sha256": "63d5523313c9f95e3d3212f27dd1f0ab7950d948b9a26c9996a87e0080d0d792"
+    },
+    {
+      "id": "BR-C-ETFIQ-PREPARE-01",
+      "path": "business-radar/control-plane/orchestration/prepare_etfiq_response_v1.sql",
+      "sha256": "b6119a4e3f15360c7f37ff60ab1b8a95c7325904df985f78b2d01a5fec4258da"
+    },
+    {
+      "id": "BR-C-ETFIQ-PROOF-01",
+      "path": "business-radar/control-plane/audit/etfiq_page_transport_proof_v1.sql",
+      "sha256": "13ea38391ac16dc8aeb8293e01c7bebeec785116445831d8333637a3a7798aac"
+    },
+    {
+      "id": "BR-C-ETFIQ-RECEIPTSET-01",
+      "path": "business-radar/control-plane/audit/etfiq_batch_receipts_v1.sql",
+      "sha256": "6230c70ca10532c04a4f151d189ff8a1d7ec2b3e0069928c0e8a3266d5310ef1"
+    },
+    {
+      "id": "BR-C-ETFIQ-FAILSCOPE-01",
+      "path": "business-radar/control-plane/audit/etfiq_failure_scope_v1.sql",
+      "sha256": "80128dbb540fb7c0d5eec936197ad81f3766fb39b83f4159c92e361d67277210"
+    },
+    {
+      "id": "BR-C-ETFIQ-FAILURE-01",
+      "path": "business-radar/control-plane/audit/bind_etfiq_transport_failure_v1.sql",
+      "sha256": "6e09839b9bb00da27274d8160edcff432a0117a047f75f7bdbaebed034fc0c71"
+    },
+    {
+      "id": "BR-C-ETFIQ-AUDIT-01",
+      "path": "business-radar/control-plane/audit/etfiq_batch_audit_v1.sql",
+      "sha256": "0cda82d2317a1ac2a17bb499615ce47b039983a06674695135f4127c9d69b547"
+    },
+    {
+      "id": "BR-C-ETFIQ-MONITOR-01",
+      "path": "business-radar/control-plane/audit/etfiq_monitor_evidence_v1.sql",
+      "sha256": "39f4f28d8ba4b641972b3ff3e78e52c3a74753cc26eac6652acd26c7f702c03e"
+    },
+    {
+      "id": "BR-C-ETFIQ-RESERVE-01",
+      "path": "business-radar/control-plane/orchestration/reserve_etfiq_dispatch_v1.sql",
+      "sha256": "04d69da72c2255d5a71ef704848305da2af230cb13eff886515af0e3345306c5"
+    },
+    {
+      "id": "BR-C-ETFIQ-CAPTURE-01",
+      "path": "business-radar/control-plane/orchestration/capture_etfiq_reserved_v1.sql",
+      "sha256": "b7dfbbbe5a20b3b0ac444dc480d85c916be07ec37a1f091ca186c524f2579d6b"
+    },
+    {
+      "id": "BR-C-ETFIQ-PAGEFINAL-01",
+      "path": "business-radar/control-plane/orchestration/finalize_etfiq_page_v1.sql",
+      "sha256": "ab75173796bf6d4ddbdf2224c701725984cc0d162a8f5a18a7f754ee457ae2ec"
+    },
+    {
+      "id": "BR-C-ETFIQ-FAILFINAL-01",
+      "path": "business-radar/control-plane/orchestration/finalize_etfiq_transport_failure_v1.sql",
+      "sha256": "076810fe0253b4eaaa8680b2ed1685a4b28ea1f990e6d431404c757ccff8249f"
+    },
+    {
+      "id": "BR-C-ETFIQ-ATTEMPT-01",
+      "path": "business-radar/control-plane/audit/record_etfiq_failure_attempt_v1.sql",
+      "sha256": "5e48faab57742663e19de26e1e6f90697e5fd149772db4cf157f6891a2018e4b"
+    },
+    {
+      "id": "BR-C-ETFIQ-BATCHFINAL-01",
+      "path": "business-radar/control-plane/orchestration/finalize_etfiq_batch_v1.sql",
+      "sha256": "a16ca2e3cfa227b46b2fd36cb0403cb3bdf1d0951371c109a965f2f7fe9ec75a"
+    },
+    {
+      "id": "BR-C-ETFIQ-ROUTE-01",
+      "path": "business-radar/control-plane/orchestration/process_etfiq_batch_v1.sql",
+      "sha256": "024006fe26b13d2d988b7d7c59f33771e77567ba3d221ed17ca013a55271043a"
+    }
+  ],
+  "sources": [
+    {
+      "name": "p02_g2_concurrency_dependencies.sql",
+      "ref": "dbde7c838108fe1bf78983f0be6481f27904f115",
+      "blob": "2a5754be687645c91f55627fc29cb72366637285",
+      "sql": "-- Synthetic local database only. Never install on shared TEST or PROD.\nCREATE SCHEMA investment_os_internal;\nCREATE SCHEMA radar_runtime;\nCREATE TABLE investment_os_internal.br_bronze_capture_v1 (\n    capture_id uuid PRIMARY KEY DEFAULT gen_random_uuid(), source_profile text NOT NULL,\n    source_url text NOT NULL, retrieved_at timestamptz NOT NULL, recorded_at timestamptz NOT NULL,\n    media_type text NOT NULL, parser_version text NOT NULL, body bytea NOT NULL,\n    body_sha256 text GENERATED ALWAYS AS (encode(sha256(body),'hex')) STORED,\n    UNIQUE(source_profile,body_sha256), CHECK(retrieved_at<=recorded_at)\n);\nCREATE TABLE investment_os_internal.br_control_execution_v1 (\n    execution_id uuid PRIMARY KEY DEFAULT gen_random_uuid(), process_id text NOT NULL,\n    slot_at timestamptz NOT NULL, request_id bigint UNIQUE NOT NULL, requested_at timestamptz NOT NULL,\n    expires_at timestamptz NOT NULL, transport_kind text NOT NULL, response_role text NOT NULL,\n    etfiq_dispatch_key text, etfiq_scope jsonb, state text NOT NULL DEFAULT 'REQUESTED',\n    reason text, claimed_at timestamptz, finished_at timestamptz, result_ref uuid, UNIQUE(process_id,slot_at)\n);\nCREATE TABLE investment_os_internal.br_bronze_retrieval_event_v1 (\n    execution_id uuid PRIMARY KEY REFERENCES investment_os_internal.br_control_execution_v1,\n    control_request_id bigint UNIQUE NOT NULL,\n    capture_id uuid NOT NULL REFERENCES investment_os_internal.br_bronze_capture_v1,\n    response_sha256 text NOT NULL, response_hash_basis text NOT NULL,\n    retrieved_at timestamptz NOT NULL, recorded_at timestamptz NOT NULL DEFAULT clock_timestamp(),\n    CHECK(retrieved_at<=recorded_at)\n);\nCREATE TABLE radar_runtime.etfiq_fetch_log (\n    run_key text PRIMARY KEY, mode text, status text, slot_at timestamptz UNIQUE,\n    dispatched_at timestamptz, requests jsonb, due_ids bigint[], original_due_ids bigint[],\n    finished_at timestamptz, receipt_finalized_at timestamptz, page_results jsonb, detail text\n);\nCREATE SCHEMA net;\nCREATE TABLE net._http_response (\n    id bigint PRIMARY KEY, status_code int, timed_out boolean, error_msg text,\n    created timestamptz, content text\n);\nCREATE TABLE radar_runtime.manual_ohlcv_failure_attempts (occurrence_id bigint, slot_at timestamptz);\nCREATE TABLE public.decision_radar_global_runs (run_key text PRIMARY KEY);\n"
+    },
+    {
+      "name": "p02_g2_concurrency_mocks.sql",
+      "ref": "dbde7c838108fe1bf78983f0be6481f27904f115",
+      "blob": "4fd1e278613b64c6fd8c23921184f7cf1653d59b",
+      "sql": "-- Test doubles, not deployed queue, parser, clock or Gold validation.\nCREATE TABLE public.decision_radar_occurrence_attempts (\n    occurrence_id bigint, slot_at timestamptz, run_key text, receipt_id uuid,\n    checked_at timestamptz, reason text, recorded_at timestamptz DEFAULT clock_timestamp(),\n    archive_run_key text, binding_kind text DEFAULT 'GLOBAL_ARCHIVE',\n    PRIMARY KEY (occurrence_id,slot_at),\n    FOREIGN KEY (receipt_id,run_key) REFERENCES public.decision_radar_ingestion_receipts(receipt_id,run_key),\n    CHECK (binding_kind='BOUND_SOURCE_FAILURE' AND archive_run_key IS NULL)\n);\nCREATE FUNCTION public.decision_radar_occurrence_queue_v1(p_as_of timestamptz)\nRETURNS TABLE (\n    occurrence_id bigint, indicator_code text, source_date date, source_group text,\n    source_provider text, expected_dates date[], status text, next_check_at timestamptz,\n    success_receipt_id uuid\n)\nLANGUAGE sql STABLE SET search_path='' AS $$\n    SELECT o.occurrence_id,o.indicator_code,o.source_date,o.source_group,o.source_provider,\n        o.expected_dates,CASE WHEN r.receipt_id IS NULL THEN 'DUE' ELSE 'RESOLVED' END,\n        greatest(o.ready_after,o.first_slot),r.receipt_id\n    FROM public.decision_radar_source_occurrences o\n    LEFT JOIN LATERAL (\n        SELECT x.receipt_id FROM public.decision_radar_ingestion_receipts x\n        WHERE x.indicator_code=o.indicator_code AND x.source_provider=o.source_provider\n            AND x.status IN ('SAVED_VERIFIED','NO_NEW_DATA') AND x.recorded_at<=p_as_of\n            AND x.notes->'target_occurrence_ids' @> jsonb_build_array(o.occurrence_id)\n        ORDER BY x.recorded_at,x.receipt_id LIMIT 1\n    ) r ON true\n    WHERE greatest(o.registered_at,o.ready_after,o.first_slot)<=p_as_of\n$$;\nCREATE FUNCTION public.decision_radar_global_input_valid_v1(p_id bigint,p_as_of timestamptz)\nRETURNS boolean LANGUAGE sql STABLE SET search_path='' AS $$\n    SELECT EXISTS (\n        SELECT 1 FROM public.market_observations o\n        JOIN public.decision_radar_ingestion_receipts r ON o.observation_id=ANY(r.observation_ids)\n        WHERE o.observation_id=p_id AND o.quality_status='VERIFIED'\n            AND o.retrieved_at<=p_as_of AND r.recorded_at<=p_as_of\n            AND r.status='SAVED_VERIFIED' AND r.notes->>'provenance_kind'='AUTOMATED_WORKER_BOUND'\n    )\n$$;\nCREATE FUNCTION public.decision_radar_warsaw_slot_v1(p_at timestamptz,p_direction text)\nRETURNS timestamptz LANGUAGE sql STABLE SET search_path='' AS $$\n    SELECT CASE WHEN p_direction='FLOOR' THEN date_trunc('hour',p_at,'UTC') END\n$$;\nCREATE FUNCTION radar_runtime.parse_etfiq_returns_v1(p_kind text,p_html text,p_date date)\nRETURNS jsonb LANGUAGE plpgsql IMMUTABLE SET search_path='' AS $$\nBEGIN\n    IF p_kind<>'VOO' OR strpos(p_html,'P02_G2_SYNTHETIC_VOO')=0\n    THEN RAISE EXCEPTION 'UNEXPECTED_LOCAL_FIXTURE'; END IF;\n    RETURN (SELECT jsonb_agg(jsonb_build_object(\n        'code','DR_EQ_VOO_TR'||w,'date',p_date,'value',2.5,\n        'source_url','https://etfiq.com/markets/','release_reference','ETFIQ '||p_date::text,\n        'capture_method','automated_etfiq_display_metric_v1','window_start',p_date-days))\n        FROM (VALUES('1W',7),('1M',30),('3M',90)) s(w,days));\nEND;\n$$;\nCREATE FUNCTION radar_runtime.parse_etfiq_flows_v1(p_html text,p_date date)\nRETURNS jsonb LANGUAGE plpgsql IMMUTABLE SET search_path='' AS $$\nBEGIN\n    RAISE EXCEPTION 'UNEXPECTED_LOCAL_FLOW';\nEND;\n$$;\n"
+    },
+    {
+      "name": "p02_g2_concurrency_seed.sql",
+      "ref": "dbde7c838108fe1bf78983f0be6481f27904f115",
+      "blob": "e3024c6dddeecb870b6c4a9fd866fa26c2ef61da",
+      "sql": "-- Exact candidate receipt triggers, disjoint success/transport-failure routes.\nCREATE TRIGGER p02_g2_success_receipt BEFORE INSERT ON public.decision_radar_ingestion_receipts\nFOR EACH ROW WHEN (NOT (NEW.notes ? 'transport_failure_target'))\nEXECUTE FUNCTION investment_os_internal.br_etfiq_bind_page_receipt_v1();\nCREATE TRIGGER p02_g2_failed_receipt BEFORE INSERT ON public.decision_radar_ingestion_receipts\nFOR EACH ROW WHEN (NEW.notes ? 'transport_failure_target')\nEXECUTE FUNCTION investment_os_internal.br_etfiq_bind_transport_failure_v1();\n\nDO $test$\nDECLARE\n    t timestamptz:=clock_timestamp()-interval '2 minutes';\n    d date:=(t AT TIME ZONE 'America/New_York')::date-1;\n    k text:='AUTO-ETFIQ-'||to_char(t AT TIME ZONE 'Europe/Warsaw','YYYYMMDD-HH24MI');\n    ids bigint[];\nBEGIN\n    INSERT INTO public.market_indicators\n    SELECT 'DR_EQ_VOO_TR'||w,true,'PERCENT' FROM unnest(ARRAY['1W','1M','3M']) w;\n    INSERT INTO public.market_indicators VALUES('DR_EQ_SPY_MA200_DISTANCE',true,'PERCENT');\n    INSERT INTO public.market_source_candidates\n    SELECT indicator_code,'ETFIQ computed metrics',CASE WHEN indicator_code LIKE 'DR_EQ_VOO_%'\n        THEN 'https://etfiq.com/markets/' ELSE 'https://etfiq.com/funds/spy/technical/' END,\n        'APPROVED',0 FROM public.market_indicators;\n    INSERT INTO public.decision_radar_source_occurrences\n    SELECT row_number() OVER(ORDER BY indicator_code),'ETFIQ_COMPUTED',indicator_code,\n        'ETFIQ computed metrics',d,ARRAY[d],'ETFIQ '||d::text,'GLOBAL',\n        t-interval '1 day',t-interval '1 day',t-interval '1 day'\n    FROM public.market_indicators;\n    SELECT array_agg(occurrence_id ORDER BY occurrence_id) INTO ids\n    FROM public.decision_radar_source_occurrences;\n    INSERT INTO radar_runtime.etfiq_fetch_log(\n        run_key,mode,status,slot_at,dispatched_at,requests,due_ids,original_due_ids)\n    VALUES(k,'DUE','REQUESTED',t,t,jsonb_build_array(\n        jsonb_build_object('kind','VOO','url','https://etfiq.com/markets/','request_id',101),\n        jsonb_build_object('kind','SPY','url','https://etfiq.com/funds/spy/technical/','request_id',102)),\n        ids,NULL);\n    INSERT INTO net._http_response VALUES\n        (101,200,false,NULL,t,'<div data-markets-asof=\"'||d||'\">P02_G2_SYNTHETIC_VOO'||repeat(' ',10000)),\n        (102,503,false,NULL,t,'synthetic unavailable');\n    IF (SELECT count(*) FROM investment_os_internal.br_control_execution_v1)<>2\n    THEN RAISE EXCEPTION 'P02_G2_RESERVATION'; END IF;\nEND;\n$test$;\n\nCREATE FUNCTION public.p02_g2_test_page_v1() RETURNS jsonb\nLANGUAGE sql VOLATILE SET search_path='' AS $$\n    SELECT investment_os_internal.br_control_finalize_etfiq_page_v1(execution_id)\n    FROM investment_os_internal.br_control_execution_v1 WHERE request_id=101\n$$;\nCREATE FUNCTION public.p02_g2_test_failure_v1() RETURNS jsonb\nLANGUAGE sql VOLATILE SET search_path='' AS $$\n    SELECT investment_os_internal.br_control_finalize_etfiq_transport_failure_v1(execution_id)\n    FROM investment_os_internal.br_control_execution_v1 WHERE request_id=102\n$$;\nCREATE FUNCTION public.p02_g2_test_batch_v1() RETURNS jsonb\nLANGUAGE sql VOLATILE SET search_path='' AS $$\n    SELECT investment_os_internal.br_control_finalize_etfiq_batch_v1(run_key)\n    FROM radar_runtime.etfiq_fetch_log\n$$;\nCREATE FUNCTION public.p02_g2_test_counts_v1() RETURNS boolean\nLANGUAGE sql STABLE SET search_path='' AS $$\n    SELECT (SELECT count(*) FROM public.market_observations)=3\n        AND (SELECT count(*) FROM public.decision_radar_ingestion_receipts)=4\n        AND (SELECT count(*) FROM public.decision_radar_ingestion_receipts WHERE status='FAILED')=1\n        AND (SELECT count(*) FROM public.decision_radar_occurrence_attempts)=1\n        AND EXISTS(SELECT 1 FROM public.decision_radar_occurrence_attempts a\n            JOIN public.decision_radar_ingestion_receipts r USING(receipt_id,run_key)\n            WHERE r.status='FAILED' AND a.binding_kind='BOUND_SOURCE_FAILURE'\n                AND a.archive_run_key IS NULL)\n        AND (SELECT count(*) FROM public.decision_radar_occurrence_queue_v1(clock_timestamp())\n            WHERE status='RESOLVED')=3\n        AND (SELECT count(*) FROM investment_os_internal.br_bronze_capture_v1)=1\n        AND (SELECT count(*) FROM investment_os_internal.br_bronze_retrieval_event_v1)=1\n        AND EXISTS(SELECT 1 FROM investment_os_internal.br_bronze_retrieval_event_v1 e\n            JOIN net._http_response h ON h.id=e.control_request_id\n            WHERE h.id=101 AND e.response_sha256=encode(sha256(convert_to(h.content,'UTF8')),'hex'))\n        AND (SELECT count(*) FROM investment_os_internal.br_control_execution_v1\n            WHERE state='SUCCEEDED' AND request_id=101)=1\n        AND (SELECT count(*) FROM investment_os_internal.br_control_execution_v1\n            WHERE state='FAILED' AND request_id=102 AND result_ref IS NULL)=1\n        AND EXISTS(SELECT 1 FROM radar_runtime.etfiq_fetch_log\n            WHERE status='PARTIAL' AND receipt_finalized_at=finished_at\n                AND jsonb_array_length(page_results->'dispositions')=4)\n        AND NOT EXISTS(SELECT 1 FROM public.decision_radar_global_runs)\n        AND NOT EXISTS(SELECT 1 FROM public.market_observations\n            GROUP BY indicator_code,observation_date,source_provider,revision_number HAVING count(*)>1)\n$$;\n"
+    },
+    {
+      "name": "etfiq_write_event_dependencies.sql",
+      "ref": "dbde7c838108fe1bf78983f0be6481f27904f115",
+      "blob": "53ff5d583461ec0fdeda54a43bf519c38beb88a5",
+      "sql": "-- Test-only dependency model. Canonical keys match actual PostgreSQL catalog.\n-- Synthetic queue snapshot and synthetic receipt binder do NOT confer runtime authority.\nCREATE TEMP TABLE market_indicators (\n    indicator_code text PRIMARY KEY, is_enabled boolean NOT NULL, unit text NOT NULL\n) ON COMMIT DROP;\nCREATE TEMP TABLE market_source_candidates (\n    indicator_code text NOT NULL, provider text NOT NULL, source_url text NOT NULL,\n    automation_status text NOT NULL, access_cost_pln numeric NOT NULL,\n    PRIMARY KEY(indicator_code,provider)\n) ON COMMIT DROP;\nCREATE TEMP TABLE decision_radar_source_occurrences (\n    occurrence_id bigint PRIMARY KEY, source_group text, indicator_code text,\n    source_provider text, source_date date, expected_dates date[],\n    expected_release_reference text, scope_kind text, registered_at timestamptz,\n    ready_after timestamptz, first_slot timestamptz\n) ON COMMIT DROP;\nCREATE TEMP TABLE etfiq_test_queue (\n    occurrence_id bigint PRIMARY KEY, status text, next_check_at timestamptz\n) ON COMMIT DROP;\nCREATE FUNCTION pg_temp.decision_radar_occurrence_queue_v1(p_as_of timestamptz)\nRETURNS TABLE(occurrence_id bigint,status text,next_check_at timestamptz)\nLANGUAGE sql STABLE AS $$\n    SELECT q.occurrence_id,q.status,q.next_check_at FROM pg_temp.etfiq_test_queue q\n    WHERE q.next_check_at<=p_as_of\n$$;\nCREATE TEMP TABLE market_observations (\n    observation_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n    indicator_code text NOT NULL REFERENCES market_indicators(indicator_code),\n    observation_date date NOT NULL, observed_value numeric NOT NULL, source_provider text NOT NULL,\n    source_url text, source_series_code text, published_at timestamptz, retrieved_at timestamptz NOT NULL,\n    revision_number integer NOT NULL CHECK(revision_number>=1), quality_status text NOT NULL\n        CHECK(quality_status IN ('UNVERIFIED','VERIFIED','CONFLICTED','REJECTED')),\n    quality_notes text, metadata jsonb NOT NULL,\n    UNIQUE(indicator_code,observation_date,source_provider,revision_number)\n) ON COMMIT DROP;\nCREATE TEMP TABLE decision_radar_ingestion_receipts (\n    receipt_id uuid PRIMARY KEY DEFAULT gen_random_uuid(), run_key text NOT NULL,\n    indicator_code text NOT NULL REFERENCES market_indicators(indicator_code),\n    source_provider text NOT NULL, source_url text NOT NULL, recorded_at timestamptz NOT NULL DEFAULT now(),\n    observation_ids bigint[] NOT NULL, scoped_fact_ids bigint[] NOT NULL DEFAULT '{}',\n    status text NOT NULL CHECK(status IN ('SAVED_VERIFIED','NO_NEW_DATA','BLOCKED','FAILED')),\n    notes jsonb NOT NULL DEFAULT '{}', UNIQUE(run_key,indicator_code,source_provider), UNIQUE(receipt_id,run_key)\n) ON COMMIT DROP;\nCREATE TEMP TABLE decision_radar_global_unit_evidence (\n    observation_id bigint, receipt_id uuid, checked_at timestamptz, unit text, indicator_code text,\n    source_provider text, source_series_code text, observation_date date, observed_value numeric,\n    original_metadata jsonb\n) ON COMMIT DROP;\nCREATE TEMP TABLE etfiq_test_fault (reject_code text, omit_binding boolean NOT NULL DEFAULT false)\nON COMMIT DROP;\nINSERT INTO etfiq_test_fault VALUES(NULL,false);\n\n-- Deliberately test-only: emulates the output contract of an admitted receipt trigger.\n-- Checks event/capture identity but does NOT prove HTTP, dispatch authorization or actual parser.\nCREATE FUNCTION pg_temp.etfiq_test_bind_receipt()\nRETURNS trigger LANGUAGE plpgsql SET search_path='' AS $$\nDECLARE\n    e record;\n    fault record;\nBEGIN\n    SELECT * INTO STRICT fault FROM pg_temp.etfiq_test_fault;\n    IF NEW.indicator_code=fault.reject_code THEN RAISE EXCEPTION 'TEST_RECEIPT_FAILURE'; END IF;\n    IF fault.omit_binding THEN RETURN NEW; END IF;\n    SELECT r.* INTO STRICT e FROM pg_temp.br_bronze_retrieval_event_v1 r\n    WHERE r.execution_id=(NEW.notes->>'execution_id')::uuid;\n    IF NEW.run_key<>'AUTO-ETFIQ-PAGE-'||e.execution_id\n        OR NEW.notes#>>'{lineage,capture_id}' IS DISTINCT FROM e.capture_id::text\n        OR NEW.notes#>>'{lineage,request_id}' IS DISTINCT FROM e.control_request_id::text\n        OR NEW.notes#>>'{lineage,response_sha256}' IS DISTINCT FROM e.response_sha256\n    THEN RAISE EXCEPTION 'TEST_RECEIPT_IDENTITY'; END IF;\n    NEW.recorded_at:=clock_timestamp();\n    NEW.notes:=NEW.notes||jsonb_build_object('provenance_kind','AUTOMATED_WORKER_BOUND',\n        'worker_evidence',jsonb_build_object('execution_id',e.execution_id,\n            'registered_scope_ids',NEW.notes->'target_occurrence_ids','capture_id',e.capture_id,\n            'request_id',e.control_request_id,'response_sha256',e.response_sha256));\n    RETURN NEW;\nEND;\n$$;\nCREATE TRIGGER etfiq_test_bind_receipt BEFORE INSERT ON decision_radar_ingestion_receipts\nFOR EACH ROW EXECUTE FUNCTION pg_temp.etfiq_test_bind_receipt();\n"
+    }
+  ]
+}
