@@ -2179,6 +2179,89 @@
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "No writes; caller owns locking, authorization, scope and settlement.",
       "test_profile": "bounded_etfiq_page_transport_proof_v1"
+    },
+    {
+      "id": "C.ETFIQ.RECEIPTSET.001",
+      "version": "1.0.0",
+      "layer": "control-plane",
+      "type": "VALIDATE",
+      "class": "atomic",
+      "purpose": "Validate exact terminal-page receipt identity and unique original occurrence binding.",
+      "algorithm": "Require trusted explicit cutoff and exact receipt provenance, event or terminal failure proof and historical queue resolution for successful receipts; reject duplicate occurrence IDs.",
+      "depends_on": [
+        "C.ETFIQ.PROOF.001",
+        "C.SHARED.EXECUTION.001"
+      ],
+      "source": "business-radar/control-plane/audit/etfiq_batch_receipts_v1.sql",
+      "implementation": "investment_os_internal.br_etfiq_batch_receipts_v1",
+      "input_contract": {
+        "run_key": "Existing ETFIQ due batch key.",
+        "as_of": "Finite trusted caller cutoff."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "Validated sorted receipt identity set."
+      },
+      "scope": "Existing ETFIQ pages only; private TEST-only read; no network, writes, grants or activation.",
+      "trigger": "Future trusted batch settlement or failure binder; not connected.",
+      "side_effects": [],
+      "lineage": "Existing batch, execution, request, receipt and original occurrence IDs; no inferred history.",
+      "idempotency": "Read only; deterministic for identical database state and input cutoff.",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 4,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/etfiq_settlement_proof_parity.sql",
+      "test_sha256": "f1f60067400d7c79b01eef480e53be480f6d572d7143e5bd80fb98634e0f6b29",
+      "dependency_fixture": "tests/fixtures/etfiq_settlement_proof_dependencies.sql",
+      "dependency_fixture_sha256": "b1247dd659aa7e075350874a8abcc7bf52f9df41cf47fd01f9e6c02a808b4630",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "No writes; caller owns locking, authorization snapshot, and settlement.",
+      "test_profile": "bounded_etfiq_batch_receipts_v1"
+    },
+    {
+      "id": "C.ETFIQ.FAILSCOPE.001",
+      "version": "1.0.0",
+      "layer": "control-plane",
+      "type": "VALIDATE",
+      "class": "atomic",
+      "purpose": "Determine per-occurrence failure dispositions for a terminal failed ETFIQ page.",
+      "algorithm": "Validate immutable original scope, provider authorization and current queue; choose newest eligible vintage per indicator, defer older eligible vintages, exclude non-due or unauthorized targets.",
+      "depends_on": [
+        "C.SHARED.EXECUTION.001",
+        "C.ETFIQ.GUARD.001",
+        "C.SHARED.RETRIEVAL.001"
+      ],
+      "source": "business-radar/control-plane/audit/etfiq_failure_scope_v1.sql",
+      "implementation": "investment_os_internal.br_etfiq_failure_scope_v1",
+      "input_contract": {
+        "execution_id": "Existing terminal failed ETFIQ page UUID.",
+        "as_of": "Finite trusted cutoff; caller owns lock and authority snapshot."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "Exact occurrence disposition and selected failure reason."
+      },
+      "scope": "Existing ETFIQ pages only; private TEST-only read; no network, writes, grants or activation.",
+      "trigger": "Future trusted batch settlement or failure binder; not connected.",
+      "side_effects": [],
+      "lineage": "Existing batch, execution, request, receipt and original occurrence IDs; no inferred history.",
+      "idempotency": "Read only; deterministic for identical database state and input cutoff.",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 8,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/etfiq_settlement_proof_parity.sql",
+      "test_sha256": "f1f60067400d7c79b01eef480e53be480f6d572d7143e5bd80fb98634e0f6b29",
+      "dependency_fixture": "tests/fixtures/etfiq_settlement_proof_dependencies.sql",
+      "dependency_fixture_sha256": "b1247dd659aa7e075350874a8abcc7bf52f9df41cf47fd01f9e6c02a808b4630",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "No writes; caller owns locking, authorization snapshot, and settlement.",
+      "test_profile": "bounded_etfiq_failure_scope_v1"
     }
   ],
   "contract_schema_version": 1
