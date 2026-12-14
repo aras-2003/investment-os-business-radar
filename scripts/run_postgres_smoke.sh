@@ -214,3 +214,6 @@ python3 -m scripts.run_bronze_scope_v5_release --container "$name"
 # NBP daily candidate: isolated Bronze/Silver and shared lifecycle rehearsals.
 python3 -m scripts.run_nbp_daily_publish --container "$name"
 python3 -m scripts.run_nbp_pair_lifecycle --container "$name"
+
+# Branch-only isolated concurrency rehearsal. DO NOT MERGE this evidence branch.
+bash tests/fixtures/run_p02_canonical_concurrency_ci.sh "$name"
