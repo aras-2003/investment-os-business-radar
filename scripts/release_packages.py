@@ -22,6 +22,7 @@ PACKAGES = {
     "DOL_EDGE": "DOL_EDGE_TRANSPORT_PRODUCTION_RELEASE_V1",
     "DOL": "DOL_SQL_ACTIVATION_PRODUCTION_RELEASE_V1",
     "DOL_HISTORY": "DOL_HISTORY_PRODUCTION_RELEASE_V1",
+    "DOL_GOLD": "DOL_HISTORY_GOLD_PRODUCTION_RELEASE_V1",
     "TREASURY_EDGE": "TREASURY_EDGE_TRANSPORT_PRODUCTION_RELEASE_V1",
     "TREASURY_BRIDGE": "TREASURY_DISABLED_CLAIM_BRIDGE_PRODUCTION_RELEASE_V1",
     "TREASURY_ROUTE": "TREASURY_DISABLED_ROUTE_PRODUCTION_RELEASE_V1",
@@ -175,6 +176,10 @@ def verify_artifact(package, repo, commit, run_id):
         from scripts.shared_tick_v3_release import verify
 
         return verify(repo, commit, run_id)
+    if package == "DOL_GOLD":
+        from scripts.dol_gold_release import verify
+
+        return verify(repo, commit, run_id)
     if package == "DOL_HISTORY":
         from scripts.dol_history_release_inputs import verify
 
@@ -290,6 +295,10 @@ def execute_package(package):
         return main()
     if package == "SHARED_TICK_V3":
         from scripts.deploy_shared_tick_v3 import main
+
+        return main()
+    if package == "DOL_GOLD":
+        from scripts.deploy_dol_gold import main
 
         return main()
     if package == "DOL_HISTORY":

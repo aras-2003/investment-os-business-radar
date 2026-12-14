@@ -22,6 +22,24 @@ from scripts.run_etfiq_receipt_verifier import run as run_etfiq_receipt_verifier
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def run_dol_gold(container, raw, contract):
+    """Run the exact pinned SQL and fixture in a separate disposable database."""
+    fixture = (ROOT / contract["test"]).read_bytes()
+    marker = b"-- DOL_GOLD_ARTIFACT_INSERTION_POINT"
+    if hashlib.sha256(fixture).hexdigest() != contract["test_sha256"] or fixture.count(marker) != 1:
+        raise ValueError("Unverified DOL Gold fixture")
+    db = "dol_gold_admission"
+    subprocess.run(["docker", "exec", container, "createdb", "-U", "postgres", db], check=True)
+    cmd = ["docker", "exec", "-i", container, "psql", "-X", "-v", "ON_ERROR_STOP=1"]
+    cmd += ["-U", "postgres", "-d", db]
+    rollback_check = (
+        b"\nDO $$ BEGIN IF to_regnamespace('investment_os_internal') IS NOT NULL "
+        b"THEN RAISE EXCEPTION 'DOL Gold rollback residue'; END IF; END $$;\n"
+    )
+    subprocess.run(cmd, input=fixture.replace(marker, raw) + rollback_check, check=True, timeout=30)
+    print("PASS: exact DOL Gold function, revision cutoff, lineage, ACL and rollback")
+
+
 def run(container):
     ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
     schemas = schema_paths(ledger)
@@ -154,6 +172,9 @@ def run(container):
                 continue
             if contract["test_profile"] == "bounded_etfiq_failure_bind_v1":
                 etfiq_failure_bind_seen = True
+                continue
+            if contract["test_profile"] == "bounded_dol_gold_history_context_v1":
+                run_dol_gold(container, raw, contract)
                 continue
             if contract["test_profile"] in etfiq_projection_profiles:
                 etfiq_projection_seen.add(contract["test_profile"])
