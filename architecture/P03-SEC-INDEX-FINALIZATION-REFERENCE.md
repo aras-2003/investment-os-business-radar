@@ -61,3 +61,36 @@ financial-indicator publication.
 
 Independent review NOT_PERFORMED. No provider fetch, permission change,
 application migration, durable TEST or PROD deployment in this reference PR.
+
+## Hosted transaction settlement rehearsal
+
+#197 merged through protected main at 8fa1ea46c44292f750be36001746410ed437ead0;
+exact-main CI 49371624496 8/8 PASS and all six reviewed blobs identical.
+
+A private, source-local TEST schema contained six synthetic tables, five synthetic
+reservations, a row-locked settlement reference, synthetic authority and scope,
+the exact response proof rebound into that schema, and the actual legacy daily
+index writer with schema/lock rebinding. The already-installed decoder and
+projection were called without modifying them. No shared tables or live provider
+responses were used. This is a transaction experiment, not an admitted finalizer
+or a faithful substitute for all actual Control Plane constraints.
+
+Sequential transaction assertions passed: two successes, terminal replay without
+additional writes, subtransaction rollback followed by successful retry, malformed
+index rejected, revoked synthetic authority rejected, and an injected constraint
+failure at the writer after capture/event insertion rolled back those writes.
+Successful footprint: two captures, two retrieval events, two index checks;
+three failed requests, zero leaked success writes; result reference and digest
+matched. Outer rollback restored all five requests and zero captures/events/checks.
+The private rehearsal schema was removed and both installed atoms were preserved.
+
+Actual concurrent lock overlap: NOT_VERIFIED. The attempted two-session run could
+not observe a blocked backend using pg_blocking_pids, so it raised a test failure.
+No claim of concurrent safety; use an isolated runner with genuinely independent
+PostgreSQL connections and assert the actual wait before commit/rollback replay.
+
+The exact response-proof atom was then installed disconnected in TEST from the
+qualified main commit, source and fixture digests matched ledger; registered
+fixture and three-atom composition PASS; immutable/invoker/empty search path,
+client roles denied. No new transport authority, live source, queue, scheduler or
+PROD changes. Independent review NOT_PERFORMED.
