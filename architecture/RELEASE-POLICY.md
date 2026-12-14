@@ -143,9 +143,13 @@ the protected executor rechecks that exact preflight and rebuilt ZIP.
 
 ## Historical scanner adjudication
 
-The reviewed historical exceptions are two immutable commit-scoped
+The reviewed historical exceptions are three immutable commit-scoped
 fingerprints: ordinary NBP parser test prose and the explanatory comment in
-an earlier exception file (PR #102). Neither contained a credential. The exact file,
+an earlier exception file (PR #102), plus the synthetic legacy smoke fixture
+identifier at aab7797e800a4c47f42e472110696ed629474e49, line 33 of
+`tests/fixtures/p07_etfiq_monitor_patch_parity.sql` (generic-api-key).
+None contains a credential. The third is a fixed test run identifier,
+not a secret or provider authorization. The exact file,
 including its terminating newline, is checked before invoking the pinned
 scanner. Additional entries, a commit-independent entry, a missing file,
 or a symlink fail the gate. All refs and all built-in rules remain in scope.
