@@ -13,6 +13,11 @@ DECLARE
 BEGIN
     IF p_as_of IS NULL OR NOT isfinite(p_as_of) THEN RAISE EXCEPTION 'ETFIQ_AUDIT_CUTOFF'; END IF;
     SELECT * INTO STRICT l FROM radar_runtime.etfiq_fetch_log WHERE run_key=p_run_key AND mode='DUE';
+    IF l.dispatched_at IS NULL OR NOT isfinite(l.dispatched_at) OR l.dispatched_at>p_as_of
+        OR EXISTS(SELECT 1 FROM investment_os_internal.br_control_execution_v1 e
+            WHERE e.etfiq_dispatch_key=p_run_key AND (e.requested_at>p_as_of
+                OR (e.finished_at IS NOT NULL AND (NOT isfinite(e.finished_at) OR e.finished_at>p_as_of))))
+    THEN RAISE EXCEPTION 'ETFIQ_AUDIT_CUTOFF'; END IF;
     scope:=investment_os_internal.br_etfiq_batch_scope_v1(p_run_key);
     IF l.status='REQUESTED' AND l.receipt_finalized_at IS NULL THEN
         RETURN jsonb_build_object('status','PENDING','run_key',p_run_key,'scope',scope);

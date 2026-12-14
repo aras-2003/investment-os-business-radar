@@ -7,9 +7,10 @@ DECLARE
     failed int;
     saved int;
     stamp timestamptz:=clock_timestamp();
+    dispatched timestamptz;
     result jsonb;
 BEGIN
-    SELECT run_key,status INTO STRICT k,s FROM etfiq_fetch_log;
+    SELECT run_key,status,dispatched_at INTO STRICT k,s,dispatched FROM etfiq_fetch_log;
     SELECT count(*),count(*) FILTER(WHERE status='FAILED'),count(*) FILTER(WHERE status='SAVED_VERIFIED')
     INTO n,failed,saved FROM decision_radar_ingestion_receipts;
     result:=investment_os_internal.br_etfiq_batch_audit_v1(k,stamp);
@@ -29,10 +30,10 @@ BEGIN
         IF SQLERRM<>'ETFIQ_AUDIT_DISPOSITIONS' THEN RAISE; END IF;
     END;
     BEGIN
-        PERFORM investment_os_internal.br_etfiq_batch_audit_v1(k,stamp-interval '1 day');
+        PERFORM investment_os_internal.br_etfiq_batch_audit_v1(k,dispatched-interval '1 microsecond');
         RAISE EXCEPTION 'P07_AUDIT_EARLY_CUTOFF';
     EXCEPTION WHEN raise_exception THEN
-        IF SQLERRM<>'ETFIQ_AUDIT_MARKER' THEN RAISE; END IF;
+        IF SQLERRM<>'ETFIQ_AUDIT_CUTOFF' THEN RAISE; END IF;
     END;
     IF has_function_privilege('service_role',
         'investment_os_internal.br_etfiq_batch_audit_v1(text,timestamptz)','EXECUTE')
