@@ -13,27 +13,30 @@ def rehearsal_forward(commit, read_file=read_commit_file):
     ledger = json.loads(read_file(commit, LEDGER))
     rows = [row for row in ledger["migrations"] if row["id"].startswith("BR-B-SHARED-")]
     ids = tuple(row["id"] for row in rows)
-    if ids != (*MIGRATIONS, "BR-B-SHARED-05", "BR-B-SHARED-06"):
+    admitted = (*MIGRATIONS, "BR-B-SHARED-05", "BR-B-SHARED-06")
+    if ids not in (admitted, (*admitted, "BR-B-SHARED-07")):
         return make_forward(commit, read_file)
-    candidate = rows[-1]
-    path = "business-radar/bronze/shared/capture_schema_v6.sql"
-    if (
-        candidate.get("path") != path
-        or candidate.get("status") != "TEST_ONLY"
-        or candidate.get("depends_on") != ["BR-B-SHARED-05"]
-        or candidate.get("sha256") != digest(read_file(commit, path))
-    ):
-        raise ValueError("Unverified v6 TEST successor")
+    for version, candidate in enumerate(rows[len(MIGRATIONS) + 1 :], start=6):
+        path = f"business-radar/bronze/shared/capture_schema_v{version}.sql"
+        if (
+            candidate.get("path") != path
+            or candidate.get("status") != "TEST_ONLY"
+            or candidate.get("depends_on") != [f"BR-B-SHARED-{version - 1:02d}"]
+            or candidate.get("sha256") != digest(read_file(commit, path))
+        ):
+            raise ValueError(f"Unverified v{version} TEST successor")
     try:
         make_forward(commit, read_file)
     except ValueError as exc:
         if str(exc) != "Shared Bronze migration identity":
             raise
     else:
-        raise ValueError("Create-only production builder admitted v6")
+        raise ValueError("Create-only production builder admitted TEST successor")
     # Keep the actual release builder fail-closed. Rehearse only its historical
-    # package in a disposable CI database, after independently testing v6 DDL.
-    ledger["migrations"] = [row for row in ledger["migrations"] if row["id"] != "BR-B-SHARED-06"]
+    # package in a disposable CI database, after independently testing successor DDL.
+    ledger["migrations"] = [
+        row for row in ledger["migrations"] if row["id"] not in {"BR-B-SHARED-06", "BR-B-SHARED-07"}
+    ]
 
     def frozen_read(sha, name):
         if name == LEDGER:
