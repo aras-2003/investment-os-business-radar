@@ -20,7 +20,7 @@ PROFILES = {
             "B.ETFIQ.READ.004",
             "C.ETFIQ.RESERVE.001",
         ],
-        "side_effects": ["append_bronze_capture","append_retrieval_event"],
+        "side_effects": ["append_bronze_capture", "append_retrieval_event"],
         "resource_budget": {
             "max_formatted_loc": 150,
             "relation_reads": 64,
