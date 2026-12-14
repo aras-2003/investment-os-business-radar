@@ -11,6 +11,7 @@ from pglast.parser import parse_sql_json
 
 from scripts.check_bronze_schema import (
     CONTROL_SINGLE_PROFILE,
+    EODHD_TERMINAL_GUARD_PROFILE,
     ETFIQ_TERMINAL_GUARD_PROFILE,
     check_schema,
     schema_paths,
@@ -133,7 +134,8 @@ def main():
     single_schemas = {
         name: contract
         for name, contract in schema_paths(ledger).items()
-        if contract.get("test_profile") in {CONTROL_SINGLE_PROFILE, ETFIQ_TERMINAL_GUARD_PROFILE}
+        if contract.get("test_profile")
+        in {CONTROL_SINGLE_PROFILE, ETFIQ_TERMINAL_GUARD_PROFILE, EODHD_TERMINAL_GUARD_PROFILE}
     }
     paths = [
         ROOT / name
@@ -172,6 +174,9 @@ def main():
         )
         result["etfiq_scope_guard_measured"] = sum(
             row["test_profile"] == ETFIQ_TERMINAL_GUARD_PROFILE for row in single_schemas.values()
+        )
+        result["eodhd_scope_guard_measured"] = sum(
+            row["test_profile"] == EODHD_TERMINAL_GUARD_PROFILE for row in single_schemas.values()
         )
         result["procedural_definitions_measured"] = len(measurements)
         result["max_procedural_nesting"] = max((m["nesting"] for m in measurements), default=0)

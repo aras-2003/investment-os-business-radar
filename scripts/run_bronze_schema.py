@@ -138,6 +138,7 @@ def run(container):
             "bounded_etfiq_monitor_evidence_v1",
         }
         etfiq_projection_seen = set()
+        etfiq_failure_bind_seen = False
         for path, contract in runtimes.items():
             entry = next(row for row in ledger["migrations"] if row["path"] == path)
             raw = (ROOT / path).read_bytes()
@@ -147,6 +148,9 @@ def run(container):
                 or entry["sha256"] != PROFILES[contract["test_profile"]]["sha256"]
             ):
                 raise ValueError("Unverified runtime artifact")
+            if contract["test_profile"] == "bounded_etfiq_failure_bind_v1":
+                etfiq_failure_bind_seen = True
+                continue
             if contract["test_profile"] in etfiq_projection_profiles:
                 etfiq_projection_seen.add(contract["test_profile"])
                 continue
@@ -276,6 +280,22 @@ def run(container):
                 subprocess.run(cmd, input=(ROOT / path).read_bytes(), check=True, timeout=30)
             subprocess.run(cmd, input=(ROOT / proof["test"]).read_bytes(), check=True, timeout=30)
             print("PASS: ETFIQ exact read projection, receipt identity and cutoff regression")
+        if etfiq_failure_bind_seen:
+            if (
+                etfiq_settlement_seen != etfiq_settlement_profiles
+                or etfiq_read_proof_seen != etfiq_read_proof_profiles
+            ):
+                raise ValueError("Incomplete ETFIQ failure binder dependencies")
+            proof = PROFILES["bounded_etfiq_failure_bind_v1"]
+            for field in ("dependency_fixture", "test"):
+                raw = (ROOT / proof[field]).read_bytes()
+                if hashlib.sha256(raw).hexdigest() != proof[field + "_sha256"]:
+                    raise ValueError("Unverified ETFIQ failure binder fixture")
+                if field == "dependency_fixture":
+                    subprocess.run(cmd, input=raw, check=True, timeout=30)
+            subprocess.run(cmd, input=(ROOT / proof["source"]).read_bytes(), check=True, timeout=30)
+            subprocess.run(cmd, input=(ROOT / proof["test"]).read_bytes(), check=True, timeout=30)
+            print("PASS: ETFIQ exact terminal failure binding, scope and receipt proof")
         if treasury_silver_seen and treasury_silver_seen != treasury_silver_profiles:
             raise ValueError("Incomplete Treasury Silver runtime profiles")
         if treasury_warsaw_seen and treasury_warsaw_seen != treasury_warsaw_profiles:
