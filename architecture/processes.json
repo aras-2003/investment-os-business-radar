@@ -2721,6 +2721,49 @@
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "Lock existing execution; mutate NEW only within caller transaction; caller owns receipt write and rollback.",
       "test_profile": "bounded_etfiq_failure_bind_v1"
+    },
+    {
+      "id": "C.ETFIQ.ATTEMPT.001",
+      "version": "1.0.0",
+      "layer": "control-plane",
+      "type": "FINALIZE",
+      "class": "atomic",
+      "purpose": "Record one bound failed ETFIQ page receipt as an occurrence attempt without creating archive or source facts.",
+      "algorithm": "Lock shared ETFIQ and occurrence identity; validate terminal execution, receipt scope, transport proof, exact Warsaw slot and queue due state; replay exact receipt or append one attempt; reject conflict.",
+      "depends_on": [
+        "C.SHARED.EXECUTION.001",
+        "C.ETFIQ.PROOF.001",
+        "C.ETFIQ.FAILURE.001"
+      ],
+      "source": "business-radar/control-plane/audit/record_etfiq_failure_attempt_v1.sql",
+      "implementation": "investment_os_internal.br_etfiq_record_page_failure_attempt_v1",
+      "input_contract": {
+        "receipt_id": "One bound FAILED ETFIQ page receipt UUID from a trusted caller."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "RECORDED or ALREADY_RECORDED, exact slot and binding kind for a new attempt."
+      },
+      "scope": "Private existing occurrence-attempt ledger, source-bound failed page receipt; TEST only. Focused transport-failure path; actual queue and successful-transport failure composition remain separate.",
+      "trigger": "Future trusted source-local page finalizer inside caller transaction; pilot not connected.",
+      "side_effects": [
+        "append_occurrence_attempt"
+      ],
+      "lineage": "Receipt, execution, dispatch/request, occurrence, recorded time and Warsaw slot; no fabricated capture or archive.",
+      "idempotency": "Exact existing bound receipt/run for same occurrence and slot returns ALREADY_RECORDED; other same-slot or newer attempts fail closed.",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 30,
+        "writes": 1,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/etfiq_failure_attempt_parity.sql",
+      "test_sha256": "346a190956a3283dee97326d6b1bf8d95016bee8589601bc9c1886d797402d08",
+      "dependency_fixture": "tests/fixtures/etfiq_failure_attempt_dependencies.sql",
+      "dependency_fixture_sha256": "39902833105c7687d7b3e34434ce30d42f15eb379d8369b5ed425c0e5d8cbe5f",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Caller transaction; acquire shared ETFIQ and target occurrence locks, append at most one existing-ledger row; no independent commit.",
+      "test_profile": "bounded_etfiq_failure_attempt_v1"
     }
   ],
   "contract_schema_version": 1
