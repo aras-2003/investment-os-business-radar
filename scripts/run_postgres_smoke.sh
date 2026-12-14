@@ -214,3 +214,6 @@ python3 -m scripts.run_bronze_scope_v5_release --container "$name"
 # NBP daily candidate: isolated Bronze/Silver and shared lifecycle rehearsals.
 python3 -m scripts.run_nbp_daily_publish --container "$name"
 python3 -m scripts.run_nbp_pair_lifecycle --container "$name"
+
+# Draft-only P02 deadline candidate concurrency evidence; DO NOT MERGE.
+bash tests/fixtures/run_p02_deadline_concurrency_ci.sh "$name"
