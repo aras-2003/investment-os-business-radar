@@ -2,11 +2,13 @@
 
 import re
 import unittest
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
+from zoneinfo import ZoneInfo
 
 FORMS = frozenset(("10-K", "10-Q", "6-K", "8-K", "10-K/A", "10-Q/A", "6-K/A", "8-K/A"))
 CIK = re.compile(r"[0-9]{1,10}")
-ACCESSION = re.compile(r"[0-9]{10}-[0-9]{2}-[0-9]{6}")
+ACCESSION = re.compile(r"(?:[0-9]{18}|[0-9]{10}-[0-9]{2}-[0-9]{6})")
+EASTERN = ZoneInfo("America/New_York")
 
 
 def normalize_identity(cik, accession):
@@ -14,7 +16,7 @@ def normalize_identity(cik, accession):
         raise ValueError("invalid CIK")
     if not ACCESSION.fullmatch(accession):
         raise ValueError("invalid accession")
-    return cik.zfill(10), accession
+    return cik.zfill(10), accession.replace("-", "")
 
 
 def reference_manifest(rows, approved_ciks, cutoff):
@@ -35,8 +37,8 @@ def reference_manifest(rows, approved_ciks, cutoff):
         key = normalize_identity(cik, accession)
         if key[0] not in approved:
             continue
-        observed = observed.astimezone(timezone.utc)
-        if filed > indexed or indexed > observed.date():
+        observed = observed.astimezone(UTC)
+        if filed > indexed or indexed > observed.astimezone(EASTERN).date():
             raise ValueError("impossible date ordering")
         previous = records.get(key)
         if previous is not None and previous[:2] != (form, filed):
@@ -51,8 +53,8 @@ class SecIndexReferenceTest(unittest.TestCase):
     def setUp(self):
         self.filed = date(2026, 1, 2)
         self.indexed = date(2026, 1, 3)
-        self.observed = datetime(2026, 1, 4, tzinfo=timezone.utc)
-        self.cutoff = datetime(2026, 1, 5, tzinfo=timezone.utc)
+        self.observed = datetime(2026, 1, 4, tzinfo=UTC)
+        self.cutoff = datetime(2026, 1, 5, tzinfo=UTC)
         self.accession = "0000000001-26-000001"
         self.row = ("1", self.accession, "10-K", self.filed, self.indexed, self.observed)
 
@@ -63,12 +65,17 @@ class SecIndexReferenceTest(unittest.TestCase):
         replay = reference_manifest([second, self.row, self.row], ["1", "2"], self.cutoff)
         self.assertEqual(expected, replay)
 
+    def test_compact_accession_parity(self):
+        compact = (self.row[0], self.accession.replace("-", ""), *self.row[2:])
+        expected = reference_manifest([self.row], ["1"], self.cutoff)
+        self.assertEqual(expected, reference_manifest([compact, self.row], ["1"], self.cutoff))
+
     def test_pit_and_scope(self):
-        future = ("2", *self.row[1:-1], datetime(2026, 1, 6, tzinfo=timezone.utc))
+        future = ("2", *self.row[1:-1], datetime(2026, 1, 6, tzinfo=UTC))
         other = ("3", *self.row[1:])
         result = reference_manifest([future, other, self.row], ["1", "2"], self.cutoff)
         self.assertEqual(len(result), 1)
-        self.assertEqual(result[0][0], ("0000000001", self.accession))
+        self.assertEqual(result[0][0], ("0000000001", self.accession.replace("-", "")))
 
     def test_late_filing_and_amendment(self):
         amendment = ("1", "0000000001-26-000002", "10-K/A", *self.row[3:])
@@ -88,7 +95,7 @@ class SecIndexReferenceTest(unittest.TestCase):
             normalize_identity("1", "../invalid")
 
     def test_no_invented_availability(self):
-        earlier = ("1", *self.row[1:-1], datetime(2026, 1, 3, 12, tzinfo=timezone.utc))
+        earlier = ("1", *self.row[1:-1], datetime(2026, 1, 3, 12, tzinfo=UTC))
         result = reference_manifest([self.row, earlier], ["1"], self.cutoff)
         self.assertEqual(result[0][1][3], earlier[-1])
 
