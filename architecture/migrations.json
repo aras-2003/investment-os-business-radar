@@ -3847,6 +3847,118 @@
       }
     },
     {
+      "id": "BR-C-ETFIQ-AUDIT-01",
+      "process_id": "C.ETFIQ.AUDIT.001",
+      "version": "1.0.0",
+      "path": "business-radar/control-plane/audit/etfiq_batch_audit_v1.sql",
+      "sha256": "0cda82d2317a1ac2a17bb499615ce47b039983a06674695135f4127c9d69b547",
+      "depends_on": [
+        "BR-C-ETFIQ-BATCHSCOPE-01",
+        "BR-C-ETFIQ-RECEIPTSET-01",
+        "BR-C-SHARED-14"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; later reviewed corrective migration through protected main.",
+      "test": "tests/fixtures/etfiq_read_projection_parity.sql",
+      "contract": {
+        "id": "C.ETFIQ.AUDIT.001",
+        "version": "1.0.0",
+        "layer": "control-plane",
+        "type": "VALIDATE",
+        "class": "atomic",
+        "purpose": "Project event-bound ETFIQ batch audit from admitted scope and receipt proofs.",
+        "algorithm": "Require finite explicit cutoff, no future dispatch or terminal page state, exact scope and terminal disposition/receipt correspondence; classify counts and bound source date.",
+        "depends_on": [
+          "C.ETFIQ.BATCHSCOPE.001",
+          "C.ETFIQ.RECEIPTSET.001",
+          "C.SHARED.EXECUTION.001"
+        ],
+        "source": "business-radar/control-plane/audit/etfiq_batch_audit_v1.sql",
+        "implementation": "investment_os_internal.br_etfiq_batch_audit_v1",
+        "input_contract": {
+          "run_key": "Existing ETFIQ due batch key.",
+          "as_of": "Finite trusted caller cutoff."
+        },
+        "output_contract": {
+          "type": "jsonb",
+          "fields": "Pending scope or verified terminal receipt identities, dispositions and counts with bound vintage."
+        },
+        "scope": "Existing ETFIQ DUE pages only; private TEST-only projection; no writes, network, grants or activation.",
+        "trigger": "Future trusted audit or health consumer; not connected.",
+        "side_effects": [],
+        "lineage": "Existing batch, execution, request, receipt and original occurrence IDs; no inferred history.",
+        "idempotency": "Read only; deterministic for identical database state and input cutoff.",
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 16,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/etfiq_read_projection_parity.sql",
+        "test_sha256": "20a4732edc0880ddc10079f35211a634ce128f66c06b1119bfd89c5451cac015",
+        "dependency_fixture": "tests/fixtures/etfiq_read_projection_dependencies.sql",
+        "dependency_fixture_sha256": "16d425177b1d9a2e781f875656a595479a5439065915719f0cc79d8aa5a87a07",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "No writes; caller supplies cutoff and owns runtime transaction and authorization.",
+        "test_profile": "bounded_etfiq_batch_audit_v1"
+      }
+    },
+    {
+      "id": "BR-C-ETFIQ-MONITOR-01",
+      "process_id": "C.ETFIQ.MONITOR.001",
+      "version": "1.0.0",
+      "path": "business-radar/control-plane/audit/etfiq_monitor_evidence_v1.sql",
+      "sha256": "39f4f28d8ba4b641972b3ff3e78e52c3a74753cc26eac6652acd26c7f702c03e",
+      "depends_on": [
+        "BR-C-ETFIQ-AUDIT-01",
+        "BR-C-ETFIQ-RECEIPTSET-01"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; later reviewed corrective migration through protected main.",
+      "test": "tests/fixtures/etfiq_read_projection_parity.sql",
+      "contract": {
+        "id": "C.ETFIQ.MONITOR.001",
+        "version": "1.0.0",
+        "layer": "control-plane",
+        "type": "VALIDATE",
+        "class": "atomic",
+        "purpose": "Return explicit ETFIQ monitor evidence or a fail-closed evidence gap.",
+        "algorithm": "Call admitted audit; attach validated pending receipt identities; return verified audit or explicit evidence gap on invalid or unavailable proof.",
+        "depends_on": [
+          "C.ETFIQ.AUDIT.001",
+          "C.ETFIQ.RECEIPTSET.001"
+        ],
+        "source": "business-radar/control-plane/audit/etfiq_monitor_evidence_v1.sql",
+        "implementation": "investment_os_internal.br_etfiq_monitor_evidence_v1",
+        "input_contract": {
+          "run_key": "Existing ETFIQ due batch key.",
+          "as_of": "Finite trusted caller cutoff."
+        },
+        "output_contract": {
+          "type": "jsonb",
+          "fields": "Pending or observed internal evidence, or explicit EVIDENCE_GAP with no validated receipt IDs."
+        },
+        "scope": "Existing ETFIQ DUE pages only; private TEST-only projection; no writes, network, grants or activation.",
+        "trigger": "Future trusted audit or health consumer; not connected.",
+        "side_effects": [],
+        "lineage": "Existing batch, execution, request, receipt and original occurrence IDs; no inferred history.",
+        "idempotency": "Read only; deterministic for identical database state and input cutoff.",
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 16,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/etfiq_read_projection_parity.sql",
+        "test_sha256": "20a4732edc0880ddc10079f35211a634ce128f66c06b1119bfd89c5451cac015",
+        "dependency_fixture": "tests/fixtures/etfiq_read_projection_dependencies.sql",
+        "dependency_fixture_sha256": "16d425177b1d9a2e781f875656a595479a5439065915719f0cc79d8aa5a87a07",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "No writes; caller supplies cutoff and owns runtime transaction and authorization.",
+        "test_profile": "bounded_etfiq_monitor_evidence_v1"
+      }
+    },
+    {
       "id": "BR-B-SHARED-08",
       "process_id": "B.SHARED.CAPTURE.001",
       "version": "8.0.0",
