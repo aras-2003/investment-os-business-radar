@@ -17,11 +17,11 @@ PROFILES = {
             "max_formatted_loc": 100,
             "relation_reads": 0,
             "writes": 0,
-            "network_calls": 0
+            "network_calls": 0,
         },
         "test": "tests/fixtures/p03_sec_response_proof_rehearsal.sql",
         "test_sha256": "56e6585dcda8f976559da1968e76190376c4adc6dfad42d4459391e293e05e2c",
-        "sha256": "8aa7a0859f3cf6dc7fcbdf06138c9c605addfbdbed6fd9cda7a53cbe800d5cb9"
+        "sha256": "8aa7a0859f3cf6dc7fcbdf06138c9c605addfbdbed6fd9cda7a53cbe800d5cb9",
     },
     "bounded_sec_index_decoder_v1": {
         "id": "B.SEC.DECODE.001",
