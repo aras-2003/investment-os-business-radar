@@ -23,3 +23,27 @@ First JS generator rejected malformed regex replacement before SQL;
 corrected callback and reran exact fixture. No permanent DB changes.
 Requalify integrated writer, exact CI and bounded read-only profile
 before admission. Independent review NOT_PERFORMED.
+
+## Integrated requalification
+
+Hosted rollback PASS_P02_RECEIPT_VERIFIER_END_TO_END, exact code
+fe67d08387a984c6ac94648cae772bd473f79410, main 10a7e8f6901c93c88caf5da4235fca3fbcadd062,
+P07 88b1a1aacb5d4cc428c0ace48c446487aaf366a8,
+#163 pure helpers 56f0cb125eac41de9608260786220d59acdb4ddc.
+The verifier and both helper SHA256s verified before namespace remap.
+Six canonical P02 components (including #163 helper variants), six
+admitted control read functions from main (scope, transport proof,
+failure scope, receipt set, batch audit and monitor evidence), exact P07
+remaining candidates and existing tick/worker audit/full health patches
+with actual PROD catalog baseline/anchor verification.
+Actual parser/queue/slot/validity/attempt/classifiers and Gold specs
+from read-only PROD catalog. Synthetic HTTP, temporary dependency
+relations and unrelated health mocks; no actual deployed v8 schema,
+source traffic, vault or scheduler calls. Prior cutoff suite 6/6:
+empty/partial pending, full/FLOW/PRICE/mixed delayed SPY503.
+Terminal facts 61/39/28/60, valid bindings 61/61/61/61, Gold, PIT,
+audit, health, corrupted proof rejection, rollback and replay PASS.
+Mixed DR04 score not asserted. Independent cleanup readback zero
+temporary tables/functions and durable ETFIQ captures.
+No new contention proof, persistent TEST installation, activation
+or PROD changes. Formal bounded verifier admission still open.
