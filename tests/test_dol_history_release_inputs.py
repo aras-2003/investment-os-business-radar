@@ -106,6 +106,9 @@ class DOLProtectedExecutorTests(unittest.TestCase):
             stack.enter_context(patch(prefix + "unwrap_evidence", return_value=evidence))
             stack.enter_context(patch(prefix + "validate_evidence"))
             stack.enter_context(patch(prefix + "candidate_digest", return_value=candidate))
+            variant = stack.enter_context(patch(prefix + "validate_variant"))
+            if mode == "variant_drift":
+                variant.side_effect = ValueError("variant drift")
             stack.enter_context(patch(prefix + "load_private", return_value=([], {})))
             stack.enter_context(patch(prefix + "read_commit_file", return_value=b"fixture"))
             stack.enter_context(patch(prefix + "render", side_effect=[rollback, forward]))
@@ -130,6 +133,7 @@ class DOLProtectedExecutorTests(unittest.TestCase):
     def test_fail_closed_and_never_repeat_write(self):
         cases = {
             "artifact_drift": [],
+            "variant_drift": [],
             "catalog_drift": ["catalog"],
             "rollback_error": ["catalog", "exact_main", "rollback"],
             "main_drift": ["catalog", "exact_main", "rollback", "exact_main"],

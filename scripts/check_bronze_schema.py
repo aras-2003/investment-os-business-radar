@@ -657,7 +657,34 @@ BEFORE INSERT OR UPDATE ON investment_os_internal.br_control_execution_v1
 FOR EACH ROW EXECUTE FUNCTION investment_os_internal.br_control_guard_etfiq_scope_v1();
 """
 
+
+# Exact successor: the existing v7 predicates are retained byte-for-byte.
+EXPECTED_EODHD_SCOPE = (
+    EXPECTED_DOL_HISTORY_SCOPE.removesuffix("    );\n").replace(
+        "-- Cumulative v7: preserve v6 and add only two exact dated DOL history PDFs.",
+        "-- Cumulative v8: preserve v7 and add only eight exact EODHD current listings.",
+        1,
+    )
+    + """        OR (
+            source_profile = 'EODHD_CURRENT_EOD_V1'
+            AND source_url ~ ('^https://eodhd[.]com/api/eod/'
+                ||'((EIMI|IUIT|IWDA|SMH|WSML|XDWT)[.]LSE|(CLD|DIG)[.]WAR)[?]from=')
+            AND source_url = 'https://eodhd.com/api/eod/'||split_part(split_part(source_url,'/api/eod/',2),'?',1)
+                ||'?from='||to_char((retrieved_at AT TIME ZONE 'UTC')::date-365,'YYYY-MM-DD')
+                ||'&to='||to_char((retrieved_at AT TIME ZONE 'UTC')::date-1,'YYYY-MM-DD')
+                ||'&period=d&order=a&fmt=json'
+            AND isfinite(retrieved_at) AND isfinite(recorded_at)
+            AND media_type = 'application/json'
+            AND parser_version = '1.0.0'
+            AND octet_length(body) BETWEEN 1 AND 1048576
+        )
+    );
+"""
+)
+EODHD_SCOPE_PROFILE = "bronze_capture_schema_scope_v8"
+
 EXPECTED_BY_PROFILE = {
+    EODHD_SCOPE_PROFILE: EXPECTED_EODHD_SCOPE,
     CONTROL_ETFIQ_PROFILE: EXPECTED_CONTROL_ETFIQ,
     ETFIQ_TERMINAL_GUARD_PROFILE: EXPECTED_ETFIQ_TERMINAL_GUARD,
     DOL_HISTORY_SCOPE_PROFILE: EXPECTED_DOL_HISTORY_SCOPE,
@@ -704,6 +731,21 @@ def schema_profile_valid(row):
             and row.get("side_effects") == ["extend_execution_scope"]
             and budget
             == {"max_formatted_loc": 100, "relation_reads": 0, "writes": 0, "network_calls": 0}
+        )
+    if row.get("test_profile") == EODHD_SCOPE_PROFILE:
+        return (
+            row.get("id") == "B.SHARED.CAPTURE.001"
+            and row.get("version") == "8.0.0"
+            and row.get("source") == "business-radar/bronze/shared/capture_schema_v8.sql"
+            and row.get("layer") == "bronze"
+            and row.get("class") == "domain"
+            and row.get("type") == "SCHEMA"
+            and row.get("implementation") == IDENTITY
+            and row.get("status") == "PILOT_NOT_CONNECTED"
+            and row.get("depends_on") == []
+            and row.get("side_effects") == ["extend_capture_scope"]
+            and budget
+            == {"max_formatted_loc": 115, "relation_reads": 0, "writes": 0, "network_calls": 0}
         )
     if row.get("test_profile") == DOL_HISTORY_SCOPE_PROFILE:
         # Cumulative source-domain constraint exceeds the atomic LOC ceiling.

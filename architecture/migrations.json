@@ -3845,6 +3845,166 @@
         "transaction_boundary": "No writes; caller owns locking, authorization snapshot, and settlement.",
         "test_profile": "bounded_etfiq_failure_scope_v1"
       }
+    },
+    {
+      "id": "BR-C-ETFIQ-AUDIT-01",
+      "process_id": "C.ETFIQ.AUDIT.001",
+      "version": "1.0.0",
+      "path": "business-radar/control-plane/audit/etfiq_batch_audit_v1.sql",
+      "sha256": "0cda82d2317a1ac2a17bb499615ce47b039983a06674695135f4127c9d69b547",
+      "depends_on": [
+        "BR-C-ETFIQ-BATCHSCOPE-01",
+        "BR-C-ETFIQ-RECEIPTSET-01",
+        "BR-C-SHARED-14"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; later reviewed corrective migration through protected main.",
+      "test": "tests/fixtures/etfiq_read_projection_parity.sql",
+      "contract": {
+        "id": "C.ETFIQ.AUDIT.001",
+        "version": "1.0.0",
+        "layer": "control-plane",
+        "type": "VALIDATE",
+        "class": "atomic",
+        "purpose": "Project event-bound ETFIQ batch audit from admitted scope and receipt proofs.",
+        "algorithm": "Require finite explicit cutoff, no future dispatch or terminal page state, exact scope and terminal disposition/receipt correspondence; classify counts and bound source date.",
+        "depends_on": [
+          "C.ETFIQ.BATCHSCOPE.001",
+          "C.ETFIQ.RECEIPTSET.001",
+          "C.SHARED.EXECUTION.001"
+        ],
+        "source": "business-radar/control-plane/audit/etfiq_batch_audit_v1.sql",
+        "implementation": "investment_os_internal.br_etfiq_batch_audit_v1",
+        "input_contract": {
+          "run_key": "Existing ETFIQ due batch key.",
+          "as_of": "Finite trusted caller cutoff."
+        },
+        "output_contract": {
+          "type": "jsonb",
+          "fields": "Pending scope or verified terminal receipt identities, dispositions and counts with bound vintage."
+        },
+        "scope": "Existing ETFIQ DUE pages only; private TEST-only projection; no writes, network, grants or activation.",
+        "trigger": "Future trusted audit or health consumer; not connected.",
+        "side_effects": [],
+        "lineage": "Existing batch, execution, request, receipt and original occurrence IDs; no inferred history.",
+        "idempotency": "Read only; deterministic for identical database state and input cutoff.",
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 16,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/etfiq_read_projection_parity.sql",
+        "test_sha256": "20a4732edc0880ddc10079f35211a634ce128f66c06b1119bfd89c5451cac015",
+        "dependency_fixture": "tests/fixtures/etfiq_read_projection_dependencies.sql",
+        "dependency_fixture_sha256": "16d425177b1d9a2e781f875656a595479a5439065915719f0cc79d8aa5a87a07",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "No writes; caller supplies cutoff and owns runtime transaction and authorization.",
+        "test_profile": "bounded_etfiq_batch_audit_v1"
+      }
+    },
+    {
+      "id": "BR-C-ETFIQ-MONITOR-01",
+      "process_id": "C.ETFIQ.MONITOR.001",
+      "version": "1.0.0",
+      "path": "business-radar/control-plane/audit/etfiq_monitor_evidence_v1.sql",
+      "sha256": "39f4f28d8ba4b641972b3ff3e78e52c3a74753cc26eac6652acd26c7f702c03e",
+      "depends_on": [
+        "BR-C-ETFIQ-AUDIT-01",
+        "BR-C-ETFIQ-RECEIPTSET-01"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; later reviewed corrective migration through protected main.",
+      "test": "tests/fixtures/etfiq_read_projection_parity.sql",
+      "contract": {
+        "id": "C.ETFIQ.MONITOR.001",
+        "version": "1.0.0",
+        "layer": "control-plane",
+        "type": "VALIDATE",
+        "class": "atomic",
+        "purpose": "Return explicit ETFIQ monitor evidence or a fail-closed evidence gap.",
+        "algorithm": "Call admitted audit; attach validated pending receipt identities; return verified audit or explicit evidence gap on invalid or unavailable proof.",
+        "depends_on": [
+          "C.ETFIQ.AUDIT.001",
+          "C.ETFIQ.RECEIPTSET.001"
+        ],
+        "source": "business-radar/control-plane/audit/etfiq_monitor_evidence_v1.sql",
+        "implementation": "investment_os_internal.br_etfiq_monitor_evidence_v1",
+        "input_contract": {
+          "run_key": "Existing ETFIQ due batch key.",
+          "as_of": "Finite trusted caller cutoff."
+        },
+        "output_contract": {
+          "type": "jsonb",
+          "fields": "Pending or observed internal evidence, or explicit EVIDENCE_GAP with no validated receipt IDs."
+        },
+        "scope": "Existing ETFIQ DUE pages only; private TEST-only projection; no writes, network, grants or activation.",
+        "trigger": "Future trusted audit or health consumer; not connected.",
+        "side_effects": [],
+        "lineage": "Existing batch, execution, request, receipt and original occurrence IDs; no inferred history.",
+        "idempotency": "Read only; deterministic for identical database state and input cutoff.",
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 16,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/etfiq_read_projection_parity.sql",
+        "test_sha256": "20a4732edc0880ddc10079f35211a634ce128f66c06b1119bfd89c5451cac015",
+        "dependency_fixture": "tests/fixtures/etfiq_read_projection_dependencies.sql",
+        "dependency_fixture_sha256": "16d425177b1d9a2e781f875656a595479a5439065915719f0cc79d8aa5a87a07",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "No writes; caller supplies cutoff and owns runtime transaction and authorization.",
+        "test_profile": "bounded_etfiq_monitor_evidence_v1"
+      }
+    },
+    {
+      "id": "BR-B-SHARED-08",
+      "process_id": "B.SHARED.CAPTURE.001",
+      "version": "8.0.0",
+      "path": "business-radar/bronze/shared/capture_schema_v8.sql",
+      "sha256": "88f12068ebb67f2c6eec1f04494e2fa1a1e7f2e631ea6e5ba36549e4bc575d84",
+      "depends_on": [
+        "BR-B-SHARED-07"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; later reviewed corrective migration through protected main only. Preserve existing captures; no production authorization.",
+      "test": "tests/fixtures/eodhd_scope_v8_parity.sql",
+      "contract": {
+        "id": "B.SHARED.CAPTURE.001",
+        "layer": "bronze",
+        "type": "SCHEMA",
+        "class": "domain",
+        "purpose": "Preserve all admitted Bronze storage profiles and allow only eight exact EODHD current listings.",
+        "algorithm": "Replace only capture_source_scope with the exact union of v7 and the bounded current EODHD URL, UTC window, media, parser, finite time and original-byte predicates.",
+        "version": "8.0.0",
+        "depends_on": [],
+        "source": "business-radar/bronze/shared/capture_schema_v8.sql",
+        "implementation": "investment_os_internal.br_bronze_capture_v1",
+        "input_contract": {
+          "schema": "Exact v7 shared capture catalog and managed roles."
+        },
+        "output_contract": {
+          "relation": "Same private table with eleven bounded storage profiles; eight exact EODHD current listing URL shapes."
+        },
+        "scope": "TEST-only cumulative storage shape; private source authority, trusted transport, runtime grants and first cutover remain separate. No dispatch or scheduler.",
+        "trigger": "Reviewed TEST migration only; production requires separate protected in-place upgrade.",
+        "side_effects": [
+          "extend_capture_scope"
+        ],
+        "lineage": "Generated body SHA256 and original capture URL/time; distinct trusted retrieval events bind individual requests.",
+        "idempotency": "Versioned successor to exact v7; apply once after target catalog verification.",
+        "resource_budget": {
+          "max_formatted_loc": 115,
+          "relation_reads": 0,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/eodhd_scope_v8_parity.sql",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Atomic constraint replacement, tested rollback; no runtime grants; preserve existing captures.",
+        "test_profile": "bronze_capture_schema_scope_v8"
+      }
     }
   ]
 }
