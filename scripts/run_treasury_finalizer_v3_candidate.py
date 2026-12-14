@@ -85,4 +85,6 @@ def rehearse(sql, commit):
     sql(LEDGER, before)
     sql(COUNTS, counts)
     sql("SELECT count(*) FROM investment_os_internal.br_bronze_retrieval_event_v1;", "0")
-    print(f"TREASURY_TICK_V3 draft_candidate_sha256={tick.candidate_digest(commit)} commit={commit}")
+    print(
+        f"TREASURY_TICK_V3 draft_candidate_sha256={tick.candidate_digest(commit)} commit={commit}"
+    )

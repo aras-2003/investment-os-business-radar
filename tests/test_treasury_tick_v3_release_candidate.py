@@ -29,7 +29,11 @@ class TreasuryTickV3ReleaseCandidateTests(unittest.TestCase):
         self.assertNotIn("CREATE OR REPLACE FUNCTION ", readback)
         for forbidden in ("net.http_post(", "vault.update_secret", "cron.alter_job"):
             self.assertNotIn(forbidden, forward)
-        for guard in ("TREASURY_TICK_NOT_DRAINED", "TREASURY_TICK_BUSY", "TREASURY_TICK_ROUTE_DRIFT"):
+        for guard in (
+            "TREASURY_TICK_NOT_DRAINED",
+            "TREASURY_TICK_BUSY",
+            "TREASURY_TICK_ROUTE_DRIFT",
+        ):
             self.assertIn(guard, forward)
         self.assertEqual(len(candidate_digest(COMMIT, read_source)), 64)
 
