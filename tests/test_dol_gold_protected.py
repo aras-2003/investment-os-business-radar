@@ -54,6 +54,7 @@ class DolGoldProtectedTest(unittest.TestCase):
         item = release.PROFILES[release.PROFILE]
         for path in (item["source"], item["test"]):
             with self.subTest(path=path):
+
                 def tampered(commit, name):
                     return read(commit, name) + (b"\n" if name == path else b"")
 
