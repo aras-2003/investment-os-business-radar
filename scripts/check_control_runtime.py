@@ -4,6 +4,31 @@ import hashlib
 
 # Exact reviewed artifact and effect contracts; no generic network/SQL admission.
 PROFILES = {
+    "bounded_etfiq_failure_bind_v1": {
+        "id": "C.ETFIQ.FAILURE.001",
+        "layer": "control-plane",
+        "type": "VALIDATE",
+        "class": "atomic",
+        "implementation": "investment_os_internal.br_etfiq_bind_transport_failure_v1",
+        "source": "business-radar/control-plane/audit/bind_etfiq_transport_failure_v1.sql",
+        "depends_on": [
+            "C.ETFIQ.FAILSCOPE.001",
+            "C.ETFIQ.PROOF.001",
+            "C.SHARED.EXECUTION.001",
+        ],
+        "side_effects": ["bind_receipt_provenance"],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 20,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/etfiq_failure_bind_parity.sql",
+        "test_sha256": "4ea1d9560d43268718e08225330d752773e6b714caad9b77f8d009e47dc709c7",
+        "dependency_fixture": "tests/fixtures/etfiq_failure_bind_dependencies.sql",
+        "dependency_fixture_sha256": "2e4a3e9372c14599f5c72793756a15989d82366f9c22ed6cbe22b5bb77742a0b",
+        "sha256": "6e09839b9bb00da27274d8160edcff432a0117a047f75f7bdbaebed034fc0c71",
+    },
     "bounded_etfiq_batch_audit_v1": {
         "id": "C.ETFIQ.AUDIT.001",
         "layer": "control-plane",
