@@ -443,3 +443,24 @@ capture with 59 candidates, 55 dispositions, replay, cutoff before event
 and terminal completion, private ACL and cleanup. No HTTP, canonical writes,
 permission or route changes. Functional admission is a separate append-only
 registry/ledger PR. Federated scoped promotion, no production authority.
+
+## P02 ETFIQ receipt verifier qualification (TEST only)
+
+Qualify the exact private read-only verifier, not the writer or a generic
+receipt proof. Require finite ordered cutoffs and one execution identity,
+1..55 unique dispositions within 256 KiB, exact receipt cardinality,
+timestamps, provenance, source, status, fact identity and legacy Gold
+input predicate. No writes, implicit clock, network or new grants.
+The declared read budget bounds direct relation operations and per-target
+fact/predicate calls; actual predicate cost remains a separate integration
+and performance check. Caller owns trusted binding and authorization.
+
+Pin the exact source, fixture, dependency fixture and both previously
+qualified pure helper migration digests. The disposable schema runner
+rehearses the exact verified bytes with only a temporary namespace remap,
+in a single psql session, on synthetic receipt/fact relations and a
+synthetic legacy validity predicate. Positive saved/matched/failed set,
+reordered replay, 19 invalid cases, private ACL and final count checks.
+This is not actual receipt-trigger or Gold certification. Existing hosted
+rollback evidence is recorded in #133. Separate functional admission and
+exact CI required; no production authorization or gate weakening.
