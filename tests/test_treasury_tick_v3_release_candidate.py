@@ -7,6 +7,7 @@ from scripts.treasury_tick_v3_release_candidate import (
     candidate_digest,
     make_forward,
     make_readback,
+    make_reverse,
     sources,
 )
 
@@ -36,6 +37,21 @@ class TreasuryTickV3ReleaseCandidateTests(unittest.TestCase):
         ):
             self.assertIn(guard, forward)
         self.assertEqual(len(candidate_digest(COMMIT, read_source)), 64)
+
+    def test_corrective_transaction_is_exact_and_preserves_events(self):
+        baseline, candidate = sources(COMMIT, read_source)
+        reverse = make_reverse(COMMIT, read_source)
+        readback = make_readback(COMMIT, read_source, active=False)
+        self.assertEqual(reverse.count(baseline), 1)
+        self.assertEqual(reverse.count("CREATE OR REPLACE FUNCTION "), 1)
+        self.assertNotIn(candidate, reverse)
+        self.assertNotIn("TREASURY_FINALIZER_V3_EVENT_CATALOG", reverse)
+        self.assertIn("TREASURY_TICK_NOT_DRAINED", reverse)
+        self.assertTrue(reverse.endswith("COMMIT;\n"))
+        self.assertTrue(readback.startswith("BEGIN READ ONLY;"))
+        self.assertNotIn("CREATE OR REPLACE FUNCTION ", readback)
+        for forbidden in ("DELETE FROM", "TRUNCATE ", "DROP TABLE", "cron.alter_job"):
+            self.assertNotIn(forbidden, reverse)
 
     def test_drift_rejected(self):
         with self.assertRaises(ValueError):

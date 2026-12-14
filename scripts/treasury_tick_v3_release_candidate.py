@@ -110,16 +110,41 @@ def make_forward(commit, read=read_commit_file):
     )
 
 
-def make_readback(commit, read=read_commit_file):
-    _, candidate = sources(commit, read)
+def make_reverse(commit, read=read_commit_file):
+    """Draft corrective transaction; retain events and all other data."""
+    baseline, candidate = sources(commit, read)
+    return (
+        "BEGIN;\n"
+        + SETUP
+        + LOCK
+        + QUIET
+        + common(commit, read)
+        + function_guard(candidate, SIGNATURE, "v")
+        + baseline
+        + function_guard(baseline, SIGNATURE, "v")
+        + common(commit, read)
+        + QUIET
+        + "COMMIT;\n"
+    )
+
+
+def make_readback(commit, read=read_commit_file, *, active=True):
+    baseline, candidate = sources(commit, read)
     return (
         "BEGIN READ ONLY;\n"
         + SETUP
         + common(commit, read)
-        + function_guard(candidate, SIGNATURE, "v")
+        + function_guard(candidate if active else baseline, SIGNATURE, "v")
         + "ROLLBACK;\n"
     )
 
 
 def candidate_digest(commit, read=read_commit_file):
-    return digest((make_forward(commit, read) + make_readback(commit, read)).encode())
+    return digest(
+        (
+            make_forward(commit, read)
+            + make_readback(commit, read)
+            + make_reverse(commit, read)
+            + make_readback(commit, read, active=False)
+        ).encode()
+    )
