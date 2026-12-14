@@ -104,6 +104,28 @@ class SharedBronzeReleaseTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unverified v7 TEST successor"):
             rehearsal_forward(COMMIT, self.read)
         self.files[path7] = b"-- synthetic candidate v7\n"
-        self.rows.append({"id": "BR-B-SHARED-08"})
+        path8 = "business-radar/bronze/shared/capture_schema_v8.sql"
+        self.files[path8] = b"-- synthetic candidate v8\n"
+        self.rows.append(
+            {
+                "id": "BR-B-SHARED-08",
+                "path": path8,
+                "status": "TEST_ONLY",
+                "depends_on": ["BR-B-SHARED-07"],
+                "sha256": digest(self.files[path8]),
+            }
+        )
+        self.assertEqual(rehearsal_forward(COMMIT, self.read), baseline)
+        with self.assertRaisesRegex(ValueError, "Shared Bronze migration identity"):
+            make_forward(COMMIT, self.read)
+        self.files[path8] += b"-- drift"
+        with self.assertRaisesRegex(ValueError, "Unverified v8 TEST successor"):
+            rehearsal_forward(COMMIT, self.read)
+        self.files[path8] = b"-- synthetic candidate v8\n"
+        self.rows[-1]["depends_on"] = ["BR-B-SHARED-06"]
+        with self.assertRaisesRegex(ValueError, "Unverified v8 TEST successor"):
+            rehearsal_forward(COMMIT, self.read)
+        self.rows[-1]["depends_on"] = ["BR-B-SHARED-07"]
+        self.rows.append({"id": "BR-B-SHARED-09"})
         with self.assertRaisesRegex(ValueError, "Shared Bronze migration identity"):
             rehearsal_forward(COMMIT, self.read)

@@ -97,6 +97,33 @@ class PackageReleaseTests(unittest.TestCase):
             self.assertEqual(execute_package(package), 0)
             execute.assert_called_once_with()
 
+    def test_dol_history_protected_dispatch(self):
+        package = "DOL_HISTORY"
+        with patch("scripts.dol_history_release_inputs.verify", return_value=DIGEST) as verify:
+            self.assertEqual(verify_artifact(package, "owner/repo", COMMIT, "1"), DIGEST)
+            verify.assert_called_once_with("owner/repo", COMMIT, "1")
+        with patch("scripts.deploy_dol_history.main", return_value=0) as execute:
+            self.assertEqual(execute_package(package), 0)
+            execute.assert_called_once_with()
+        self.document["package"] = package
+        self.document["evidence"]["scope"] = "DOL_HISTORY_PRODUCTION_RELEASE_V1"
+        self.assertEqual(self.check(package), self.document["evidence"])
+        self.document["evidence"]["scope"] = "DOL_SQL_ACTIVATION_PRODUCTION_RELEASE_V1"
+        with self.assertRaises(ValueError):
+            self.check(package)
+
+    def test_dol_history_exact_main_resolver(self):
+        from scripts.resolve_package_release import resolve
+
+        with (
+            patch("scripts.resolve_package_release.resolve_ci_run", return_value="1"),
+            patch(
+                "scripts.dol_history_release_inputs.candidate_digest", return_value=DIGEST
+            ) as digest,
+        ):
+            self.assertEqual(resolve("owner/repo", COMMIT, "DOL_HISTORY"), ("1", "", DIGEST, ""))
+            digest.assert_called_once_with(COMMIT)
+
     def test_bls_public_verify_does_not_claim_private_artifact(self):
         with patch("scripts.release_evidence.verify_main") as verify:
             self.assertIsNone(verify_artifact("BLS", "owner/repo", COMMIT, "1"))

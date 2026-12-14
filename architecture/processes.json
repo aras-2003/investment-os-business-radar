@@ -352,35 +352,35 @@
       "layer": "bronze",
       "type": "SCHEMA",
       "class": "domain",
-      "purpose": "Preserve all admitted Bronze storage profiles and allow only two exact immutable DOL research PDFs.",
-      "algorithm": "Replace only capture_source_scope with the exact union of v6 and two URL/length/SHA256 triples under history-only PDF profile; preserve magic, media, parser, RLS, ACL and deduplication.",
-      "version": "7.0.0",
+      "purpose": "Preserve all admitted Bronze storage profiles and allow only eight exact EODHD current listings.",
+      "algorithm": "Replace only capture_source_scope with the exact union of v7 and the bounded current EODHD URL, UTC window, media, parser, finite time and original-byte predicates.",
+      "version": "8.0.0",
       "depends_on": [],
-      "source": "business-radar/bronze/shared/capture_schema_v7.sql",
+      "source": "business-radar/bronze/shared/capture_schema_v8.sql",
       "implementation": "investment_os_internal.br_bronze_capture_v1",
       "input_contract": {
-        "schema": "Exact v6 shared capture catalog and managed roles."
+        "schema": "Exact v7 shared capture catalog and managed roles."
       },
       "output_contract": {
-        "relation": "Same private table with ten bounded storage profiles; two immutable dated historical DOL PDFs only."
+        "relation": "Same private table with eleven bounded storage profiles; eight exact EODHD current listing URL shapes."
       },
-      "scope": "TEST-only cumulative schema; no dispatch, provider rights, worker grants, raw ETFIQ HTML, EODHD retention, canonical publication or scheduler.",
+      "scope": "TEST-only cumulative storage shape; private source authority, trusted transport, runtime grants and first cutover remain separate. No dispatch or scheduler.",
       "trigger": "Reviewed TEST migration only; production requires separate protected in-place upgrade.",
       "side_effects": [
         "extend_capture_scope"
       ],
-      "lineage": "Generated body SHA256 and exact URL/length/hash identity; retains actual retrieval and recorded time.",
-      "idempotency": "Versioned successor to exact v6; apply once after target catalog verification.",
+      "lineage": "Generated body SHA256 and original capture URL/time; distinct trusted retrieval events bind individual requests.",
+      "idempotency": "Versioned successor to exact v7; apply once after target catalog verification.",
       "resource_budget": {
-        "max_formatted_loc": 102,
+        "max_formatted_loc": 115,
         "relation_reads": 0,
         "writes": 0,
         "network_calls": 0
       },
-      "test": "tests/fixtures/bronze_capture_dol_history_scope_parity.sql",
+      "test": "tests/fixtures/eodhd_scope_v8_parity.sql",
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "Atomic constraint replacement, tested rollback; no runtime grants; preserve existing captures.",
-      "test_profile": "bronze_capture_schema_scope_v7"
+      "test_profile": "bronze_capture_schema_scope_v8"
     },
     {
       "id": "C.SHARED.PLAN.001",
@@ -639,7 +639,7 @@
       "type": "TICK",
       "class": "orchestration",
       "implementation": "investment_os_internal.br_control_tick_v1",
-      "source": "business-radar/control-plane/orchestration/tick_v4.sql",
+      "source": "business-radar/control-plane/orchestration/tick_v5.sql",
       "depends_on": [
         "C.SHARED.EXECUTION.001",
         "C.SHARED.DISPATCH.001",
@@ -655,14 +655,14 @@
       ],
       "resource_budget": {
         "max_formatted_loc": 150,
-        "relation_reads": 350,
-        "writes": 25,
+        "relation_reads": 351,
+        "writes": 26,
         "network_calls": 2
       },
-      "test": "tests/fixtures/control_bls_lifecycle_parity.sql",
+      "test": "tests/fixtures/treasury_finalizer_v3_tick_parity.sql",
       "purpose": "Coordinate exactly three explicit routes with existing scheduler.",
-      "algorithm": "Retain NBP and Treasury priority and semantics; reject wrong transport or duplicate pending before effects; finish oldest admitted execution; BLS third dispatch, no extra cron.",
-      "version": "4.0.0",
+      "algorithm": "Retain exact v4 pending checks, locks, route order and dispatch; call the admitted Treasury finalizer v3 only for Treasury pending execution to append retrieval evidence before terminal success.",
+      "version": "5.0.0",
       "input_contract": {
         "scope": "Private bound execution or existing shared tick"
       },
@@ -671,11 +671,11 @@
       },
       "scope": "Non-activating TEST-only lifecycle; protected production cutover separate.",
       "trigger": "Existing trusted shared scheduler only after release.",
-      "lineage": "Execution, immutable occurrence scope, request ID, receipt and attempt identity.",
+      "lineage": "Execution, immutable occurrence scope, request ID, receipt and attempt identity; Treasury adds execution-specific retrieval event bound atomically to the capture.",
       "idempotency": "Terminal replay no writes, one claim per slot and exact receipt and attempt keys.",
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "Caller transaction; no new scheduler; unknown state aborts.",
-      "test_profile": "bounded_control_tick_v4"
+      "test_profile": "bounded_control_tick_v5"
     },
     {
       "id": "S.BLS.HISTORY.001",

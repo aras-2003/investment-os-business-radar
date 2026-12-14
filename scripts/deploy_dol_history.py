@@ -19,6 +19,7 @@ from scripts.dol_history_release_inputs import (
     load_private,
     validate_evidence,
 )
+from scripts.dol_history_variant import validate_variant
 from scripts.release_evidence import digest, read_commit_file
 from scripts.release_packages import unwrap_evidence
 from scripts.shared_bronze_release import CATALOG
@@ -39,6 +40,7 @@ def main():
         validate_evidence(evidence, commit, candidate, datetime.now(timezone.utc))
         if candidate_digest(commit) != candidate:
             raise ValueError("DOL_HISTORY_PACKAGE_DRIFT")
+        validate_variant(commit)
         captures, manifest = load_private(private_api)
         args = (
             read_commit_file(commit, BASE),
