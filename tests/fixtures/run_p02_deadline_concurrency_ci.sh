@@ -18,11 +18,11 @@ root = pathlib.Path(".")
 fixture = json.loads((root / "tests/fixtures/p02_deadline_concurrency_inputs.json").read_text())
 assert fixture["candidate_ref"] == "756373b824429e9213d33fc261c820813913be5a"
 assert fixture["synthetic_fixture_ref"] == "8d9c581e381941c21bf11ca7f556c3be35fb4346"
-manifest = (root / "architecture/P02-ETFIQ-DEADLINE-PATCH-REV2-DRAFT.json").read_bytes()
+manifest = (root / "architecture/P02-ETFIQ-DEADLINE-PATCH-REV3-DRAFT.json").read_bytes()
 def blob(raw):
     return hashlib.sha1(f"blob {len(raw)}\0".encode() + raw).hexdigest()
 
-assert blob(manifest) == "3133f0ccbcdf0ecd3e9ef88f08f5a7cb948806ff"
+assert blob(manifest) == "170431007f1a35cbe0aa26e16e3057d3b8265ce3"
 patch = json.loads(manifest)
 ledger = json.loads((root / "architecture/migrations.json").read_text())["migrations"]
 sources = {}
@@ -53,6 +53,12 @@ for artifact in patch["artifacts"]:
     assert hashlib.sha256(text.encode()).hexdigest() == artifact["candidate_sha256"]
     patched.append(text)
 assert len(patched) == 5
+additional = []
+for artifact in patch['additional_artifacts']:
+    sql = artifact['sql']
+    assert hashlib.sha256(sql.encode()).hexdigest() == artifact['sha256']
+    additional.append(sql)
+assert len(additional) == 1
 # The previous CI fixture supplies only synthetic application tables and test doubles.
 old = sources["p02_g2_concurrency_dependencies.sql"]
 start = old.index("CREATE TABLE radar_runtime.etfiq_fetch_log")
@@ -69,6 +75,7 @@ chunks = [
     *canonical.values(),
     app,
     sources["p02_g2_concurrency_mocks.sql"],
+    *additional,
     *patched,
     sources["p02_g2_concurrency_seed.sql"],
 ]
