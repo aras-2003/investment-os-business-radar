@@ -36,7 +36,9 @@ def run(cmd, ledger, profile):
         if entry["path"] != path or entry["sha256"] != digest or entry["status"] != "TEST_ONLY":
             raise ValueError("Unverified ETFIQ reservation dependency")
         chunks.append(remap(verified_bytes(path, digest)))
-    chunks.append(verified_bytes(profile["dependency_fixture"], profile["dependency_fixture_sha256"]))
+    chunks.append(
+        verified_bytes(profile["dependency_fixture"], profile["dependency_fixture_sha256"])
+    )
     chunks.append(remap(verified_bytes(profile["source"], profile["sha256"])))
     chunks.append(remap(verified_bytes(profile["test"], profile["test_sha256"])))
     subprocess.run(cmd, input=b"\n".join(chunks), check=True, timeout=30)
