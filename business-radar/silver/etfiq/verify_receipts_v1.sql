@@ -16,9 +16,34 @@ AS $function$
 DECLARE
     run_id text := 'AUTO-ETFIQ-PAGE-'||p_execution_id;
     provider constant text := 'ETFIQ computed metrics';
-    n integer := jsonb_array_length(p_bound);
+    n integer;
 BEGIN
-    IF n NOT BETWEEN 1 AND 55 OR (
+    IF p_execution_id IS NULL OR p_event_at IS NULL OR p_as_of IS NULL
+        OR NOT isfinite(p_event_at) OR NOT isfinite(p_as_of) OR p_as_of<p_event_at
+        OR jsonb_typeof(p_bound) IS DISTINCT FROM 'array'
+    THEN RAISE EXCEPTION 'ETFIQ_RECEIPT_INPUT'; END IF;
+    n:=jsonb_array_length(p_bound);
+    IF n NOT BETWEEN 1 AND 55 OR octet_length(p_bound::text)>262144
+    THEN RAISE EXCEPTION 'ETFIQ_RECEIPT_COUNT'; END IF;
+    IF EXISTS (
+        SELECT 1 FROM jsonb_array_elements(p_bound) j
+        WHERE jsonb_typeof(j) IS DISTINCT FROM 'object'
+            OR coalesce(j->>'indicator_code','')=''
+            OR coalesce(j->>'occurrence_id','') !~ '^[1-9][0-9]{0,18}$'
+            OR coalesce(j->>'status','') NOT IN
+                ('EXACT_VINTAGE','STALE_VINTAGE','PERCENT_NOT_PUBLISHED','INVALID_SCHEMA')
+            OR jsonb_typeof(j->'lineage') IS DISTINCT FROM 'object'
+            OR coalesce(j#>>'{lineage,capture_id}','') !~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'
+            OR coalesce(j#>>'{lineage,request_id}','') !~ '^[1-9][0-9]{0,18}$'
+            OR coalesce(j#>>'{lineage,response_sha256}','') !~ '^[0-9a-f]{64}$'
+            OR coalesce(j#>>'{lineage,source_url}','')=''
+            OR (j->>'status'='EXACT_VINTAGE' AND jsonb_typeof(j->'projection') IS DISTINCT FROM 'object')
+            OR (j->>'status'<>'EXACT_VINTAGE' AND j->'projection' IS DISTINCT FROM 'null'::jsonb)
+    ) THEN RAISE EXCEPTION 'ETFIQ_RECEIPT_TARGET'; END IF;
+    IF (SELECT count(DISTINCT j->>'indicator_code') FROM jsonb_array_elements(p_bound) j)<>n
+        OR (SELECT count(DISTINCT (j->>'occurrence_id')::bigint) FROM jsonb_array_elements(p_bound) j)<>n
+    THEN RAISE EXCEPTION 'ETFIQ_RECEIPT_TARGET'; END IF;
+    IF (
         SELECT count(*) FROM public.decision_radar_ingestion_receipts
         WHERE run_key=run_id AND source_provider=provider
     )<>n THEN RAISE EXCEPTION 'ETFIQ_RECEIPT_COUNT'; END IF;
