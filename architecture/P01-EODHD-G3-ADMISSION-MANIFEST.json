@@ -1,6 +1,6 @@
 {
   "status": "SOURCE_LOCAL_DRAFT_NOT_ADMITTED_NOT_ROUTED",
-  "source_snapshot": "ff6d369a756217d5d5a55f51876afbe258570085",
+  "source_snapshot": "2c2791f5a0c5e02919da7aea0db1e93723f1da77",
   "latest_observed_main": "af2a3f2666888323b52d88fe7bf7286f9f479e2f",
   "latest_observed_main_ci": {
     "run_id": 49184252540,
@@ -21,7 +21,7 @@
     "unqualified_plpgsql": 11
   },
   "scope": "Current trusted EODHD Bronze to Silver only. Historical lineage is separate. No new source or retention rights.",
-  "identity": "Git blob IDs bind exact source bytes at source_snapshot; SHA-256 for registered migration and final evidence must be separately computed and reconciled, not inferred from Git IDs.",
+  "identity": "Git blob IDs bind exact source bytes. SHA-256 independently recomputed for the nine active artifacts and exact base/candidate capture scope; remaining fixtures and shared dependencies retain Git pins and require separately computed migration/evidence digests before admission.",
   "chronology": "capture.recorded_at <= event.recorded_at <= execution.finished_at; separate transaction Silver; no generic linker",
   "active_artifacts": [
     {
@@ -32,7 +32,8 @@
       "raw_lines": 62,
       "formatted_loc": "UNVERIFIED",
       "effect": "route vault, exact listing and approved pair; no source grant",
-      "status": "P07_ADMISSION_REQUIRED"
+      "status": "P07_ADMISSION_REQUIRED",
+      "sha256": "232329ca4b764201059d1f4a4f235d698477323da5f4ca25d17d1818b209ca56"
     },
     {
       "path": "business-radar/bronze/market-data/eodhd/claim_and_reserve_v1.sql",
@@ -42,7 +43,8 @@
       "raw_lines": 48,
       "formatted_loc": "UNVERIFIED",
       "effect": "row lock; one claim, two quota calls reserved, one private ticket; rollback on denial",
-      "status": "P07_ADMISSION_REQUIRED"
+      "status": "P07_ADMISSION_REQUIRED",
+      "sha256": "e20db52642c8fd30858359532dd1dd65a132ac31e9674f937fb2e8988f9892b5"
     },
     {
       "path": "business-radar/bronze/market-data/eodhd/finalize_receipt_v1.sql",
@@ -52,7 +54,8 @@
       "raw_lines": 144,
       "formatted_loc": "UNVERIFIED",
       "effect": "row lock; bounded original bytes, up to one capture and one event, one terminal update; atomic",
-      "status": "P07_ADMISSION_REQUIRED"
+      "status": "P07_ADMISSION_REQUIRED",
+      "sha256": "76089946158dd920e7a41438d3ab2d3b6190f681dc702bee311214ffceff536a"
     },
     {
       "path": "business-radar/bronze/market-data/eodhd/capture_response_v1.mjs",
@@ -62,7 +65,8 @@
       "raw_lines": 136,
       "formatted_loc": "UNVERIFIED",
       "effect": "up to 1 MiB original response; no standalone route or grant",
-      "status": "P07_ADMISSION_REQUIRED"
+      "status": "P07_ADMISSION_REQUIRED",
+      "sha256": "9d0382c6f2354a0182401b440d6a7835f80b9ddf15c23c86e59ca2b3902e9369"
     },
     {
       "path": "business-radar/silver/market-data/eodhd/decode_close_v1.sql",
@@ -72,7 +76,8 @@
       "raw_lines": 72,
       "formatted_loc": "UNVERIFIED",
       "effect": "zero relations/writes; 200–260 sessions, two price series; review Bronze dependency direction",
-      "status": "P07_ADMISSION_REQUIRED"
+      "status": "P07_ADMISSION_REQUIRED",
+      "sha256": "53ed3747ba63187cd2599a39dab58d24ab1cdfc63065ad727a55fa98d3d563c0"
     },
     {
       "path": "business-radar/silver/market-data/eodhd/prepare_event_v1.sql",
@@ -82,7 +87,8 @@
       "raw_lines": 64,
       "formatted_loc": "UNVERIFIED",
       "effect": "exact route, current authorization, receipt/capture/terminal chronology, finite as-of",
-      "status": "P07_ADMISSION_REQUIRED"
+      "status": "P07_ADMISSION_REQUIRED",
+      "sha256": "7c3b20a99304d11f2f760552eb5d6dde52c61e15b00cbcca7ec96fb2882f32aa"
     },
     {
       "path": "business-radar/silver/market-data/eodhd/verify_current_v1.sql",
@@ -92,7 +98,8 @@
       "raw_lines": 107,
       "formatted_loc": "UNVERIFIED",
       "effect": "two series, up to 260 sessions; review formatted LOC and explicit time contract",
-      "status": "P07_ADMISSION_REQUIRED"
+      "status": "P07_ADMISSION_REQUIRED",
+      "sha256": "c8fbe97bb7ff7e01fdb05ba09fca39dfba23bf6ac56f26c5e50e9e4cdf652952"
     },
     {
       "path": "business-radar/silver/market-data/eodhd/current_event_result_schema_v1.sql",
@@ -102,7 +109,8 @@
       "raw_lines": 30,
       "formatted_loc": "UNVERIFIED",
       "effect": "one result per execution, FK lineage, RLS and private ACL",
-      "status": "P07_ADMISSION_REQUIRED"
+      "status": "P07_ADMISSION_REQUIRED",
+      "sha256": "cee6229ff8fa5a7f4d83d84f4d0d0085b118a0ae84f4e73950d485bbca2254eb"
     },
     {
       "path": "business-radar/silver/market-data/eodhd/publish_event_v1.sql",
@@ -112,13 +120,15 @@
       "raw_lines": 67,
       "formatted_loc": "UNVERIFIED",
       "effect": "one execution lock; existing canonical writer, max 520 facts, two vintage and projection receipts, one result",
-      "status": "P07_ADMISSION_REQUIRED"
+      "status": "P07_ADMISSION_REQUIRED",
+      "sha256": "a6118b70a6ce44d5cd321829f1eeab484b4b3aa13772d723a27c26ce17764254"
     }
   ],
   "shared_baseline": [
     {
       "path": "business-radar/bronze/shared/capture_schema_v7.sql",
-      "git_blob": "c3067c6d75492d3076e61a808e2fa7f8faba7486"
+      "git_blob": "c3067c6d75492d3076e61a808e2fa7f8faba7486",
+      "sha256": "49395e90294d2b9584262c589e1ad926ccba62b85bdb2d083474a3d74388e8c5"
     },
     {
       "path": "business-radar/control-plane/audit/execution_schema_v4.sql",
@@ -140,7 +150,8 @@
   "acceptance_inputs": [
     {
       "path": "tests/fixtures/eodhd_candidate_capture_scope_v7.sql",
-      "git_blob": "4cdf62f49d54a4fb30904d8d61ddcb1a790f659d"
+      "git_blob": "4cdf62f49d54a4fb30904d8d61ddcb1a790f659d",
+      "sha256": "efbdc038c8ea1a2e88b9f044b480df96a69f8180e2f20eab36e27fe152263071"
     },
     {
       "path": "tests/fixtures/eodhd_trusted_finalizer_dependencies.sql",
@@ -264,5 +275,34 @@
   "no_change": [
     "No application code, shared registry, migration ledger, policy, scheduler, grants, TEST or PROD changes in this reconciliation.",
     "No historical data deletion or additional source authorization."
-  ]
+  ],
+  "owner_coordination": {
+    "decision": "OWNER APPROVED parallel source-local implementation; shared integration via P07 only",
+    "issue": 96,
+    "comment": 7683523285,
+    "main": "af2a3f2666888323b52d88fe7bf7286f9f479e2f",
+    "main_ci": 49184252540
+  },
+  "source_local_requalification": {
+    "status": "PARTIAL_PASS_NOT_ADMITTED",
+    "tested_ref": "2c2791f5a0c5e02919da7aea0db1e93723f1da77",
+    "node": {
+      "version": "22.16.0",
+      "test": "tests/fixtures/eodhd_claimed_receipt_v1.test.mjs",
+      "fixture_git_blob": "c24d500d689a8f0c002823026a8aa7e0108db845",
+      "fixture_sha256": "fc5fa11a9f17e44468850003e714759172746691411be992c98347a9a02a8d0f",
+      "passed": 11,
+      "failed": 0,
+      "scope": "exact committed files, synthetic stream/codec only"
+    },
+    "scope_static": {
+      "prior_profiles_preserved_byte_for_byte_excluding_comments": 10,
+      "listing_regex_accepted": 8,
+      "listing_regex_rejected": 8,
+      "sql_and_js_mapping_match": 8,
+      "limitation": "Static source comparison and JS regex test, not SQL execution or new retention authority."
+    },
+    "deno": "NOT_EXECUTED_RUNTIME_UNAVAILABLE",
+    "concurrency": "NOT_EXECUTED_RUNTIME_UNAVAILABLE_AND_PRIOR_HOSTED_SETUP_BLOCKED"
+  }
 }
