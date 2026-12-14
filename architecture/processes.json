@@ -2763,6 +2763,81 @@
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "Caller owns transaction and execution reservation; dispatch row lock, transient read and validation only.",
       "test_profile": "bounded_etfiq_prepare_response_v1"
+    },
+    {
+      "id": "B.SEC.INDEX.DECODE.001",
+      "layer": "bronze",
+      "type": "TRANSFORM",
+      "class": "domain",
+      "implementation": "investment_os_internal.br_bronze_sec_decode_daily_index_v1",
+      "source": "business-radar/bronze/sec/decode_daily_index_v1.sql",
+      "depends_on": [],
+      "side_effects": [],
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p03_sec_daily_index_decoder.sql",
+      "test_sha256": "8a5b95b1603b3e3fcddafde989f973ac7dde9fedfcfc69019d18376f978f00d6",
+      "version": "1.0.0",
+      "purpose": "Decode one complete original SEC daily master index response without issuer scope lookup.",
+      "algorithm": "Validate byte bound, UTF8, header vintage and complete rows; normalize CIK and accession, retain source row order and filing dates; reject malformed and future rows.",
+      "input_contract": {
+        "body": "Original response bytea, 1000 to 15000000 bytes.",
+        "date": "Explicit index date."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "Source count, parsed count, all source-shaped rows with CIK, accession, form, company and filing date."
+      },
+      "scope": "Pure TEST-only decoder; no transport, persistence, source rights or routing.",
+      "trigger": "Future trusted source-specific finalizer supplies captured bytes and occurrence date.",
+      "lineage": "Trusted caller binds exact original bytes, capture digest, request and occurrence; decoder does not assert authorization.",
+      "idempotency": "Immutable result for identical valid body and index date.",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "No side effects; caller owns transaction.",
+      "test_profile": "bounded_sec_index_decoder_v1"
+    },
+    {
+      "id": "S.SEC.INDEX.PROJECT.001",
+      "layer": "silver",
+      "type": "TRANSFORM",
+      "class": "domain",
+      "implementation": "investment_os_internal.br_silver_sec_daily_index_project_v1",
+      "source": "business-radar/silver/fundamentals/sec_daily_index_project_v1.sql",
+      "depends_on": [
+        "B.SEC.INDEX.DECODE.001"
+      ],
+      "side_effects": [],
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p03_sec_daily_index_projection.sql",
+      "test_sha256": "225968576305a35c42e5a7bad699894561f65ece3160442195c49d51b85223e1",
+      "version": "1.0.0",
+      "purpose": "Project complete decoded index into exact current legacy scoped document candidate shape.",
+      "algorithm": "Validate decoded row counts and identities; apply explicit qualified CIK snapshot and all 17 legacy forms; reject duplicate candidate keys and relevant date mismatches; deterministic candidate ordering.",
+      "input_contract": {
+        "decoded": "Verified decoder output jsonb.",
+        "date": "Explicit expected index date.",
+        "scope": "Trusted qualified CIK snapshot as text array, 1 to 10000 entries."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "Source, parsed, scoped and other-date counts; canonical candidates including index URL."
+      },
+      "scope": "Pure TEST-only projection; no queue writes, additional issuer rights or methodology change.",
+      "trigger": "Future trusted caller supplies decoded bytes projection and independently authorized CIK snapshot.",
+      "lineage": "Caller binds original capture/request, decoder version and exact scope snapshot; no self-attested authority.",
+      "idempotency": "Identical semantic output for same decoded rows, date and scope; deterministic sorting.",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "No side effects; caller owns transaction and settlement.",
+      "test_profile": "bounded_sec_index_projection_v1"
     }
   ],
   "contract_schema_version": 1

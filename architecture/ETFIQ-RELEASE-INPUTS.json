@@ -1,0 +1,255 @@
+{
+  "schema_version": 1,
+  "scope": "ETFIQ_TEST_INPUT_CLOSURE_ONLY",
+  "rehearsed_main": "3381cc1ec49d9b9869eaba8ba2333c14fa483d9f",
+  "canonical": [
+    {
+      "id": "BR-B-SHARED-01",
+      "path": "business-radar/bronze/shared/capture_schema_v1.sql",
+      "sha256": "05b94c9ae90c01bc978dfda4302976412d995e4b075fcd0c9a79df5f878fa7fc",
+      "process_id": "B.SHARED.CAPTURE.001"
+    },
+    {
+      "id": "BR-B-SHARED-02",
+      "path": "business-radar/bronze/shared/capture_schema_v2.sql",
+      "sha256": "5c143566f415e8db7d8122a4a8aae30413bef7c5a98b2fbba0941eb4fdf4e2af",
+      "process_id": "B.SHARED.CAPTURE.001"
+    },
+    {
+      "id": "BR-C-SHARED-02",
+      "path": "business-radar/control-plane/audit/execution_schema_v1.sql",
+      "sha256": "3b3a6100a6a4f7698b37ec04508c473af746ef9a158cd26c9181842cdfac8f00",
+      "process_id": "C.SHARED.EXECUTION.001"
+    },
+    {
+      "id": "BR-B-SHARED-03",
+      "path": "business-radar/bronze/shared/capture_schema_v3.sql",
+      "sha256": "d9c80b4cc206f7308b9483dad42b4aa2d05d2374356fd66e6bda8ea15915106c",
+      "process_id": "B.SHARED.CAPTURE.001"
+    },
+    {
+      "id": "BR-B-SHARED-04",
+      "path": "business-radar/bronze/shared/capture_schema_v4.sql",
+      "sha256": "b26347a1948be2e88580736778e70bb5b40bf82cda0a32b22bb3f79dcb68af0f",
+      "process_id": "B.SHARED.CAPTURE.001"
+    },
+    {
+      "id": "BR-B-SHARED-05",
+      "path": "business-radar/bronze/shared/capture_schema_v5.sql",
+      "sha256": "7a4b7ceedb07a1085cc61d2b2b2142e52eb73834ae2a8b7f5fc5042d03a5223e",
+      "process_id": "B.SHARED.CAPTURE.001"
+    },
+    {
+      "id": "BR-C-SHARED-08",
+      "path": "business-radar/control-plane/audit/execution_schema_v2.sql",
+      "sha256": "096bde3ff6671301896514c04a3962fa01b31f1cd9914eed285bce2ed1698723",
+      "process_id": "C.SHARED.EXECUTION.001"
+    },
+    {
+      "id": "BR-C-SHARED-11",
+      "path": "business-radar/control-plane/audit/execution_schema_v3.sql",
+      "sha256": "1cd2b05e2e69f546ad232fe989cabbfe41676f4b22c352ea5b78c0068b7b281a",
+      "process_id": "C.SHARED.EXECUTION.001"
+    },
+    {
+      "id": "BR-B-ETFIQ-01",
+      "path": "business-radar/bronze/etfiq/response_evidence_v1.sql",
+      "sha256": "7b5c9c001e0909a777d6ee509f1d294a7b98b2210fdaf3f202e3321fae3be2c7",
+      "process_id": "B.ETFIQ.EVIDENCE.001"
+    },
+    {
+      "id": "BR-S-ETFIQ-01",
+      "path": "business-radar/silver/etfiq/project_v1.sql",
+      "sha256": "ee882c8c7f1822e7f0903afdbaadf82211545f5a3c50b7b5378a92862accf8ab",
+      "process_id": "S.ETFIQ.PROJECT.001"
+    },
+    {
+      "id": "BR-B-ETFIQ-02",
+      "path": "business-radar/bronze/etfiq/computed_capture_v1.sql",
+      "sha256": "f450221d55f3660cecbf1199cea6d362b06d5bbeaf9b7fe1e878be9a84caefe6",
+      "process_id": "B.ETFIQ.COMPUTED.002"
+    },
+    {
+      "id": "BR-S-ETFIQ-02",
+      "path": "business-radar/silver/etfiq/bind_capture_v1.sql",
+      "sha256": "4c34743e6dad9378eae5c698617b41cab8e1a02028362eb5d63d4b24584c175b",
+      "process_id": "S.ETFIQ.BIND.002"
+    },
+    {
+      "id": "BR-B-SHARED-06",
+      "path": "business-radar/bronze/shared/capture_schema_v6.sql",
+      "sha256": "52137951a9c873c22725f2567bbda6772fcba1632959c3655a989f7ab712f75f",
+      "process_id": "B.SHARED.CAPTURE.001"
+    },
+    {
+      "id": "BR-C-RETRIEVAL-01",
+      "path": "business-radar/control-plane/audit/retrieval_event_schema_v1.sql",
+      "sha256": "2d42e626b04a5096de8106f5e9546a43ff608de193bf460aba54ad71fa9ba73d",
+      "process_id": "C.SHARED.RETRIEVAL.001"
+    },
+    {
+      "id": "BR-B-ETFIQ-03",
+      "path": "business-radar/bronze/etfiq/store_computed_v1.sql",
+      "sha256": "cd85f24034c25233ddd067260761d325f544a42a370bf37c5af8d26c1e102fbb",
+      "process_id": "B.ETFIQ.STORE.003"
+    },
+    {
+      "id": "BR-B-ETFIQ-04",
+      "path": "business-radar/bronze/etfiq/read_computed_v1.sql",
+      "sha256": "b82be32b8721fb180c5902a5336f1b5e3a1c001c4fa87b72c5ee7513befbb507",
+      "process_id": "B.ETFIQ.READ.004"
+    },
+    {
+      "id": "BR-B-SHARED-07",
+      "path": "business-radar/bronze/shared/capture_schema_v7.sql",
+      "sha256": "49395e90294d2b9584262c589e1ad926ccba62b85bdb2d083474a3d74388e8c5",
+      "process_id": "B.SHARED.CAPTURE.001"
+    },
+    {
+      "id": "BR-C-SHARED-14",
+      "path": "business-radar/control-plane/audit/execution_schema_v4.sql",
+      "sha256": "0834d04e7e4595a812fe13d4d151b6f39b4f26c90d6b9f685309915389c3ef2a",
+      "process_id": "C.SHARED.EXECUTION.001"
+    },
+    {
+      "id": "BR-C-ETFIQ-GUARD-01",
+      "path": "business-radar/control-plane/audit/etfiq_terminal_guard_v1.sql",
+      "sha256": "59399e47ce0d76f20b7fa8d078378731bff9a5966b9a80d5d37145135a739257",
+      "process_id": "C.ETFIQ.GUARD.001"
+    },
+    {
+      "id": "BR-C-ETFIQ-BATCHSCOPE-01",
+      "path": "business-radar/control-plane/audit/etfiq_batch_scope_v1.sql",
+      "sha256": "78b35d689a0a77904cd4fdeb5a3fb0d3bd3543d1ab946b88877cd491d2fffd95",
+      "process_id": "C.ETFIQ.BATCHSCOPE.001"
+    },
+    {
+      "id": "BR-C-ETFIQ-PROOF-01",
+      "path": "business-radar/control-plane/audit/etfiq_page_transport_proof_v1.sql",
+      "sha256": "13ea38391ac16dc8aeb8293e01c7bebeec785116445831d8333637a3a7798aac",
+      "process_id": "C.ETFIQ.PROOF.001"
+    },
+    {
+      "id": "BR-C-ETFIQ-RECEIPTSET-01",
+      "path": "business-radar/control-plane/audit/etfiq_batch_receipts_v1.sql",
+      "sha256": "6230c70ca10532c04a4f151d189ff8a1d7ec2b3e0069928c0e8a3266d5310ef1",
+      "process_id": "C.ETFIQ.RECEIPTSET.001"
+    },
+    {
+      "id": "BR-C-ETFIQ-FAILSCOPE-01",
+      "path": "business-radar/control-plane/audit/etfiq_failure_scope_v1.sql",
+      "sha256": "80128dbb540fb7c0d5eec936197ad81f3766fb39b83f4159c92e361d67277210",
+      "process_id": "C.ETFIQ.FAILSCOPE.001"
+    },
+    {
+      "id": "BR-C-ETFIQ-AUDIT-01",
+      "path": "business-radar/control-plane/audit/etfiq_batch_audit_v1.sql",
+      "sha256": "0cda82d2317a1ac2a17bb499615ce47b039983a06674695135f4127c9d69b547",
+      "process_id": "C.ETFIQ.AUDIT.001"
+    },
+    {
+      "id": "BR-C-ETFIQ-MONITOR-01",
+      "path": "business-radar/control-plane/audit/etfiq_monitor_evidence_v1.sql",
+      "sha256": "39f4f28d8ba4b641972b3ff3e78e52c3a74753cc26eac6652acd26c7f702c03e",
+      "process_id": "C.ETFIQ.MONITOR.001"
+    },
+    {
+      "id": "BR-B-SHARED-08",
+      "path": "business-radar/bronze/shared/capture_schema_v8.sql",
+      "sha256": "88f12068ebb67f2c6eec1f04494e2fa1a1e7f2e631ea6e5ba36549e4bc575d84",
+      "process_id": "B.SHARED.CAPTURE.001"
+    },
+    {
+      "id": "BR-S-ETFIQ-FACTMATCH-01",
+      "path": "business-radar/silver/etfiq/fact_matches_v1.sql",
+      "sha256": "23d10cc78ef41a0b09b8dedf9af18be2b63a8d851e4271a97218e4f32c18e7a7",
+      "process_id": "S.ETFIQ.FACTMATCH.001"
+    },
+    {
+      "id": "BR-S-ETFIQ-RECEIPTNOTES-01",
+      "path": "business-radar/silver/etfiq/receipt_notes_v1.sql",
+      "sha256": "00d62871eef4d20525237ebadb58b67ca7a685f2fa683346dcbfff97b1f5de7f",
+      "process_id": "S.ETFIQ.RECEIPTNOTES.001"
+    },
+    {
+      "id": "BR-S-ETFIQ-VERIFYRECEIPTS-01",
+      "path": "business-radar/silver/etfiq/verify_receipts_v1.sql",
+      "sha256": "5596f1cf7179f8b71bc5e51f1e3d66c4157ae1ddeda8dda783323462f50cbdff",
+      "process_id": "S.ETFIQ.VERIFYRECEIPTS.001"
+    },
+    {
+      "id": "BR-C-ETFIQ-EVENTBIND-01",
+      "path": "business-radar/control-plane/audit/bind_etfiq_event_v1.sql",
+      "sha256": "ee9e2344bafe0ad8162c652b059ec8feba18f6a656c0e643d304885038d709c6",
+      "process_id": "C.ETFIQ.EVENTBIND.001"
+    },
+    {
+      "id": "BR-C-ETFIQ-PAGERECEIPT-01",
+      "path": "business-radar/control-plane/audit/bind_etfiq_page_receipt_v1.sql",
+      "sha256": "723080c3ff715d97fe78d6dfbeaae89e190df83a37544381effe37e76710efa6",
+      "process_id": "C.ETFIQ.PAGERECEIPT.001"
+    },
+    {
+      "id": "BR-C-ETFIQ-WRITE-01",
+      "path": "business-radar/control-plane/orchestration/write_etfiq_event_v1.sql",
+      "sha256": "63d5523313c9f95e3d3212f27dd1f0ab7950d948b9a26c9996a87e0080d0d792",
+      "process_id": "C.ETFIQ.WRITE.001"
+    },
+    {
+      "id": "BR-C-ETFIQ-FAILURE-01",
+      "path": "business-radar/control-plane/audit/bind_etfiq_transport_failure_v1.sql",
+      "sha256": "6e09839b9bb00da27274d8160edcff432a0117a047f75f7bdbaebed034fc0c71",
+      "process_id": "C.ETFIQ.FAILURE.001"
+    },
+    {
+      "id": "BR-C-ETFIQ-PREPARE-01",
+      "path": "business-radar/control-plane/orchestration/prepare_etfiq_response_v1.sql",
+      "sha256": "b6119a4e3f15360c7f37ff60ab1b8a95c7325904df985f78b2d01a5fec4258da",
+      "process_id": "C.ETFIQ.PREPARE.001"
+    }
+  ],
+  "pending": [
+    {
+      "name": "reservation",
+      "implementation": "investment_os_internal.br_control_reserve_etfiq_dispatch_v1",
+      "git_blob": "5b7078652d57b806065c57ba6c04c4b32f708876",
+      "phase": "activation_only"
+    },
+    {
+      "name": "capture",
+      "implementation": "investment_os_internal.br_bronze_etfiq_capture_reserved_v1",
+      "git_blob": "dbaec7cc920e22ecffb9185735df0c5353042219",
+      "phase": "disabled_core"
+    },
+    {
+      "name": "page_finalizer",
+      "implementation": "investment_os_internal.br_control_finalize_etfiq_page_v1",
+      "git_blob": "cccd8c80feaa7c47544a8fcb4503ac163217e0f6",
+      "phase": "disabled_core"
+    },
+    {
+      "name": "failure_finalizer",
+      "implementation": "investment_os_internal.br_control_finalize_etfiq_transport_failure_v1",
+      "git_blob": "ecbacc272c875fd3e2cfcccc4b3f56006f77b1f0",
+      "phase": "disabled_core"
+    },
+    {
+      "name": "attempt",
+      "implementation": "investment_os_internal.br_etfiq_record_page_failure_attempt_v1",
+      "git_blob": "bab947de34c51a1912e582d5c1ec98d60f7b68b7",
+      "phase": "disabled_core"
+    },
+    {
+      "name": "batch_finalizer",
+      "implementation": "investment_os_internal.br_control_finalize_etfiq_batch_v1",
+      "git_blob": "c2f8981198c0c076271b672ff345d4f0f74d6e7d",
+      "phase": "disabled_core"
+    },
+    {
+      "name": "batch_route",
+      "implementation": "investment_os_internal.br_control_process_etfiq_batch_v1",
+      "git_blob": "212d75c245ffd6df7321a597fa7820bcf3a24c3f",
+      "phase": "disabled_core"
+    }
+  ]
+}
