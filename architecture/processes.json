@@ -639,7 +639,7 @@
       "type": "TICK",
       "class": "orchestration",
       "implementation": "investment_os_internal.br_control_tick_v1",
-      "source": "business-radar/control-plane/orchestration/tick_v4.sql",
+      "source": "business-radar/control-plane/orchestration/tick_v5.sql",
       "depends_on": [
         "C.SHARED.EXECUTION.001",
         "C.SHARED.DISPATCH.001",
@@ -655,14 +655,14 @@
       ],
       "resource_budget": {
         "max_formatted_loc": 150,
-        "relation_reads": 350,
-        "writes": 25,
+        "relation_reads": 351,
+        "writes": 26,
         "network_calls": 2
       },
-      "test": "tests/fixtures/control_bls_lifecycle_parity.sql",
+      "test": "tests/fixtures/treasury_finalizer_v3_tick_parity.sql",
       "purpose": "Coordinate exactly three explicit routes with existing scheduler.",
-      "algorithm": "Retain NBP and Treasury priority and semantics; reject wrong transport or duplicate pending before effects; finish oldest admitted execution; BLS third dispatch, no extra cron.",
-      "version": "4.0.0",
+      "algorithm": "Retain exact v4 pending checks, locks, route order and dispatch; call the admitted Treasury finalizer v3 only for Treasury pending execution to append retrieval evidence before terminal success.",
+      "version": "5.0.0",
       "input_contract": {
         "scope": "Private bound execution or existing shared tick"
       },
@@ -671,11 +671,11 @@
       },
       "scope": "Non-activating TEST-only lifecycle; protected production cutover separate.",
       "trigger": "Existing trusted shared scheduler only after release.",
-      "lineage": "Execution, immutable occurrence scope, request ID, receipt and attempt identity.",
+      "lineage": "Execution, immutable occurrence scope, request ID, receipt and attempt identity; Treasury adds execution-specific retrieval event bound atomically to the capture.",
       "idempotency": "Terminal replay no writes, one claim per slot and exact receipt and attempt keys.",
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "Caller transaction; no new scheduler; unknown state aborts.",
-      "test_profile": "bounded_control_tick_v4"
+      "test_profile": "bounded_control_tick_v5"
     },
     {
       "id": "S.BLS.HISTORY.001",

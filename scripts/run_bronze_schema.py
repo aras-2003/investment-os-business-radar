@@ -293,9 +293,7 @@ def run(container):
                     raise ValueError("Unverified ETFIQ failure binder fixture")
                 if field == "dependency_fixture":
                     subprocess.run(cmd, input=raw, check=True, timeout=30)
-            subprocess.run(
-                cmd, input=(ROOT / proof["source"]).read_bytes(), check=True, timeout=30
-            )
+            subprocess.run(cmd, input=(ROOT / proof["source"]).read_bytes(), check=True, timeout=30)
             subprocess.run(cmd, input=(ROOT / proof["test"]).read_bytes(), check=True, timeout=30)
             print("PASS: ETFIQ exact terminal failure binding, scope and receipt proof")
         if treasury_silver_seen and treasury_silver_seen != treasury_silver_profiles:
