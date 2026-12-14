@@ -565,3 +565,17 @@ Focused CI uses exact admitted functions with temporary application relations
 and synthetic SPY response/parser. Proves pending, invalid response, revoked
 authority, partial prior, unbound receipt rejection, rollback, replay and ACL.
 Failure settlement and batch route are separate. No runtime install or PROD.
+
+## P02 ETFIQ transport failure finalizer qualification (TEST only)
+
+Exact pinned #148 transport failure composition. A failed page has no
+capture or retrieval event. A valid response cannot be finalized as failure;
+any transient capture/event from that rejected call rolls back. Up to 55
+selected indicator receipts plus one terminal transition (56 committed writes).
+Read budget 1200 is an estimated conservative composition of capture,
+scope and per-receipt binder budgets; full-page performance remains gated.
+Reuse the page finalizer's synthetic application fixture and exact admitted
+capture, failure scope, binder and proof. Five isolated scenarios cover HTTP
+failure, adapter rejection, expiry, revoked authority and deferred targets,
+including newest eligible vintage, rollback, replay and private ACL.
+Failure attempts, batch settlement and route activation remain separate.

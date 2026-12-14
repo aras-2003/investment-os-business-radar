@@ -18,6 +18,7 @@ from scripts.check_control_runtime import PROFILES, runtime_paths, runtime_profi
 from scripts.run_control_claim import concurrent_claim
 from scripts.run_control_direct_pair import run as run_nbp_pair
 from scripts.run_etfiq_atomic_writer import run as run_etfiq_atomic_writer
+from scripts.run_etfiq_failure_finalizer import run as run_etfiq_failure_finalizer
 from scripts.run_etfiq_page_finalizer import run as run_etfiq_page_finalizer
 from scripts.run_etfiq_page_receipt import run as run_etfiq_page_receipt
 from scripts.run_etfiq_prepare_response import run as run_etfiq_prepare_response
@@ -176,6 +177,11 @@ def run(container):
                 or entry["sha256"] != PROFILES[contract["test_profile"]]["sha256"]
             ):
                 raise ValueError("Unverified runtime artifact")
+            if contract["test_profile"] == "bounded_etfiq_failure_finalizer_v1":
+                run_etfiq_failure_finalizer(
+                    cmd, ledger, PROFILES["bounded_etfiq_failure_finalizer_v1"]
+                )
+                continue
             if contract["test_profile"] == "bounded_etfiq_page_finalizer_v1":
                 run_etfiq_page_finalizer(cmd, ledger, PROFILES["bounded_etfiq_page_finalizer_v1"])
                 continue
