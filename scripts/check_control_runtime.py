@@ -4,6 +4,55 @@ import hashlib
 
 # Exact reviewed artifact and effect contracts; no generic network/SQL admission.
 PROFILES = {
+    "bounded_etfiq_batch_audit_v1": {
+        "id": "C.ETFIQ.AUDIT.001",
+        "layer": "control-plane",
+        "type": "VALIDATE",
+        "class": "atomic",
+        "implementation": "investment_os_internal.br_etfiq_batch_audit_v1",
+        "source": "business-radar/control-plane/audit/etfiq_batch_audit_v1.sql",
+        "depends_on": [
+            "C.ETFIQ.BATCHSCOPE.001",
+            "C.ETFIQ.RECEIPTSET.001",
+            "C.SHARED.EXECUTION.001",
+        ],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 16,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/etfiq_read_projection_parity.sql",
+        "test_sha256": "20a4732edc0880ddc10079f35211a634ce128f66c06b1119bfd89c5451cac015",
+        "dependency_fixture": "tests/fixtures/etfiq_read_projection_dependencies.sql",
+        "dependency_fixture_sha256": "16d425177b1d9a2e781f875656a595479a5439065915719f0cc79d8aa5a87a07",
+        "sha256": "0cda82d2317a1ac2a17bb499615ce47b039983a06674695135f4127c9d69b547",
+    },
+    "bounded_etfiq_monitor_evidence_v1": {
+        "id": "C.ETFIQ.MONITOR.001",
+        "layer": "control-plane",
+        "type": "VALIDATE",
+        "class": "atomic",
+        "implementation": "investment_os_internal.br_etfiq_monitor_evidence_v1",
+        "source": "business-radar/control-plane/audit/etfiq_monitor_evidence_v1.sql",
+        "depends_on": [
+            "C.ETFIQ.AUDIT.001",
+            "C.ETFIQ.RECEIPTSET.001",
+        ],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 16,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/etfiq_read_projection_parity.sql",
+        "test_sha256": "20a4732edc0880ddc10079f35211a634ce128f66c06b1119bfd89c5451cac015",
+        "dependency_fixture": "tests/fixtures/etfiq_read_projection_dependencies.sql",
+        "dependency_fixture_sha256": "16d425177b1d9a2e781f875656a595479a5439065915719f0cc79d8aa5a87a07",
+        "sha256": "39f4f28d8ba4b641972b3ff3e78e52c3a74753cc26eac6652acd26c7f702c03e",
+    },
     "bounded_etfiq_batch_receipts_v1": {
         "id": "C.ETFIQ.RECEIPTSET.001",
         "layer": "control-plane",
