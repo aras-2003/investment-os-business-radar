@@ -1,4 +1,4 @@
--- Run with psql -X -v ON_ERROR_STOP=1 in a fresh disposable PostgreSQL database only.
+-- Exact fixture; isolated runner substitutes the single artifact marker below.
 -- Synthetic stand-ins for the exact upstream relations; no production payloads.
 BEGIN;
 CREATE SCHEMA investment_os_internal;
@@ -50,7 +50,7 @@ VALUES
     ('00000000-0000-0000-0000-000000000002', '2026-01-03', 125000, '2026-02-12T13:30:00Z'),
     ('00000000-0000-0000-0000-000000000002', '2026-02-07', 150000, '2026-02-12T13:30:00Z'),
     ('00000000-0000-0000-0000-000000000003', '2026-01-03', 126000, '2026-02-12T13:30:00Z');
-\ir ../../business-radar/gold/decision-radar/dr01/dol_history_context_v1.sql
+-- DOL_GOLD_ARTIFACT_INSERTION_POINT
 DO $test$
 BEGIN
     IF EXISTS (SELECT 1 FROM investment_os_internal.br_gold_dol_history_context_v1('2026-02-05T23:59:59Z'))
@@ -86,6 +86,19 @@ BEGIN
         SELECT 1 FROM investment_os_internal.br_gold_dol_history_context_v1('2026-02-13T00:00:00Z')
         WHERE point_in_time_certified OR included_in_mss
     ) THEN RAISE EXCEPTION 'unauthorized canonical promotion'; END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_proc p
+        WHERE p.oid = 'investment_os_internal.br_gold_dol_history_context_v1(timestamptz)'::regprocedure
+            AND NOT p.prosecdef AND p.provolatile = 's'
+            AND p.proconfig = ARRAY['search_path=""']
+    ) THEN RAISE EXCEPTION 'unexpected function security or volatility'; END IF;
+    IF (
+        SELECT jsonb_agg(to_jsonb(g) ORDER BY observation_date)
+        FROM investment_os_internal.br_gold_dol_history_context_v1('2026-02-13T00:00:00Z') g
+    ) IS DISTINCT FROM (
+        SELECT jsonb_agg(to_jsonb(g) ORDER BY observation_date)
+        FROM investment_os_internal.br_gold_dol_history_context_v1('2026-02-13T00:00:00Z') g
+    ) THEN RAISE EXCEPTION 'nondeterministic replay'; END IF;
     IF EXISTS (
         SELECT 1 FROM unnest(ARRAY['anon','authenticated','service_role']) role_name
         WHERE has_function_privilege(role_name,
