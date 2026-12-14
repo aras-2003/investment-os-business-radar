@@ -15,8 +15,10 @@ BEGIN
         f:=p||jsonb_build_object('published_at',NULL,'quality_status','VERIFIED',
             'retrieved_at',t,'metadata','{"x":1,"capture_batch":"synthetic","capture_method":"test"}'::jsonb);
         IF investment_os_internal.br_silver_etfiq_fact_matches_v1(f,p,t) IS DISTINCT FROM true
-            OR investment_os_internal.br_silver_etfiq_fact_matches_v1(f,p,t-interval '1 microsecond') IS DISTINCT FROM false
-            OR investment_os_internal.br_silver_etfiq_fact_matches_v1(f,p,t+interval '1 microsecond') IS DISTINCT FROM true
+            OR investment_os_internal.br_silver_etfiq_fact_matches_v1(f,p,t-interval '1 microsecond')
+                IS DISTINCT FROM false
+            OR investment_os_internal.br_silver_etfiq_fact_matches_v1(f,p,t+interval '1 microsecond')
+                IS DISTINCT FROM true
         THEN RAISE EXCEPTION 'ETFIQ_FACT_TYPED_CUTOFF'; END IF;
         count_ok:=count_ok+3;
         FOREACH v IN ARRAY ARRAY['2026-01-01 10:00:00','now','today','-infinity','infinity','',NULL] LOOP
@@ -48,7 +50,8 @@ BEGIN
         count_ok:=count_ok+1;
     END LOOP;
     IF count_ok<>60 THEN RAISE EXCEPTION 'ETFIQ_FACT_COUNT'; END IF;
-    IF has_function_privilege('service_role','investment_os_internal.br_silver_etfiq_fact_matches_v1(jsonb,jsonb,timestamptz)',
+    IF has_function_privilege('service_role',
+        'investment_os_internal.br_silver_etfiq_fact_matches_v1(jsonb,jsonb,timestamptz)',
         'EXECUTE') OR has_function_privilege('anon',
         'investment_os_internal.br_silver_etfiq_fact_matches_v1(jsonb,jsonb,timestamptz)','EXECUTE')
     THEN RAISE EXCEPTION 'ETFIQ_FACT_ACL'; END IF;
