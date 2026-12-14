@@ -178,7 +178,9 @@ def run(container):
             ):
                 raise ValueError("Unverified runtime artifact")
             if contract["test_profile"] == "bounded_etfiq_failure_finalizer_v1":
-                run_etfiq_failure_finalizer(cmd, ledger, PROFILES["bounded_etfiq_failure_finalizer_v1"])
+                run_etfiq_failure_finalizer(
+                    cmd, ledger, PROFILES["bounded_etfiq_failure_finalizer_v1"]
+                )
                 continue
             if contract["test_profile"] == "bounded_etfiq_page_finalizer_v1":
                 run_etfiq_page_finalizer(cmd, ledger, PROFILES["bounded_etfiq_page_finalizer_v1"])
