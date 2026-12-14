@@ -1,8 +1,8 @@
 # Treasury caller activation — bounded draft transaction
 
-P05 prepares the exact one-call successor already qualified in #155. No production
-executor, package registration, shared profile, registry or migration entry is
-admitted by this draft. P07 owns serial admission of that shared scope.
+P05 registers the exact one-call successor already qualified in #155 under
+federated SDLC. The separate exact profile PR #161 precedes this functional
+TEST-only admission. No production executor or package registration.
 
 The forward transaction checks the original tick, installed v3 and capture
 adapter, source approval and enabled Warsaw cadence, event schema fingerprint,
@@ -23,6 +23,6 @@ event contents, ledger and counts; it is not evidence of a real retrieval.
 Reverse replay and forward reactivation with existing events are rejected.
 The draft digest binds both directions and both readbacks. Reversal stops new
 v3 events; any subsequent reactivation needs separate qualification.
-P07 must coordinate the exact admitted successor, protected CD registration and
-actual target rollback; separate owner approval and natural receipt verification
+P05 owns protected CD preparation and actual target rollback; coordinate real
+shared conflicts via #96. Separate owner approval and natural receipt verification
 are mandatory. No production executor or authorization is added.

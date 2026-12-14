@@ -69,7 +69,10 @@ def sources(commit, read=read_commit_file):
     if not SHA.fullmatch(commit):
         raise ValueError("Treasury tick commit identity")
     baseline = read(commit, TICK).decode()
-    return baseline, successor(baseline)
+    candidate = v3.pinned(commit, "bounded_control_tick_v5", read)
+    if candidate != successor(baseline):
+        raise ValueError("Treasury tick registered successor drift")
+    return baseline, candidate
 
 
 def common(commit, read):

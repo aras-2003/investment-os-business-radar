@@ -56,3 +56,11 @@ class TreasuryTickV3ReleaseCandidateTests(unittest.TestCase):
     def test_drift_rejected(self):
         with self.assertRaises(ValueError):
             sources(COMMIT, lambda *_: b"tampered")
+
+    def test_registered_source_drift_rejected(self):
+        def changed(commit, path):
+            value = read_source(commit, path)
+            return value + b"\\n" if path.endswith("tick_v5.sql") else value
+
+        with self.assertRaises(ValueError):
+            sources(COMMIT, changed)
