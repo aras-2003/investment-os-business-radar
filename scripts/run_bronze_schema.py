@@ -22,6 +22,7 @@ from scripts.run_etfiq_page_receipt import run as run_etfiq_page_receipt
 from scripts.run_etfiq_prepare_response import run as run_etfiq_prepare_response
 from scripts.run_etfiq_receipt_verifier import run as run_etfiq_receipt_verifier
 from scripts.run_etfiq_reservation import run as run_etfiq_reservation
+from scripts.run_etfiq_trusted_capture import run as run_etfiq_trusted_capture
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -174,6 +175,9 @@ def run(container):
                 or entry["sha256"] != PROFILES[contract["test_profile"]]["sha256"]
             ):
                 raise ValueError("Unverified runtime artifact")
+            if contract["test_profile"] == "bounded_etfiq_trusted_capture_v1":
+                run_etfiq_trusted_capture(cmd, ledger, PROFILES["bounded_etfiq_trusted_capture_v1"])
+                continue
             if contract["test_profile"] == "bounded_etfiq_reservation_v1":
                 run_etfiq_reservation(cmd, ledger, PROFILES["bounded_etfiq_reservation_v1"])
                 continue

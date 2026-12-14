@@ -4,6 +4,35 @@ import hashlib
 
 # Exact reviewed artifact and effect contracts; no generic network/SQL admission.
 PROFILES = {
+    "bounded_etfiq_trusted_capture_v1": {
+        "id": "C.ETFIQ.CAPTURE.001",
+        "layer": "control-plane",
+        "type": "CAPTURE",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_bronze_etfiq_capture_reserved_v1",
+        "source": "business-radar/control-plane/orchestration/capture_etfiq_reserved_v1.sql",
+        "depends_on": [
+            "C.SHARED.EXECUTION.001",
+            "C.SHARED.RETRIEVAL.001",
+            "C.ETFIQ.BATCHSCOPE.001",
+            "C.ETFIQ.PREPARE.001",
+            "B.ETFIQ.STORE.003",
+            "B.ETFIQ.READ.004",
+            "C.ETFIQ.RESERVE.001",
+        ],
+        "side_effects": ["append_bronze_capture", "append_retrieval_event"],
+        "resource_budget": {
+            "max_formatted_loc": 150,
+            "relation_reads": 64,
+            "writes": 2,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/p02_trusted_capture_parity.sql",
+        "test_sha256": "e0044f63dae6403abe0d7a5b8c5273a2ef7e54a576fb334ad375d7c0b13963d9",
+        "dependency_fixture": "tests/fixtures/p02_prepare_response_dependencies.sql",
+        "dependency_fixture_sha256": "960e35a5b2501d917cc001300e341cbcd36d95f72281d3513799e3fa959ff16f",
+        "sha256": "b7dfbbbe5a20b3b0ac444dc480d85c916be07ec37a1f091ca186c524f2579d6b",
+    },
     "bounded_sec_response_proof_v1": {
         "id": "B.SEC.EVIDENCE.001",
         "layer": "bronze",
