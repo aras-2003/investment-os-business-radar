@@ -21,6 +21,13 @@ The business mandate and operational decisions remain in the private project doc
 - Keep SDLC/process changes in a separate PR from business functionality. Reconcile overlapping changes before merge; use stacked PRs only while the baseline is unmerged. Re-run checks on main after merge.
 - Discover reusable Skills Factory capabilities before inventing a process; use appropriate available skills, record the actual scope of execution, and route by risk. A loaded instruction is not an independently executed review.
 
+## Federated SDLC v3.0 — owner-approved mandate (2026-12-14)
+- Every workstream owns its full SDLC through production readiness: implementation, scoped shared changes, exact profile qualification, process/migration registration, CI/CD preparation, isolated TEST, review, protected merge and exact-main verification.
+- No routine P07 approval or authorship gate. P07 owns architecture coherence and coordinates actual conflicts, incompatible dependencies or system-wide risks, not each standard change. A stream may prepare its own bounded shared admission and merge after mandatory gates and documented self-review, without waiting for unrelated work.
+- Announce shared-path/ID changes and dependency closure in the central coordination issue before editing. Reconcile overlapping changes with their owners; serialize shared merges, revalidate against current main immediately before merge, and verify exact main CI afterward. Never overwrite another stream or reuse stale evidence.
+- Keep policy and SDLC changes separate from functional PRs. New exact profiles and protected package paths within existing approved architecture, rights and release controls are allowed; weakening gates, broadening authority, changing methodology/security/schedules or destructive actions require owner decision.
+- First and escalated production activations require separate exact-artifact owner approval. Routine production release only through already implemented standing authority in protected CD. No blanket production authorization or new credential access.
+
 ## Process and migration contracts
 - Maintain architecture/processes.json and architecture/migrations.json together. See architecture/PROCESS-CONTRACTS.md. Each source needs a versioned contract and migration digest, tracked tests, resource budget and rollback. Historical migration entries are append-only. Use an admitted reusable profile and reviewed contract/ledger with actual static and isolated runtime gates; new effect classes require qualification. Existing pilot controls remain intact. Registry edits alone never authorize production.
 

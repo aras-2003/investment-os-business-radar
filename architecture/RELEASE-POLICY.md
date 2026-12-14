@@ -1,4 +1,4 @@
-# SDLC promotion policy v2.0 — scoped promotion
+# SDLC promotion policy v3.0 — federated scoped promotion
 
 ## Non-negotiable boundary
 
@@ -22,12 +22,34 @@ security boundary or shared scheduler is a blocking issue until resolved.
 | Standard implementation within an admitted profile | Contract, tests, exact-source review and CI; no new source-specific policy exception |
 | Routine package promotion | Existing approved source and runtime scope, exact-main evidence, tested rollback, protected CD, and standing authorization encoded in that workflow |
 | First production cutover or new source/transport rights | Explicit owner authorization and affected-scope operational evidence |
-| Destructive change, security/permissions, methodology, shared runtime or policy change | Explicit owner decision; no standing authorization |
+| Necessary shared runtime, exact profile, registry/ledger or protected package changes within approved scope | Workstream-owned SDLC; coordinate actual conflicts and dependency closure; preserve all gates; no routine P07 approval |
+| Destructive change, security/permissions, methodology, scheduler, source rights or release policy/gate change | Explicit owner decision; no standing authorization |
 
-The owner approved this proportional approach on 2026-12-12. Standing authority
+The owner approved scoped promotion on 2026-12-12 and the federated mandate on 2026-12-14. Standing authority
 does not by itself enable deployment: until the package's protected workflow
 actually implements and verifies the relevant authorization, retain explicit
 exact-artifact approval. Never weaken a stricter active workflow by interpretation.
+
+## Federated execution and shared integration
+
+Each stream owns its affected package end to end through production readiness.
+Necessary shared contracts, profiles, runtime, registry/migrations and protected
+CD implementation are within this mandate if they preserve approved rights,
+architecture, budgets, methodology, security and release gates. P07 is the
+architecture/conflict coordinator, not a mandatory routine approver or author.
+
+Before shared edits, announce affected paths, IDs and dependencies in the
+central coordination issue. Resolve actual overlap with the affected streams,
+not by global HOLD. A conflicting interface, migration order or material
+system risk blocks only the affected scope until resolved. If no such conflict
+exists, proceed without waiting for P07. Serialize shared merges through
+protected main: verify current base and required CI on the exact candidate,
+refresh stale evidence, merge one shared change at a time, then verify exact
+main CI before the next dependent merge. Do not bypass branch protections.
+Maintain append-only migration history and reconcile process IDs/digests.
+Each stream records its self-review and closure evidence. Separate SDLC and
+functional changes; preserve TEST isolation. This is organizational authority,
+not new platform permissions, source rights or production activation authority.
 
 ## Promotion sequence
 
@@ -65,9 +87,11 @@ package workflow is the only permitted production executor.
 
 ## Decision rights
 
-Developer/agent proposes, implements and performs a separate self-review pass.
-The repository owner authorizes policy changes and production release; automation
-executes only the authorized artifact. Skills Factory is preferred when an
+Each stream proposes, implements, qualifies, self-reviews and merges its own
+scoped package through the protected PR and CI process. P07 coordinates actual
+conflicts and system-level dependencies. The repository owner authorizes policy
+changes and first/escalated production releases; routine release only under
+existing executable standing authority. Automation executes only the authorized artifact. Skills Factory is preferred when an
 appropriate capability exists; discover first and record actual evidence, never
 claim an agent ran when only instructions were loaded.
 
