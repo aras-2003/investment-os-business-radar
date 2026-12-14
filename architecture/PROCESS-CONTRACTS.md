@@ -600,3 +600,22 @@ capture, failure scope, binder and proof. Five isolated scenarios cover HTTP
 failure, adapter rejection, expiry, revoked authority and deferred targets,
 including newest eligible vintage, rollback, replay and private ACL.
 Failure attempts, batch settlement and route activation remain separate.
+
+## P02 ETFIQ exact batch finalizer qualification (TEST only)
+
+Qualify the existing #148 batch settlement function without changing its
+bytes. One private orchestration over admitted execution, dispatch scope,
+receipt set and attempt atom; at most 61 bound occurrence attempts and one
+batch marker update. No HTTP, archive, observation, route, scheduler or
+permission change. The read envelope (6000) is an estimate, not measured;
+full 61-target runtime and hard deadline are separate release gates.
+
+The focused fixture reuses the actual admitted scope, terminal receipt
+proof, failure binder, receipt set, attempt atom and audit. Synthetic
+success receipts and queue exercise PENDING, VERIFIED, PARTIAL, FAILED,
+SKIPPED, unaccounted target rejection, rollback, replay and private ACL.
+The runner checks exact dependency ledger identities and executes under a
+savepoint on the disposable database, with the attempt tables and Warsaw
+slot fixture recreated only inside that savepoint. Hosted full-route
+composition and actual queue/trigger, concurrency, DR04/05 and protected
+CD remain separate. Functional source/fixture admission follows separately.
