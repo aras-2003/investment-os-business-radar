@@ -1,0 +1,44 @@
+{
+  "id": "DOL_ONLY_V5_PLUS_HISTORY",
+  "version": 1,
+  "profile": "bounded_dol_history_protected_replay_v1",
+  "status": "TEST_QUALIFIED_PROTECTED_RELEASE_ONLY",
+  "baseline": {
+    "migration_id": "BR-B-SHARED-05",
+    "process_id": "B.SHARED.CAPTURE.001",
+    "path": "business-radar/bronze/shared/capture_schema_v5.sql",
+    "sha256": "7a4b7ceedb07a1085cc61d2b2b2142e52eb73834ae2a8b7f5fc5042d03a5223e"
+  },
+  "bronze": {
+    "effect_id": "DOL_HISTORY_V1.BRONZE",
+    "renderer": "scripts/dol_history_package.py:extend_scope",
+    "sha256": "94353b3cf1c66eba7c6ec7e99a55142a6f282002a530c37e9c54095a073d4ab1",
+    "depends_on": [
+      "BR-B-SHARED-05"
+    ],
+    "profile": "DOL_CLAIMS_HISTORY_PDF_V1",
+    "max_captures": 2,
+    "max_bytes": 1010283
+  },
+  "silver": {
+    "effect_id": "DOL_HISTORY_V1.SILVER",
+    "artifact_id": "BR-S-DOL-HISTORY-01",
+    "process_id": "S.DOL.HISTORY.001",
+    "path": "business-radar/silver/dol/history_schema_v1.sql",
+    "sha256": "03fe53cafd26e57eede9c5531849042f7d73757625f9f3daa4d43f63ca12c97e",
+    "depends_on": [
+      "DOL_HISTORY_V1.BRONZE"
+    ],
+    "max_rows": 108,
+    "target_weeks": 103
+  },
+  "excluded_migrations": [
+    "BR-B-SHARED-06",
+    "BR-B-SHARED-07"
+  ],
+  "canonical_writes": 0,
+  "network_calls": 0,
+  "scheduler_changes": 0,
+  "point_in_time_certified": false,
+  "production_authorization": false
+}
