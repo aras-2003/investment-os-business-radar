@@ -34,7 +34,7 @@ CREATE FUNCTION pg_temp.etfiq_scope_kind_v1(text) RETURNS text LANGUAGE sql IMMU
 CREATE FUNCTION pg_temp.etfiq_price_kind_v1(text) RETURNS text LANGUAGE sql IMMUTABLE AS $$SELECT 'VOO'::text$$;
 CREATE FUNCTION pg_temp.macro_structured_readiness_v1() RETURNS jsonb LANGUAGE sql IMMUTABLE AS $$SELECT '{}'::jsonb$$;
 CREATE FUNCTION pg_temp.price_qualification_readiness_v1() RETURNS jsonb
-LANGUAGE sql IMMUTABLE AS $SELECT '{}'::jsonb$;
+LANGUAGE sql IMMUTABLE AS $$SELECT '{}'::jsonb$$;
 CREATE FUNCTION pg_temp.br_etfiq_monitor_evidence_v1(text,timestamptz) RETURNS jsonb
 LANGUAGE sql STABLE AS $$SELECT proof FROM pg_temp.health_proofs WHERE run_key=$1$$;
 INSERT INTO health_job SELECT ord,name,true,'*/5 * * * *' FROM unnest(ARRAY[
