@@ -4,6 +4,72 @@ import hashlib
 
 # Exact reviewed artifact and effect contracts; no generic network/SQL admission.
 PROFILES = {
+    "bounded_dol_gold_history_context_v1": {
+        "id": "G.DOL.HISTORY.001",
+        "layer": "gold",
+        "type": "TRANSFORM",
+        "class": "domain",
+        "implementation": "investment_os_internal.br_gold_dol_history_context_v1",
+        "source": "business-radar/gold/decision-radar/dr01/dol_history_context_v1.sql",
+        "depends_on": ["S.DOL.HISTORY.001", "B.SHARED.CAPTURE.001"],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 2,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/dol_history_gold_candidate.sql",
+        "test_sha256": "ea8845ab5a97041260d49741963ded2231de474ea2d358f787783502772c4c56",
+        "sha256": "22de52428cc0ce40ed18ba0abc6bae73c854e28f265805076fe477309915457e",
+    },
+    "bounded_etfiq_bind_event_v1": {
+        "id": "C.ETFIQ.EVENTBIND.001",
+        "layer": "control-plane",
+        "type": "VALIDATE",
+        "class": "atomic",
+        "implementation": "investment_os_internal.br_silver_etfiq_bind_event_v1",
+        "source": "business-radar/control-plane/audit/bind_etfiq_event_v1.sql",
+        "depends_on": [
+            "C.SHARED.EXECUTION.001",
+            "C.ETFIQ.GUARD.001",
+            "C.SHARED.RETRIEVAL.001",
+            "B.SHARED.CAPTURE.001",
+            "B.ETFIQ.READ.004",
+            "S.ETFIQ.BIND.002",
+        ],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 4,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/etfiq_event_bind_real_schema_parity.sql",
+        "test_sha256": "636d8b16ecc705e23a9bc82159bd74e317730b0f8ff985e1457eb0912c82f89a",
+        "sha256": "ee9e2344bafe0ad8162c652b059ec8feba18f6a656c0e643d304885038d709c6",
+    },
+    "bounded_etfiq_verify_receipts_v1": {
+        "id": "S.ETFIQ.VERIFYRECEIPTS.001",
+        "layer": "silver",
+        "type": "VALIDATE",
+        "class": "atomic",
+        "implementation": "investment_os_internal.br_silver_etfiq_verify_receipts_v1",
+        "source": "business-radar/silver/etfiq/verify_receipts_v1.sql",
+        "depends_on": ["S.ETFIQ.FACTMATCH.001", "S.ETFIQ.RECEIPTNOTES.001"],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 168,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/p02_receipt_verifier_contract.sql",
+        "test_sha256": "e526d038045e37e63e49dc7f1f513eb3f98cb9785331ad9c32bd380f73af82ae",
+        "dependency_fixture": "tests/fixtures/p02_receipt_verifier_dependencies.sql",
+        "dependency_fixture_sha256": "647058a37313203d491eb44379ff56ed268bc2655e505318c96ca1affe74a277",
+        "sha256": "5596f1cf7179f8b71bc5e51f1e3d66c4157ae1ddeda8dda783323462f50cbdff",
+    },
     "bounded_etfiq_failure_bind_v1": {
         "id": "C.ETFIQ.FAILURE.001",
         "layer": "control-plane",
@@ -1013,6 +1079,21 @@ def runtime_paths(ledger):
     }
 
 
+def check_dol_gold_sql(sql):
+    """Only invoked after the exact approved DOL artifact digest is checked."""
+    import json
+
+    from pglast.parser import parse_sql_json
+
+    from scripts.check_sql import function_checks
+
+    statements = [row["stmt"] for row in json.loads(parse_sql_json(sql))["stmts"]]
+    if [list(row) for row in statements] != [["CreateFunctionStmt"], ["GrantStmt"]]:
+        return ["DOL Gold create-function/revoke statement scope"]
+    # Reuse the stricter SQL atom read-only and explicit-clock checks.
+    return function_checks(statements[0]["CreateFunctionStmt"], "atomic")
+
+
 def check_runtime(sql, contract):
     from scripts.check_plpgsql import inspect_function
 
@@ -1021,6 +1102,8 @@ def check_runtime(sql, contract):
     expected = PROFILES[contract["test_profile"]]
     if hashlib.sha256(sql.encode()).hexdigest() != expected["sha256"]:
         return ["Bounded runtime digest mismatch"]
+    if contract["test_profile"] == "bounded_dol_gold_history_context_v1":
+        return check_dol_gold_sql(sql)
     if contract["test_profile"] == "bounded_nbp_receipt_route_v1":
         # The exact digest pins this mixed DO/trigger DDL; it is not a function.
         from pglast import parse_sql

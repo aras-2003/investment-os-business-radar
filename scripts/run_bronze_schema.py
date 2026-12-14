@@ -17,8 +17,27 @@ from scripts.check_control_claim import SHA256, claim_paths, claim_profile_valid
 from scripts.check_control_runtime import PROFILES, runtime_paths, runtime_profile_valid
 from scripts.run_control_claim import concurrent_claim
 from scripts.run_control_direct_pair import run as run_nbp_pair
+from scripts.run_etfiq_receipt_verifier import run as run_etfiq_receipt_verifier
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def run_dol_gold(container, raw, contract):
+    """Run the exact pinned SQL and fixture in a separate disposable database."""
+    fixture = (ROOT / contract["test"]).read_bytes()
+    marker = b"-- DOL_GOLD_ARTIFACT_INSERTION_POINT"
+    if hashlib.sha256(fixture).hexdigest() != contract["test_sha256"] or fixture.count(marker) != 1:
+        raise ValueError("Unverified DOL Gold fixture")
+    db = "dol_gold_admission"
+    subprocess.run(["docker", "exec", container, "createdb", "-U", "postgres", db], check=True)
+    cmd = ["docker", "exec", "-i", container, "psql", "-X", "-v", "ON_ERROR_STOP=1"]
+    cmd += ["-U", "postgres", "-d", db]
+    rollback_check = (
+        b"\nDO $$ BEGIN IF to_regnamespace('investment_os_internal') IS NOT NULL "
+        b"THEN RAISE EXCEPTION 'DOL Gold rollback residue'; END IF; END $$;\n"
+    )
+    subprocess.run(cmd, input=fixture.replace(marker, raw) + rollback_check, check=True, timeout=30)
+    print("PASS: exact DOL Gold function, revision cutoff, lineage, ACL and rollback")
 
 
 def run(container):
@@ -123,6 +142,7 @@ def run(container):
             "bounded_etfiq_read_computed_v1",
         }
         etfiq_capture_seen = set()
+        etfiq_event_bind_seen = False
         etfiq_read_proof_profiles = {
             "bounded_etfiq_batch_scope_v1",
             "bounded_etfiq_page_transport_proof_v1",
@@ -148,8 +168,17 @@ def run(container):
                 or entry["sha256"] != PROFILES[contract["test_profile"]]["sha256"]
             ):
                 raise ValueError("Unverified runtime artifact")
+            if contract["test_profile"] == "bounded_etfiq_bind_event_v1":
+                etfiq_event_bind_seen = True
+                continue
+            if contract["test_profile"] == "bounded_etfiq_verify_receipts_v1":
+                run_etfiq_receipt_verifier(cmd, ledger, raw, contract)
+                continue
             if contract["test_profile"] == "bounded_etfiq_failure_bind_v1":
                 etfiq_failure_bind_seen = True
+                continue
+            if contract["test_profile"] == "bounded_dol_gold_history_context_v1":
+                run_dol_gold(container, raw, contract)
                 continue
             if contract["test_profile"] in etfiq_projection_profiles:
                 etfiq_projection_seen.add(contract["test_profile"])
@@ -228,6 +257,47 @@ def run(container):
             fixture = ROOT / PROFILES["bounded_etfiq_store_computed_v1"]["test"]
             subprocess.run(cmd, input=fixture.read_bytes(), check=True, timeout=30)
             print("PASS: exact ETFIQ computed capture store/read, replay and rollback")
+        if etfiq_event_bind_seen:
+            if (
+                etfiq_capture_seen != etfiq_capture_profiles
+                or ETFIQ_TERMINAL_GUARD_PROFILE not in profiles
+            ):
+                raise ValueError("Incomplete ETFIQ event binder dependencies")
+            # Both transforms are already admitted pure functions. The computed
+            # envelope and reader were installed by the capture group above.
+            for migration_id, expected_path, expected_sha in (
+                (
+                    "BR-S-ETFIQ-01",
+                    "business-radar/silver/etfiq/project_v1.sql",
+                    "ee882c8c7f1822e7f0903afdbaadf82211545f5a3c50b7b5378a92862accf8ab",
+                ),
+                (
+                    "BR-S-ETFIQ-02",
+                    "business-radar/silver/etfiq/bind_capture_v1.sql",
+                    "4c34743e6dad9378eae5c698617b41cab8e1a02028362eb5d63d4b24584c175b",
+                ),
+            ):
+                entry = next(row for row in ledger["migrations"] if row["id"] == migration_id)
+                raw = (ROOT / expected_path).read_bytes()
+                if (
+                    entry["path"] != expected_path
+                    or entry["status"] != "TEST_ONLY"
+                    or entry["sha256"] != expected_sha
+                    or hashlib.sha256(raw).hexdigest() != expected_sha
+                ):
+                    raise ValueError("Unverified ETFIQ event binder pure dependency")
+                subprocess.run(cmd, input=raw, check=True, timeout=30)
+            proof = PROFILES["bounded_etfiq_bind_event_v1"]
+            source = (ROOT / proof["source"]).read_bytes()
+            fixture = (ROOT / proof["test"]).read_bytes()
+            if (
+                hashlib.sha256(source).hexdigest() != proof["sha256"]
+                or hashlib.sha256(fixture).hexdigest() != proof["test_sha256"]
+            ):
+                raise ValueError("Unverified ETFIQ event binder source or fixture")
+            subprocess.run(cmd, input=source, check=True, timeout=30)
+            subprocess.run(cmd, input=fixture, check=True, timeout=30)
+            print("PASS: ETFIQ exact event binding, family/vintage selection and terminal PIT")
         if etfiq_read_proof_seen:
             if etfiq_read_proof_seen != etfiq_read_proof_profiles:
                 raise ValueError("Incomplete ETFIQ read proof profiles")

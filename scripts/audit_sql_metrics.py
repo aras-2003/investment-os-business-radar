@@ -11,6 +11,7 @@ from pglast.parser import parse_sql_json
 
 from scripts.check_bronze_schema import (
     CONTROL_SINGLE_PROFILE,
+    EODHD_TERMINAL_GUARD_PROFILE,
     ETFIQ_TERMINAL_GUARD_PROFILE,
     check_schema,
     schema_paths,
@@ -130,10 +131,16 @@ def main():
     ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
     procedural = procedural_paths(ledger)
     fixtures = dependency_fixtures(ledger)
+    dol_gold_paths = {
+        name
+        for name, contract in procedural.items()
+        if contract.get("test_profile") == "bounded_dol_gold_history_context_v1"
+    }
     single_schemas = {
         name: contract
         for name, contract in schema_paths(ledger).items()
-        if contract.get("test_profile") in {CONTROL_SINGLE_PROFILE, ETFIQ_TERMINAL_GUARD_PROFILE}
+        if contract.get("test_profile")
+        in {CONTROL_SINGLE_PROFILE, ETFIQ_TERMINAL_GUARD_PROFILE, EODHD_TERMINAL_GUARD_PROFILE}
     }
     paths = [
         ROOT / name
@@ -147,7 +154,11 @@ def main():
         and name != BRIDGE_PATH
     ]
     try:
-        result = summarize([p.read_text() for p in paths])
+        result = summarize(
+            [p.read_text() for p in paths]
+            + [(ROOT / name).read_text() for name in sorted(dol_gold_paths)]
+        )
+        result["dol_gold_sql_definitions_measured"] = len(dol_gold_paths)
         route_paths = {
             name
             for name, contract in procedural.items()
@@ -159,7 +170,7 @@ def main():
         result["receipt_route_triggers"] = sum(row["triggers"] for row in route_metrics)
         measurements = [
             measure_procedural((ROOT / name).read_text())
-            for name in (set(procedural) | {FINALIZER}) - route_paths
+            for name in (set(procedural) | {FINALIZER}) - route_paths - dol_gold_paths
         ]
         for name, contract in single_schemas.items():
             sql = (ROOT / name).read_text()
@@ -172,6 +183,9 @@ def main():
         )
         result["etfiq_scope_guard_measured"] = sum(
             row["test_profile"] == ETFIQ_TERMINAL_GUARD_PROFILE for row in single_schemas.values()
+        )
+        result["eodhd_scope_guard_measured"] = sum(
+            row["test_profile"] == EODHD_TERMINAL_GUARD_PROFILE for row in single_schemas.values()
         )
         result["procedural_definitions_measured"] = len(measurements)
         result["max_procedural_nesting"] = max((m["nesting"] for m in measurements), default=0)
