@@ -370,3 +370,15 @@ is admitted. Both profiles depend on the existing read proof pair and run
 with exact pinned synthetic dependency and parity fixture in the disposable
 runner. Actual queue regression remains separate. No clock exception, new
 authority, routing, scheduler or production activation.
+
+## Treasury shared tick v5 (exact TEST-only qualification)
+
+Reuse the bounded runtime checker for the exact v4 successor: replace only
+Treasury's finalizer call with the admitted v3. NBP/BLS ordering, transport,
+locks, private invoker ACL, existing scheduler and source rights are unchanged.
+Budget inherits v4 with one additional event write and one additional read
+allowance; no increased network bound. The existing disposable Treasury routing
+fixture and separate real NBP/BLS function regressions exercise the exact digest
+with synthetic transport. This profile PR admits no SQL or migration; the next
+functional PR registers the exact bytes and runs the same gates. No generic
+profile or gate relaxation, no production authority.
