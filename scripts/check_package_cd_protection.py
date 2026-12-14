@@ -204,6 +204,7 @@ def main(argv=None):
                     "DOL_EDGE",
                     "DOL",
                     "DOL_HISTORY",
+                    "DOL_GOLD",
                     "TREASURY_EDGE",
                     "TREASURY_BRIDGE",
                     "TREASURY_ROUTE",
