@@ -69,7 +69,9 @@ def inspect(spec, ledger, read, qualified=valid_bundle_scope):
             pending.append(pin["name"])
         elif len(matches) != 1:
             blockers.append(f"{pin['name']}:AMBIGUOUS_ADMISSION")
-        elif not matches[0]["process_id"].startswith("C.ETFIQ."):
+        elif not matches[0]["process_id"].startswith(
+            ("C.ETFIQ.", "B.ETFIQ.") if pin["name"] == "capture" else "C.ETFIQ."
+        ):
             blockers.append(f"{pin['name']}:PROCESS_SCOPE")
         else:
             admit(matches[0], pin["git_blob"], pin["name"], match_blob=True)
