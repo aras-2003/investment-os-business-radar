@@ -3101,6 +3101,51 @@
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "Caller transaction; acquire shared ETFIQ and target occurrence locks, append at most one existing-ledger row; no independent commit.",
       "test_profile": "bounded_etfiq_failure_attempt_v1"
+    },
+    {
+      "id": "C.ETFIQ.BATCHFINAL.001",
+      "version": "1.0.0",
+      "layer": "control-plane",
+      "type": "FINALIZE",
+      "class": "orchestration",
+      "purpose": "Settle one ETFIQ dispatch after all terminal page outcomes are accounted for.",
+      "algorithm": "Lock dispatch; verify original scope and bound terminal receipts; append exact failed occurrence attempts; classify all original targets; atomically update final batch marker; replay terminal marker without writes.",
+      "depends_on": [
+        "C.SHARED.EXECUTION.001",
+        "C.ETFIQ.BATCHSCOPE.001",
+        "C.ETFIQ.RECEIPTSET.001",
+        "C.ETFIQ.ATTEMPT.001"
+      ],
+      "source": "business-radar/control-plane/orchestration/finalize_etfiq_batch_v1.sql",
+      "implementation": "investment_os_internal.br_control_finalize_etfiq_batch_v1",
+      "input_contract": {
+        "run_key": "Exact existing DUE ETFIQ dispatch run key."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "NOT_FINALIZED, ALREADY_FINALIZED or FINALIZED, batch status, original count and receipt/failure counts."
+      },
+      "scope": "Private TEST-only settlement of existing page receipts and attempt ledger; no source request, capture, archive or Gold publication.",
+      "trigger": "Future trusted batch route; pilot not connected.",
+      "side_effects": [
+        "append_occurrence_attempt",
+        "coordinate_finalize"
+      ],
+      "lineage": "Original dispatch, terminal page execution, bound receipts, selected occurrence attempts and complete original target dispositions.",
+      "idempotency": "Terminal replay returns status without new writes; missing or inconsistent scope fails closed.",
+      "resource_budget": {
+        "max_formatted_loc": 150,
+        "relation_reads": 6000,
+        "writes": 62,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p02_batch_finalizer_parity.sql",
+      "test_sha256": "2ce2209b70ad2e980c216cd7bb560f5010de4c7d689f323cb76b2e8c26a4e353",
+      "dependency_fixture": "tests/fixtures/etfiq_failure_attempt_dependencies.sql",
+      "dependency_fixture_sha256": "39902833105c7687d7b3e34434ce30d42f15eb379d8369b5ed425c0e5d8cbe5f",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Caller transaction; lock dispatch, append at most 61 attempts and update one batch marker, rollback all effects on error.",
+      "test_profile": "bounded_etfiq_batch_finalizer_v1"
     }
   ],
   "contract_schema_version": 1
