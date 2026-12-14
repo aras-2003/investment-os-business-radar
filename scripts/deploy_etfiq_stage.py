@@ -58,7 +58,9 @@ def main():
             print("BLOCKED: ETFIQ protected preflight or rollback-only rehearsal failed")
         return 1
     print(f"ETFIQ INSTALLED DISABLED: exact main {commit}, candidate {candidate}")
-    print("Reservation disabled; existing price dispatcher, receipt routing and scheduler unchanged")
+    print(
+        "Reservation disabled; existing price dispatcher, receipt routing and scheduler unchanged"
+    )
     return 0
 
 
