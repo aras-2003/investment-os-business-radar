@@ -4,6 +4,25 @@ import hashlib
 
 # Exact reviewed artifact and effect contracts; no generic network/SQL admission.
 PROFILES = {
+    "bounded_dol_gold_history_context_v1": {
+        "id": "G.DOL.HISTORY.001",
+        "layer": "gold",
+        "type": "TRANSFORM",
+        "class": "domain",
+        "implementation": "investment_os_internal.br_gold_dol_history_context_v1",
+        "source": "business-radar/gold/decision-radar/dr01/dol_history_context_v1.sql",
+        "depends_on": ["S.DOL.HISTORY.001", "B.SHARED.CAPTURE.001"],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 2,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/dol_history_gold_candidate.sql",
+        "test_sha256": "ea8845ab5a97041260d49741963ded2231de474ea2d358f787783502772c4c56",
+        "sha256": "22de52428cc0ce40ed18ba0abc6bae73c854e28f265805076fe477309915457e",
+    },
     "bounded_etfiq_failure_bind_v1": {
         "id": "C.ETFIQ.FAILURE.001",
         "layer": "control-plane",
@@ -1013,6 +1032,21 @@ def runtime_paths(ledger):
     }
 
 
+def check_dol_gold_sql(sql):
+    """Only invoked after the exact approved DOL artifact digest is checked."""
+    import json
+
+    from pglast.parser import parse_sql_json
+
+    from scripts.check_sql import function_checks
+
+    statements = [row["stmt"] for row in json.loads(parse_sql_json(sql))["stmts"]]
+    if [list(row) for row in statements] != [["CreateFunctionStmt"], ["GrantStmt"]]:
+        return ["DOL Gold create-function/revoke statement scope"]
+    # Reuse the stricter SQL atom read-only and explicit-clock checks.
+    return function_checks(statements[0]["CreateFunctionStmt"], "atomic")
+
+
 def check_runtime(sql, contract):
     from scripts.check_plpgsql import inspect_function
 
@@ -1021,6 +1055,8 @@ def check_runtime(sql, contract):
     expected = PROFILES[contract["test_profile"]]
     if hashlib.sha256(sql.encode()).hexdigest() != expected["sha256"]:
         return ["Bounded runtime digest mismatch"]
+    if contract["test_profile"] == "bounded_dol_gold_history_context_v1":
+        return check_dol_gold_sql(sql)
     if contract["test_profile"] == "bounded_nbp_receipt_route_v1":
         # The exact digest pins this mixed DO/trigger DDL; it is not a function.
         from pglast import parse_sql
