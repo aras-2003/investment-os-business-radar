@@ -24,7 +24,7 @@ PROFILES = {
             "network_calls": 0,
         },
         "test": "tests/fixtures/etfiq_failure_bind_parity.sql",
-        "test_sha256": "d97e7aba9432e2aee5f17e7ac14b61e1c7f14120e27ca78f6d00e845ccc14eb2",
+        "test_sha256": "4ea1d9560d43268718e08225330d752773e6b714caad9b77f8d009e47dc709c7",
         "dependency_fixture": "tests/fixtures/etfiq_failure_bind_dependencies.sql",
         "dependency_fixture_sha256": "2e4a3e9372c14599f5c72793756a15989d82366f9c22ed6cbe22b5bb77742a0b",
         "sha256": "6e09839b9bb00da27274d8160edcff432a0117a047f75f7bdbaebed034fc0c71",
