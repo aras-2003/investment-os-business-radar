@@ -184,14 +184,7 @@ run_scope_insert() {
     }
     wait "$a"
     wait "$b"
-    test "$(grep -c '^FINALIZED
-    for mode in COMMIT ROLLBACK; do
-        run_pair "$phase" "$mode"
-    done
-done
-run_scope_insert
-echo 'PASS_P03_COMPOSED_CONCURRENCY: 5/5 overlap, ten exact atoms, synthetic writer only'
- "$tmp/scope_a.txt")" = 1
+    test "$(grep -c '^FINALIZED$' "$tmp/scope_a.txt")" = 1
     test "$(counts 1)" = t
     test "$(psql_ci -c "SELECT count(*) FROM p03_pkg_rehearsal.sec_scope")" = 3
     test "$(psql_ci -c "SELECT jsonb_array_length(scope)
@@ -217,4 +210,5 @@ for phase in same cross; do
         run_pair "$phase" "$mode"
     done
 done
-echo 'PASS_P03_COMPOSED_CONCURRENCY: 4/4 overlap, ten exact atoms, synthetic writer only'
+run_scope_insert
+echo 'PASS_P03_COMPOSED_CONCURRENCY: 5/5 overlap, ten exact atoms, synthetic writer only'
