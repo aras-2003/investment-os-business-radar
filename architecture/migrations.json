@@ -4264,6 +4264,63 @@
         "test_profile": "pure_jsonb_batch_v1",
         "dependency_calls": {}
       }
+    },
+    {
+      "id": "BR-S-ETFIQ-VERIFYRECEIPTS-01",
+      "process_id": "S.ETFIQ.VERIFYRECEIPTS.001",
+      "version": "1.0.0",
+      "path": "business-radar/silver/etfiq/verify_receipts_v1.sql",
+      "sha256": "5596f1cf7179f8b71bc5e51f1e3d66c4157ae1ddeda8dda783323462f50cbdff",
+      "depends_on": [
+        "BR-S-ETFIQ-FACTMATCH-01",
+        "BR-S-ETFIQ-RECEIPTNOTES-01"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; later reviewed corrective migration through protected main. No production authorization.",
+      "test": "tests/fixtures/p02_receipt_verifier_contract.sql",
+      "contract": {
+        "id": "S.ETFIQ.VERIFYRECEIPTS.001",
+        "version": "1.0.0",
+        "layer": "silver",
+        "type": "VALIDATE",
+        "class": "atomic",
+        "purpose": "Verify exact event-bound receipt and fact identity for one ETFIQ page.",
+        "algorithm": "Require finite ordered cutoff, bounded unique target dispositions and exact receipt count. Validate provenance, timestamps, status, lineage, matched or saved fact and existing Gold input predicate; reject invalid proof.",
+        "depends_on": [
+          "S.ETFIQ.FACTMATCH.001",
+          "S.ETFIQ.RECEIPTNOTES.001"
+        ],
+        "source": "business-radar/silver/etfiq/verify_receipts_v1.sql",
+        "implementation": "investment_os_internal.br_silver_etfiq_verify_receipts_v1",
+        "input_contract": {
+          "execution_id": "Trusted execution UUID.",
+          "bound": "1..55 unique dispositions, at most 256 KiB.",
+          "event_at": "Finite retrieval timestamp.",
+          "as_of": "Finite cutoff at or after event."
+        },
+        "output_contract": {
+          "type": "void",
+          "result": "Returns only if every receipt and fact matches; otherwise raises."
+        },
+        "scope": "Private TEST-only one-page read-only verification against canonical receipt/fact relations and existing Gold input validity predicate. No authority to acquire source data, write, route or activate.",
+        "trigger": "Future trusted ETFIQ writer in caller transaction.",
+        "side_effects": [],
+        "lineage": "Checks exact execution, occurrence, request, capture, response digest, source, receipt and fact identity.",
+        "idempotency": "Deterministic for identical database state and explicit cutoffs.",
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 168,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/p02_receipt_verifier_contract.sql",
+        "test_sha256": "e526d038045e37e63e49dc7f1f513eb3f98cb9785331ad9c32bd380f73af82ae",
+        "dependency_fixture": "tests/fixtures/p02_receipt_verifier_dependencies.sql",
+        "dependency_fixture_sha256": "647058a37313203d491eb44379ff56ed268bc2655e505318c96ca1affe74a277",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "No writes; caller owns trusted scope, locking, authorization and transaction.",
+        "test_profile": "bounded_etfiq_verify_receipts_v1"
+      }
     }
   ]
 }
