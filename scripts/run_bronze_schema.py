@@ -17,6 +17,7 @@ from scripts.check_control_claim import SHA256, claim_paths, claim_profile_valid
 from scripts.check_control_runtime import PROFILES, runtime_paths, runtime_profile_valid
 from scripts.run_control_claim import concurrent_claim
 from scripts.run_control_direct_pair import run as run_nbp_pair
+from scripts.run_etfiq_receipt_verifier import run as run_etfiq_receipt_verifier
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -169,6 +170,9 @@ def run(container):
                 raise ValueError("Unverified runtime artifact")
             if contract["test_profile"] == "bounded_etfiq_bind_event_v1":
                 etfiq_event_bind_seen = True
+                continue
+            if contract["test_profile"] == "bounded_etfiq_verify_receipts_v1":
+                run_etfiq_receipt_verifier(cmd, ledger, raw, contract)
                 continue
             if contract["test_profile"] == "bounded_etfiq_failure_bind_v1":
                 etfiq_failure_bind_seen = True
