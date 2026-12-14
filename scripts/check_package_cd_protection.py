@@ -217,6 +217,8 @@ def main(argv=None):
                     "TREASURY_H15",
                     "SHARED_TICK_V3",
                     "ETFIQ_STAGE",
+                    "ETFIQ_ACTIVATION",
+                    "ETFIQ_STOP",
                     "NBP_HISTORY",
                     "NBP_DAILY_CORE",
                     "NBP_DAILY_ACTIVATION",
