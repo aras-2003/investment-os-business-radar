@@ -7,8 +7,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MANIFEST = ROOT / "architecture/P02-ETFIQ-DEADLINE-PATCH-REV2-DRAFT.json"
-PIN = "3133f0ccbcdf0ecd3e9ef88f08f5a7cb948806ff"
+MANIFEST = ROOT / "architecture/P02-ETFIQ-DEADLINE-PATCH-REV3-DRAFT.json"
+PIN = "170431007f1a35cbe0aa26e16e3057d3b8265ce3"
 
 
 def sha256(text):
@@ -51,8 +51,18 @@ class DeadlineCandidateTest(unittest.TestCase):
                         f"P02 {artifact['process']} {name}: "
                         f"formatted_loc={loc}, nesting={inspect_function(sql)['nesting']}"
                     )
-                # Report formatted debt independently; no new profile has been admitted.
-                limit = baseline["contract"]["resource_budget"]["max_formatted_loc"]
-                self.assertLessEqual(
-                    sum(bool(line.strip()) for line in candidate.splitlines()), limit
-                )
+                limit = 100 if baseline["contract"]["class"] == "atomic" else 150
+                self.assertLessEqual(loc, limit)
+        self.assertEqual(len(manifest["additional_artifacts"]), 1)
+        for artifact in manifest["additional_artifacts"]:
+            with self.subTest(process=artifact["process"]):
+                sql = artifact["sql"]
+                self.assertEqual(sha256(sql), artifact["sha256"])
+                metrics = inspect_function(sql)
+                self.assertLessEqual(metrics["nesting"], 3)
+                self.assertEqual(metrics["dynamic_statements"], 0)
+                formatted = format_function(sql)
+                self.assertEqual(metrics, inspect_function(formatted))
+                loc = sum(bool(line.strip()) for line in formatted.splitlines())
+                print(f"P02 {artifact['process']} candidate: formatted_loc={loc}")
+                self.assertLessEqual(loc, 100)
