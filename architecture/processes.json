@@ -3146,6 +3146,58 @@
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "Caller transaction; lock dispatch, append at most 61 attempts and update one batch marker, rollback all effects on error.",
       "test_profile": "bounded_etfiq_batch_finalizer_v1"
+    },
+    {
+      "id": "C.ETFIQ.ROUTE.001",
+      "version": "1.0.0",
+      "layer": "control-plane",
+      "type": "FINALIZE",
+      "class": "orchestration",
+      "purpose": "Process a reserved ETFIQ batch through exact page outcomes and terminal settlement.",
+      "algorithm": "Try shared advisory lock; validate original scope; process requested pages in request order; finalize transport failures when terminal; settle batch; audit complete evidence; verify terminal replay.",
+      "depends_on": [
+        "C.SHARED.EXECUTION.001",
+        "C.ETFIQ.BATCHSCOPE.001",
+        "C.ETFIQ.PAGEFINAL.001",
+        "C.ETFIQ.FAILFINAL.001",
+        "C.ETFIQ.BATCHFINAL.001",
+        "C.ETFIQ.AUDIT.001"
+      ],
+      "source": "business-radar/control-plane/orchestration/process_etfiq_batch_v1.sql",
+      "implementation": "investment_os_internal.br_control_process_etfiq_batch_v1",
+      "input_contract": {
+        "run_key": "Existing DUE ETFIQ dispatch run key."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "BUSY, PENDING_HTTP, terminal batch status or FINALIZED replay, processed pages and settlement counts."
+      },
+      "scope": "Private TEST-only composed existing dispatch route. No new HTTP requests, archive or Gold publication.",
+      "trigger": "Future existing ETFIQ tick integration; pilot not connected.",
+      "side_effects": [
+        "append_bronze_capture",
+        "append_retrieval_event",
+        "append_observations",
+        "append_receipt",
+        "finalize_execution",
+        "append_occurrence_attempt",
+        "coordinate_finalize"
+      ],
+      "lineage": "Original dispatch, bound execution/capture/event, verified facts and receipts, failed occurrence attempts and audited complete disposition.",
+      "idempotency": "Advisory try-lock returns BUSY without writes; terminal replay verifies audit and writes nothing.",
+      "resource_budget": {
+        "max_formatted_loc": 150,
+        "relation_reads": 28000,
+        "writes": 514,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p02_batch_route_parity.sql",
+      "test_sha256": "314e1e8f85644b732581071ec9c4f01c374d02c3a1c961696615e4d73642c95b",
+      "dependency_fixture": "tests/fixtures/p02_batch_route_dependencies.sql",
+      "dependency_fixture_sha256": "bee5e8bb3d9a659d541007605f8240d2e8e81d11b8770a3f778ba846d5f11c3d",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Caller transaction; page capture/event/fact/receipt/terminal state and batch settlement atomic in the invocation, rollback all effects on error.",
+      "test_profile": "bounded_etfiq_batch_route_v1"
     }
   ],
   "contract_schema_version": 1
