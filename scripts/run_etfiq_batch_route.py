@@ -1,12 +1,15 @@
 """Exact batch route composition on private temporary clones and synthetic HTTP."""
 
 import subprocess
+from pathlib import Path
 
 from scripts.check_control_runtime import PROFILES
 from scripts.run_etfiq_page_finalizer import DEPENDENCIES as PAGE_DEPENDENCIES
 from scripts.run_etfiq_prepare_response import remap
 from scripts.run_etfiq_receipt_verifier import verified_bytes
 from scripts.run_etfiq_reservation import CLONE
+
+ROOT = Path(__file__).resolve().parents[1]
 
 EXTRA = (
     ("BR-C-ETFIQ-PAGEFINAL-01", "bounded_etfiq_page_finalizer_v1"),
@@ -52,6 +55,7 @@ def run(cmd, ledger, profile):
         [
             remap(verified_bytes(profile["source"], profile["sha256"])),
             verified_bytes(profile["test"], profile["test_sha256"]),
+            (ROOT / "tests/fixtures/p02_receipt_route_namespace.sql").read_bytes(),
             b"ROLLBACK TO SAVEPOINT etfiq_route_fixture; RELEASE SAVEPOINT etfiq_route_fixture;",
         ]
     )
