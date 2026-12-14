@@ -25,24 +25,17 @@ def run_dol_gold(container, raw, contract):
     """Run the exact pinned SQL and fixture in a separate disposable database."""
     fixture = (ROOT / contract["test"]).read_bytes()
     marker = b"-- DOL_GOLD_ARTIFACT_INSERTION_POINT"
-    if (
-        hashlib.sha256(fixture).hexdigest() != contract["test_sha256"]
-        or fixture.count(marker) != 1
-    ):
+    if hashlib.sha256(fixture).hexdigest() != contract["test_sha256"] or fixture.count(marker) != 1:
         raise ValueError("Unverified DOL Gold fixture")
     db = "dol_gold_admission"
-    subprocess.run(
-        ["docker", "exec", container, "createdb", "-U", "postgres", db], check=True
-    )
+    subprocess.run(["docker", "exec", container, "createdb", "-U", "postgres", db], check=True)
     cmd = ["docker", "exec", "-i", container, "psql", "-X", "-v", "ON_ERROR_STOP=1"]
     cmd += ["-U", "postgres", "-d", db]
     rollback_check = (
         b"\nDO $$ BEGIN IF to_regnamespace('investment_os_internal') IS NOT NULL "
         b"THEN RAISE EXCEPTION 'DOL Gold rollback residue'; END IF; END $$;\n"
     )
-    subprocess.run(
-        cmd, input=fixture.replace(marker, raw) + rollback_check, check=True, timeout=30
-    )
+    subprocess.run(cmd, input=fixture.replace(marker, raw) + rollback_check, check=True, timeout=30)
     print("PASS: exact DOL Gold function, revision cutoff, lineage, ACL and rollback")
 
 
