@@ -3620,6 +3620,119 @@
         "test": "tests/fixtures/p07_etfiq_terminal_guard_parity.sql",
         "test_profile": "etfiq_terminal_guard_schema_v1"
       }
+    },
+    {
+      "id": "BR-C-ETFIQ-BATCHSCOPE-01",
+      "process_id": "C.ETFIQ.BATCHSCOPE.001",
+      "version": "1.0.0",
+      "path": "business-radar/control-plane/audit/etfiq_batch_scope_v1.sql",
+      "sha256": "78b35d689a0a77904cd4fdeb5a3fb0d3bd3543d1ab946b88877cd491d2fffd95",
+      "depends_on": [
+        "BR-C-SHARED-14",
+        "BR-C-ETFIQ-GUARD-01"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; later reviewed corrective migration through protected main.",
+      "test": "tests/fixtures/etfiq_read_proof_parity.sql",
+      "contract": {
+        "id": "C.ETFIQ.BATCHSCOPE.001",
+        "version": "1.0.0",
+        "layer": "control-plane",
+        "type": "VALIDATE",
+        "class": "atomic",
+        "purpose": "Validate exact reserved request set and original occurrence union for one ETFIQ batch.",
+        "algorithm": "Compare four fixed process/page mappings, slot and request times, exact request JSON and sorted unique occurrence union; return counts of pending and failed page executions.",
+        "depends_on": [
+          "C.SHARED.EXECUTION.001",
+          "C.ETFIQ.GUARD.001"
+        ],
+        "source": "business-radar/control-plane/audit/etfiq_batch_scope_v1.sql",
+        "implementation": "investment_os_internal.br_etfiq_batch_scope_v1",
+        "input_contract": {
+          "run_key": "Existing ETFIQ due batch key."
+        },
+        "output_contract": {
+          "type": "jsonb",
+          "fields": "Page, pending and failed counts; exact original occurrence IDs."
+        },
+        "scope": "Existing ETFIQ pages only; private TEST-only read; no network, writes, grants or activation.",
+        "trigger": "Future trusted batch settlement or audit caller; not connected.",
+        "side_effects": [],
+        "lineage": "Existing batch, execution, request and receipt/capture identities; no inferred history.",
+        "idempotency": "Read only; deterministic for identical database state and input cutoff where applicable.",
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 4,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/etfiq_read_proof_parity.sql",
+        "test_sha256": "58adfb934ec3fc7d641098f0a274a1669f9807107c6522a10f4ce6eaa5fa05e6",
+        "dependency_fixture": "tests/fixtures/etfiq_read_proof_dependencies.sql",
+        "dependency_fixture_sha256": "d79bcc65567aa06ee99ef9f44fca355ce176acffddfa2e5d256cabcb92958a04",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "No writes; caller owns locking, authorization, scope and settlement.",
+        "test_profile": "bounded_etfiq_batch_scope_v1"
+      }
+    },
+    {
+      "id": "BR-C-ETFIQ-PROOF-01",
+      "process_id": "C.ETFIQ.PROOF.001",
+      "version": "1.0.0",
+      "path": "business-radar/control-plane/audit/etfiq_page_transport_proof_v1.sql",
+      "sha256": "13ea38391ac16dc8aeb8293e01c7bebeec785116445831d8333637a3a7798aac",
+      "depends_on": [
+        "BR-C-SHARED-14",
+        "BR-C-ETFIQ-GUARD-01",
+        "BR-C-RETRIEVAL-01",
+        "BR-B-SHARED-07"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; later reviewed corrective migration through protected main.",
+      "test": "tests/fixtures/etfiq_read_proof_parity.sql",
+      "contract": {
+        "id": "C.ETFIQ.PROOF.001",
+        "version": "1.0.0",
+        "layer": "control-plane",
+        "type": "VALIDATE",
+        "class": "atomic",
+        "purpose": "Validate page receipt transport identity against its terminal execution at an explicit cutoff.",
+        "algorithm": "Require finite as-of time, exact page request and execution identity, terminal chronology, event and capture digest for success, or terminal failure with no event or invented capture evidence.",
+        "depends_on": [
+          "C.SHARED.EXECUTION.001",
+          "C.ETFIQ.GUARD.001",
+          "C.SHARED.RETRIEVAL.001",
+          "B.SHARED.CAPTURE.001"
+        ],
+        "source": "business-radar/control-plane/audit/etfiq_page_transport_proof_v1.sql",
+        "implementation": "investment_os_internal.br_etfiq_page_transport_proof_v1",
+        "input_contract": {
+          "receipt_id": "Existing page receipt UUID.",
+          "as_of": "Explicit finite timestamp; caller owns trusted cutoff and target/queue checks."
+        },
+        "output_contract": {
+          "type": "boolean",
+          "fields": "True only if terminal transport evidence is bound and available at cutoff."
+        },
+        "scope": "Existing ETFIQ pages only; private TEST-only read; no network, writes, grants or activation.",
+        "trigger": "Future trusted batch settlement or audit caller; not connected.",
+        "side_effects": [],
+        "lineage": "Existing batch, execution, request and receipt/capture identities; no inferred history.",
+        "idempotency": "Read only; deterministic for identical database state and input cutoff where applicable.",
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 6,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/etfiq_read_proof_parity.sql",
+        "test_sha256": "58adfb934ec3fc7d641098f0a274a1669f9807107c6522a10f4ce6eaa5fa05e6",
+        "dependency_fixture": "tests/fixtures/etfiq_read_proof_dependencies.sql",
+        "dependency_fixture_sha256": "d79bcc65567aa06ee99ef9f44fca355ce176acffddfa2e5d256cabcb92958a04",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "No writes; caller owns locking, authorization, scope and settlement.",
+        "test_profile": "bounded_etfiq_page_transport_proof_v1"
+      }
     }
   ]
 }
