@@ -40,3 +40,24 @@ retest preserved all 24 cases, verified exact JSON equality across session timez
 and DateStyle, changed-content digest inequality and client ACL. The UTC timestamp
 is canonical, not dependent on the session's textual timestamptz rendering.
 The candidate remains disconnected. Admission CI and merge are pending.
+
+## Composition and admission baseline
+
+#199 merged through protected main at d3bb7e78641f61eb63616a759c0291069d1e930d;
+2/2 reviewed SDLC blobs matched. #197 retargeted to main and retains all
+90 previous migration entries and 72 previous process contracts.
+
+Hosted TEST readback found decoder and projection already installed from #190,
+immutable, invoker, empty search path. Exact candidate response-proof SQL was
+installed inside a rollback-only transaction, then the attached
+`tests/fixtures/p03_sec_three_atom_composition.sql` executed successfully:
+three input rows, two scoped composite issuer/accession identities, amendment
+preserved, exact decoded UTF8 hash and byte count, invariant replay across
+TimeZone/DateStyle and reversed scope, malformed tail rejected after READY
+transport proof, late-date policy rejected by projection. Candidate function
+rolled back; both previously installed functions remained present. This
+composition fixture is a hosted execution record, not currently invoked by
+existing generic CI. No provider data, network requests or durable writes.
+
+Actual settlement, source authority, original-response/retention qualification,
+concurrent request binding and runtime integration remain outside this admission.
