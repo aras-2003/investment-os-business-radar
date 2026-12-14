@@ -94,3 +94,31 @@ qualified main commit, source and fixture digests matched ledger; registered
 fixture and three-atom composition PASS; immutable/invoker/empty search path,
 client roles denied. No new transport authority, live source, queue, scheduler or
 PROD changes. Independent review NOT_PERFORMED.
+
+## Source terms and retention decision boundary
+
+SEC official [Webmaster FAQ](https://www.sec.gov/about/webmaster-frequently-asked-questions)
+permits access and reuse of government-created and public EDGAR content, including
+scripted access subject to declared User-Agent/contact and a site-wide ceiling of
+10 requests/second. Our existing source limits remain stricter. SEC's
+[Accessing EDGAR Data](https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data)
+(reviewed November 20, 2026) confirms nightly master indexes, their five fields,
+and later correction/removal behavior: historical daily indexes may not reflect
+later post-acceptance changes, while full/quarterly indexes are rebuilt weekly.
+Treat an index capture as dated observed evidence, not timeless current truth;
+correction monitoring is a separate qualified scope. Never silently rewrite history.
+
+External reuse permission is confirmed at documentation level. Internal full-body
+retention approval, exact runtime transport qualification and capacity allocation
+are not established by that permission. No actual provider body was fetched in
+this review. Official Q4 directory was not accessible during documentation review;
+actual file-size distribution and encoding remain unqualified. Existing synthetic
+performance measurements are not actual source-size evidence.
+
+Before first source capture, agree bounded source-level byte allocation, enforce
+per-response and total budget before durable settlement, and retain exact decoded
+text digest basis. Do not equate transport text with original wire bytes. Stop
+admission when allocation would be exceeded; do not silently delete existing
+captures or detach retrieval-event foreign keys. A separate reviewed retention
+migration is required for any destructive lifecycle. Respect existing daily and
+per-date caps, no new scheduler, no backfill or full-document downloads.
