@@ -228,6 +228,7 @@ def validate_evidence(evidence, commit, candidate, now):
         or evidence["candidate_sha256"] != candidate
         or not HEX.fullmatch(candidate)
         or not re.fullmatch(r"[a-z0-9]{20}", evidence["project_ref"])
+        or not isinstance(evidence["rulesets"], dict)
         or any(
             not HEX.fullmatch(evidence[k])
             for k in ("bronze_catalog_sha256", "silver_catalog_sha256", "history_sha256")
