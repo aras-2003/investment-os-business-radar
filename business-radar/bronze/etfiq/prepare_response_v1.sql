@@ -67,6 +67,10 @@ BEGIN
     EXCEPTION WHEN no_data_found THEN
         RETURN jsonb_build_object('status','PENDING','request_id',p_request_id);
     END;
+    stamp:=clock_timestamp();
+    IF stamp>l.dispatched_at+interval '10 minutes' THEN
+        RETURN jsonb_build_object('status','RESPONSE_EXPIRED','request_id',p_request_id);
+    END IF;
     IF response.status_code IS DISTINCT FROM 200 OR response.timed_out IS TRUE
         OR response.error_msg IS NOT NULL OR response.created IS NULL OR response.created>stamp
         OR response.created<l.dispatched_at-interval '60 seconds'
