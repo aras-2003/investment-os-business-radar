@@ -1,4 +1,4 @@
-"""Validate two reviewed historical prose fingerprints; fail closed on additions."""
+"""Validate three exact reviewed historical fingerprints; fail closed on additions."""
 
 from pathlib import Path
 
@@ -8,7 +8,10 @@ REVIEWED = (
     "architecture/NBP-DAILY-SIX-CURRENCY.md:"
     "generic-api-key:111\n"
     "eebcdf413c54966cd53538203b9e2d1d83e423ba:"
-    ".gitleaksignore:generic-api-key:1"
+    ".gitleaksignore:generic-api-key:1\n"
+    "aab7797e800a4c47f42e472110696ed629474e49:"
+    "tests/fixtures/p07_etfiq_monitor_patch_parity.sql:"
+    "generic-api-key:33"
 )
 
 
@@ -24,7 +27,7 @@ def main():
     if not valid_ignore(ROOT / ".gitleaksignore"):
         print("FAIL: historical scanner exception file differs from reviewed exact scope")
         return 1
-    print("PASS: two reviewed commit-scoped fingerprints")
+    print("PASS: three reviewed commit-scoped fingerprints")
     return 0
 
 
