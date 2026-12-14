@@ -424,3 +424,214 @@ zero retrieval events. No provider traffic or actual receipt-route parity.
 Read budget is a conservative envelope, not a measured latency claim.
 Separate functional TEST admission and actual routing qualification required;
 no first activation authorization. Independent review NOT_PERFORMED.
+
+## P02 ETFIQ event binding read qualification (TEST only)
+
+Qualify the exact private read-only event binder, not a generic writer.
+It accepts one execution, a finite caller cutoff and up to 512 validated
+candidate occurrences; reads the actual event/capture/execution and existing
+computed reader. Uses admitted pure projection and binding dependencies.
+Returns at most 55 dispositions for one sector page; select exact vintage
+before newer/older alternatives; missing family is explicit INVALID_SCHEMA
+with no projected fact. Caller remains responsible for target authority,
+trusted response acquisition, page scope and locking.
+
+Pin exact source and fixture hashes. Reuse existing schema runner and
+real cumulative v7 capture/v4 execution plus retrieval and terminal guard.
+Install exact prior pure dependencies, exercise full/price-only/flow-only
+capture with 59 candidates, 55 dispositions, replay, cutoff before event
+and terminal completion, private ACL and cleanup. No HTTP, canonical writes,
+permission or route changes. Functional admission is a separate append-only
+registry/ledger PR. Federated scoped promotion, no production authority.
+
+## P02 ETFIQ receipt verifier qualification (TEST only)
+
+Qualify the exact private read-only verifier, not the writer or a generic
+receipt proof. Require finite ordered cutoffs and one execution identity,
+1..55 unique dispositions within 256 KiB, exact receipt cardinality,
+timestamps, provenance, source, status, fact identity and legacy Gold
+input predicate. No writes, implicit clock, network or new grants.
+The declared read budget bounds direct relation operations and per-target
+fact/predicate calls; actual predicate cost remains a separate integration
+and performance check. Caller owns trusted binding and authorization.
+
+Pin the exact source, fixture, dependency fixture and both previously
+qualified pure helper migration digests. The disposable schema runner
+rehearses the exact verified bytes with only a temporary namespace remap,
+in a single psql session, on synthetic receipt/fact relations and a
+synthetic legacy validity predicate. Positive saved/matched/failed set,
+reordered replay, 19 invalid cases, private ACL and final count checks.
+This is not actual receipt-trigger or Gold certification. Existing hosted
+rollback evidence is recorded in #133. Separate functional admission and
+exact CI required; no production authorization or gate weakening.
+
+## P02 ETFIQ page receipt binding qualification (TEST only)
+
+Qualify the exact private trigger as a Control Plane adapter. It validates
+immutable dispatch scope and current source authority, reads the real event,
+rebinds the selected target and validates new or matched fact and notes.
+Only NEW is mutated, no independent writes or network calls. Reuse the
+admitted event binder and pure helpers. Pin source and focused fixture bytes.
+
+The isolated runner reuses the actual admitted execution/capture/event and
+guard, with synthetic application relations and queue/validity doubles.
+Attach the exact trigger to a temporary receipt table only. Test saved,
+matched and stale failure, forged status/notes/fact, revoked authorization,
+lineage, private ACL and cleanup. This is not actual queue/Gold parity or
+legacy trigger routing certification. Read budget is a conservative direct
+relation envelope, not measured cost of nested validators. No activation,
+new rights or policy relaxation. Separate functional admission follows.
+
+## P02 ETFIQ atomic writer qualification (TEST only)
+
+Qualify the existing private 127-line orchestration function at the Control
+Plane boundary. Reuse the exact Event Binder, Page Receipt Binder, Receipt
+Verifier and pure helpers. One page, up to 55 new facts and 55 receipts;
+lock authority/facts, reject revoked or conflicting inputs and partial
+replay, verify every receipt before returning. No terminal state write,
+network, new grant, route or archive change. The caller owns the transaction.
+
+Pin source and focused fixture bytes. The disposable runner reuses the actual
+admitted event/capture/execution guard and exact trigger/verifier; only the
+application-side relations and queue/validity predicate are synthetic.
+Test saved/matched/stale dispositions, missing trigger, revoked authority,
+existing conflict, injected rollback, partial replay and terminal replay.
+The 110 write envelope is a cardinality bound; the read envelope is a
+conservative estimate, not measured query cost. Full-page performance,
+actual queue/Gold, routing, concurrency and hosted durable TEST are separate
+gates. No policy relaxation or production authority.
+
+## P02 ETFIQ transport preparation qualification (TEST only)
+
+Exact private Control Plane orchestration of the existing transport response,
+one locked dispatch, one request, four bounded approved URLs, at most 512
+candidate occurrences and 55 computed rows. No HTTP, independent data write,
+new grant or route. Owner approved absolute dispatch + 10 minute deadline
+on 2026-12-14; late available and missing responses expire, with terminal
+failure accounting in the separate finalizer. No additional requests.
+
+Pin source and focused fixture hashes; reuse the three canonical pure helpers.
+Offline CI uses temporary synthetic dispatch, queue, transport and parser
+doubles; it exercises adapter control flow, not production parsing parity.
+Hosted TEST with actual unchanged legacy parser definitions is separate
+evidence. Private parser catalog definitions are not committed. Require exact
+parser identity and actual queue/receipt parity before runtime release.
+Declared read budget is a direct relation-operation estimate; full-page
+performance, concurrency, durable TEST and protected CD remain separate.
+No production authorization or gate weakening.
+
+## P07 ETFIQ terminal failure attempt qualification (TEST only)
+
+Qualify the existing private page-failure attempt atom from #148. One bound
+receipt, current terminal execution, exact occurrence and transport proof;
+serialize by shared ETFIQ and occurrence advisory locks, reject stale or
+conflicting attempts, append at most one existing-ledger row. No archive,
+retrieval event, observation, route, network or grant changes. The caller
+owns the outer page transaction. Read budget is a conservative envelope.
+
+Pin exact source and fixture hashes. Reuse the registered v8/v4 schema,
+read/settlement proof and failure binder fixtures. The isolated CI runner
+uses the existing pinned synthetic Warsaw slot function, synthetic queue,
+receipt and attempt tables with PK/FKs and binding CHECK, and rolls the
+whole attempt rehearsal back to a savepoint. Hosted #148 separately tested
+the actual private slot function and attempt identity trigger. CI does not
+copy or certify those private definitions. Focused fixture covers terminal
+transport failure, replay, forged digest, same-slot conflict, manual conflict,
+retry-wait, ACL and zero archive/retrieval events. Successful transport with
+failed page dispositions and integrated contention remain separate gates.
+Functional admission is separate; no PROD authorization.
+
+## P02 ETFIQ dispatch reservation qualification (TEST only)
+
+Qualify the existing exact #133 private reservation trigger. One original
+DUE dispatch, at most four approved page request identities and 512 due
+occurrences. Recheck authority and queue, reserve at most four executions
+with the approved ten-minute expiration, preserve the original target set
+in the inserted log row. No additional HTTP, archive, grant or route.
+The enclosing dispatch owns the transaction; SMOKE is unchanged.
+The read budget is conservative and the write budget covers four execution
+rows, not the caller's log insertion. The mixed function/revoke/trigger
+artifact is pinned as a whole; installation is activation-only.
+
+CI clones the already qualified v4 schema into temporary tables, installs
+the exact retrieval schema and terminal guard, and exercises synthetic
+queue/authority/dispatch relations. Positive four-page reservation, global
+request collision, duplicate/missing targets, revoked authority, invalid
+URL, daily cap, ACL, and rollback. Fixed Warsaw prior-day fixture avoids
+a midnight boundary. Actual queue/transport composition is separately
+qualified on hosted TEST; no durable activation. No policy relaxation.
+Separate functional admission follows.
+
+## P02 ETFIQ trusted capture qualification (TEST only)
+
+Exact previously hosted-tested capture source, preserving the existing symbol.
+Control Plane orchestration reads the bound execution and calls admitted
+Bronze storage/read functions and prepare adapter. At most one computed
+capture and one retrieval event, no HTTP, terminal write or new authority.
+The 64 direct/transitive relation-read estimate is a conservative budget;
+full-page performance and production transport remain separately gated.
+CI uses cloned shared schema and exact registered dependencies with synthetic
+SPY parser, checks identity, pending, HTTP error, revocation, rollback,
+replay, scope and ACL. Prior four-page actual-parser hosted parity is distinct.
+Separate functional admission; no production installation or route.
+
+## P02 ETFIQ page finalizer qualification (TEST only)
+
+Exact previously hosted-tested successful page orchestration; preserves
+capture/event, fact/receipt and terminal transition in one transaction.
+Bounded composed writes: 2 capture/event, up to 110 writer, 1 execution.
+Read budget 4100 conservatively sums admitted dependencies and local reads;
+full-page performance and actual transport remain separately gated.
+Focused CI uses exact admitted functions with temporary application relations
+and synthetic SPY response/parser. Proves pending, invalid response, revoked
+authority, partial prior, unbound receipt rejection, rollback, replay and ACL.
+Failure settlement and batch route are separate. No runtime install or PROD.
+
+## P02 ETFIQ transport failure finalizer qualification (TEST only)
+
+Exact pinned #148 transport failure composition. A failed page has no
+capture or retrieval event. A valid response cannot be finalized as failure;
+any transient capture/event from that rejected call rolls back. Up to 55
+selected indicator receipts plus one terminal transition (56 committed writes).
+Read budget 1200 is an estimated conservative composition of capture,
+scope and per-receipt binder budgets; full-page performance remains gated.
+Reuse the page finalizer's synthetic application fixture and exact admitted
+capture, failure scope, binder and proof. Five isolated scenarios cover HTTP
+failure, adapter rejection, expiry, revoked authority and deferred targets,
+including newest eligible vintage, rollback, replay and private ACL.
+Failure attempts, batch settlement and route activation remain separate.
+
+## P02 ETFIQ exact batch finalizer qualification (TEST only)
+
+Qualify the existing #148 batch settlement function without changing its
+bytes. One private orchestration over admitted execution, dispatch scope,
+receipt set and attempt atom; at most 61 bound occurrence attempts and one
+batch marker update. No HTTP, archive, observation, route, scheduler or
+permission change. The read envelope (6000) is an estimate, not measured;
+full 61-target runtime and hard deadline are separate release gates.
+
+The focused fixture reuses the actual admitted scope, terminal receipt
+proof, failure binder, receipt set, attempt atom and audit. Synthetic
+success receipts and queue exercise PENDING, VERIFIED, PARTIAL, FAILED,
+SKIPPED, unaccounted target rejection, rollback, replay and private ACL.
+The runner checks exact dependency ledger identities and executes under a
+savepoint on the disposable database, with the attempt tables and Warsaw
+slot fixture recreated only inside that savepoint. Hosted full-route
+composition and actual queue/trigger, concurrency, DR04/05 and protected
+CD remain separate. Functional source/fixture admission follows separately.
+
+## P02 ETFIQ exact batch route qualification (TEST only)
+
+Qualify the existing exact #148 private route over admitted page, transport
+failure and batch finalizers, original scope and terminal audit. No source
+requests, archive, scheduler, grants or Gold changes. The conservative
+514-write and 28000-read envelopes are composed estimates, not measured
+full-batch performance. Actual route contention, full 61-target workload,
+real queue and parsers, deadline and hosted TEST remain release gates.
+
+The focused isolated two-page fixture uses exact registered SQL remapped
+to temporary clones, synthetic queue/slot/parser/HTTP, actual reservation,
+capture, event, fact, receipt binders, attempts, settlement and audit.
+Exercise empty pending, partial pending, HTTP failure, rollback at both
+success and failure boundaries, terminal replay, corrupt proof and ACL.
+No durable application writes. Functional registration follows separately.

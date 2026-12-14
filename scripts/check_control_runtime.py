@@ -2,8 +2,428 @@
 
 import hashlib
 
+if __package__:
+    from scripts.etfiq_deadline_profiles import DEADLINE_PROFILES
+else:
+    from etfiq_deadline_profiles import DEADLINE_PROFILES
+
 # Exact reviewed artifact and effect contracts; no generic network/SQL admission.
 PROFILES = {
+    "bounded_eodhd_close_decoder_v1": {
+        "id": "B.EODHD.DECODE.001",
+        "layer": "bronze",
+        "type": "TRANSFORM",
+        "class": "domain",
+        "implementation": "investment_os_internal.br_bronze_eodhd_decode_close_v1",
+        "source": "business-radar/bronze/market-data/eodhd/decode_close_v1.sql",
+        "depends_on": [],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 150,
+            "relation_reads": 0,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/eodhd_decode_close_parity.sql",
+        "test_sha256": "b75ea33c3b628766024a03be0314f0f212b8f4ff7020e39eeb421089a8a29570",
+        "sha256": "a493e9277de7ff4a67b795a9e7634ccf02b237ba9ebb9026c248c23c0bca0ec8",
+    },
+    "bounded_etfiq_batch_route_v1": {
+        "id": "C.ETFIQ.ROUTE.001",
+        "layer": "control-plane",
+        "type": "FINALIZE",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_control_process_etfiq_batch_v1",
+        "source": "business-radar/control-plane/orchestration/process_etfiq_batch_v1.sql",
+        "depends_on": [
+            "C.SHARED.EXECUTION.001",
+            "C.ETFIQ.BATCHSCOPE.001",
+            "C.ETFIQ.PAGEFINAL.001",
+            "C.ETFIQ.FAILFINAL.001",
+            "C.ETFIQ.BATCHFINAL.001",
+            "C.ETFIQ.AUDIT.001",
+        ],
+        "side_effects": [
+            "append_bronze_capture",
+            "append_retrieval_event",
+            "append_observations",
+            "append_receipt",
+            "finalize_execution",
+            "append_occurrence_attempt",
+            "coordinate_finalize",
+        ],
+        "resource_budget": {
+            "max_formatted_loc": 150,
+            "relation_reads": 28000,
+            "writes": 514,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/p02_batch_route_parity.sql",
+        "test_sha256": "314e1e8f85644b732581071ec9c4f01c374d02c3a1c961696615e4d73642c95b",
+        "dependency_fixture": "tests/fixtures/p02_batch_route_dependencies.sql",
+        "dependency_fixture_sha256": "bee5e8bb3d9a659d541007605f8240d2e8e81d11b8770a3f778ba846d5f11c3d",
+        "sha256": "024006fe26b13d2d988b7d7c59f33771e77567ba3d221ed17ca013a55271043a",
+    },
+    "bounded_etfiq_batch_finalizer_v1": {
+        "id": "C.ETFIQ.BATCHFINAL.001",
+        "layer": "control-plane",
+        "type": "FINALIZE",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_control_finalize_etfiq_batch_v1",
+        "source": "business-radar/control-plane/orchestration/finalize_etfiq_batch_v1.sql",
+        "depends_on": [
+            "C.SHARED.EXECUTION.001",
+            "C.ETFIQ.BATCHSCOPE.001",
+            "C.ETFIQ.RECEIPTSET.001",
+            "C.ETFIQ.ATTEMPT.001",
+        ],
+        "side_effects": ["append_occurrence_attempt", "coordinate_finalize"],
+        "resource_budget": {
+            "max_formatted_loc": 150,
+            "relation_reads": 6000,
+            "writes": 62,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/p02_batch_finalizer_parity.sql",
+        "test_sha256": "2ce2209b70ad2e980c216cd7bb560f5010de4c7d689f323cb76b2e8c26a4e353",
+        "dependency_fixture": "tests/fixtures/etfiq_failure_attempt_dependencies.sql",
+        "dependency_fixture_sha256": "39902833105c7687d7b3e34434ce30d42f15eb379d8369b5ed425c0e5d8cbe5f",
+        "sha256": "a16ca2e3cfa227b46b2fd36cb0403cb3bdf1d0951371c109a965f2f7fe9ec75a",
+    },
+    "bounded_etfiq_failure_finalizer_v1": {
+        "id": "C.ETFIQ.FAILFINAL.001",
+        "layer": "control-plane",
+        "type": "FINALIZE",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_control_finalize_etfiq_transport_failure_v1",
+        "source": "business-radar/control-plane/orchestration/finalize_etfiq_transport_failure_v1.sql",
+        "depends_on": [
+            "C.SHARED.EXECUTION.001",
+            "C.SHARED.RETRIEVAL.001",
+            "C.ETFIQ.CAPTURE.001",
+            "C.ETFIQ.FAILSCOPE.001",
+            "C.ETFIQ.FAILURE.001",
+        ],
+        "side_effects": ["append_receipt", "finalize_execution"],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 1200,
+            "writes": 56,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/p02_transport_failure_finalizer_parity.sql",
+        "test_sha256": "0c6cdb1a4948db8e9a72843ddacfe2dfa0476bcea96178f5f4577e459802610b",
+        "dependency_fixture": "tests/fixtures/p02_page_finalizer_dependencies.sql",
+        "dependency_fixture_sha256": "17eb0c791fdf52bf4cbaf0fd9b12aee8f1b0a059d0854f3eddf410f81b31cd63",
+        "sha256": "076810fe0253b4eaaa8680b2ed1685a4b28ea1f990e6d431404c757ccff8249f",
+    },
+    "bounded_etfiq_page_finalizer_v1": {
+        "id": "C.ETFIQ.PAGEFINAL.001",
+        "layer": "control-plane",
+        "type": "FINALIZE",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_control_finalize_etfiq_page_v1",
+        "source": "business-radar/control-plane/orchestration/finalize_etfiq_page_v1.sql",
+        "depends_on": [
+            "C.SHARED.EXECUTION.001",
+            "C.SHARED.RETRIEVAL.001",
+            "C.ETFIQ.CAPTURE.001",
+            "C.ETFIQ.WRITE.001",
+        ],
+        "side_effects": [
+            "append_bronze_capture",
+            "append_retrieval_event",
+            "append_observations",
+            "append_receipt",
+            "finalize_execution",
+        ],
+        "resource_budget": {
+            "max_formatted_loc": 150,
+            "relation_reads": 4100,
+            "writes": 113,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/p02_page_finalizer_parity.sql",
+        "test_sha256": "21e9524e25abeabfeab765eac4598ba2df09aabfd6145ed0b9946271e290f3f0",
+        "dependency_fixture": "tests/fixtures/p02_page_finalizer_dependencies.sql",
+        "dependency_fixture_sha256": "17eb0c791fdf52bf4cbaf0fd9b12aee8f1b0a059d0854f3eddf410f81b31cd63",
+        "sha256": "ab75173796bf6d4ddbdf2224c701725984cc0d162a8f5a18a7f754ee457ae2ec",
+    },
+    "bounded_etfiq_trusted_capture_v1": {
+        "id": "C.ETFIQ.CAPTURE.001",
+        "layer": "control-plane",
+        "type": "CAPTURE",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_bronze_etfiq_capture_reserved_v1",
+        "source": "business-radar/control-plane/orchestration/capture_etfiq_reserved_v1.sql",
+        "depends_on": [
+            "C.SHARED.EXECUTION.001",
+            "C.SHARED.RETRIEVAL.001",
+            "C.ETFIQ.BATCHSCOPE.001",
+            "C.ETFIQ.PREPARE.001",
+            "B.ETFIQ.STORE.003",
+            "B.ETFIQ.READ.004",
+            "C.ETFIQ.RESERVE.001",
+        ],
+        "side_effects": ["append_bronze_capture", "append_retrieval_event"],
+        "resource_budget": {
+            "max_formatted_loc": 150,
+            "relation_reads": 64,
+            "writes": 2,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/p02_trusted_capture_parity.sql",
+        "test_sha256": "e0044f63dae6403abe0d7a5b8c5273a2ef7e54a576fb334ad375d7c0b13963d9",
+        "dependency_fixture": "tests/fixtures/p02_prepare_response_dependencies.sql",
+        "dependency_fixture_sha256": "960e35a5b2501d917cc001300e341cbcd36d95f72281d3513799e3fa959ff16f",
+        "sha256": "b7dfbbbe5a20b3b0ac444dc480d85c916be07ec37a1f091ca186c524f2579d6b",
+    },
+    "bounded_sec_response_proof_v1": {
+        "id": "B.SEC.EVIDENCE.001",
+        "layer": "bronze",
+        "type": "VALIDATE",
+        "class": "domain",
+        "implementation": "investment_os_internal.br_bronze_sec_response_proof_v1",
+        "source": "business-radar/bronze/sec/response_proof_v1.sql",
+        "depends_on": [],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 0,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/p03_sec_response_proof_rehearsal.sql",
+        "test_sha256": "56e6585dcda8f976559da1968e76190376c4adc6dfad42d4459391e293e05e2c",
+        "sha256": "8aa7a0859f3cf6dc7fcbdf06138c9c605addfbdbed6fd9cda7a53cbe800d5cb9",
+    },
+    "bounded_sec_index_decoder_v1": {
+        "id": "B.SEC.DECODE.001",
+        "layer": "bronze",
+        "type": "TRANSFORM",
+        "class": "domain",
+        "implementation": "investment_os_internal.br_bronze_sec_decode_daily_index_v1",
+        "source": "business-radar/bronze/sec/decode_daily_index_v1.sql",
+        "depends_on": [],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 0,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/p03_sec_daily_index_decoder.sql",
+        "test_sha256": "8a5b95b1603b3e3fcddafde989f973ac7dde9fedfcfc69019d18376f978f00d6",
+        "sha256": "2381f8147c821e318cf9ddfb82b9fed8f99f30bbc60bc5e8cfb8143c58ed95fd",
+    },
+    "bounded_sec_index_projection_v1": {
+        "id": "S.SEC.PROJECT.001",
+        "layer": "silver",
+        "type": "TRANSFORM",
+        "class": "domain",
+        "implementation": "investment_os_internal.br_silver_sec_daily_index_project_v1",
+        "source": "business-radar/silver/fundamentals/sec_daily_index_project_v1.sql",
+        "depends_on": ["B.SEC.DECODE.001"],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 0,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/p03_sec_daily_index_projection.sql",
+        "test_sha256": "225968576305a35c42e5a7bad699894561f65ece3160442195c49d51b85223e1",
+        "sha256": "642a0e5f9fbb730d68da4811b08a9e5c614ec17d7bfb4a0c95bc8bc4176d141c",
+    },
+    "bounded_etfiq_reservation_v1": {
+        "id": "C.ETFIQ.RESERVE.001",
+        "layer": "control-plane",
+        "type": "DISPATCH",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_control_reserve_etfiq_dispatch_v1",
+        "source": "business-radar/control-plane/orchestration/reserve_etfiq_dispatch_v1.sql",
+        "depends_on": ["C.SHARED.EXECUTION.001", "C.ETFIQ.GUARD.001"],
+        "side_effects": ["reserve_execution"],
+        "resource_budget": {
+            "max_formatted_loc": 150,
+            "relation_reads": 16,
+            "writes": 4,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/p02_reservation_parity.sql",
+        "test_sha256": "5a84fbba07d1cf17bad2502755672d917f434d601058caef8427fe13a3835665",
+        "dependency_fixture": "tests/fixtures/p02_reservation_dependencies.sql",
+        "dependency_fixture_sha256": "5d521c73a487076bff4d70e9ce5a9c96acfdcdd5ff04a224dcee70ba715ed4b2",
+        "sha256": "04d69da72c2255d5a71ef704848305da2af230cb13eff886515af0e3345306c5",
+    },
+    "bounded_etfiq_prepare_response_v1": {
+        "id": "C.ETFIQ.PREPARE.001",
+        "layer": "control-plane",
+        "type": "VALIDATE",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_bronze_etfiq_prepare_response_v1",
+        "source": "business-radar/control-plane/orchestration/prepare_etfiq_response_v1.sql",
+        "depends_on": ["B.ETFIQ.EVIDENCE.001", "B.ETFIQ.COMPUTED.002", "S.ETFIQ.PROJECT.001"],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 150,
+            "relation_reads": 16,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/p02_prepare_response_contract.sql",
+        "test_sha256": "929487e7e2a0fa3c9f82c4ccad65d91311cc3bbe2e9a86bb1802d479e97fa188",
+        "dependency_fixture": "tests/fixtures/p02_prepare_response_dependencies.sql",
+        "dependency_fixture_sha256": "960e35a5b2501d917cc001300e341cbcd36d95f72281d3513799e3fa959ff16f",
+        "sha256": "b6119a4e3f15360c7f37ff60ab1b8a95c7325904df985f78b2d01a5fec4258da",
+    },
+    "bounded_dol_gold_history_context_v1": {
+        "id": "G.DOL.HISTORY.001",
+        "layer": "gold",
+        "type": "TRANSFORM",
+        "class": "domain",
+        "implementation": "investment_os_internal.br_gold_dol_history_context_v1",
+        "source": "business-radar/gold/decision-radar/dr01/dol_history_context_v1.sql",
+        "depends_on": ["S.DOL.HISTORY.001", "B.SHARED.CAPTURE.001"],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 2,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/dol_history_gold_candidate.sql",
+        "test_sha256": "ea8845ab5a97041260d49741963ded2231de474ea2d358f787783502772c4c56",
+        "sha256": "22de52428cc0ce40ed18ba0abc6bae73c854e28f265805076fe477309915457e",
+    },
+    "bounded_etfiq_bind_event_v1": {
+        "id": "C.ETFIQ.EVENTBIND.001",
+        "layer": "control-plane",
+        "type": "VALIDATE",
+        "class": "atomic",
+        "implementation": "investment_os_internal.br_silver_etfiq_bind_event_v1",
+        "source": "business-radar/control-plane/audit/bind_etfiq_event_v1.sql",
+        "depends_on": [
+            "C.SHARED.EXECUTION.001",
+            "C.ETFIQ.GUARD.001",
+            "C.SHARED.RETRIEVAL.001",
+            "B.SHARED.CAPTURE.001",
+            "B.ETFIQ.READ.004",
+            "S.ETFIQ.BIND.002",
+        ],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 4,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/etfiq_event_bind_real_schema_parity.sql",
+        "test_sha256": "636d8b16ecc705e23a9bc82159bd74e317730b0f8ff985e1457eb0912c82f89a",
+        "sha256": "ee9e2344bafe0ad8162c652b059ec8feba18f6a656c0e643d304885038d709c6",
+    },
+    "bounded_etfiq_verify_receipts_v1": {
+        "id": "S.ETFIQ.VERIFYRECEIPTS.001",
+        "layer": "silver",
+        "type": "VALIDATE",
+        "class": "atomic",
+        "implementation": "investment_os_internal.br_silver_etfiq_verify_receipts_v1",
+        "source": "business-radar/silver/etfiq/verify_receipts_v1.sql",
+        "depends_on": ["S.ETFIQ.FACTMATCH.001", "S.ETFIQ.RECEIPTNOTES.001"],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 168,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/p02_receipt_verifier_contract.sql",
+        "test_sha256": "e526d038045e37e63e49dc7f1f513eb3f98cb9785331ad9c32bd380f73af82ae",
+        "dependency_fixture": "tests/fixtures/p02_receipt_verifier_dependencies.sql",
+        "dependency_fixture_sha256": "647058a37313203d491eb44379ff56ed268bc2655e505318c96ca1affe74a277",
+        "sha256": "5596f1cf7179f8b71bc5e51f1e3d66c4157ae1ddeda8dda783323462f50cbdff",
+    },
+    "bounded_etfiq_atomic_writer_v1": {
+        "id": "C.ETFIQ.WRITE.001",
+        "layer": "control-plane",
+        "type": "FINALIZE",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_silver_etfiq_write_event_v1",
+        "source": "business-radar/control-plane/orchestration/write_etfiq_event_v1.sql",
+        "depends_on": [
+            "C.SHARED.EXECUTION.001",
+            "C.SHARED.RETRIEVAL.001",
+            "C.ETFIQ.EVENTBIND.001",
+            "C.ETFIQ.PAGERECEIPT.001",
+            "S.ETFIQ.FACTMATCH.001",
+            "S.ETFIQ.RECEIPTNOTES.001",
+            "S.ETFIQ.VERIFYRECEIPTS.001",
+        ],
+        "side_effects": ["append_observations", "append_receipt"],
+        "resource_budget": {
+            "max_formatted_loc": 150,
+            "relation_reads": 4000,
+            "writes": 110,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/p02_atomic_writer_contract.sql",
+        "test_sha256": "1b6ce12f5f254dfcda14071437a0efba549bac96a4073078285ff8e3da5b48a4",
+        "dependency_fixture": "tests/fixtures/p02_atomic_writer_dependencies.sql",
+        "dependency_fixture_sha256": "d85614aecc1d5653d0477c1b8473dadc4131cfad407a8a31300a6e273ec58610",
+        "sha256": "63d5523313c9f95e3d3212f27dd1f0ab7950d948b9a26c9996a87e0080d0d792",
+    },
+    "bounded_etfiq_page_receipt_v1": {
+        "id": "C.ETFIQ.PAGERECEIPT.001",
+        "layer": "control-plane",
+        "type": "VALIDATE",
+        "class": "atomic",
+        "implementation": "investment_os_internal.br_etfiq_bind_page_receipt_v1",
+        "source": "business-radar/control-plane/audit/bind_etfiq_page_receipt_v1.sql",
+        "depends_on": [
+            "C.ETFIQ.EVENTBIND.001",
+            "C.SHARED.EXECUTION.001",
+            "C.SHARED.RETRIEVAL.001",
+            "S.ETFIQ.FACTMATCH.001",
+            "S.ETFIQ.RECEIPTNOTES.001",
+        ],
+        "side_effects": ["bind_receipt_provenance"],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 40,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/p02_page_receipt_contract.sql",
+        "test_sha256": "8ad6db11a1a2dd65b372769b75ca4cfa5e476f353b614fa3129974e688fc5a97",
+        "dependency_fixture": "tests/fixtures/p02_page_receipt_dependencies.sql",
+        "dependency_fixture_sha256": "5e056000ef13fb170fa8b055f5a04131a0b5d9121bd7d68d6512e154c3b4c914",
+        "sha256": "723080c3ff715d97fe78d6dfbeaae89e190df83a37544381effe37e76710efa6",
+    },
+    "bounded_etfiq_failure_attempt_v1": {
+        "id": "C.ETFIQ.ATTEMPT.001",
+        "layer": "control-plane",
+        "type": "FINALIZE",
+        "class": "atomic",
+        "implementation": "investment_os_internal.br_etfiq_record_page_failure_attempt_v1",
+        "source": "business-radar/control-plane/audit/record_etfiq_failure_attempt_v1.sql",
+        "depends_on": [
+            "C.SHARED.EXECUTION.001",
+            "C.ETFIQ.PROOF.001",
+            "C.ETFIQ.FAILURE.001",
+        ],
+        "side_effects": ["append_occurrence_attempt"],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 30,
+            "writes": 1,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/etfiq_failure_attempt_parity.sql",
+        "test_sha256": "346a190956a3283dee97326d6b1bf8d95016bee8589601bc9c1886d797402d08",
+        "dependency_fixture": "tests/fixtures/etfiq_failure_attempt_dependencies.sql",
+        "dependency_fixture_sha256": "39902833105c7687d7b3e34434ce30d42f15eb379d8369b5ed425c0e5d8cbe5f",
+        "sha256": "5e48faab57742663e19de26e1e6f90697e5fd149772db4cf157f6891a2018e4b",
+    },
     "bounded_etfiq_failure_bind_v1": {
         "id": "C.ETFIQ.FAILURE.001",
         "layer": "control-plane",
@@ -996,6 +1416,9 @@ PROFILES = {
 }
 
 
+PROFILES.update(DEADLINE_PROFILES)
+
+
 def runtime_profile_valid(row):
     expected = PROFILES.get(row.get("test_profile"))
     return (
@@ -1013,6 +1436,21 @@ def runtime_paths(ledger):
     }
 
 
+def check_dol_gold_sql(sql):
+    """Only invoked after the exact approved DOL artifact digest is checked."""
+    import json
+
+    from pglast.parser import parse_sql_json
+
+    from scripts.check_sql import function_checks
+
+    statements = [row["stmt"] for row in json.loads(parse_sql_json(sql))["stmts"]]
+    if [list(row) for row in statements] != [["CreateFunctionStmt"], ["GrantStmt"]]:
+        return ["DOL Gold create-function/revoke statement scope"]
+    # Reuse the stricter SQL atom read-only and explicit-clock checks.
+    return function_checks(statements[0]["CreateFunctionStmt"], "atomic")
+
+
 def check_runtime(sql, contract):
     from scripts.check_plpgsql import inspect_function
 
@@ -1021,6 +1459,8 @@ def check_runtime(sql, contract):
     expected = PROFILES[contract["test_profile"]]
     if hashlib.sha256(sql.encode()).hexdigest() != expected["sha256"]:
         return ["Bounded runtime digest mismatch"]
+    if contract["test_profile"] == "bounded_dol_gold_history_context_v1":
+        return check_dol_gold_sql(sql)
     if contract["test_profile"] == "bounded_nbp_receipt_route_v1":
         # The exact digest pins this mixed DO/trigger DDL; it is not a function.
         from pglast import parse_sql
@@ -1030,6 +1470,13 @@ def check_runtime(sql, contract):
         measures = inspect_function(sql)
         if measures["nesting"] > 3 or measures["dynamic_statements"]:
             return ["Bounded runtime procedural budget"]
+    if contract["test_profile"] in DEADLINE_PROFILES:
+        from scripts.check_plpgsql import format_function
+
+        formatted = format_function(sql)
+        if inspect_function(formatted) != inspect_function(sql):
+            return ["ETFIQ deadline formatter changed structural metrics"]
+        sql = formatted
     loc = sum(bool(line.strip()) for line in sql.splitlines())
     if loc > contract["resource_budget"]["max_formatted_loc"]:
         return ["Bounded runtime LOC budget"]

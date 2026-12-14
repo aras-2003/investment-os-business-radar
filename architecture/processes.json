@@ -2307,17 +2307,17 @@
     },
     {
       "id": "C.ETFIQ.MONITOR.001",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "layer": "control-plane",
       "type": "VALIDATE",
       "class": "atomic",
       "purpose": "Return explicit ETFIQ monitor evidence or a fail-closed evidence gap.",
-      "algorithm": "Call admitted audit; attach validated pending receipt identities; return verified audit or explicit evidence gap on invalid or unavailable proof.",
+      "algorithm": "Audit existing evidence and check receipt finalization against the 600-second cutoff; report EVIDENCE_GAP/DEADLINE_BREACH rather than successful evidence when settlement is late or overdue.",
       "depends_on": [
         "C.ETFIQ.AUDIT.001",
         "C.ETFIQ.RECEIPTSET.001"
       ],
-      "source": "business-radar/control-plane/audit/etfiq_monitor_evidence_v1.sql",
+      "source": "business-radar/control-plane/audit/etfiq_monitor_evidence_v2.sql",
       "implementation": "investment_os_internal.br_etfiq_monitor_evidence_v1",
       "input_contract": {
         "run_key": "Existing ETFIQ due batch key.",
@@ -2334,17 +2334,17 @@
       "idempotency": "Read only; deterministic for identical database state and input cutoff.",
       "resource_budget": {
         "max_formatted_loc": 100,
-        "relation_reads": 16,
+        "relation_reads": 17,
         "writes": 0,
         "network_calls": 0
       },
-      "test": "tests/fixtures/etfiq_read_projection_parity.sql",
-      "test_sha256": "20a4732edc0880ddc10079f35211a634ce128f66c06b1119bfd89c5451cac015",
-      "dependency_fixture": "tests/fixtures/etfiq_read_projection_dependencies.sql",
-      "dependency_fixture_sha256": "16d425177b1d9a2e781f875656a595479a5439065915719f0cc79d8aa5a87a07",
+      "test": "tests/fixtures/p02_deadline_successor_parity.sql",
+      "test_sha256": "be9b6d53aaa4aa2cb6235539a881d967208267a87e5124171c1d934e523dbe5f",
+      "dependency_fixture": "tests/fixtures/p02_deadline_concurrency_inputs.json",
+      "dependency_fixture_sha256": "17dcc0e5da478b14432a2922c931bdbd1691b70902e69453d03786f06a111e84",
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "No writes; caller supplies cutoff and owns runtime transaction and authorization.",
-      "test_profile": "bounded_etfiq_monitor_evidence_v1"
+      "test_profile": "bounded_etfiq_monitor_evidence_v2"
     },
     {
       "id": "C.EODHD.GUARD.001",
@@ -2384,6 +2384,902 @@
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "Trigger runs within caller transaction; success requires committed or same-transaction event; no writes by guard.",
       "test_profile": "eodhd_terminal_guard_schema_v1"
+    },
+    {
+      "id": "G.DOL.HISTORY.001",
+      "layer": "gold",
+      "type": "TRANSFORM",
+      "class": "domain",
+      "purpose": "Read historical initial-claims trend context using qualified DOL Silver facts and capture metadata only.",
+      "algorithm": "Use finite explicit cutoff; require publication and acquisition at or before cutoff; choose unique newest eligible edition per weekly date, then calculate 100*(current MA4/exact 28-day earlier MA4-1). Missing or ambiguous edition yields unavailable value; no imputation, canonical publication or MSS.",
+      "version": "1.0.0",
+      "depends_on": [
+        "S.DOL.HISTORY.001",
+        "B.SHARED.CAPTURE.001"
+      ],
+      "source": "business-radar/gold/decision-radar/dr01/dol_history_context_v1.sql",
+      "implementation": "investment_os_internal.br_gold_dol_history_context_v1",
+      "input_contract": {
+        "as_of": "Finite explicit timestamptz; invalid cutoff returns no rows.",
+        "silver": "Qualified DOL history editions; immutable capture metadata required for acquisition cutoff and lineage only."
+      },
+      "output_contract": {
+        "metrics": "One row per eligible observation date; metric_code, percent change or unavailable status, both MA4 inputs, lineage, explicit as_of and false PIT/MSS flags."
+      },
+      "scope": "Historical noncanonical trend context only; not live model input, PIT backtest or archival recomputation.",
+      "trigger": "Private on-demand consumer after protected installation; no scheduled work.",
+      "side_effects": [],
+      "lineage": "Both selected Silver dates/values and Bronze capture UUID, SHA256, publication and retrieval timestamps; ambiguous or missing inputs are explicit.",
+      "idempotency": "Same retained editions and finite cutoff yield same result; no writes.",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 2,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/dol_history_gold_candidate.sql",
+      "test_sha256": "ea8845ab5a97041260d49741963ded2231de474ea2d358f787783502772c4c56",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Read only; creation and ACL revocation in one reviewed transaction, isolated rollback qualification.",
+      "test_profile": "bounded_dol_gold_history_context_v1"
+    },
+    {
+      "id": "S.ETFIQ.FACTMATCH.001",
+      "version": "1.0.0",
+      "layer": "silver",
+      "type": "TRANSFORM",
+      "class": "atomic",
+      "purpose": "Compare one existing canonical ETFIQ fact to one exact dated authorized projection.",
+      "algorithm": "Require finite typed cutoff and explicit ISO retrieval timestamp with offset. Compare code, vintage, numeric value, source identity, verification and metadata excluding legacy capture method/batch. Reject missing or implicit timestamps; invalid calendar date fails closed.",
+      "depends_on": [],
+      "source": "business-radar/silver/etfiq/fact_matches_v1.sql",
+      "implementation": "investment_os_internal.br_silver_etfiq_fact_matches_v1",
+      "input_contract": {
+        "fact": "One canonical fact JSON object with explicit retrieval timestamp.",
+        "projection": "One exact projected observation JSON object.",
+        "event_at": "Explicit finite timestamptz cutoff."
+      },
+      "output_contract": {
+        "type": "boolean",
+        "fields": "True only for exact fact identity available by cutoff."
+      },
+      "scope": "One ETFIQ fact or bound target. No database access, writes, network, grants or activation.",
+      "trigger": "Future trusted source-local writer; pilot not connected.",
+      "side_effects": [],
+      "lineage": "Preserve explicit caller-provided identity; not independent transport or authority proof.",
+      "idempotency": "Deterministic for identical validated input.",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/etfiq_fact_match_time_contract.sql",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "No writes; caller owns authorization, locking and transaction.",
+      "test_profile": "pure_jsonb_batch_v1",
+      "dependency_calls": {}
+    },
+    {
+      "id": "S.ETFIQ.RECEIPTNOTES.001",
+      "version": "1.0.0",
+      "layer": "silver",
+      "type": "TRANSFORM",
+      "class": "atomic",
+      "purpose": "Construct deterministic notes for one trusted bound ETFIQ target.",
+      "algorithm": "Map explicit execution and target identity, lineage, expected and observed dates, reason and optional matched fact ID to one receipt metadata object; no external access or authority check.",
+      "depends_on": [],
+      "source": "business-radar/silver/etfiq/receipt_notes_v1.sql",
+      "implementation": "investment_os_internal.br_silver_etfiq_receipt_notes_v1",
+      "input_contract": {
+        "execution_id": "Trusted caller execution UUID.",
+        "bound": "One validated occurrence disposition including lineage.",
+        "matched_id": "Nullable existing fact ID."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "Execution, lineage, release reference, target identity, observed date, reason, matched existing IDs and limitation."
+      },
+      "scope": "One ETFIQ fact or bound target. No database access, writes, network, grants or activation.",
+      "trigger": "Future trusted source-local writer; pilot not connected.",
+      "side_effects": [],
+      "lineage": "Preserve explicit caller-provided identity; not independent transport or authority proof.",
+      "idempotency": "Deterministic for identical validated input.",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/etfiq_receipt_notes_parity.sql",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "No writes; caller owns authorization, locking and transaction.",
+      "test_profile": "pure_jsonb_batch_v1",
+      "dependency_calls": {}
+    },
+    {
+      "id": "S.ETFIQ.VERIFYRECEIPTS.001",
+      "version": "1.0.0",
+      "layer": "silver",
+      "type": "VALIDATE",
+      "class": "atomic",
+      "purpose": "Verify exact event-bound receipt and fact identity for one ETFIQ page.",
+      "algorithm": "Require finite ordered cutoff, bounded unique target dispositions and exact receipt count. Validate provenance, timestamps, status, lineage, matched or saved fact and existing Gold input predicate; reject invalid proof.",
+      "depends_on": [
+        "S.ETFIQ.FACTMATCH.001",
+        "S.ETFIQ.RECEIPTNOTES.001"
+      ],
+      "source": "business-radar/silver/etfiq/verify_receipts_v1.sql",
+      "implementation": "investment_os_internal.br_silver_etfiq_verify_receipts_v1",
+      "input_contract": {
+        "execution_id": "Trusted execution UUID.",
+        "bound": "1..55 unique dispositions, at most 256 KiB.",
+        "event_at": "Finite retrieval timestamp.",
+        "as_of": "Finite cutoff at or after event."
+      },
+      "output_contract": {
+        "type": "void",
+        "result": "Returns only if every receipt and fact matches; otherwise raises."
+      },
+      "scope": "Private TEST-only one-page read-only verification against canonical receipt/fact relations and existing Gold input validity predicate. No authority to acquire source data, write, route or activate.",
+      "trigger": "Future trusted ETFIQ writer in caller transaction.",
+      "side_effects": [],
+      "lineage": "Checks exact execution, occurrence, request, capture, response digest, source, receipt and fact identity.",
+      "idempotency": "Deterministic for identical database state and explicit cutoffs.",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 168,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p02_receipt_verifier_contract.sql",
+      "test_sha256": "e526d038045e37e63e49dc7f1f513eb3f98cb9785331ad9c32bd380f73af82ae",
+      "dependency_fixture": "tests/fixtures/p02_receipt_verifier_dependencies.sql",
+      "dependency_fixture_sha256": "647058a37313203d491eb44379ff56ed268bc2655e505318c96ca1affe74a277",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "No writes; caller owns trusted scope, locking, authorization and transaction.",
+      "test_profile": "bounded_etfiq_verify_receipts_v1"
+    },
+    {
+      "id": "C.ETFIQ.EVENTBIND.001",
+      "version": "1.0.0",
+      "layer": "control-plane",
+      "type": "VALIDATE",
+      "class": "atomic",
+      "purpose": "Validate one ETFIQ retrieval event at the Control Plane boundary before deterministic Silver projection.",
+      "algorithm": "Read exact execution, event and capture at finite cutoff; use admitted computed reader and pure binder. Select exact vintage first, return explicit missing-family INVALID_SCHEMA and immutable event lineage.",
+      "depends_on": [
+        "C.SHARED.EXECUTION.001",
+        "C.ETFIQ.GUARD.001",
+        "C.SHARED.RETRIEVAL.001",
+        "B.SHARED.CAPTURE.001",
+        "B.ETFIQ.READ.004",
+        "S.ETFIQ.BIND.002"
+      ],
+      "source": "business-radar/control-plane/audit/bind_etfiq_event_v1.sql",
+      "implementation": "investment_os_internal.br_silver_etfiq_bind_event_v1",
+      "input_contract": {
+        "execution_id": "Trusted execution UUID.",
+        "as_of": "Explicit finite caller cutoff.",
+        "targets": "Validated occurrence targets, up to 512; trusted caller owns scope and authority."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "Up to 55 selected target dispositions, exact projected values or explicit failure without projection, event lineage."
+      },
+      "scope": "Private read-only Control Plane adapter; validates execution and event evidence, delegates to admitted Bronze reader and Silver binder. No acquisition, authorization expansion, writes, network, grants or activation.",
+      "trigger": "Future trusted source-local Control Plane finalizer; pilot not connected.",
+      "side_effects": [],
+      "lineage": "Execution, capture, request, response digest, retrieval time and projection hash.",
+      "idempotency": "Deterministic for identical validated targets, database state and cutoff.",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 4,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/etfiq_event_bind_real_schema_parity.sql",
+      "test_sha256": "636d8b16ecc705e23a9bc82159bd74e317730b0f8ff985e1457eb0912c82f89a",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "No writes; caller owns authorization, locking and transaction.",
+      "test_profile": "bounded_etfiq_bind_event_v1"
+    },
+    {
+      "id": "C.ETFIQ.PAGERECEIPT.001",
+      "version": "1.0.0",
+      "layer": "control-plane",
+      "type": "VALIDATE",
+      "class": "atomic",
+      "purpose": "Independently bind one ETFIQ page receipt to immutable execution, capture and authorized occurrence.",
+      "algorithm": "Validate trusted dispatch and active authorization; recompute one disposition via admitted event binder, verify exact fact and notes, enrich NEW with actual lineage.",
+      "depends_on": [
+        "C.ETFIQ.EVENTBIND.001",
+        "C.SHARED.EXECUTION.001",
+        "C.SHARED.RETRIEVAL.001",
+        "S.ETFIQ.FACTMATCH.001",
+        "S.ETFIQ.RECEIPTNOTES.001"
+      ],
+      "source": "business-radar/control-plane/audit/bind_etfiq_page_receipt_v1.sql",
+      "implementation": "investment_os_internal.br_etfiq_bind_page_receipt_v1",
+      "input_contract": {
+        "receipt": "One proposed NEW receipt from trusted caller, exact ETFIQ page scope."
+      },
+      "output_contract": {
+        "type": "trigger",
+        "result": "Validated NEW with worker evidence, otherwise raises."
+      },
+      "scope": "Private Control Plane trigger, TEST only. No installed route, source acquisition, new grant or independent writes.",
+      "trigger": "Future source-specific BEFORE INSERT route in trusted transaction; pilot not connected.",
+      "side_effects": [
+        "bind_receipt_provenance"
+      ],
+      "lineage": "Execution, dispatch scope, selected occurrence, capture, request and response digest.",
+      "idempotency": "Deterministic selected target and provenance for same state; receipt clock belongs to trusted trigger.",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 40,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p02_page_receipt_contract.sql",
+      "test_sha256": "8ad6db11a1a2dd65b372769b75ca4cfa5e476f353b614fa3129974e688fc5a97",
+      "dependency_fixture": "tests/fixtures/p02_page_receipt_dependencies.sql",
+      "dependency_fixture_sha256": "5e056000ef13fb170fa8b055f5a04131a0b5d9121bd7d68d6512e154c3b4c914",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Only modifies NEW; caller owns write, locks and transaction.",
+      "test_profile": "bounded_etfiq_page_receipt_v1"
+    },
+    {
+      "id": "C.ETFIQ.WRITE.001",
+      "version": "1.0.0",
+      "layer": "control-plane",
+      "type": "FINALIZE",
+      "class": "orchestration",
+      "purpose": "Atomically publish authorized page facts and independently bound receipts.",
+      "algorithm": "Lock execution and source authority, bind exact page dispositions, reject conflicts, insert bounded facts and receipts, independently verify all receipts; replay without writes.",
+      "depends_on": [
+        "C.SHARED.EXECUTION.001",
+        "C.SHARED.RETRIEVAL.001",
+        "C.ETFIQ.EVENTBIND.001",
+        "C.ETFIQ.PAGERECEIPT.001",
+        "S.ETFIQ.FACTMATCH.001",
+        "S.ETFIQ.RECEIPTNOTES.001",
+        "S.ETFIQ.VERIFYRECEIPTS.001"
+      ],
+      "source": "business-radar/control-plane/orchestration/write_etfiq_event_v1.sql",
+      "implementation": "investment_os_internal.br_silver_etfiq_write_event_v1",
+      "input_contract": {
+        "execution_id": "Trusted page execution UUID.",
+        "targets": "Validated occurrence targets; at most 512 candidates and 55 selected codes."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "Status and inserted/saved/no_new/failed/receipts counts."
+      },
+      "scope": "Private Control Plane orchestration, TEST only. No acquisition, terminal state change, new grants, or installed routing.",
+      "trigger": "Future trusted source-local page finalizer; pilot not connected.",
+      "side_effects": [
+        "append_observations",
+        "append_receipt"
+      ],
+      "lineage": "Execution, capture, request, response digest, selected occurrence and bound receipt.",
+      "idempotency": "Complete verified replay returns original disposition counts without new fact or receipt.",
+      "resource_budget": {
+        "max_formatted_loc": 150,
+        "relation_reads": 4000,
+        "writes": 110,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p02_atomic_writer_contract.sql",
+      "test_sha256": "1b6ce12f5f254dfcda14071437a0efba549bac96a4073078285ff8e3da5b48a4",
+      "dependency_fixture": "tests/fixtures/p02_atomic_writer_dependencies.sql",
+      "dependency_fixture_sha256": "d85614aecc1d5653d0477c1b8473dadc4131cfad407a8a31300a6e273ec58610",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Caller owns transaction; advisory/table locks, fact and receipt inserts and verification are atomic.",
+      "test_profile": "bounded_etfiq_atomic_writer_v1"
+    },
+    {
+      "id": "C.ETFIQ.FAILURE.001",
+      "version": "1.0.0",
+      "layer": "control-plane",
+      "type": "VALIDATE",
+      "class": "atomic",
+      "purpose": "Bind exact terminal transport failure to the authorized ETFIQ receipt target without inventing capture.",
+      "algorithm": "Require trusted caller, exact failed identity and selected authorized vintage; derive receipt provenance and timestamp from terminal execution, admitted failure scope and request URL.",
+      "depends_on": [
+        "C.ETFIQ.FAILSCOPE.001",
+        "C.ETFIQ.PROOF.001",
+        "C.SHARED.EXECUTION.001"
+      ],
+      "source": "business-radar/control-plane/audit/bind_etfiq_transport_failure_v1.sql",
+      "implementation": "investment_os_internal.br_etfiq_bind_transport_failure_v1",
+      "input_contract": {
+        "type": "trigger NEW",
+        "fields": "Failed receipt, exact reserved execution run key, selected occurrence ID, indicator, provider and URL; empty facts."
+      },
+      "output_contract": {
+        "type": "trigger NEW",
+        "fields": "Trusted recorded_at and terminal failure provenance; no capture identity or response digest."
+      },
+      "scope": "Existing ETFIQ DUE terminal failed page, selected authorized vintage, private TEST-only trigger function; no installed route.",
+      "trigger": "Future trusted receipt caller; fixture trigger only.",
+      "side_effects": [
+        "bind_receipt_provenance"
+      ],
+      "lineage": "Execution, request, exact original scope, selected occurrence, terminal reason and receipt identity.",
+      "idempotency": "No independent writes; caller owns unique receipt and replay semantics.",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 20,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/etfiq_failure_bind_parity.sql",
+      "test_sha256": "4ea1d9560d43268718e08225330d752773e6b714caad9b77f8d009e47dc709c7",
+      "dependency_fixture": "tests/fixtures/etfiq_failure_bind_dependencies.sql",
+      "dependency_fixture_sha256": "2e4a3e9372c14599f5c72793756a15989d82366f9c22ed6cbe22b5bb77742a0b",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Lock existing execution; mutate NEW only within caller transaction; caller owns receipt write and rollback.",
+      "test_profile": "bounded_etfiq_failure_bind_v1"
+    },
+    {
+      "id": "C.ETFIQ.PREPARE.001",
+      "layer": "control-plane",
+      "type": "VALIDATE",
+      "class": "orchestration",
+      "implementation": "investment_os_internal.br_bronze_etfiq_prepare_response_v1",
+      "source": "business-radar/control-plane/orchestration/prepare_etfiq_response_v2.sql",
+      "depends_on": [
+        "B.ETFIQ.EVIDENCE.001",
+        "B.ETFIQ.COMPUTED.002",
+        "S.ETFIQ.PROJECT.001",
+        "C.ETFIQ.MANIFEST.001"
+      ],
+      "side_effects": [],
+      "resource_budget": {
+        "max_formatted_loc": 150,
+        "relation_reads": 16,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p02_deadline_successor_parity.sql",
+      "test_sha256": "be9b6d53aaa4aa2cb6235539a881d967208267a87e5124171c1d934e523dbe5f",
+      "dependency_fixture": "tests/fixtures/p02_deadline_concurrency_inputs.json",
+      "dependency_fixture_sha256": "17dcc0e5da478b14432a2922c931bdbd1691b70902e69453d03786f06a111e84",
+      "version": "2.0.0",
+      "purpose": "Prepare one exact authorized ETFIQ response before the approved hard deadline.",
+      "algorithm": "Lock exact dispatch; validate manifest through the admitted pure request validator; enforce 240-second missing-response and 540-second response-admission cutoffs, read exact authorized response, invoke admitted parsers/evidence/projection helpers.",
+      "input_contract": {
+        "run_key": "Existing DUE REQUESTED dispatch key.",
+        "request_id": "Exact positive reserved transport request ID."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "Status including pending, expired, prepared, invalid or rejected response; request identity, bounded computed envelope, eligible targets and family errors."
+      },
+      "scope": "Private Control Plane orchestration, TEST only. No acquisition, persistence, route, new grants or Gold change.",
+      "trigger": "Future trusted source-local capture finalizer only.",
+      "lineage": "Bound dispatch/request, observed timestamp, decoded response SHA-256 and computed projection.",
+      "idempotency": "Preparation alone is not durable replay evidence; trusted caller records event once.",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Caller owns transaction and execution reservation; dispatch row lock, transient read and validation only.",
+      "test_profile": "bounded_etfiq_prepare_response_v2"
+    },
+    {
+      "id": "B.SEC.DECODE.001",
+      "layer": "bronze",
+      "type": "TRANSFORM",
+      "class": "domain",
+      "implementation": "investment_os_internal.br_bronze_sec_decode_daily_index_v1",
+      "source": "business-radar/bronze/sec/decode_daily_index_v1.sql",
+      "depends_on": [],
+      "side_effects": [],
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p03_sec_daily_index_decoder.sql",
+      "test_sha256": "8a5b95b1603b3e3fcddafde989f973ac7dde9fedfcfc69019d18376f978f00d6",
+      "version": "1.0.0",
+      "purpose": "Decode one complete original SEC daily master index response without issuer scope lookup.",
+      "algorithm": "Validate byte bound, UTF8, header vintage and complete rows; normalize CIK and accession, retain source row order and filing dates; reject malformed and future rows.",
+      "input_contract": {
+        "body": "Original response bytea, 1000 to 15000000 bytes.",
+        "date": "Explicit index date."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "Source count, parsed count, all source-shaped rows with CIK, accession, form, company and filing date."
+      },
+      "scope": "Pure TEST-only decoder; no transport, persistence, source rights or routing.",
+      "trigger": "Future trusted source-specific finalizer supplies captured bytes and occurrence date.",
+      "lineage": "Trusted caller binds exact original bytes, capture digest, request and occurrence; decoder does not assert authorization.",
+      "idempotency": "Immutable result for identical valid body and index date.",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "No side effects; caller owns transaction.",
+      "test_profile": "bounded_sec_index_decoder_v1"
+    },
+    {
+      "id": "S.SEC.PROJECT.001",
+      "layer": "silver",
+      "type": "TRANSFORM",
+      "class": "domain",
+      "implementation": "investment_os_internal.br_silver_sec_daily_index_project_v1",
+      "source": "business-radar/silver/fundamentals/sec_daily_index_project_v1.sql",
+      "depends_on": [
+        "B.SEC.DECODE.001"
+      ],
+      "side_effects": [],
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p03_sec_daily_index_projection.sql",
+      "test_sha256": "225968576305a35c42e5a7bad699894561f65ece3160442195c49d51b85223e1",
+      "version": "1.0.0",
+      "purpose": "Project complete decoded index into exact current legacy scoped document candidate shape.",
+      "algorithm": "Validate decoded row counts and identities; apply explicit qualified CIK snapshot and all 17 legacy forms; reject duplicate candidate keys and relevant date mismatches; deterministic candidate ordering.",
+      "input_contract": {
+        "decoded": "Verified decoder output jsonb.",
+        "date": "Explicit expected index date.",
+        "scope": "Trusted qualified CIK snapshot as text array, 1 to 10000 entries."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "Source, parsed, scoped and other-date counts; canonical candidates including index URL."
+      },
+      "scope": "Pure TEST-only projection; no queue writes, additional issuer rights or methodology change.",
+      "trigger": "Future trusted caller supplies decoded bytes projection and independently authorized CIK snapshot.",
+      "lineage": "Caller binds original capture/request, decoder version and exact scope snapshot; no self-attested authority.",
+      "idempotency": "Identical semantic output for same decoded rows, date and scope; deterministic sorting.",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "No side effects; caller owns transaction and settlement.",
+      "test_profile": "bounded_sec_index_projection_v1"
+    },
+    {
+      "id": "C.ETFIQ.RESERVE.001",
+      "layer": "control-plane",
+      "type": "DISPATCH",
+      "class": "orchestration",
+      "implementation": "investment_os_internal.br_control_reserve_etfiq_dispatch_v1",
+      "source": "business-radar/control-plane/orchestration/reserve_etfiq_dispatch_v1.sql",
+      "depends_on": [
+        "C.SHARED.EXECUTION.001",
+        "C.ETFIQ.GUARD.001"
+      ],
+      "side_effects": [
+        "reserve_execution"
+      ],
+      "resource_budget": {
+        "max_formatted_loc": 150,
+        "relation_reads": 16,
+        "writes": 4,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p02_reservation_parity.sql",
+      "test_sha256": "5a84fbba07d1cf17bad2502755672d917f434d601058caef8427fe13a3835665",
+      "dependency_fixture": "tests/fixtures/p02_reservation_dependencies.sql",
+      "dependency_fixture_sha256": "5d521c73a487076bff4d70e9ce5a9c96acfdcdd5ff04a224dcee70ba715ed4b2",
+      "version": "1.0.0",
+      "purpose": "Reserve the exact authorized ETFIQ DUE dispatch page executions before finalization.",
+      "algorithm": "Lock dispatch, check current queue and authority, validate four exact page URLs and request IDs, bind original occurrence set, reserve execution rows with ten-minute expiration, preserve SMOKE.",
+      "input_contract": {
+        "dispatch": "One existing worker DUE insertion with one to four HTTP request identities and bounded original due IDs."
+      },
+      "output_contract": {
+        "type": "trigger",
+        "fields": "Original due IDs and one to four reserved execution rows or exception."
+      },
+      "scope": "Private ETFIQ-only TEST qualification. Trigger installation is activation-only; no acquisition, new grant or Gold change.",
+      "trigger": "Before insert on ETFIQ fetch log, only as part of protected activation.",
+      "lineage": "Exact dispatch key, slot, request ID, process and original occurrence scope.",
+      "idempotency": "Daily cap and shared request uniqueness reject repeat or conflicting reservations.",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Caller owns atomic dispatch/log insert; trigger reservations roll back on rejection.",
+      "test_profile": "bounded_etfiq_reservation_v1"
+    },
+    {
+      "id": "B.SEC.EVIDENCE.001",
+      "layer": "bronze",
+      "type": "VALIDATE",
+      "class": "domain",
+      "implementation": "investment_os_internal.br_bronze_sec_response_proof_v1",
+      "source": "business-radar/bronze/sec/response_proof_v1.sql",
+      "depends_on": [],
+      "side_effects": [],
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p03_sec_response_proof_rehearsal.sql",
+      "test_sha256": "56e6585dcda8f976559da1968e76190376c4adc6dfad42d4459391e293e05e2c",
+      "version": "1.0.0",
+      "purpose": "Classify one supplied SEC daily index response and emit bounded identity evidence.",
+      "algorithm": "Validate exact reservation/date/URL/request/attempt/time, classify absent or invalid response, SHA256 exact UTF8 decoded text and emit canonical UTC retrieved timestamp only on READY.",
+      "input_contract": {
+        "reservation": "Explicit expected index date, attempt, request ID, exact URL, dispatch and as-of time.",
+        "response": "Matched transport ID, observed time, HTTP status, timeout and error classification, decoded text."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "Classification; ready only: request ID, index date, URL, UTC retrieval time, decoded text digest basis, SHA256 and byte length."
+      },
+      "scope": "Pure TEST-only response evidence; no I/O, source authority, capture or document publication.",
+      "trigger": "Future trusted finalizer supplies fields read from authoritative locked reservation and response.",
+      "lineage": "Caller binds actual locked request and transport response, authority and retention; decoded text digest is not original HTTP bytes.",
+      "idempotency": "Immutable canonical JSON for identical explicit inputs.",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "No side effects; caller owns transaction.",
+      "test_profile": "bounded_sec_response_proof_v1"
+    },
+    {
+      "id": "C.ETFIQ.CAPTURE.001",
+      "layer": "control-plane",
+      "type": "CAPTURE",
+      "class": "orchestration",
+      "implementation": "investment_os_internal.br_bronze_etfiq_capture_reserved_v1",
+      "source": "business-radar/control-plane/orchestration/capture_etfiq_reserved_v1.sql",
+      "depends_on": [
+        "C.SHARED.EXECUTION.001",
+        "C.SHARED.RETRIEVAL.001",
+        "C.ETFIQ.BATCHSCOPE.001",
+        "C.ETFIQ.PREPARE.001",
+        "B.ETFIQ.STORE.003",
+        "B.ETFIQ.READ.004",
+        "C.ETFIQ.RESERVE.001"
+      ],
+      "side_effects": [
+        "append_bronze_capture",
+        "append_retrieval_event"
+      ],
+      "resource_budget": {
+        "max_formatted_loc": 150,
+        "relation_reads": 64,
+        "writes": 2,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p02_trusted_capture_parity.sql",
+      "test_sha256": "e0044f63dae6403abe0d7a5b8c5273a2ef7e54a576fb334ad375d7c0b13963d9",
+      "dependency_fixture": "tests/fixtures/p02_prepare_response_dependencies.sql",
+      "dependency_fixture_sha256": "960e35a5b2501d917cc001300e341cbcd36d95f72281d3513799e3fa959ff16f",
+      "version": "1.0.0",
+      "purpose": "Capture one trusted reserved ETFIQ page and bind its retrieval event.",
+      "algorithm": "Lock dispatch and execution, validate original batch scope, prepare the bound response, enforce exact request, URL, timing and hash basis, append or match computed capture and append retrieval event; replay reads the existing bound event.",
+      "input_contract": {
+        "execution_id": "Exact reserved ETFIQ page UUID."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "Pending or invalid disposition, or bound capture ID, envelope and response identity."
+      },
+      "scope": "Private TEST-only Control Plane adapter; no HTML persistence, terminal execution change, HTTP, grant or route.",
+      "trigger": "Future trusted finalizer, not connected.",
+      "lineage": "Execution UUID, request ID, exact URL, response digest, retrieval time and content-addressed capture.",
+      "idempotency": "Existing exact event replay reads identical capture; rejects incompatible reservation or evidence.",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Caller transaction; capture and event roll back atomically.",
+      "test_profile": "bounded_etfiq_trusted_capture_v1"
+    },
+    {
+      "id": "C.ETFIQ.PAGEFINAL.001",
+      "layer": "control-plane",
+      "type": "FINALIZE",
+      "class": "orchestration",
+      "implementation": "investment_os_internal.br_control_finalize_etfiq_page_v1",
+      "source": "business-radar/control-plane/orchestration/finalize_etfiq_page_v2.sql",
+      "depends_on": [
+        "C.SHARED.EXECUTION.001",
+        "C.SHARED.RETRIEVAL.001",
+        "C.ETFIQ.CAPTURE.001",
+        "C.ETFIQ.WRITE.001"
+      ],
+      "side_effects": [
+        "append_bronze_capture",
+        "append_retrieval_event",
+        "append_observations",
+        "append_receipt",
+        "finalize_execution"
+      ],
+      "resource_budget": {
+        "max_formatted_loc": 150,
+        "relation_reads": 4100,
+        "writes": 113,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p02_deadline_successor_parity.sql",
+      "test_sha256": "be9b6d53aaa4aa2cb6235539a881d967208267a87e5124171c1d934e523dbe5f",
+      "dependency_fixture": "tests/fixtures/p02_deadline_concurrency_inputs.json",
+      "dependency_fixture_sha256": "17dcc0e5da478b14432a2922c931bdbd1691b70902e69453d03786f06a111e84",
+      "version": "2.0.0",
+      "purpose": "Atomically finalize one successfully captured ETFIQ page.",
+      "algorithm": "Lock execution; replay terminal identity or obtain trusted capture, verify writer counts, update execution and check remaining settlement reserve; rollback all page effects if completion crosses the reserve.",
+      "input_contract": {
+        "execution_id": "Exact reserved ETFIQ page UUID."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "NOT_FINALIZED, ALREADY_TERMINAL or FINALIZED with verified disposition counts and capture identity."
+      },
+      "scope": "Private TEST-only success finalizer; no source requests, failure settlement, batch routing or grants.",
+      "trigger": "Future trusted batch route; pilot not connected.",
+      "lineage": "Execution, capture, retrieval event, bound facts and independently verified receipts.",
+      "idempotency": "Terminal replay returns original execution identity; partial prior state rejected.",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Caller transaction; page success effects are atomic and rolled back within a subtransaction if the completion reserve is exhausted.",
+      "test_profile": "bounded_etfiq_page_finalizer_v2"
+    },
+    {
+      "id": "C.ETFIQ.FAILFINAL.001",
+      "layer": "control-plane",
+      "type": "FINALIZE",
+      "class": "orchestration",
+      "implementation": "investment_os_internal.br_control_finalize_etfiq_transport_failure_v1",
+      "source": "business-radar/control-plane/orchestration/finalize_etfiq_transport_failure_v2.sql",
+      "depends_on": [
+        "C.SHARED.EXECUTION.001",
+        "C.SHARED.RETRIEVAL.001",
+        "C.ETFIQ.FAILSCOPE.001",
+        "C.ETFIQ.FAILURE.001",
+        "C.ETFIQ.PREPARE.001",
+        "C.ETFIQ.BATCHSCOPE.001"
+      ],
+      "side_effects": [
+        "append_receipt",
+        "finalize_execution"
+      ],
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 1200,
+        "writes": 56,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p02_deadline_successor_parity.sql",
+      "test_sha256": "be9b6d53aaa4aa2cb6235539a881d967208267a87e5124171c1d934e523dbe5f",
+      "dependency_fixture": "tests/fixtures/p02_deadline_concurrency_inputs.json",
+      "dependency_fixture_sha256": "17dcc0e5da478b14432a2922c931bdbd1691b70902e69453d03786f06a111e84",
+      "version": "2.0.0",
+      "purpose": "Atomically settle transport failure for one reserved ETFIQ page.",
+      "algorithm": "Lock execution, validate original batch scope, reject existing retrieval evidence; recheck exact prepared response without capture writes; return RESPONSE_READY if newly available; otherwise terminally settle authorized failures.",
+      "input_contract": {
+        "execution_id": "Exact reserved ETFIQ page UUID."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "NOT_FINALIZED (including RESPONSE_READY), ALREADY_TERMINAL or FINALIZED_FAILURE with reason, receipt count and original scope dispositions."
+      },
+      "scope": "Private TEST-only failed-page settlement; no committed capture, event or observation, no HTTP, attempt or route.",
+      "trigger": "Future trusted batch route; pilot not connected.",
+      "lineage": "Execution, original request, selected occurrence and bound terminal failure receipt; no fabricated capture/digest.",
+      "idempotency": "Terminal replay returns state without writing; valid response rejected with rollback.",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Failure terminal transition and bound receipts in caller transaction; any error rolls back all effects.",
+      "test_profile": "bounded_etfiq_failure_finalizer_v2"
+    },
+    {
+      "id": "C.ETFIQ.ATTEMPT.001",
+      "version": "1.0.0",
+      "layer": "control-plane",
+      "type": "FINALIZE",
+      "class": "atomic",
+      "purpose": "Record one bound failed ETFIQ page receipt as an occurrence attempt without creating archive or source facts.",
+      "algorithm": "Lock shared ETFIQ and occurrence identity; validate terminal execution, receipt scope, transport proof, exact Warsaw slot and queue due state; replay exact receipt or append one attempt; reject conflict.",
+      "depends_on": [
+        "C.SHARED.EXECUTION.001",
+        "C.ETFIQ.PROOF.001",
+        "C.ETFIQ.FAILURE.001"
+      ],
+      "source": "business-radar/control-plane/audit/record_etfiq_failure_attempt_v1.sql",
+      "implementation": "investment_os_internal.br_etfiq_record_page_failure_attempt_v1",
+      "input_contract": {
+        "receipt_id": "One bound FAILED ETFIQ page receipt UUID from a trusted caller."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "RECORDED or ALREADY_RECORDED, exact slot and binding kind for a new attempt."
+      },
+      "scope": "Private existing occurrence-attempt ledger, source-bound failed page receipt; TEST only. Focused transport-failure path; actual queue and successful-transport failure composition remain separate.",
+      "trigger": "Future trusted source-local page finalizer inside caller transaction; pilot not connected.",
+      "side_effects": [
+        "append_occurrence_attempt"
+      ],
+      "lineage": "Receipt, execution, dispatch/request, occurrence, recorded time and Warsaw slot; no fabricated capture or archive.",
+      "idempotency": "Exact existing bound receipt/run for same occurrence and slot returns ALREADY_RECORDED; other same-slot or newer attempts fail closed.",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 30,
+        "writes": 1,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/etfiq_failure_attempt_parity.sql",
+      "test_sha256": "346a190956a3283dee97326d6b1bf8d95016bee8589601bc9c1886d797402d08",
+      "dependency_fixture": "tests/fixtures/etfiq_failure_attempt_dependencies.sql",
+      "dependency_fixture_sha256": "39902833105c7687d7b3e34434ce30d42f15eb379d8369b5ed425c0e5d8cbe5f",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Caller transaction; acquire shared ETFIQ and target occurrence locks, append at most one existing-ledger row; no independent commit.",
+      "test_profile": "bounded_etfiq_failure_attempt_v1"
+    },
+    {
+      "id": "C.ETFIQ.BATCHFINAL.001",
+      "version": "1.0.0",
+      "layer": "control-plane",
+      "type": "FINALIZE",
+      "class": "orchestration",
+      "purpose": "Settle one ETFIQ dispatch after all terminal page outcomes are accounted for.",
+      "algorithm": "Lock dispatch; verify original scope and bound terminal receipts; append exact failed occurrence attempts; classify all original targets; atomically update final batch marker; replay terminal marker without writes.",
+      "depends_on": [
+        "C.SHARED.EXECUTION.001",
+        "C.ETFIQ.BATCHSCOPE.001",
+        "C.ETFIQ.RECEIPTSET.001",
+        "C.ETFIQ.ATTEMPT.001"
+      ],
+      "source": "business-radar/control-plane/orchestration/finalize_etfiq_batch_v1.sql",
+      "implementation": "investment_os_internal.br_control_finalize_etfiq_batch_v1",
+      "input_contract": {
+        "run_key": "Exact existing DUE ETFIQ dispatch run key."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "NOT_FINALIZED, ALREADY_FINALIZED or FINALIZED, batch status, original count and receipt/failure counts."
+      },
+      "scope": "Private TEST-only settlement of existing page receipts and attempt ledger; no source request, capture, archive or Gold publication.",
+      "trigger": "Future trusted batch route; pilot not connected.",
+      "side_effects": [
+        "append_occurrence_attempt",
+        "coordinate_finalize"
+      ],
+      "lineage": "Original dispatch, terminal page execution, bound receipts, selected occurrence attempts and complete original target dispositions.",
+      "idempotency": "Terminal replay returns status without new writes; missing or inconsistent scope fails closed.",
+      "resource_budget": {
+        "max_formatted_loc": 150,
+        "relation_reads": 6000,
+        "writes": 62,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p02_batch_finalizer_parity.sql",
+      "test_sha256": "2ce2209b70ad2e980c216cd7bb560f5010de4c7d689f323cb76b2e8c26a4e353",
+      "dependency_fixture": "tests/fixtures/etfiq_failure_attempt_dependencies.sql",
+      "dependency_fixture_sha256": "39902833105c7687d7b3e34434ce30d42f15eb379d8369b5ed425c0e5d8cbe5f",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Caller transaction; lock dispatch, append at most 61 attempts and update one batch marker, rollback all effects on error.",
+      "test_profile": "bounded_etfiq_batch_finalizer_v1"
+    },
+    {
+      "id": "C.ETFIQ.ROUTE.001",
+      "version": "2.0.0",
+      "layer": "control-plane",
+      "type": "FINALIZE",
+      "class": "orchestration",
+      "purpose": "Process a reserved ETFIQ batch through exact page outcomes and terminal settlement.",
+      "algorithm": "Try shared advisory lock, validate original scope and process reserved pages in order. At most one bounded local re-read per page when a valid response appears during failure recheck; settle failures, finalize batch, audit evidence and verify terminal replay.",
+      "depends_on": [
+        "C.SHARED.EXECUTION.001",
+        "C.ETFIQ.BATCHSCOPE.001",
+        "C.ETFIQ.PAGEFINAL.001",
+        "C.ETFIQ.FAILFINAL.001",
+        "C.ETFIQ.BATCHFINAL.001",
+        "C.ETFIQ.AUDIT.001"
+      ],
+      "source": "business-radar/control-plane/orchestration/process_etfiq_batch_v2.sql",
+      "implementation": "investment_os_internal.br_control_process_etfiq_batch_v1",
+      "input_contract": {
+        "run_key": "Existing DUE ETFIQ dispatch run key."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "BUSY, PENDING_HTTP, terminal batch status or FINALIZED replay, processed pages and settlement counts."
+      },
+      "scope": "Private TEST-only composed existing dispatch route. No new HTTP requests, archive or Gold publication.",
+      "trigger": "Future existing ETFIQ tick integration; pilot not connected.",
+      "side_effects": [
+        "append_bronze_capture",
+        "append_retrieval_event",
+        "append_observations",
+        "append_receipt",
+        "finalize_execution",
+        "append_occurrence_attempt",
+        "coordinate_finalize"
+      ],
+      "lineage": "Original dispatch, bound execution/capture/event, verified facts and receipts, failed occurrence attempts and audited complete disposition.",
+      "idempotency": "Advisory try-lock returns BUSY without writes; terminal replay verifies audit and writes nothing.",
+      "resource_budget": {
+        "max_formatted_loc": 150,
+        "relation_reads": 49200,
+        "writes": 1190,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p02_deadline_successor_parity.sql",
+      "test_sha256": "be9b6d53aaa4aa2cb6235539a881d967208267a87e5124171c1d934e523dbe5f",
+      "dependency_fixture": "tests/fixtures/p02_deadline_concurrency_inputs.json",
+      "dependency_fixture_sha256": "17dcc0e5da478b14432a2922c931bdbd1691b70902e69453d03786f06a111e84",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Caller transaction; page capture/event/fact/receipt/terminal state and batch settlement atomic in the invocation, rollback all effects on error.",
+      "test_profile": "bounded_etfiq_batch_route_v2"
+    },
+    {
+      "id": "C.ETFIQ.MANIFEST.001",
+      "version": "1.0.0",
+      "layer": "control-plane",
+      "type": "VALIDATE",
+      "class": "atomic",
+      "implementation": "investment_os_internal.br_etfiq_validate_request_manifest_v1",
+      "source": "business-radar/control-plane/orchestration/validate_etfiq_request_manifest_v1.sql",
+      "depends_on": [],
+      "side_effects": [],
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p02_deadline_successor_parity.sql",
+      "test_sha256": "be9b6d53aaa4aa2cb6235539a881d967208267a87e5124171c1d934e523dbe5f",
+      "dependency_fixture": "tests/fixtures/p02_deadline_concurrency_inputs.json",
+      "dependency_fixture_sha256": "17dcc0e5da478b14432a2922c931bdbd1691b70902e69453d03786f06a111e84",
+      "purpose": "Validate and select one exact request in a reserved ETFIQ dispatch manifest.",
+      "algorithm": "Validate explicit timestamps, array and request cardinality, original occurrence identity, distinct page kinds and request IDs, exact source URLs; return the uniquely selected request or fail closed.",
+      "input_contract": {
+        "dispatched_at": "Reserved dispatch timestamp.",
+        "slot_at": "Reserved slot timestamp.",
+        "as_of": "Explicit finite observation time.",
+        "requests": "One to four exact reserved request objects.",
+        "due_ids": "One to 512 unique reserved occurrence IDs.",
+        "original_due_ids": "Optional original scope; must match when present.",
+        "request_id": "Exact positive request ID."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "Uniquely selected reserved request object; invalid or missing identity raises an error."
+      },
+      "scope": "Private deterministic Control Plane validation; TEST only; no table access, writes, network or new grants.",
+      "trigger": "Called by the deadline-qualified response preparation process.",
+      "lineage": "Original manifest and explicitly supplied dispatch, slot, scope and request identities.",
+      "idempotency": "Identical inputs produce identical output or error.",
+      "transaction_boundary": "No effects; caller owns transaction.",
+      "status": "PILOT_NOT_CONNECTED",
+      "test_profile": "bounded_etfiq_manifest_v1"
+    },
+    {
+      "id": "B.EODHD.DECODE.001",
+      "version": "1.0.0",
+      "layer": "bronze",
+      "type": "TRANSFORM",
+      "class": "domain",
+      "purpose": "Validate and decode original EOD response bytes into a deterministic pair of source-shaped close rows.",
+      "algorithm": "Require matching SHA256, 1..1048576 bytes, ordered distinct 200..260 expected dates, exact OHLCV shape and valid positive prices with integral bounded volume. Require exact session sequence and normalize decimal scale. Return raw and adjusted close rows and their hashes; reject invalid input without qualification.",
+      "depends_on": [],
+      "source": "business-radar/bronze/market-data/eodhd/decode_close_v1.sql",
+      "implementation": "investment_os_internal.br_bronze_eodhd_decode_close_v1",
+      "input_contract": {
+        "body": "Original captured UTF8 response bytes, bounded to 1 MiB.",
+        "sha256": "Exact lowercase SHA256 digest of body.",
+        "expected": "Explicit ordered distinct 200..260 session dates, supplied by trusted caller."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "DECODED_NOT_QUALIFIED, session count, body and row digests, raw and adjusted close rows; null on rejected input."
+      },
+      "scope": "Pure byte validation only. No relation access, writes, network, authorization or canonical publication.",
+      "trigger": "Trusted Bronze finalizer or later Silver validation consumes the exact response.",
+      "side_effects": [],
+      "lineage": "Original byte digest and explicit expected calendar; row hashes bind normalized values but confer no authority.",
+      "idempotency": "Immutable deterministic output for identical bytes, digest and expected dates.",
+      "resource_budget": {
+        "max_formatted_loc": 150,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/eodhd_decode_close_parity.sql",
+      "test_sha256": "b75ea33c3b628766024a03be0314f0f212b8f4ff7020e39eeb421089a8a29570",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "No side effects; caller owns transport, qualification and persistence.",
+      "test_profile": "bounded_eodhd_close_decoder_v1"
     }
   ],
   "contract_schema_version": 1

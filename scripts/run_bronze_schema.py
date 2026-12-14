@@ -15,10 +15,39 @@ from scripts.check_bronze_schema import (
 )
 from scripts.check_control_claim import SHA256, claim_paths, claim_profile_valid
 from scripts.check_control_runtime import PROFILES, runtime_paths, runtime_profile_valid
+from scripts.etfiq_deadline_profiles import DEADLINE_PROFILES
 from scripts.run_control_claim import concurrent_claim
 from scripts.run_control_direct_pair import run as run_nbp_pair
+from scripts.run_etfiq_atomic_writer import run as run_etfiq_atomic_writer
+from scripts.run_etfiq_batch_finalizer import run as run_etfiq_batch_finalizer
+from scripts.run_etfiq_batch_route import run as run_etfiq_batch_route
+from scripts.run_etfiq_failure_finalizer import run as run_etfiq_failure_finalizer
+from scripts.run_etfiq_page_finalizer import run as run_etfiq_page_finalizer
+from scripts.run_etfiq_page_receipt import run as run_etfiq_page_receipt
+from scripts.run_etfiq_prepare_response import run as run_etfiq_prepare_response
+from scripts.run_etfiq_receipt_verifier import run as run_etfiq_receipt_verifier
+from scripts.run_etfiq_reservation import run as run_etfiq_reservation
+from scripts.run_etfiq_trusted_capture import run as run_etfiq_trusted_capture
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def run_dol_gold(container, raw, contract):
+    """Run the exact pinned SQL and fixture in a separate disposable database."""
+    fixture = (ROOT / contract["test"]).read_bytes()
+    marker = b"-- DOL_GOLD_ARTIFACT_INSERTION_POINT"
+    if hashlib.sha256(fixture).hexdigest() != contract["test_sha256"] or fixture.count(marker) != 1:
+        raise ValueError("Unverified DOL Gold fixture")
+    db = "dol_gold_admission"
+    subprocess.run(["docker", "exec", container, "createdb", "-U", "postgres", db], check=True)
+    cmd = ["docker", "exec", "-i", container, "psql", "-X", "-v", "ON_ERROR_STOP=1"]
+    cmd += ["-U", "postgres", "-d", db]
+    rollback_check = (
+        b"\nDO $$ BEGIN IF to_regnamespace('investment_os_internal') IS NOT NULL "
+        b"THEN RAISE EXCEPTION 'DOL Gold rollback residue'; END IF; END $$;\n"
+    )
+    subprocess.run(cmd, input=fixture.replace(marker, raw) + rollback_check, check=True, timeout=30)
+    print("PASS: exact DOL Gold function, revision cutoff, lineage, ACL and rollback")
 
 
 def run(container):
@@ -123,6 +152,9 @@ def run(container):
             "bounded_etfiq_read_computed_v1",
         }
         etfiq_capture_seen = set()
+        etfiq_writer_seen = False
+        etfiq_page_receipt_seen = False
+        etfiq_event_bind_seen = False
         etfiq_read_proof_profiles = {
             "bounded_etfiq_batch_scope_v1",
             "bounded_etfiq_page_transport_proof_v1",
@@ -139,6 +171,8 @@ def run(container):
         }
         etfiq_projection_seen = set()
         etfiq_failure_bind_seen = False
+        etfiq_failure_attempt_seen = False
+        etfiq_batch_finalizer_seen = False
         for path, contract in runtimes.items():
             entry = next(row for row in ledger["migrations"] if row["path"] == path)
             raw = (ROOT / path).read_bytes()
@@ -148,8 +182,55 @@ def run(container):
                 or entry["sha256"] != PROFILES[contract["test_profile"]]["sha256"]
             ):
                 raise ValueError("Unverified runtime artifact")
+            if contract["test_profile"] in DEADLINE_PROFILES:
+                # The mandatory deadline admission runner executes the complete
+                # six-artifact closure in a separate disposable database.
+                continue
+            if contract["test_profile"] == "bounded_etfiq_batch_route_v1":
+                run_etfiq_batch_route(cmd, ledger, PROFILES["bounded_etfiq_batch_route_v1"])
+                continue
+            if contract["test_profile"] == "bounded_etfiq_failure_finalizer_v1":
+                run_etfiq_failure_finalizer(
+                    cmd, ledger, PROFILES["bounded_etfiq_failure_finalizer_v1"]
+                )
+                continue
+            if contract["test_profile"] == "bounded_etfiq_page_finalizer_v1":
+                run_etfiq_page_finalizer(cmd, ledger, PROFILES["bounded_etfiq_page_finalizer_v1"])
+                continue
+            if contract["test_profile"] == "bounded_etfiq_trusted_capture_v1":
+                run_etfiq_trusted_capture(cmd, ledger, PROFILES["bounded_etfiq_trusted_capture_v1"])
+                continue
+            if contract["test_profile"] == "bounded_etfiq_reservation_v1":
+                run_etfiq_reservation(cmd, ledger, PROFILES["bounded_etfiq_reservation_v1"])
+                continue
+            if contract["test_profile"] == "bounded_etfiq_prepare_response_v1":
+                run_etfiq_prepare_response(
+                    cmd, ledger, PROFILES["bounded_etfiq_prepare_response_v1"]
+                )
+                continue
+            if contract["test_profile"] == "bounded_etfiq_atomic_writer_v1":
+                etfiq_writer_seen = True
+                continue
+            if contract["test_profile"] == "bounded_etfiq_page_receipt_v1":
+                etfiq_page_receipt_seen = True
+                continue
+            if contract["test_profile"] == "bounded_etfiq_bind_event_v1":
+                etfiq_event_bind_seen = True
+                continue
+            if contract["test_profile"] == "bounded_etfiq_verify_receipts_v1":
+                run_etfiq_receipt_verifier(cmd, ledger, raw, contract)
+                continue
+            if contract["test_profile"] == "bounded_etfiq_batch_finalizer_v1":
+                etfiq_batch_finalizer_seen = True
+                continue
+            if contract["test_profile"] == "bounded_etfiq_failure_attempt_v1":
+                etfiq_failure_attempt_seen = True
+                continue
             if contract["test_profile"] == "bounded_etfiq_failure_bind_v1":
                 etfiq_failure_bind_seen = True
+                continue
+            if contract["test_profile"] == "bounded_dol_gold_history_context_v1":
+                run_dol_gold(container, raw, contract)
                 continue
             if contract["test_profile"] in etfiq_projection_profiles:
                 etfiq_projection_seen.add(contract["test_profile"])
@@ -228,6 +309,55 @@ def run(container):
             fixture = ROOT / PROFILES["bounded_etfiq_store_computed_v1"]["test"]
             subprocess.run(cmd, input=fixture.read_bytes(), check=True, timeout=30)
             print("PASS: exact ETFIQ computed capture store/read, replay and rollback")
+        if etfiq_event_bind_seen:
+            if (
+                etfiq_capture_seen != etfiq_capture_profiles
+                or ETFIQ_TERMINAL_GUARD_PROFILE not in profiles
+            ):
+                raise ValueError("Incomplete ETFIQ event binder dependencies")
+            # Both transforms are already admitted pure functions. The computed
+            # envelope and reader were installed by the capture group above.
+            for migration_id, expected_path, expected_sha in (
+                (
+                    "BR-S-ETFIQ-01",
+                    "business-radar/silver/etfiq/project_v1.sql",
+                    "ee882c8c7f1822e7f0903afdbaadf82211545f5a3c50b7b5378a92862accf8ab",
+                ),
+                (
+                    "BR-S-ETFIQ-02",
+                    "business-radar/silver/etfiq/bind_capture_v1.sql",
+                    "4c34743e6dad9378eae5c698617b41cab8e1a02028362eb5d63d4b24584c175b",
+                ),
+            ):
+                entry = next(row for row in ledger["migrations"] if row["id"] == migration_id)
+                raw = (ROOT / expected_path).read_bytes()
+                if (
+                    entry["path"] != expected_path
+                    or entry["status"] != "TEST_ONLY"
+                    or entry["sha256"] != expected_sha
+                    or hashlib.sha256(raw).hexdigest() != expected_sha
+                ):
+                    raise ValueError("Unverified ETFIQ event binder pure dependency")
+                subprocess.run(cmd, input=raw, check=True, timeout=30)
+            proof = PROFILES["bounded_etfiq_bind_event_v1"]
+            source = (ROOT / proof["source"]).read_bytes()
+            fixture = (ROOT / proof["test"]).read_bytes()
+            if (
+                hashlib.sha256(source).hexdigest() != proof["sha256"]
+                or hashlib.sha256(fixture).hexdigest() != proof["test_sha256"]
+            ):
+                raise ValueError("Unverified ETFIQ event binder source or fixture")
+            subprocess.run(cmd, input=source, check=True, timeout=30)
+            subprocess.run(cmd, input=fixture, check=True, timeout=30)
+            print("PASS: ETFIQ exact event binding, family/vintage selection and terminal PIT")
+        if etfiq_page_receipt_seen:
+            if not etfiq_event_bind_seen:
+                raise ValueError("Missing admitted ETFIQ event binder")
+            run_etfiq_page_receipt(cmd, ledger, PROFILES["bounded_etfiq_page_receipt_v1"])
+        if etfiq_writer_seen:
+            if not (etfiq_event_bind_seen and etfiq_page_receipt_seen):
+                raise ValueError("Missing admitted ETFIQ writer dependencies")
+            run_etfiq_atomic_writer(cmd, ledger, PROFILES["bounded_etfiq_atomic_writer_v1"])
         if etfiq_read_proof_seen:
             if etfiq_read_proof_seen != etfiq_read_proof_profiles:
                 raise ValueError("Incomplete ETFIQ read proof profiles")
@@ -296,6 +426,38 @@ def run(container):
             subprocess.run(cmd, input=(ROOT / proof["source"]).read_bytes(), check=True, timeout=30)
             subprocess.run(cmd, input=(ROOT / proof["test"]).read_bytes(), check=True, timeout=30)
             print("PASS: ETFIQ exact terminal failure binding, scope and receipt proof")
+        if etfiq_failure_attempt_seen:
+            if not etfiq_failure_bind_seen:
+                raise ValueError("Missing admitted ETFIQ terminal failure binder")
+            proof = PROFILES["bounded_etfiq_failure_attempt_v1"]
+            chunks = [b"SAVEPOINT etfiq_attempt_fixture;"]
+            slot_profile = PROFILES["bounded_treasury_warsaw_plan_v1"]
+            slot = (ROOT / slot_profile["dependency_fixture"]).read_bytes()
+            if hashlib.sha256(slot).hexdigest() != slot_profile["dependency_fixture_sha256"]:
+                raise ValueError("Unverified synthetic Warsaw slot dependency")
+            chunks.append(slot)
+            for field in ("dependency_fixture", "source", "test"):
+                raw = (ROOT / proof[field]).read_bytes()
+                digest = proof["sha256" if field == "source" else field + "_sha256"]
+                if hashlib.sha256(raw).hexdigest() != digest:
+                    raise ValueError("Unverified ETFIQ failure attempt artifact")
+                chunks.append(raw)
+            chunks.append(
+                b"ROLLBACK TO SAVEPOINT etfiq_attempt_fixture; "
+                b"RELEASE SAVEPOINT etfiq_attempt_fixture;"
+            )
+            subprocess.run(cmd, input=b"\n".join(chunks), check=True, timeout=30)
+            print("PASS: ETFIQ exact failure attempt, synthetic slot/queue, replay and rollback")
+        if etfiq_batch_finalizer_seen:
+            if (
+                not etfiq_failure_attempt_seen
+                or not etfiq_failure_bind_seen
+                or etfiq_read_proof_seen != etfiq_read_proof_profiles
+                or etfiq_settlement_seen != etfiq_settlement_profiles
+                or etfiq_projection_seen != etfiq_projection_profiles
+            ):
+                raise ValueError("Incomplete ETFIQ batch settlement dependencies")
+            run_etfiq_batch_finalizer(cmd, ledger, PROFILES["bounded_etfiq_batch_finalizer_v1"])
         if treasury_silver_seen and treasury_silver_seen != treasury_silver_profiles:
             raise ValueError("Incomplete Treasury Silver runtime profiles")
         if treasury_warsaw_seen and treasury_warsaw_seen != treasury_warsaw_profiles:

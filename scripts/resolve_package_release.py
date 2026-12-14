@@ -170,6 +170,10 @@ def resolve(repo, commit, package):
         from scripts.shared_tick_v3_release import candidate_digest
 
         return run_id, "", candidate_digest(commit), ""
+    if package == "DOL_GOLD":
+        from scripts.dol_gold_release import candidate_digest
+
+        return run_id, "", candidate_digest(commit), ""
     if package == "DOL_HISTORY":
         from scripts.dol_history_release_inputs import candidate_digest
 
@@ -178,6 +182,10 @@ def resolve(repo, commit, package):
         from scripts.dol_activation_release import CANDIDATE_SHA256
 
         return run_id, "", CANDIDATE_SHA256, ""
+    if package == "ETFIQ_STAGE":
+        from scripts.etfiq_stage_release import candidate_digest
+
+        return run_id, "", candidate_digest(commit), ""
     private, candidate, preflight = resolve_preflight(repo, commit)
     return run_id, private, candidate, preflight
 
