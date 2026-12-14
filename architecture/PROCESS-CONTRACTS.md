@@ -519,3 +519,24 @@ parser identity and actual queue/receipt parity before runtime release.
 Declared read budget is a direct relation-operation estimate; full-page
 performance, concurrency, durable TEST and protected CD remain separate.
 No production authorization or gate weakening.
+
+## P02 ETFIQ dispatch reservation qualification (TEST only)
+
+Qualify the existing exact #133 private reservation trigger. One original
+DUE dispatch, at most four approved page request identities and 512 due
+occurrences. Recheck authority and queue, reserve at most four executions
+with the approved ten-minute expiration, preserve the original target set
+in the inserted log row. No additional HTTP, archive, grant or route.
+The enclosing dispatch owns the transaction; SMOKE is unchanged.
+The read budget is conservative and the write budget covers four execution
+rows, not the caller's log insertion. The mixed function/revoke/trigger
+artifact is pinned as a whole; installation is activation-only.
+
+CI clones the already qualified v4 schema into temporary tables, installs
+the exact retrieval schema and terminal guard, and exercises synthetic
+queue/authority/dispatch relations. Positive four-page reservation, global
+request collision, duplicate/missing targets, revoked authority, invalid
+URL, daily cap, ACL, and rollback. Fixed Warsaw prior-day fixture avoids
+a midnight boundary. Actual queue/transport composition is separately
+qualified on hosted TEST; no durable activation. No policy relaxation.
+Separate functional admission follows.
