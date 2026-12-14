@@ -1,5 +1,5 @@
 {
-  "status": "DRAFT_P07_ADMISSION_REQUIRED",
+  "status": "SUPERSEDED_HISTORICAL_EVIDENCE_NOT_RELEASE_INPUT",
   "process_id": "P07_TO_ASSIGN",
   "migration_id": "P07_TO_ASSIGN",
   "layer": "silver",
@@ -37,5 +37,7 @@
     "network_calls": 0
   },
   "evidence": "Hosted TEST schema-remapped actual eight legacy function definitions plus P01 atoms and synthetic current inputs; actual SQL writes, no-change replay, mixed pair atomic rollback, subsequent both-series write, ACL and rollback PASS. Fixture storage and inputs synthetic; actual production schema triggers and trust binding require integrated release TEST.",
-  "remaining": "P07 static/runtime admission; production dependency identity and actual shared capture metadata; fresh request whose body deduplicates to earlier capture must carry separate trusted request time; no grant/scheduler/production activation."
+  "remaining": "P07 static/runtime admission; production dependency identity and actual shared capture metadata; fresh request whose body deduplicates to earlier capture must carry separate trusted request time; no grant/scheduler/production activation.",
+  "superseded_by": "architecture/P01-EODHD-G3-ADMISSION-MANIFEST.json",
+  "superseded_reason": "G3 trusted finalizer inserts event before terminal success; previous capture-only/generic-linker design is not active. Original evidence retained."
 }

@@ -1,5 +1,5 @@
 {
-  "status": "DRAFT_P07_ADMISSION_REQUIRED",
+  "status": "SUPERSEDED_HISTORICAL_EVIDENCE_NOT_RELEASE_INPUT",
   "artifacts": [
     {
       "path": "business-radar/silver/market-data/eodhd/current_event_result_schema_v1.sql",
@@ -59,5 +59,7 @@
       "sha256": "ba0918a0098b199bf5f5db6de6ee20a09e08a62413f9631247894c70168db703",
       "status": "DRAFT_P07_LINKER_NOT_ADMITTED"
     }
-  ]
+  ],
+  "superseded_by": "architecture/P01-EODHD-G3-ADMISSION-MANIFEST.json",
+  "superseded_reason": "G3 trusted finalizer inserts event before terminal success; previous capture-only/generic-linker design is not active. Original evidence retained."
 }
