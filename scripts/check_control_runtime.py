@@ -4,6 +4,27 @@ import hashlib
 
 # Exact reviewed artifact and effect contracts; no generic network/SQL admission.
 PROFILES = {
+    "bounded_etfiq_prepare_response_v1": {
+        "id": "C.ETFIQ.PREPARE.001",
+        "layer": "control-plane",
+        "type": "VALIDATE",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_bronze_etfiq_prepare_response_v1",
+        "source": "business-radar/control-plane/orchestration/prepare_etfiq_response_v1.sql",
+        "depends_on": ["B.ETFIQ.EVIDENCE.001", "B.ETFIQ.COMPUTED.002", "S.ETFIQ.PROJECT.001"],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 150,
+            "relation_reads": 16,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/p02_prepare_response_contract.sql",
+        "test_sha256": "929487e7e2a0fa3c9f82c4ccad65d91311cc3bbe2e9a86bb1802d479e97fa188",
+        "dependency_fixture": "tests/fixtures/p02_prepare_response_dependencies.sql",
+        "dependency_fixture_sha256": "960e35a5b2501d917cc001300e341cbcd36d95f72281d3513799e3fa959ff16f",
+        "sha256": "b6119a4e3f15360c7f37ff60ab1b8a95c7325904df985f78b2d01a5fec4258da",
+    },
     "bounded_dol_gold_history_context_v1": {
         "id": "G.DOL.HISTORY.001",
         "layer": "gold",
