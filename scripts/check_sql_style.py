@@ -11,6 +11,7 @@ from pglast import prettify
 from pglast.parser import parse_sql_json
 
 from scripts.check_bronze_schema import schema_paths
+from scripts.check_p03_sec_rehearsal import FIXTURES as SEC_REHEARSAL_FIXTURES
 from scripts.check_sql import ADAPTER_FIXTURES, CATALOG_EXPORTS, strings, walk
 from scripts.check_treasury_control_candidate import FIXTURES as TREASURY_CONTROL_FIXTURES
 from scripts.check_worker_claim_bridge import PATH as BRIDGE_PATH
@@ -71,6 +72,7 @@ def main():
                 name in procedural
                 or name in fixtures
                 or name in TREASURY_CONTROL_FIXTURES
+                or name in SEC_REHEARSAL_FIXTURES
                 or name == BRIDGE_PATH
             ):
                 continue  # Dedicated procedural formatter gate in check_sql.

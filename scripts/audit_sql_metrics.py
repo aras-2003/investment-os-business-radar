@@ -16,6 +16,8 @@ from scripts.check_bronze_schema import (
     check_schema,
     schema_paths,
 )
+from scripts.check_p03_sec_rehearsal import FIXTURES as SEC_REHEARSAL_FIXTURES
+from scripts.check_p03_sec_rehearsal import validate as validate_sec
 from scripts.check_plpgsql import format_function, inspect_function
 from scripts.check_pure_plpgsql import function_body, options
 from scripts.check_sql import ADAPTER_FIXTURES, CATALOG_EXPORTS, strings, walk
@@ -151,6 +153,7 @@ def main():
         and name not in single_schemas
         and name not in fixtures
         and name not in FIXTURES
+        and name not in SEC_REHEARSAL_FIXTURES
         and name != BRIDGE_PATH
     ]
     try:
@@ -172,6 +175,19 @@ def main():
             measure_procedural((ROOT / name).read_text())
             for name in (set(procedural) | {FINALIZER}) - route_paths - dol_gold_paths
         ]
+        if validate_sec():
+            raise ValueError("Unqualified SEC rehearsal")
+        sec_measurements = []
+        for name in sorted(SEC_REHEARSAL_FIXTURES):
+            raw = (ROOT / name).read_bytes()
+            for item in json.loads(parse_sql_json(raw.decode()))["stmts"]:
+                if "CreateFunctionStmt" not in item["stmt"]:
+                    continue
+                start = item.get("stmt_location", 0)
+                end = start + item["stmt_len"] if item.get("stmt_len") else len(raw)
+                sec_measurements.append(measure_procedural(raw[start:end].decode()))
+        result["sec_rehearsal_procedural_definitions_measured"] = len(sec_measurements)
+        measurements.extend(sec_measurements)
         for name, contract in single_schemas.items():
             sql = (ROOT / name).read_text()
             if check_schema(sql, contract):
