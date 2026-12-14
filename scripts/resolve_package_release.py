@@ -170,6 +170,10 @@ def resolve(repo, commit, package):
         from scripts.shared_tick_v3_release import candidate_digest
 
         return run_id, "", candidate_digest(commit), ""
+    if package == "DOL_HISTORY":
+        from scripts.dol_history_release_inputs import candidate_digest
+
+        return run_id, "", candidate_digest(commit), ""
     if package == "DOL":
         from scripts.dol_activation_release import CANDIDATE_SHA256
 

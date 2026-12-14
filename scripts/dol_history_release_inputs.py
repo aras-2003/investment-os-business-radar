@@ -12,6 +12,7 @@ from scripts.dol_history_release import (
     validate_manifest,
 )
 from scripts.dol_history_replay import CAPTURES, decode_original
+from scripts.dol_history_variant import VARIANT, validate_variant
 from scripts.release_evidence import SHA, digest, read_commit_file
 
 PREFIX = "releases/evidence/dol/history/"
@@ -19,6 +20,8 @@ BASE = "business-radar/bronze/shared/capture_schema_v5.sql"
 SILVER = "business-radar/silver/dol/history_schema_v1.sql"
 MANIFEST = PREFIX + "replay-input-manifest-v1.json"
 SOURCES = (
+    VARIANT,
+    "scripts/dol_history_variant.py",
     BASE,
     SILVER,
     "scripts/dol_history_candidate.py",
@@ -62,6 +65,7 @@ def verify(repo, commit, run_id):
     from scripts.release_evidence import verify_main
 
     verify_main(repo, commit, run_id)
+    validate_variant(commit)
     return candidate_digest(commit)
 
 
