@@ -4728,6 +4728,62 @@
         "transaction_boundary": "No side effects; caller owns transaction and settlement.",
         "test_profile": "bounded_sec_index_projection_v1"
       }
+    },
+    {
+      "id": "BR-C-ETFIQ-RESERVE-01",
+      "process_id": "C.ETFIQ.RESERVE.001",
+      "version": "1.0.0",
+      "path": "business-radar/control-plane/orchestration/reserve_etfiq_dispatch_v1.sql",
+      "sha256": "04d69da72c2255d5a71ef704848305da2af230cb13eff886515af0e3345306c5",
+      "depends_on": [
+        "BR-C-SHARED-14",
+        "BR-C-ETFIQ-GUARD-01"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; later reviewed corrective migration through protected main.",
+      "test": "tests/fixtures/p02_reservation_parity.sql",
+      "contract": {
+        "id": "C.ETFIQ.RESERVE.001",
+        "layer": "control-plane",
+        "type": "DISPATCH",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_control_reserve_etfiq_dispatch_v1",
+        "source": "business-radar/control-plane/orchestration/reserve_etfiq_dispatch_v1.sql",
+        "depends_on": [
+          "C.SHARED.EXECUTION.001",
+          "C.ETFIQ.GUARD.001"
+        ],
+        "side_effects": [
+          "reserve_execution"
+        ],
+        "resource_budget": {
+          "max_formatted_loc": 150,
+          "relation_reads": 16,
+          "writes": 4,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/p02_reservation_parity.sql",
+        "test_sha256": "5a84fbba07d1cf17bad2502755672d917f434d601058caef8427fe13a3835665",
+        "dependency_fixture": "tests/fixtures/p02_reservation_dependencies.sql",
+        "dependency_fixture_sha256": "5d521c73a487076bff4d70e9ce5a9c96acfdcdd5ff04a224dcee70ba715ed4b2",
+        "version": "1.0.0",
+        "purpose": "Reserve the exact authorized ETFIQ DUE dispatch page executions before finalization.",
+        "algorithm": "Lock dispatch, check current queue and authority, validate four exact page URLs and request IDs, bind original occurrence set, reserve execution rows with ten-minute expiration, preserve SMOKE.",
+        "input_contract": {
+          "dispatch": "One existing worker DUE insertion with one to four HTTP request identities and bounded original due IDs."
+        },
+        "output_contract": {
+          "type": "trigger",
+          "fields": "Original due IDs and one to four reserved execution rows or exception."
+        },
+        "scope": "Private ETFIQ-only TEST qualification. Trigger installation is activation-only; no acquisition, new grant or Gold change.",
+        "trigger": "Before insert on ETFIQ fetch log, only as part of protected activation.",
+        "lineage": "Exact dispatch key, slot, request ID, process and original occurrence scope.",
+        "idempotency": "Daily cap and shared request uniqueness reject repeat or conflicting reservations.",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Caller owns atomic dispatch/log insert; trigger reservations roll back on rejection.",
+        "test_profile": "bounded_etfiq_reservation_v1"
+      }
     }
   ]
 }
