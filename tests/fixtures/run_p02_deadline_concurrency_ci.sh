@@ -18,11 +18,11 @@ root = pathlib.Path(".")
 fixture = json.loads((root / "tests/fixtures/p02_deadline_concurrency_inputs.json").read_text())
 assert fixture["candidate_ref"] == "756373b824429e9213d33fc261c820813913be5a"
 assert fixture["synthetic_fixture_ref"] == "8d9c581e381941c21bf11ca7f556c3be35fb4346"
-manifest = (root / "architecture/P02-ETFIQ-DEADLINE-PATCH-DRAFT.json").read_bytes()
+manifest = (root / "architecture/P02-ETFIQ-DEADLINE-PATCH-REV2-DRAFT.json").read_bytes()
 def blob(raw):
     return hashlib.sha1(f"blob {len(raw)}\0".encode() + raw).hexdigest()
 
-assert blob(manifest) == "6d37aaa3f40b552b5b9254cb5effc9109a7ec59f"
+assert blob(manifest) == "3133f0ccbcdf0ecd3e9ef88f08f5a7cb948806ff"
 patch = json.loads(manifest)
 ledger = json.loads((root / "architecture/migrations.json").read_text())["migrations"]
 sources = {}
