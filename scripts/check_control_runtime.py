@@ -28,7 +28,7 @@ PROFILES = {
             "network_calls": 0,
         },
         "test": "tests/fixtures/p02_trusted_capture_parity.sql",
-        "test_sha256": "36ff0f158279f5d8fc8d61f93311120e0d88c9abea8de3d7e4c84caa9c371b42",
+        "test_sha256": "e0044f63dae6403abe0d7a5b8c5273a2ef7e54a576fb334ad375d7c0b13963d9",
         "dependency_fixture": "tests/fixtures/p02_prepare_response_dependencies.sql",
         "dependency_fixture_sha256": "960e35a5b2501d917cc001300e341cbcd36d95f72281d3513799e3fa959ff16f",
         "sha256": "b7dfbbbe5a20b3b0ac444dc480d85c916be07ec37a1f091ca186c524f2579d6b",
