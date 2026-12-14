@@ -1,10 +1,12 @@
 {
-  "status": "DRAFT_BRONZE_DECODER_RECONCILED_NOT_ROUTED_NOT_RETESTED",
-  "source_snapshot": "5ca57f20930dd51d07bf3c9a7f77f31c80f406f0",
+  "status": "DRAFT_CANONICAL_G3_BASELINE_RECONCILED_NOT_ROUTED_NOT_RETESTED",
+  "source_snapshot": "f1ee8fb8c610c5e2454865285c455713b5192cc8",
   "latest_observed_main": "3c5a5ea67690a7ba8eba9665bb7ffc028adefcb3",
   "latest_observed_main_ci": {
     "run_id": 49420195423,
-    "status": "IN_PROGRESS_AT_CHECK"
+    "status": "SUCCESS",
+    "passed": 8,
+    "total": 8
   },
   "p01_ci": {
     "run_id": 49182314421,
@@ -76,7 +78,7 @@
       "purpose": "canonical pure byte decoding",
       "proposed_class": "domain",
       "effect": "zero relation reads/writes/network; canonical Bronze decoder",
-      "status": "ADMITTED_TEST_ONLY_MAIN_CI_PENDING",
+      "status": "ADMITTED_TEST_ONLY_EXACT_MAIN_CI_PASS",
       "process_id": "B.EODHD.DECODE.001",
       "migration_id": "BR-B-EODHD-DECODE-01"
     },
@@ -129,31 +131,80 @@
     {
       "path": "business-radar/bronze/shared/capture_schema_v7.sql",
       "git_blob": "c3067c6d75492d3076e61a808e2fa7f8faba7486",
-      "sha256": "49395e90294d2b9584262c589e1ad926ccba62b85bdb2d083474a3d74388e8c5"
+      "sha256": "49395e90294d2b9584262c589e1ad926ccba62b85bdb2d083474a3d74388e8c5",
+      "migration_id": "BR-B-SHARED-07",
+      "depends_on": [
+        "BR-B-SHARED-06"
+      ],
+      "status": "TEST_ONLY"
     },
     {
       "path": "business-radar/control-plane/audit/execution_schema_v4.sql",
-      "git_blob": "2cb5b9bc782aadafacaee6bdad5005969e92b8a8"
+      "git_blob": "2cb5b9bc782aadafacaee6bdad5005969e92b8a8",
+      "sha256": "0834d04e7e4595a812fe13d4d151b6f39b4f26c90d6b9f685309915389c3ef2a",
+      "migration_id": "BR-C-SHARED-14",
+      "depends_on": [
+        "BR-C-SHARED-11"
+      ],
+      "status": "TEST_ONLY"
     },
     {
       "path": "business-radar/control-plane/audit/retrieval_event_schema_v1.sql",
-      "git_blob": "f46f48e63cc0b78888c0ff7944d2987d4b8e74f5"
+      "git_blob": "f46f48e63cc0b78888c0ff7944d2987d4b8e74f5",
+      "sha256": "2d42e626b04a5096de8106f5e9546a43ff608de193bf460aba54ad71fa9ba73d",
+      "migration_id": "BR-C-RETRIEVAL-01",
+      "depends_on": [
+        "BR-B-SHARED-06",
+        "BR-C-SHARED-11"
+      ],
+      "status": "TEST_ONLY"
     },
     {
       "path": "business-radar/control-plane/audit/etfiq_terminal_guard_v1.sql",
-      "git_blob": "0fc27ad09b9b30aaee4f8ab5136f5e8791076ce0"
+      "git_blob": "0fc27ad09b9b30aaee4f8ab5136f5e8791076ce0",
+      "sha256": "59399e47ce0d76f20b7fa8d078378731bff9a5966b9a80d5d37145135a739257",
+      "migration_id": "BR-C-ETFIQ-GUARD-01",
+      "depends_on": [
+        "BR-C-SHARED-14",
+        "BR-C-RETRIEVAL-01",
+        "BR-B-SHARED-07"
+      ],
+      "status": "TEST_ONLY"
     },
     {
       "path": "business-radar/control-plane/orchestration/claim_execution_v1.sql",
-      "git_blob": "9b99104a592d728a31049e5b212d13b23f13a5f0"
+      "git_blob": "9b99104a592d728a31049e5b212d13b23f13a5f0",
+      "sha256": "b597c95f622758fffa434bfe927f1176fb40f52b637e9e0a1713100a071be351",
+      "migration_id": "BR-C-SHARED-03",
+      "depends_on": [
+        "BR-C-SHARED-02"
+      ],
+      "status": "TEST_ONLY"
+    },
+    {
+      "path": "business-radar/bronze/shared/capture_schema_v8.sql",
+      "git_blob": "e0c6ec02183becac02424dd7fa34b33ee9e6d85f",
+      "sha256": "88f12068ebb67f2c6eec1f04494e2fa1a1e7f2e631ea6e5ba36549e4bc575d84",
+      "migration_id": "BR-B-SHARED-08",
+      "depends_on": [
+        "BR-B-SHARED-07"
+      ],
+      "status": "TEST_ONLY"
+    },
+    {
+      "path": "business-radar/control-plane/audit/eodhd_terminal_guard_v1.sql",
+      "git_blob": "4014450ba424d662c25495f1bec10c743bfb14b1",
+      "sha256": "55798bef2c313597652954797c35b109c11d4eea1320a98642d5af51e8ba35c1",
+      "migration_id": "BR-C-EODHD-GUARD-01",
+      "depends_on": [
+        "BR-C-SHARED-14",
+        "BR-C-RETRIEVAL-01",
+        "BR-B-SHARED-08"
+      ],
+      "status": "TEST_ONLY"
     }
   ],
   "acceptance_inputs": [
-    {
-      "path": "tests/fixtures/eodhd_candidate_capture_scope_v7.sql",
-      "git_blob": "4cdf62f49d54a4fb30904d8d61ddcb1a790f659d",
-      "sha256": "efbdc038c8ea1a2e88b9f044b480df96a69f8180e2f20eab36e27fe152263071"
-    },
     {
       "path": "tests/fixtures/eodhd_trusted_finalizer_dependencies.sql",
       "git_blob": "fa6321009f9b4cf10876f4a84d11e809de75fcb5"
@@ -259,6 +310,11 @@
     {
       "path": "tests/fixtures/eodhd_publish_event_parity.sql",
       "git_blob": "880c6823827aa887d9d42a17566c1707872ad53f"
+    },
+    {
+      "path": "tests/fixtures/eodhd_candidate_capture_scope_v7.sql",
+      "git_blob": "4cdf62f49d54a4fb30904d8d61ddcb1a790f659d",
+      "status": "HISTORICAL_ONLY_SUPERSEDED_BY_BR_B_SHARED_08"
     }
   ],
   "superseded_contract_drafts": [
@@ -292,13 +348,12 @@
     "live_transport": "NOT_EXECUTED"
   },
   "qualification_open": [
-    "P07 exact cumulative EODHD capture scope and source-specific terminal guard; v7 alone does not permit EODHD.",
     "P07 exact eight process/listing IDs, raw-retention authority per series, private worker claim entrypoint and trusted receipt binding.",
     "P07 classify and qualify exact artifacts with explicit clock contracts and formatted LOC; finalizer and verifier proposed domain, not approved exception.",
     "Exclude superseded generic linker and its old fixtures from release closure; coordinate archival/removal separately, do not register obsolete source.",
     "Full overlap and Deno tests; actual protected fresh transport; CI 8/8; exact main and separate owner-approved protected CD.",
     "P07 must review immutable process/slot/request binding for a derived event URL distinct from original content URL, and rerun full G3 regression on revised bytes.",
-    "Exact-main CI for decoder admission, reconcile branch with cumulative capture v8 and terminal guard, rerun changed G3 source and all fixtures; no prior evidence promoted."
+    "Canonical shared v8 + terminal guard + Bronze decoder admitted and exact-main CI PASS; actual integrated G3 execution on this baseline remains OPEN."
   ],
   "no_change": [
     "No application code, shared registry, migration ledger, policy, scheduler, grants, TEST or PROD changes in this reconciliation.",
@@ -384,9 +439,9 @@
     },
     "previous_source_ref": "c4490e0f5f53de628c4beb930d9ff45b513e5ad4",
     "requires": [
-      "P01-owned immutable EODHD execution/terminal guard admission (#170/#172), exact main and integrated regression",
       "Full isolated G3 and cross-window SQL runtime regression",
-      "Full concurrency, Deno, CI and protected acceptance"
+      "Full concurrency, Deno, CI and protected acceptance",
+      "Use exact admitted BR-B-SHARED-08 and BR-C-EODHD-GUARD-01, not the superseded candidate capture scope."
     ],
     "notes": "Synthetic historical reservation inserted unclaimed then separate claim update; tests finalization and publication only, not real claim or transport. Run only on fresh disposable local fixture DB. No shared DDL, rights, schema, production or scheduler change."
   },
@@ -395,7 +450,7 @@
     "canonical_main": "3c5a5ea67690a7ba8eba9665bb7ffc028adefcb3",
     "qualification_pr": 180,
     "admission_pr": 181,
-    "status": "STATIC_REFERENCE_RECONCILIATION_ONLY",
+    "status": "EXACT_MAIN_DECODER_CI_PASS_G3_NOT_EXECUTED",
     "old_decoder_removed": true,
     "source_identical_except_function_name": true,
     "changed_runtime_callers": 2,
@@ -403,5 +458,17 @@
     "canonical_fixture_reused": true,
     "additional_legacy_fixture_preserved": true,
     "full_runtime": "NOT_EXECUTED"
+  },
+  "canonical_baseline_reconciliation": {
+    "main": "3c5a5ea67690a7ba8eba9665bb7ffc028adefcb3",
+    "merged_draft_head": "f1ee8fb8c610c5e2454865285c455713b5192cc8",
+    "main_files_preserved": 745,
+    "p01_only_files": 70,
+    "identical_overlapping_files": 2,
+    "scope_predicate_matches_historical_fixture_excluding_comments": true,
+    "main_ci": 49420195423,
+    "full_g3_runtime": "NOT_EXECUTED",
+    "guard_scope": "TEST_ONLY",
+    "legacy_dependency_installation": "PRIVATE_REVIEW_REQUIRED"
   }
 }
