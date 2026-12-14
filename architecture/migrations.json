@@ -4837,7 +4837,7 @@
       "process_id": "C.ETFIQ.CAPTURE.001",
       "version": "1.0.0",
       "path": "business-radar/control-plane/orchestration/capture_etfiq_reserved_v1.sql",
-      "sha256": "00b91a30e8b2e2e53e450dcdd5f7fb6dc2a33ca7e1cf1e8a0a5755e9637275e2",
+      "sha256": "b7dfbbbe5a20b3b0ac444dc480d85c916be07ec37a1f091ca186c524f2579d6b",
       "depends_on": [
         "BR-C-SHARED-14",
         "BR-C-RETRIEVAL-01",
