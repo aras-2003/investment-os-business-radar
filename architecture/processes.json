@@ -351,36 +351,36 @@
       "id": "B.SHARED.CAPTURE.001",
       "layer": "bronze",
       "type": "SCHEMA",
-      "class": "atomic",
-      "purpose": "Extend the shared Bronze capture table to BLS current and both NBP daily sources, preserving all five existing profiles.",
-      "algorithm": "Replace only capture_source_scope atomically with the exact union of v4, BLS_EMP_CURRENT_V1 and NBP daily API/HTML predicates; retain exact endpoint, media, version, byte bounds, RLS, ACL and deduplication.",
-      "version": "5.0.0",
+      "class": "domain",
+      "purpose": "Preserve all admitted Bronze storage profiles and allow only two exact immutable DOL research PDFs.",
+      "algorithm": "Replace only capture_source_scope with the exact union of v6 and two URL/length/SHA256 triples under history-only PDF profile; preserve magic, media, parser, RLS, ACL and deduplication.",
+      "version": "7.0.0",
       "depends_on": [],
-      "source": "business-radar/bronze/shared/capture_schema_v5.sql",
+      "source": "business-radar/bronze/shared/capture_schema_v7.sql",
       "implementation": "investment_os_internal.br_bronze_capture_v1",
       "input_contract": {
-        "schema": "Exact v4 shared capture catalog and managed roles."
+        "schema": "Exact v6 shared capture catalog and managed roles."
       },
       "output_contract": {
-        "relation": "Same private table with eight bounded profiles; BLS current JSON 100–200000 bytes; dated NBP API JSON 1–65536 bytes and fixed HTML 1–524288 bytes."
+        "relation": "Same private table with ten bounded storage profiles; two immutable dated historical DOL PDFs only."
       },
-      "scope": "Schema only, no source authorization, request, worker grant, canonical write or scheduler change.",
+      "scope": "TEST-only cumulative schema; no dispatch, provider rights, worker grants, raw ETFIQ HTML, EODHD retention, canonical publication or scheduler.",
       "trigger": "Reviewed TEST migration only; production requires separate protected in-place upgrade.",
       "side_effects": [
         "extend_capture_scope"
       ],
-      "lineage": "Response bytes and generated SHA-256; source profile and URL, retrieval time, server-recorded time and first parser version.",
-      "idempotency": "Versioned successor to exact v4; apply under catalog drift and exclusive lock guards.",
+      "lineage": "Generated body SHA256 and exact URL/length/hash identity; retains actual retrieval and recorded time.",
+      "idempotency": "Versioned successor to exact v6; apply once after target catalog verification.",
       "resource_budget": {
-        "max_formatted_loc": 100,
+        "max_formatted_loc": 102,
         "relation_reads": 0,
         "writes": 0,
         "network_calls": 0
       },
-      "test": "tests/fixtures/bronze_capture_current_scope_parity.sql",
+      "test": "tests/fixtures/bronze_capture_dol_history_scope_parity.sql",
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "Atomic constraint replacement, tested rollback; no runtime grants; preserve existing captures.",
-      "test_profile": "bronze_capture_schema_scope_v5"
+      "test_profile": "bronze_capture_schema_scope_v7"
     },
     {
       "id": "C.SHARED.PLAN.001",
@@ -433,35 +433,35 @@
       "layer": "control-plane",
       "type": "SCHEMA",
       "class": "atomic",
-      "purpose": "Add bounded BLS single-response execution with a fixed three-occurrence scope.",
-      "algorithm": "Preserve Edge claim and NBP pair transport; add BLS-only DIRECT_SINGLE, sorted three occurrence IDs, expected period and reference, guarded immutable scope and existing cross-request exclusion.",
-      "version": "3.0.0",
+      "purpose": "Extend existing execution ledger with four bounded ETFIQ page process identities.",
+      "algorithm": "Preserve v3 transports and global request uniqueness; add direct page scope columns and exact transport and terminal constraints; separate immutable guard is mandatory.",
+      "version": "4.0.0",
       "depends_on": [],
-      "source": "business-radar/control-plane/audit/execution_schema_v3.sql",
+      "source": "business-radar/control-plane/audit/execution_schema_v4.sql",
       "implementation": "investment_os_internal.br_control_execution_v1",
       "input_contract": {
-        "schema": "Exact existing execution schema v2, no pending executions at deployment."
+        "schema": "Exact v3 shared execution ledger."
       },
       "output_contract": {
-        "relation": "Same execution ledger, nullable scope for preexisting transports, explicit immutable BLS three-occurrence scope."
+        "relation": "Same private execution relation, four ETFIQ process identities, bounded page scope."
       },
-      "scope": "Non-activating additive schema, no request, route, schedule, grant or publication.",
-      "trigger": "Reviewed TEST migration only.",
+      "scope": "TEST only; no dispatch, provider authority, grants or activation.",
+      "trigger": "Reviewed TEST-only DDL together with ETFIQ terminal guard.",
       "side_effects": [
         "extend_execution_scope"
       ],
-      "lineage": "Request ID, release date and period, three occurrence IDs and release reference remain bound to execution.",
-      "idempotency": "Versioned successor to v2, execute once; terminal update cannot alter scope.",
+      "lineage": "Request identity, slot, immutable dispatch key and occurrence scope; event remains separate.",
+      "idempotency": "Versioned successor to exact v3, apply once after target catalog verification.",
       "resource_budget": {
         "max_formatted_loc": 100,
         "relation_reads": 0,
         "writes": 0,
         "network_calls": 0
       },
-      "test": "tests/fixtures/control_execution_bls_scope_parity.sql",
+      "test": "tests/fixtures/etfiq_execution_schema_v4_parity.sql",
       "status": "PILOT_NOT_CONNECTED",
-      "transaction_boundary": "Atomic DDL replacement and existing row validation; no role or scheduler changes.",
-      "test_profile": "control_execution_schema_v3"
+      "transaction_boundary": "Schema and guard must be qualified together; atomic migration; no active route.",
+      "test_profile": "control_execution_schema_v4"
     },
     {
       "id": "C.SHARED.CLAIM.001",
@@ -594,17 +594,18 @@
       "layer": "control-plane",
       "type": "FINALIZE",
       "class": "orchestration",
-      "purpose": "Finalize one trusted execution and atomically link the persisted Bronze capture.",
-      "algorithm": "Lock execution; verify current route authority and exact bound response with committed claim; bound pg_net transport transaction timestamp by request and expiry; independently require acquisition after claim and before expiry, validate identity, size and digest; atomically append Bronze and terminal state.",
-      "version": "2.0.0",
+      "purpose": "Finalize one trusted Treasury response and append one execution-specific retrieval event before terminal success.",
+      "algorithm": "Retain v2 authority, claim, exact bound response and original-byte validation; require EDGE_CLAIM receipt transport; deduplicate capture, append distinct retrieval event and terminal update atomically.",
+      "version": "3.0.0",
       "depends_on": [
         "C.SHARED.EXECUTION.001",
         "C.SHARED.CLAIM.001",
         "C.SHARED.DISPATCH.001",
-        "B.TREASURY.CAPTURE.001"
+        "B.TREASURY.CAPTURE.001",
+        "C.SHARED.RETRIEVAL.001"
       ],
-      "source": "business-radar/control-plane/orchestration/finalize_execution_v2.sql",
-      "implementation": "investment_os_internal.br_control_finalize_execution_v2",
+      "source": "business-radar/control-plane/orchestration/finalize_execution_v3.sql",
+      "implementation": "investment_os_internal.br_control_finalize_execution_v3",
       "input_contract": {
         "execution_id": "UUID from durable execution ledger; no caller supplied response"
       },
@@ -612,24 +613,25 @@
         "type": "jsonb",
         "meaning": "Pending, terminal status with result reference or bounded reason, or unknown identity"
       },
-      "scope": "Treasury first admitted route only; invoker, no network, grants or canonical publication.",
+      "scope": "Treasury only, existing private EDGE_CLAIM receipt; no new transport, rights, scheduler, grants or canonical publication.",
       "trigger": "Future trusted Control Plane tick.",
       "side_effects": [
         "append_bronze_capture",
+        "append_retrieval_event",
         "finalize_execution"
       ],
-      "lineage": "Bound request, committed claim, transport transaction start timestamp, source acquisition timestamp, exact response and verified Bronze content digest; terminal result reference.",
-      "idempotency": "Terminal replay returns stored status; capture deduplicates content; lock serializes finalization.",
+      "lineage": "Execution ID, request ID, verified original HTTP bytes digest, exact capture identity, retrieval and event recording timestamps; no invented historical events.",
+      "idempotency": "Execution lock serializes terminal update; exact terminal replay does not append; distinct successful executions of identical content each append an event.",
       "resource_budget": {
         "max_formatted_loc": 150,
         "relation_reads": 4,
-        "writes": 2,
+        "writes": 3,
         "network_calls": 0
       },
-      "test": "tests/fixtures/control_finalize_pgnet_clock_parity.sql",
+      "test": "tests/fixtures/treasury_retrieval_event_parity.sql",
       "status": "PILOT_NOT_CONNECTED",
-      "transaction_boundary": "Execution lock, Bronze append and terminal update are atomic; rollback on unexpected database errors.",
-      "test_profile": "bounded_control_finalize_v2"
+      "transaction_boundary": "Capture, event append and terminal success share transaction; unexpected event conflict aborts transaction.",
+      "test_profile": "bounded_control_finalize_v3"
     },
     {
       "id": "C.SHARED.TICK.001",
@@ -1516,6 +1518,584 @@
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "Caller transaction; no new scheduler; unknown state aborts.",
       "test_profile": "bounded_bls_finish_v1"
+    },
+    {
+      "id": "S.TREASURY.FACTS.001",
+      "layer": "silver",
+      "type": "TRANSFORM",
+      "class": "domain",
+      "implementation": "investment_os_internal.br_silver_treasury_facts_v1",
+      "source": "business-radar/silver/treasury/facts_v1.sql",
+      "depends_on": [
+        "B.TREASURY.PARSE.001",
+        "B.SHARED.CAPTURE.001"
+      ],
+      "side_effects": [],
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 1,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/treasury_silver_evidence_parity.sql",
+      "purpose": "Read four normalized nominal series from one explicit immutable Bronze capture.",
+      "algorithm": "Require exact source metadata, cutoff for stored capture, valid body hash; reuse parser; emit four typed facts per source date with explicit unknown publication time and no execution authority.",
+      "version": "1.0.0",
+      "input_contract": {
+        "capture_id": "Exact Treasury Bronze capture UUID",
+        "as_of": "Explicit finite timestamptz; stored capture available by cutoff."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "facts": "Four typed nominal yield facts per source day, capture ID and hash, availability, explicit null published_at and noncanonical flags."
+      },
+      "scope": "Noncanonical private read-only Treasury evidence; no publication, source ownership change, PIT certification or network.",
+      "trigger": "Explicit private read-only call after separate protected admission; no scheduler.",
+      "lineage": "Bronze capture ID, body SHA256, source series, recorded/retrieved/available times; unknown publication remains null.",
+      "idempotency": "Same exact capture and eligible as-of return same evidence; no writes.",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Read only; no source mutation. Install and rehearse in isolated transaction; rollback on failure.",
+      "test_profile": "bounded_treasury_silver_facts_v1"
+    },
+    {
+      "id": "S.TREASURY.SPREADS.001",
+      "layer": "silver",
+      "type": "TRANSFORM",
+      "class": "domain",
+      "implementation": "investment_os_internal.br_silver_treasury_spreads_v1",
+      "source": "business-radar/silver/treasury/spreads_v1.sql",
+      "depends_on": [
+        "S.TREASURY.FACTS.001"
+      ],
+      "side_effects": [],
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 1,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/treasury_silver_evidence_parity.sql",
+      "purpose": "Compute two elementary same-snapshot Treasury yield spreads.",
+      "algorithm": "Group qualified evidence by observation date; subtract 3M and 2Y from 10Y, retain null legs as UNKNOWN; preserve same capture lineage and explicit noncanonical scope.",
+      "version": "1.0.0",
+      "input_contract": {
+        "capture_id": "Exact Treasury Bronze capture UUID",
+        "as_of": "Explicit finite timestamptz; stored capture available by cutoff."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "facts": "Two spreads per source day, percentage_points, same capture lineage, no certified PIT or canonical ingest."
+      },
+      "scope": "Private shadow arithmetic only; no canonical spread, score, publication or network.",
+      "trigger": "Explicit private read-only call after separate protected admission; no scheduler.",
+      "lineage": "Bronze capture ID, body SHA256, source series, recorded/retrieved/available times; unknown publication remains null.",
+      "idempotency": "Same exact capture and eligible as-of return same evidence; no writes.",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Read only; no source mutation. Install and rehearse in isolated transaction; rollback on failure.",
+      "test_profile": "bounded_treasury_silver_spreads_v1"
+    },
+    {
+      "id": "C.TREASURY.SILVER.001",
+      "layer": "control-plane",
+      "type": "VALIDATE",
+      "class": "orchestration",
+      "implementation": "investment_os_internal.br_control_read_treasury_silver_v1",
+      "source": "business-radar/control-plane/orchestration/read_treasury_silver_v1.sql",
+      "depends_on": [
+        "C.SHARED.EXECUTION.001",
+        "S.TREASURY.FACTS.001",
+        "S.TREASURY.SPREADS.001"
+      ],
+      "side_effects": [],
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 3,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/treasury_silver_evidence_parity.sql",
+      "purpose": "Bind one successful Treasury execution to the private Silver facts and spreads.",
+      "algorithm": "Require successful exact Edge-claim terminal execution within cutoff, resolve capture identity and verify storage predates completion, call both registered Silver units and attach immutable execution lineage.",
+      "version": "1.0.0",
+      "input_contract": {
+        "execution_id": "Exact successful Treasury execution UUID",
+        "as_of": "Explicit finite timestamptz; terminal and capture evidence available by cutoff."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "facts": "Execution-bound normalized facts and same-date spreads with capture, source, execution and availability lineage; no certified PIT or canonical ingest."
+      },
+      "scope": "Private evidence binding only; no scheduler, dispatch, publication, source ownership change or writes.",
+      "trigger": "Explicit private read-only call after separate protected admission; no scheduler.",
+      "lineage": "Execution ID, Bronze capture ID, SHA256, source series and stored completion/capture timestamps.",
+      "idempotency": "Same exact execution and eligible cutoff return same bound evidence; no writes.",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Read only; no source mutation. Install and rehearse in isolated transaction; rollback on failure.",
+      "test_profile": "bounded_treasury_silver_binding_v1"
+    },
+    {
+      "id": "S.TREASURY.H15.001",
+      "layer": "silver",
+      "type": "VALIDATE",
+      "class": "domain",
+      "implementation": "investment_os_internal.br_silver_treasury_h15_reconcile_v1",
+      "source": "business-radar/silver/treasury/h15_reconcile_v1.sql",
+      "depends_on": [
+        "S.TREASURY.FACTS.001"
+      ],
+      "side_effects": [],
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 3,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/treasury_h15_reconcile_parity.sql",
+      "dependency_fixture": "tests/fixtures/treasury_h15_reconcile_dependencies.sql",
+      "dependency_fixture_sha256": "4a7c4d8c5f4b23e5a971f8ab2fc69ea9dfa3d0d4c2bff1f8082dce39f580c9dd",
+      "purpose": "Compare typed Treasury nominal facts with eligible stored H.15 facts, without changing canonical ownership.",
+      "algorithm": "Select exact date, maturity, provider, verified quality and retrieval/publication cutoff; rank by retrieval and revision, preserve conflicting top vintages, validate configured units and owner, return signed basis-point differences and classified coverage.",
+      "version": "1.0.0",
+      "input_contract": {
+        "capture_id": "Exact immutable Treasury Bronze capture UUID",
+        "as_of": "Explicit finite timestamptz; capture storage and H.15 retrieval/known publication must be eligible. Legacy read dependencies public.market_indicators and public.market_observations; current configuration and stored revisions only."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "facts": "One classified comparison per Treasury fact; eligible H.15 observation IDs, percent values, signed basis-point delta only for exact/mismatch, coverage counters and source/cutoff lineage; noncanonical and not PIT-certified."
+      },
+      "scope": "Private on-demand comparison against existing legacy H.15 canonical tables; no new publication, source entitlement, ingestion, scheduler, or PIT certification.",
+      "trigger": "Explicit private read-only invocation after protected admission.",
+      "lineage": "Treasury capture ID/hash and retrieval/availability; H.15 provider, exact indicator and date, eligible latest observation IDs, explicit comparison cutoff. Current legacy configuration is not versioned.",
+      "idempotency": "Same capture, cutoff and unchanged eligible stored H.15 revisions/configuration yield identical output; no writes.",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Read only; exact synthetic dependency fixture isolated in rollback; no production DDL before protected admission.",
+      "test_profile": "bounded_treasury_h15_reconcile_v1"
+    },
+    {
+      "version": "1.0.0",
+      "depends_on": [],
+      "side_effects": [],
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "No writes. Caller owns transaction, scope authorization, capture binding and replay identity.",
+      "test_profile": "pure_jsonb_batch_v1",
+      "id": "B.ETFIQ.EVIDENCE.001",
+      "layer": "bronze",
+      "type": "TRANSFORM",
+      "class": "atomic",
+      "purpose": "Construct bounded response identity and SHA-256 evidence for one approved ETFIQ page without retaining licensed underlying data.",
+      "algorithm": "Require approved exact URL, positive request ID, HTTP 200, finite ordered dispatch/retrieval timestamps and nonempty decoded body. Hash exact decoded UTF8 text; return typed UTC timestamps and digest, not body. Reject otherwise. Require at most 3 million characters and 12 million UTF8 bytes.",
+      "source": "business-radar/bronze/etfiq/response_evidence_v1.sql",
+      "implementation": "investment_os_internal.br_bronze_etfiq_response_evidence_v1",
+      "input_contract": {
+        "url": "One of four approved canonical automated page URLs.",
+        "request_id": "Positive actual transport request ID.",
+        "http_status": "200 only; other statuses rejected.",
+        "times": "Explicit finite ordered timestamptz dispatch and retrieval.",
+        "content": "Nonempty decoded HTTP response text from trusted transport, transient only; at most 3 million characters and 12 million bytes."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "source_url, request_id, http_status, dispatched_at_utc, retrieved_at_utc, decoded_utf8_sha256, hash_basis, body_retained=false"
+      },
+      "scope": "One successful response; no HTTP calls, capture writes or grant changes.",
+      "trigger": "Future trusted shared finalizer before response expiry; pilot not wired.",
+      "lineage": "Hash of decoded response text, not wire bytes or a source signature. P07 must bind real request/receipt and approved capture envelope in the same transaction.",
+      "idempotency": "Pure deterministic output for identical input.",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/etfiq_response_evidence.sql",
+      "dependency_calls": {}
+    },
+    {
+      "version": "1.0.0",
+      "depends_on": [],
+      "side_effects": [],
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "No writes. Caller owns transaction, scope authorization, capture binding and replay identity.",
+      "test_profile": "pure_jsonb_batch_v1",
+      "id": "S.ETFIQ.PROJECT.001",
+      "layer": "silver",
+      "type": "TRANSFORM",
+      "class": "domain",
+      "purpose": "Project authorized ETFIQ computed input to the existing DR04/05 observation contract.",
+      "algorithm": "Validate 1..61 unique approved automated codes, exact source URLs, dates within legacy bound, release reference, return bounds, sector counts, window bounds and independent flow vintage and metadata; map to canonical code/series/basis and deterministic code ordering. Explicit missing flow percentage remains missing; publication timestamp unknown. Reject invalid batch. Reject relative date strings and nonfinite explicit observed date.",
+      "source": "business-radar/silver/etfiq/project_v1.sql",
+      "implementation": "investment_os_internal.br_silver_etfiq_project_v1",
+      "input_contract": {
+        "rows": "Array of source-computed parser rows, 1..61 unique codes. No raw HTML, prices, holdings, share counts or dollar flows.",
+        "observed_on": "Explicit actual retrieval date, America/New_York as in parity rehearsal."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "Sorted array of canonical observation candidates, including explicit missing status and metadata; no stored observation IDs."
+      },
+      "scope": "61 automated DR04/05 profiles; 2 manual UCITS profiles and manual SPY fallback excluded.",
+      "trigger": "Future trusted capture finalizer only; pilot not wired.",
+      "lineage": "Source URL and source series, explicit vintage and attribution retained. Caller must bind each candidate to its actual durable authorized capture, retrieval timestamp and due occurrence; no fabricated capture.",
+      "idempotency": "Pure deterministic projection, rejects duplicate profile within batch; durable replay uniqueness remains a writer responsibility.",
+      "resource_budget": {
+        "max_formatted_loc": 200,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/etfiq_projection_parity.sql",
+      "dependency_calls": {}
+    },
+    {
+      "id": "B.ETFIQ.COMPUTED.002",
+      "layer": "bronze",
+      "type": "TRANSFORM",
+      "class": "domain",
+      "purpose": "Construct a minimal content-addressable capture envelope of licensed computed ETFIQ page fields.",
+      "algorithm": "Require approved canonical page URL and SHA-256 shape, exact per-page code sets and independent family dates, no duplicate codes, explicit field allowlist, computed numeric or explicit absent flow percentage. Permit 33 returns, 22 flows or both on sector page; VOO 3, RSP/IVV 2, SPY 1. Sort by code, hash PostgreSQL JSONB text UTF8 and return only licensed computed rows and distinct response/projection hashes. Limit input projection to 64 KiB. No proof of source authenticity from a caller-supplied digest.",
+      "version": "1.0.0",
+      "depends_on": [],
+      "source": "business-radar/bronze/etfiq/computed_capture_v1.sql",
+      "implementation": "investment_os_internal.br_bronze_etfiq_computed_capture_v1",
+      "input_contract": {
+        "source_url": "One of four previously approved automated canonical page URLs.",
+        "response_sha256": "Lowercase 64-character digest from trusted response evidence; caller must verify actual request binding.",
+        "rows": "Full parser output for one page and each available family, computed fields only, 1..55 unique codes, max 65536 UTF8 bytes of JSONB text."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "Contract, source URL, response SHA-256 and basis, independent projection SHA-256 and basis, sorted licensed computed rows, body_retained=false."
+      },
+      "scope": "One page, one retrieval. No raw HTML, capture persistence, scheduler or grants.",
+      "trigger": "Future trusted finalizer, after transient parsing and before HTTP response expiry.",
+      "side_effects": [],
+      "lineage": "Response digest and projection digest are different. Trusted caller must bind actual request, retrieval timestamp and capture ID, check current authorization and record each request even on content dedupe.",
+      "idempotency": "Identical normalized JSONB and response digest produce identical envelope; order independent. Database identity and durable dedupe are not performed by this function.",
+      "resource_budget": {
+        "max_formatted_loc": 200,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/etfiq_computed_capture.sql",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "No writes; caller owns trusted source authorization, capture insertion, receipt linkage and atomic publication.",
+      "test_profile": "pure_jsonb_batch_v1",
+      "dependency_calls": {}
+    },
+    {
+      "id": "S.ETFIQ.BIND.002",
+      "layer": "silver",
+      "type": "TRANSFORM",
+      "class": "domain",
+      "purpose": "Bind validated computed capture rows to the same eligible exact-vintage occurrence selection as the current ETFIQ worker, preserving capture lineage.",
+      "algorithm": "Require finite ordered retrieval and explicit cutoff, positive request ID, capture identity, reconstruct and compare the entire licensed envelope, reject invalid/duplicate occurrence targets and out-of-scope provider/group/status/expected date. Normalize one page using actual retrieval date; for each observed code prefer exact vintage, otherwise newest eligible target. Emit exact projected facts or explicit stale/missing status, with capture/request and hashes. No publication for stale or missing percentage. Require explicit ISO next-check timestamp including offset and finite value.",
+      "version": "1.0.0",
+      "depends_on": [
+        "B.ETFIQ.COMPUTED.002",
+        "S.ETFIQ.PROJECT.001"
+      ],
+      "source": "business-radar/silver/etfiq/bind_capture_v1.sql",
+      "implementation": "investment_os_internal.br_silver_etfiq_bind_capture_v1",
+      "input_contract": {
+        "capture_id": "Actual durable authorized capture UUID supplied by trusted caller.",
+        "request_id": "Actual bound positive transport request ID; no self-attestation.",
+        "retrieved_at": "Actual response retrieval timestamptz, finite and no later than cutoff.",
+        "as_of": "Explicit selection cutoff; actual eligible due snapshot as of this timestamp.",
+        "envelope": "Exact computed-only envelope produced by registered Bronze process, including response and projection digests.",
+        "targets": "Current approved and dispatched due scope snapshot from trusted queue, max 512 rows / 256 KiB; unique occurrence IDs and code/date, exact one-date expected_dates; no caller-created production authority."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "Sorted per-observed-code binding records: indicator, occurrence, expected and observed dates, EXACT_VINTAGE/STALE_VINTAGE/PERCENT_NOT_PUBLISHED, projection only for exact published value, lineage with actual capture/request, retrieval UTC, source and both hashes."
+      },
+      "scope": "One page and its available computed families; unobserved due codes are left to shared finalizer failure classification. No reads, writes, HTTP or grants. No manual fallback or UCITS.",
+      "trigger": "Future trusted shared finalizer after capture persistence and due-scope admission.",
+      "side_effects": [],
+      "lineage": "The trusted caller must load capture/request/authorization from database, prove envelope and request binding and recheck due eligibility inside transaction. This pure function cannot authenticate supplied IDs or HTTP hashes; historical test uses synthetic capture IDs/hash only.",
+      "idempotency": "Pure deterministic output; same targets and capture independent of target order. Durable writer and concurrency separate.",
+      "resource_budget": {
+        "max_formatted_loc": 200,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/etfiq_bind_capture.sql",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "No writes; caller must lock and recheck current authority, due scope and canonical write/receipt identity.",
+      "test_profile": "pure_jsonb_batch_v1",
+      "dependency_calls": {
+        "B.ETFIQ.COMPUTED.002": "investment_os_internal.br_bronze_etfiq_computed_capture_v1",
+        "S.ETFIQ.PROJECT.001": "investment_os_internal.br_silver_etfiq_project_v1"
+      }
+    },
+    {
+      "id": "C.SHARED.RETRIEVAL.001",
+      "layer": "control-plane",
+      "type": "SCHEMA",
+      "class": "atomic",
+      "purpose": "Record distinct single-response retrieval events separately from deduplicated Bronze content.",
+      "algorithm": "Create private RLS metadata relation with execution primary key, unique positive control request, capture FK, lowercase SHA-256 response digest, explicit hash basis, finite ordered retrieval and recording times. Exact identity correspondence is checked by a trusted separately admitted linker.",
+      "version": "1.0.0",
+      "depends_on": [
+        "B.SHARED.CAPTURE.001",
+        "C.SHARED.EXECUTION.001"
+      ],
+      "source": "business-radar/control-plane/audit/retrieval_event_schema_v1.sql",
+      "implementation": "investment_os_internal.br_bronze_retrieval_event_v1",
+      "input_contract": {
+        "schema": "Exact admitted capture and shared execution schemas."
+      },
+      "output_contract": {
+        "relation": "One metadata row per single-response execution with distinct response and content identities."
+      },
+      "scope": "Private metadata only; no payload, request, provider entitlement, route, new grants, fact publication or scheduler.",
+      "trigger": "Reviewed TEST migration only.",
+      "side_effects": [
+        "create_retrieval_event_table"
+      ],
+      "lineage": "Execution ID and request identity, capture FK, response digest/hash basis, retrieval and recorded time; no source self-attestation.",
+      "idempotency": "Create-only, versioned schema. Trusted linker checks exact replay; table uniqueness rejects duplicate event identities.",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/shared_retrieval_event_schema_parity.sql",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Atomic create with RLS and revocation; no actual runtime or data writes.",
+      "test_profile": "shared_retrieval_event_schema_v1"
+    },
+    {
+      "id": "B.ETFIQ.STORE.003",
+      "layer": "bronze",
+      "type": "CAPTURE",
+      "class": "atomic",
+      "purpose": "Persist a validated derived ETFIQ computed envelope in the shared content-addressed Bronze table.",
+      "algorithm": "Revalidate licensed envelope, remove response hash metadata, enforce canonical content size, hash and insert or match exact capture; reject conflicting bytes, URL, media, version or earlier retrieval.",
+      "version": "1.0.0",
+      "depends_on": [
+        "B.ETFIQ.COMPUTED.002",
+        "B.SHARED.CAPTURE.001"
+      ],
+      "source": "business-radar/bronze/etfiq/store_computed_v1.sql",
+      "implementation": "investment_os_internal.br_bronze_etfiq_store_computed_v1",
+      "input_contract": {
+        "envelope": "Exact computed-only validated page envelope",
+        "retrieved_at": "Explicit finite timestamp from trusted response finalizer."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "Capture ID, body/projection/response digests, event and first capture times, inserted count 0 or 1."
+      },
+      "scope": "Private TEST-only low-level function; no raw HTML, provider request, event authority, canonical publication, scheduler or grants.",
+      "trigger": "Future trusted finalizer only, not connected.",
+      "side_effects": [
+        "append_bronze_capture"
+      ],
+      "lineage": "Capture content SHA256 and separately supplied response SHA256; caller must independently verify actual request, approval, event and timestamps.",
+      "idempotency": "One capture per source profile/content hash; exact replay returns 0 inserts, first timestamp unchanged.",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 2,
+        "writes": 1,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/etfiq_durable_capture_parity.sql",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Atomic append or match inside trusted finalizer transaction; rollback discards new content.",
+      "test_profile": "bounded_etfiq_store_computed_v1"
+    },
+    {
+      "id": "B.ETFIQ.READ.004",
+      "layer": "bronze",
+      "type": "READ",
+      "class": "atomic",
+      "purpose": "Reconstruct the validated computed envelope from an immutable Bronze content identity and explicit event evidence.",
+      "algorithm": "Read exact approved profile and media by capture ID, check finite retrieval/cutoff and recorded time, verify digest, reconstruct canonical envelope and compare exact stored bytes.",
+      "version": "1.0.0",
+      "depends_on": [
+        "B.ETFIQ.COMPUTED.002",
+        "B.SHARED.CAPTURE.001"
+      ],
+      "source": "business-radar/bronze/etfiq/read_computed_v1.sql",
+      "implementation": "investment_os_internal.br_bronze_etfiq_read_computed_v1",
+      "input_contract": {
+        "capture_id": "Actual capture UUID",
+        "event_evidence": "Response SHA256 and explicit event retrieval and as-of timestamps from trusted caller."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "Reconstructed exact licensed computed envelope, response and projection digests."
+      },
+      "scope": "Private TEST-only low-level function; no raw HTML, provider request, event authority, canonical publication, scheduler or grants.",
+      "trigger": "Future trusted finalizer only, not connected.",
+      "side_effects": [],
+      "lineage": "Capture content SHA256 and separately supplied response SHA256; caller must independently verify actual request, approval, event and timestamps.",
+      "idempotency": "Exact stored bytes and explicit event/cutoff yield identical envelope; reject invalid temporal availability.",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 1,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/etfiq_durable_capture_parity.sql",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Read-only, no publication; trusted caller owns event binding.",
+      "test_profile": "bounded_etfiq_read_computed_v1"
+    },
+    {
+      "id": "G.TREASURY.CURVE.001",
+      "layer": "gold",
+      "type": "TRANSFORM",
+      "class": "domain",
+      "implementation": "investment_os_internal.br_gold_treasury_curve_context_v1",
+      "source": "business-radar/gold/decision-radar/dr01/treasury_curve_context_v1.sql",
+      "depends_on": [
+        "S.TREASURY.SPREADS.001",
+        "S.TREASURY.H15.001"
+      ],
+      "side_effects": [],
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 4,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/treasury_gold_context_parity.sql",
+      "purpose": "Consolidate latest-date nominal yield-curve context for DR01 without changing MSS.",
+      "algorithm": "Read existing Silver spreads and H15 classifications for the same capture and explicit cutoff. Retain latest observation date without fallback, UTC calendar-age check, classify each pair independently, preserve leg observation IDs and explicit noncanonical/no-signal flags.",
+      "version": "1.0.0",
+      "input_contract": {
+        "capture_id": "Exact immutable qualified Treasury Bronze capture UUID; caller must select authorized completed execution separately.",
+        "as_of": "Finite explicit timestamp, current retained H15 observations only; no historical PIT certification."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "facts": "Two dated spreads in percentage points, per-spread H15 state and leg lineage, five-UTC-calendar-day diagnostic freshness, source/capture/cutoff and noncanonical flags."
+      },
+      "scope": "DR01 dated context only; no canonical scoring or publication; issue #861 and strict unchanged. Existing 10Y-3M age threshold reused for context; same diagnostic limit adopted for 10Y-2Y, not a new strict rule.",
+      "trigger": "Private on-demand consumer after coordinated admission.",
+      "lineage": "Exact capture SHA256, observation date, acquisition/availability, H15 comparison cutoff and eligible observation IDs; not execution-bound.",
+      "idempotency": "Same capture, cutoff and unchanged retained H15/configuration yield same result.",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Read only; no table writes or provider calls; isolated rollback for qualification.",
+      "test_profile": "bounded_treasury_gold_context_v1"
+    },
+    {
+      "id": "C.TREASURY.REPORT.001",
+      "layer": "control-plane",
+      "type": "VALIDATE",
+      "class": "orchestration",
+      "implementation": "investment_os_internal.br_control_treasury_report_context_v1",
+      "source": "business-radar/control-plane/orchestration/read_treasury_report_context_v1.sql",
+      "depends_on": [
+        "C.SHARED.EXECUTION.001",
+        "G.TREASURY.CURVE.001"
+      ],
+      "side_effects": [],
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 5,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/treasury_report_context_parity.sql",
+      "purpose": "Bind the most recently completed eligible Treasury execution to report-time noncanonical Gold context.",
+      "algorithm": "Require finite report cutoff. Select successful claimed Treasury execution with slot and completion at or before cutoff, ordering by completion then execution ID. Return explicit no-capture gap if absent. Invoke Gold for exact capture and cutoff, verify capture availability <= completion and noncanonical flags; invalid selected evidence raises, never falls back.",
+      "version": "1.0.0",
+      "input_contract": {
+        "as_of": "Explicit finite immutable report timestamp; caller must use report generation cutoff, not current time on delivery."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "facts": "NO_ELIGIBLE_CAPTURE or AVAILABLE_NONCANONICAL; exact execution, slot, completion, report cutoff and nested Gold context; nested quality/freshness flags preserved; no MSS or automatic signal."
+      },
+      "scope": "Private read-only report-generation binding; no archive write or delivery integration yet, no scheduler or strict change.",
+      "trigger": "Explicit consumer invocation during future admitted natural report generation.",
+      "lineage": "Execution ID, slot, completion, report as_of, nested Gold capture ID/hash and H15 leg lineage.",
+      "idempotency": "Same cutoff and unchanged eligible execution ledger and retained Silver data yield same result; no writes.",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Read only; isolate and rollback tests.",
+      "test_profile": "bounded_treasury_report_context_v1"
+    },
+    {
+      "id": "S.DOL.HISTORY.001",
+      "layer": "silver",
+      "type": "SCHEMA",
+      "class": "atomic",
+      "purpose": "Store dated DOL research-only observations with immutable Bronze FK lineage and explicit noncanonical/PIT flags.",
+      "algorithm": "Create private table with capture/date primary key, Saturday/units/value/edition timestamp checks, fixed parser identity, false canonical/PIT flags, RLS and revocation.",
+      "version": "1.0.0",
+      "depends_on": [
+        "B.SHARED.CAPTURE.001"
+      ],
+      "source": "business-radar/silver/dol/history_schema_v1.sql",
+      "implementation": "investment_os_internal.br_dol_history_silver_v1",
+      "input_contract": {
+        "schema": "Admitted Bronze capture table; no trusted writer or source admission in this artifact."
+      },
+      "output_contract": {
+        "relation": "Private create-only research table; one observation per capture/week."
+      },
+      "scope": "Dated edition research only; not full point-in-time certification or canonical claims; source scope verified separately by trusted replay.",
+      "trigger": "Reviewed TEST-only migration.",
+      "side_effects": [
+        "create_dol_history_research_table"
+      ],
+      "lineage": "Capture FK, release date, official edition timestamp and exact parser revision.",
+      "idempotency": "Create-only schema; existing table requires separate reconciliation; unique capture/date.",
+      "transaction_boundary": "Atomic DDL with RLS and revocation; no data write, deployment or scheduler.",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/dol_history_research_schema_parity.sql",
+      "status": "PILOT_NOT_CONNECTED",
+      "test_profile": "dol_history_silver_schema_v1"
+    },
+    {
+      "class": "atomic",
+      "type": "SCHEMA",
+      "status": "PILOT_NOT_CONNECTED",
+      "layer": "control-plane",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 2,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "id": "C.ETFIQ.GUARD.001",
+      "version": "1.0.0",
+      "source": "business-radar/control-plane/audit/etfiq_terminal_guard_v1.sql",
+      "implementation": "investment_os_internal.br_control_guard_etfiq_scope_v1",
+      "purpose": "Reject unbound or incorrect ETFIQ terminal success and freeze dispatch scope.",
+      "algorithm": "Validate canonical bounded scope; require exact event/request/capture, page URL, profile and clock order for success; prohibit event-bearing failure and terminal mutation.",
+      "input_contract": {
+        "schema": "Exact v4 execution ledger, shared capture and retrieval event relations."
+      },
+      "output_contract": {
+        "trigger": "Valid transition or exception; no data write by guard."
+      },
+      "depends_on": [
+        "C.SHARED.EXECUTION.001",
+        "C.SHARED.RETRIEVAL.001",
+        "B.SHARED.CAPTURE.001"
+      ],
+      "scope": "ETFIQ direct page only; no generic event writer, transport attestation, grants or route.",
+      "trigger": "Before insert/update, TEST-only until protected activation.",
+      "side_effects": [
+        "create_etfiq_terminal_guard"
+      ],
+      "lineage": "Exact page/capture/request identity and ordered retrieval/recording/terminal timestamps.",
+      "idempotency": "Immutable terminal rows, exact schema create-only.",
+      "transaction_boundary": "Runs in caller transaction; rejects invalid transition before update.",
+      "test": "tests/fixtures/p07_etfiq_terminal_guard_parity.sql",
+      "test_profile": "etfiq_terminal_guard_schema_v1"
     }
   ],
   "contract_schema_version": 1

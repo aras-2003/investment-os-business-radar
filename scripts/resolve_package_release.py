@@ -142,6 +142,22 @@ def resolve(repo, commit, package):
         from scripts.treasury_smoke_release import candidate_digest
 
         return run_id, "", candidate_digest(commit), ""
+    if package == "TREASURY_GOLD":
+        from scripts.treasury_gold_release import candidate_digest
+
+        return run_id, "", candidate_digest(commit), ""
+    if package == "TREASURY_FINALIZER_V3":
+        from scripts.treasury_finalizer_v3_release import candidate_digest
+
+        return run_id, "", candidate_digest(commit), ""
+    if package == "TREASURY_H15":
+        from scripts.treasury_h15_release import candidate_digest
+
+        return run_id, "", candidate_digest(commit), ""
+    if package == "TREASURY_SILVER":
+        from scripts.treasury_silver_release import candidate_digest
+
+        return run_id, "", candidate_digest(commit), ""
     if package == "TREASURY_WARSAW_ACTIVATION":
         from scripts.treasury_warsaw_release import candidate_digest
 

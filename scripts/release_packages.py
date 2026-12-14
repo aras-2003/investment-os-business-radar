@@ -26,6 +26,10 @@ PACKAGES = {
     "TREASURY_ROUTE": "TREASURY_DISABLED_ROUTE_PRODUCTION_RELEASE_V1",
     "TREASURY_SMOKE": "TREASURY_ONE_SHOT_PRODUCTION_SMOKE_V1",
     "TREASURY_WARSAW_ACTIVATION": "TREASURY_WARSAW_ACTIVATION_PRODUCTION_RELEASE_V1",
+    "TREASURY_SILVER": "TREASURY_SILVER_PRODUCTION_RELEASE_V1",
+    "TREASURY_GOLD": "TREASURY_GOLD_CONTEXT_PRODUCTION_RELEASE_V1",
+    "TREASURY_FINALIZER_V3": "TREASURY_FINALIZER_V3_DISABLED_PRODUCTION_RELEASE_V1",
+    "TREASURY_H15": "TREASURY_H15_PRODUCTION_RELEASE_V1",
     "SHARED_TICK_V3": "SHARED_TICK_V3_DISABLED_PRODUCTION_RELEASE_V1",
 }
 
@@ -141,6 +145,22 @@ def verify_artifact(package, repo, commit, run_id):
         from scripts.treasury_smoke_release import verify
 
         return verify(repo, commit, run_id)
+    if package == "TREASURY_GOLD":
+        from scripts.treasury_gold_release import verify
+
+        return verify(repo, commit, run_id)
+    if package == "TREASURY_FINALIZER_V3":
+        from scripts.treasury_finalizer_v3_release import verify
+
+        return verify(repo, commit, run_id)
+    if package == "TREASURY_H15":
+        from scripts.treasury_h15_release import verify
+
+        return verify(repo, commit, run_id)
+    if package == "TREASURY_SILVER":
+        from scripts.treasury_silver_release import verify
+
+        return verify(repo, commit, run_id)
     if package == "TREASURY_WARSAW_ACTIVATION":
         from scripts.treasury_warsaw_release import verify
 
@@ -232,6 +252,22 @@ def execute_package(package):
         return main()
     if package == "TREASURY_SMOKE":
         from scripts.deploy_treasury_smoke import main
+
+        return main()
+    if package == "TREASURY_GOLD":
+        from scripts.deploy_treasury_gold import main
+
+        return main()
+    if package == "TREASURY_FINALIZER_V3":
+        from scripts.deploy_treasury_finalizer_v3 import main
+
+        return main()
+    if package == "TREASURY_H15":
+        from scripts.deploy_treasury_h15 import main
+
+        return main()
+    if package == "TREASURY_SILVER":
+        from scripts.deploy_treasury_silver import main
 
         return main()
     if package == "TREASURY_WARSAW_ACTIVATION":
