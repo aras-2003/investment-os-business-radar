@@ -18,6 +18,7 @@ from scripts.check_control_runtime import PROFILES, runtime_paths, runtime_profi
 from scripts.run_control_claim import concurrent_claim
 from scripts.run_control_direct_pair import run as run_nbp_pair
 from scripts.run_etfiq_atomic_writer import run as run_etfiq_atomic_writer
+from scripts.run_etfiq_batch_finalizer import run as run_etfiq_batch_finalizer
 from scripts.run_etfiq_failure_finalizer import run as run_etfiq_failure_finalizer
 from scripts.run_etfiq_page_finalizer import run as run_etfiq_page_finalizer
 from scripts.run_etfiq_page_receipt import run as run_etfiq_page_receipt
@@ -169,6 +170,7 @@ def run(container):
         etfiq_projection_seen = set()
         etfiq_failure_bind_seen = False
         etfiq_failure_attempt_seen = False
+        etfiq_batch_finalizer_seen = False
         for path, contract in runtimes.items():
             entry = next(row for row in ledger["migrations"] if row["path"] == path)
             raw = (ROOT / path).read_bytes()
@@ -208,6 +210,9 @@ def run(container):
                 continue
             if contract["test_profile"] == "bounded_etfiq_verify_receipts_v1":
                 run_etfiq_receipt_verifier(cmd, ledger, raw, contract)
+                continue
+            if contract["test_profile"] == "bounded_etfiq_batch_finalizer_v1":
+                etfiq_batch_finalizer_seen = True
                 continue
             if contract["test_profile"] == "bounded_etfiq_failure_attempt_v1":
                 etfiq_failure_attempt_seen = True
@@ -434,6 +439,16 @@ def run(container):
             )
             subprocess.run(cmd, input=b"\n".join(chunks), check=True, timeout=30)
             print("PASS: ETFIQ exact failure attempt, synthetic slot/queue, replay and rollback")
+        if etfiq_batch_finalizer_seen:
+            if (
+                not etfiq_failure_attempt_seen
+                or not etfiq_failure_bind_seen
+                or etfiq_read_proof_seen != etfiq_read_proof_profiles
+                or etfiq_settlement_seen != etfiq_settlement_profiles
+                or etfiq_projection_seen != etfiq_projection_profiles
+            ):
+                raise ValueError("Incomplete ETFIQ batch settlement dependencies")
+            run_etfiq_batch_finalizer(cmd, ledger, PROFILES["bounded_etfiq_batch_finalizer_v1"])
         if treasury_silver_seen and treasury_silver_seen != treasury_silver_profiles:
             raise ValueError("Incomplete Treasury Silver runtime profiles")
         if treasury_warsaw_seen and treasury_warsaw_seen != treasury_warsaw_profiles:

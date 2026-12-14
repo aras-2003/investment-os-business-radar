@@ -4,6 +4,32 @@ import hashlib
 
 # Exact reviewed artifact and effect contracts; no generic network/SQL admission.
 PROFILES = {
+    "bounded_etfiq_batch_finalizer_v1": {
+        "id": "C.ETFIQ.BATCHFINAL.001",
+        "layer": "control-plane",
+        "type": "FINALIZE",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_control_finalize_etfiq_batch_v1",
+        "source": "business-radar/control-plane/orchestration/finalize_etfiq_batch_v1.sql",
+        "depends_on": [
+            "C.SHARED.EXECUTION.001",
+            "C.ETFIQ.BATCHSCOPE.001",
+            "C.ETFIQ.RECEIPTSET.001",
+            "C.ETFIQ.ATTEMPT.001",
+        ],
+        "side_effects": ["append_occurrence_attempt", "coordinate_finalize"],
+        "resource_budget": {
+            "max_formatted_loc": 150,
+            "relation_reads": 6000,
+            "writes": 62,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/p02_batch_finalizer_parity.sql",
+        "test_sha256": "2ce2209b70ad2e980c216cd7bb560f5010de4c7d689f323cb76b2e8c26a4e353",
+        "dependency_fixture": "tests/fixtures/etfiq_failure_attempt_dependencies.sql",
+        "dependency_fixture_sha256": "39902833105c7687d7b3e34434ce30d42f15eb379d8369b5ed425c0e5d8cbe5f",
+        "sha256": "a16ca2e3cfa227b46b2fd36cb0403cb3bdf1d0951371c109a965f2f7fe9ec75a",
+    },
     "bounded_etfiq_failure_finalizer_v1": {
         "id": "C.ETFIQ.FAILFINAL.001",
         "layer": "control-plane",
