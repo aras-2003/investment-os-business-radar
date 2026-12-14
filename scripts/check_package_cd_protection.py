@@ -212,6 +212,7 @@ def main(argv=None):
                     "TREASURY_SILVER",
                     "TREASURY_GOLD",
                     "TREASURY_FINALIZER_V3",
+                    "TREASURY_TICK_V5_ACTIVATION",
                     "TREASURY_H15",
                     "SHARED_TICK_V3",
                     "NBP_HISTORY",
