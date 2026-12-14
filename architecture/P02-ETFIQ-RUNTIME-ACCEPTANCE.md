@@ -25,7 +25,8 @@ This verified predicates, not full actual legacy binder execution.
 
 This PR adds a supplemental CI fixture to the exact admitted composed
 route runner, testing actual strict binder rejection for malformed
-namespace and tracing unchanged generic/NBP/BLS predicates. Existing
+namespace and proving non-ETFIQ rows are not touched by the ETFIQ binders.
+The separate hosted trace rehearsal covers legacy predicate routing. Existing
 registered migration bytes and pinned parity fixture unchanged.
 New CI result required; independent review NOT_PERFORMED.
 

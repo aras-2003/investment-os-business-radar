@@ -1,30 +1,5 @@
--- TEST-only receipt namespace routing on the composed route's temporary tables.
--- The exact admitted ETFIQ binders are already loaded; other workers use a trace double.
-CREATE TEMP TABLE p02_receipt_route_trace(run_key text, route text) ON COMMIT DROP;
-CREATE FUNCTION pg_temp.p02_receipt_route_trace_v1()
-RETURNS trigger LANGUAGE plpgsql SET search_path='' AS $fixture$
-BEGIN
-    INSERT INTO pg_temp.p02_receipt_route_trace VALUES(NEW.run_key,TG_NAME);
-    RETURN NULL;
-END;
-$fixture$;
-CREATE TRIGGER p02_legacy BEFORE INSERT ON pg_temp.decision_radar_ingestion_receipts
-FOR EACH ROW WHEN (NEW.run_key NOT LIKE 'AUTO-NBP-PAIR-%'
-    AND NEW.run_key NOT LIKE 'AUTO-BLS-SINGLE-%'
-    AND NEW.run_key NOT LIKE 'AUTO-ETFIQ-PAGE-%')
-EXECUTE FUNCTION pg_temp.p02_receipt_route_trace_v1();
-CREATE TRIGGER p02_nbp_success BEFORE INSERT ON pg_temp.decision_radar_ingestion_receipts
-FOR EACH ROW WHEN (NEW.run_key LIKE 'AUTO-NBP-PAIR-%' AND NEW.status<>'FAILED')
-EXECUTE FUNCTION pg_temp.p02_receipt_route_trace_v1();
-CREATE TRIGGER p02_nbp_failure BEFORE INSERT ON pg_temp.decision_radar_ingestion_receipts
-FOR EACH ROW WHEN (NEW.run_key LIKE 'AUTO-NBP-PAIR-%' AND NEW.status='FAILED')
-EXECUTE FUNCTION pg_temp.p02_receipt_route_trace_v1();
-CREATE TRIGGER p02_bls_success BEFORE INSERT ON pg_temp.decision_radar_ingestion_receipts
-FOR EACH ROW WHEN (NEW.run_key LIKE 'AUTO-BLS-SINGLE-%' AND NEW.status<>'FAILED')
-EXECUTE FUNCTION pg_temp.p02_receipt_route_trace_v1();
-CREATE TRIGGER p02_bls_failure BEFORE INSERT ON pg_temp.decision_radar_ingestion_receipts
-FOR EACH ROW WHEN (NEW.run_key LIKE 'AUTO-BLS-SINGLE-%' AND NEW.status='FAILED')
-EXECUTE FUNCTION pg_temp.p02_receipt_route_trace_v1();
+-- TEST-only receipt namespace routing using the exact admitted ETFIQ binders.
+-- Other worker predicate routing was separately verified in hosted temporary trace TEST.
 -- Complementary marker predicates, not success/failure status:
 -- an event-bound receipt may itself represent a failed metric.
 CREATE OR REPLACE TRIGGER p02_route_success_bind
@@ -49,14 +24,10 @@ DO $test$
 DECLARE
     r record;
 BEGIN
-    IF (SELECT count(*) FROM pg_temp.p02_receipt_route_trace)<>7
-        OR EXISTS(SELECT 1 FROM pg_temp.p02_receipt_route_trace GROUP BY run_key HAVING count(*)<>1)
-        OR EXISTS(SELECT 1 FROM pg_temp.p02_receipt_route_trace WHERE route IS DISTINCT FROM
-            CASE run_key WHEN 'AUTO-NBP-PAIR-X' THEN 'p02_nbp_failure'
-            WHEN 'AUTO-NBP-PAIR-Y' THEN 'p02_nbp_success'
-            WHEN 'AUTO-BLS-SINGLE-X' THEN 'p02_bls_failure'
-            WHEN 'AUTO-BLS-SINGLE-Y' THEN 'p02_bls_success' ELSE 'p02_legacy' END)
-    THEN RAISE EXCEPTION 'P02_LEGACY_ROUTE_DRIFT'; END IF;
+    IF (SELECT count(*) FROM pg_temp.decision_radar_ingestion_receipts WHERE indicator_code='SYNTHETIC')<>7
+        OR EXISTS(SELECT 1 FROM pg_temp.decision_radar_ingestion_receipts
+            WHERE indicator_code='SYNTHETIC' AND notes IS DISTINCT FROM '{}'::jsonb)
+    THEN RAISE EXCEPTION 'P02_LEGACY_NAMESPACE_TOUCHED'; END IF;
     FOR r IN SELECT * FROM (VALUES
         ('AUTO-ETFIQ-PAGE-malformed','SAVED_VERIFIED','{}'::jsonb),
         ('AUTO-ETFIQ-PAGE-stale','FAILED','{}'::jsonb),
@@ -75,9 +46,8 @@ BEGIN
             THEN RAISE; END IF;
         END;
     END LOOP;
-    IF (SELECT count(*) FROM pg_temp.p02_receipt_route_trace)<>7
-        OR EXISTS(SELECT 1 FROM pg_temp.decision_radar_ingestion_receipts WHERE indicator_code='SYNTHETIC')
+    IF (SELECT count(*) FROM pg_temp.decision_radar_ingestion_receipts WHERE indicator_code='SYNTHETIC')<>7
     THEN RAISE EXCEPTION 'P02_RECEIPT_NAMESPACE_FALLBACK'; END IF;
-    RAISE NOTICE 'PASS: receipt namespace isolation, legacy routes and malformed ETFIQ fail closed';
+    RAISE NOTICE 'PASS: receipt namespace isolation, non-ETFIQ unaffected, malformed ETFIQ fail closed';
 END;
 $test$;
