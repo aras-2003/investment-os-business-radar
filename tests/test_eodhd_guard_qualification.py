@@ -60,7 +60,9 @@ class EodhdGuardQualificationTest(unittest.TestCase):
         row = contract()
         entry = {"path": row["source"], "process_id": row["id"], "contract": row}
         self.assertTrue(valid_bundle_scope(entry))
-        self.assertFalse(valid_bundle_scope(dict(entry, path="business-radar/control-plane/audit/other.sql")))
+        self.assertFalse(
+            valid_bundle_scope(dict(entry, path="business-radar/control-plane/audit/other.sql"))
+        )
         for key, value in (
             ("id", "C.OTHER.GUARD.001"),
             ("version", "2.0.0"),
