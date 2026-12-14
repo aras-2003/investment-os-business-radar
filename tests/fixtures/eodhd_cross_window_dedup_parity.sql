@@ -1,5 +1,5 @@
 -- Synthetic regression only: fresh disposable local G3 database; no provider request.
--- Install reviewed exact shared v4/v7, G3 candidate and private legacy dependencies first.
+-- Install exact shared execution v4, capture v8, EODHD guard and private legacy dependencies first.
 -- Run with psql autocommit, not -1. Never use a production or shared TEST database.
 DO $test$
 DECLARE
@@ -49,6 +49,7 @@ BEGIN
         'DR_SCOPE_ETF_DAILY_CLOSE_ADJUSTED',price_rows);
     -- Test-only preexisting reservations model two historical responses.
     -- Do not use the real claim RPC for historical dates; that gate rejects them.
+    -- This fixture is not evidence of live claim transport or account entitlement.
     FOR request_no IN 1..2 LOOP
         day_at := first_day+request_no-1;
         slot_at := day_at::timestamptz+interval '12 hours';
@@ -56,9 +57,11 @@ BEGIN
         eid := gen_random_uuid();
         claim_hash := encode(sha256(convert_to('synthetic-window-'||request_no,'UTF8')),'hex');
         INSERT INTO investment_os_internal.br_control_execution_v1
-            (execution_id,process_id,slot_at,request_id,claim_sha256,requested_at,expires_at,claimed_at)
-        VALUES(eid,'B.EODHD.IUIT.001',slot_at,request_no,claim_hash,slot_at,
-            slot_at+interval '2 minutes',slot_at+interval '1 second');
+            (execution_id,process_id,slot_at,request_id,claim_sha256,requested_at,expires_at)
+        VALUES(eid,'B.EODHD.IUIT.001',slot_at,request_no,claim_hash,slot_at,slot_at+interval '2 minutes');
+        -- A guarded historical reservation is inserted unclaimed, then consumes a synthetic claim.
+        UPDATE investment_os_internal.br_control_execution_v1
+        SET claimed_at=slot_at+interval '1 second' WHERE execution_id=eid;
         INSERT INTO investment_os_internal.eodhd_quota_daily(quota_date,reserved_calls) VALUES(day_at,2);
         INSERT INTO investment_os_internal.eodhd_capture_transport_tickets_v1
             (token_hash,ticker,issued_at,expires_at,claimed_at)

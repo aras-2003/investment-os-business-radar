@@ -193,9 +193,9 @@
     },
     {
       "path": "tests/fixtures/eodhd_cross_window_dedup_parity.sql",
-      "git_blob": "ced082bf0827218595453e1d8bf8f923c283bec1",
-      "sha256": "042b927559086e06fd14657857ab8bd9bd196282d94bf69e037af182a62dd2de",
-      "raw_lines": 160
+      "git_blob": "e735656fa4416d8d15b13d892628d51f54145d9b",
+      "sha256": "a4e1acbbb0456e7f9da94d44c2f0018488cf93d0cd76be53dec49d85da56f0e7",
+      "raw_lines": 163
     }
   ],
   "historical_separate_scope": [
@@ -354,21 +354,21 @@
     }
   },
   "cross_window_defect": {
-    "status": "CANDIDATE_PATCH_NOT_RUNTIME_TESTED",
+    "status": "GUARD_COMPATIBLE_FIXTURE_PREPARED_RUNTIME_NOT_EXECUTED",
     "basis": "Read-only actual calendar check found identical IUIT sessions for adjacent acquisition days 2026-12-06/07 and 2026-12-13/14; original source URL changes while body may stay identical.",
     "rule": "Same listing, exact bytes and original canonical capture URL based on capture retrieval day; independently validate each current receipt URL and event window from exact process/slot and retrieval day. Original capture and provenance unchanged. Existing Silver exact-window methodology unchanged; changed window may legitimately write a new vintage. Cross-listing hash collision continues to fail closed.",
     "fixture": {
       "path": "tests/fixtures/eodhd_cross_window_dedup_parity.sql",
-      "git_blob": "ced082bf0827218595453e1d8bf8f923c283bec1",
-      "sha256": "042b927559086e06fd14657857ab8bd9bd196282d94bf69e037af182a62dd2de",
-      "raw_lines": 160
+      "git_blob": "e735656fa4416d8d15b13d892628d51f54145d9b",
+      "sha256": "a4e1acbbb0456e7f9da94d44c2f0018488cf93d0cd76be53dec49d85da56f0e7",
+      "raw_lines": 163
     },
     "previous_source_ref": "c4490e0f5f53de628c4beb930d9ff45b513e5ad4",
     "requires": [
-      "P07 immutable EODHD execution/terminal guard and derived request identity approval",
+      "P01-owned immutable EODHD execution/terminal guard admission (#170/#172), exact main and integrated regression",
       "Full isolated G3 and cross-window SQL runtime regression",
       "Full concurrency, Deno, CI and protected acceptance"
     ],
-    "notes": "Synthetic historical reservation fixture tests finalization and publication only, not real claim or transport. Run only on fresh disposable local fixture DB. No shared DDL, rights, schema, production or scheduler change."
+    "notes": "Synthetic historical reservation inserted unclaimed then separate claim update; tests finalization and publication only, not real claim or transport. Run only on fresh disposable local fixture DB. No shared DDL, rights, schema, production or scheduler change."
   }
 }
