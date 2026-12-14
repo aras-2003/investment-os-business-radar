@@ -304,5 +304,36 @@
     },
     "deno": "NOT_EXECUTED_RUNTIME_UNAVAILABLE",
     "concurrency": "NOT_EXECUTED_RUNTIME_UNAVAILABLE_AND_PRIOR_HOSTED_SETUP_BLOCKED"
+  },
+  "retention_authority_review": {
+    "status": "PROVIDER_PUBLIC_TERMS_SUPPORT_PRIVATE_USE_INTERNAL_APPROVAL_PENDING",
+    "reviewed_on": "2026-12-14",
+    "sources": [
+      {
+        "url": "https://eodhd.com/financial-apis/terms-conditions",
+        "section": "Personal and Commercial Use of Information",
+        "finding": "Non-Professional personal investment use permits private non-commercial storage, manipulation and analysis; no sharing or redistribution."
+      },
+      {
+        "url": "https://eodhd.com/help/storage",
+        "finding": "Private raw responses, normalized data and provenance may be stored and retained, including after cancellation, subject to personal-use limitations."
+      },
+      {
+        "url": "https://eodhd.com/help/ai-tools",
+        "finding": "Private cloud storage, private AI analysis and automated pipelines are permitted within plan and API limits; public source code must exclude actual data and credentials."
+      },
+      {
+        "url": "https://eodhd.com/help/plans",
+        "finding": "Personal Free plan has 20 calls per day and one-year EOD history."
+      }
+    ],
+    "proposed_scope": "Only the eight exact current listing routes and their paired qualified close series; private original response storage for personal analysis, no expanded API or redistribution rights.",
+    "conditions": [
+      "Confirm actual account/plan and exclusive personal non-commercial use; restrict private data and application access to owner.",
+      "Keep actual source payloads, private configuration and data-bearing output out of public Git and CI artifacts.",
+      "Record explicit per-series owner retention decision and reviewed reference in the private control plane; do not infer from existing canonical price approvals.",
+      "Keep current route authorization, independent identity/quality gates, local retention budget, quota and no-dual-fetch rules; separate first-cutover authority."
+    ],
+    "not_authorized": "No live route, provider request, configuration, credential, license/rights change or database write in this review. Actual private environment entitlement and access controls must be verified before activation."
   }
 }
