@@ -4629,6 +4629,208 @@
         "transaction_boundary": "Caller owns transaction and execution reservation; dispatch row lock, transient read and validation only.",
         "test_profile": "bounded_etfiq_prepare_response_v1"
       }
+    },
+    {
+      "id": "BR-B-SEC-INDEX-DECODE-01",
+      "process_id": "B.SEC.DECODE.001",
+      "version": "1.0.0",
+      "path": "business-radar/bronze/sec/decode_daily_index_v1.sql",
+      "sha256": "2381f8147c821e318cf9ddfb82b9fed8f99f30bbc60bc5e8cfb8143c58ed95fd",
+      "depends_on": [],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; later reviewed corrective migration through protected main.",
+      "test": "tests/fixtures/p03_sec_daily_index_decoder.sql",
+      "contract": {
+        "id": "B.SEC.DECODE.001",
+        "layer": "bronze",
+        "type": "TRANSFORM",
+        "class": "domain",
+        "implementation": "investment_os_internal.br_bronze_sec_decode_daily_index_v1",
+        "source": "business-radar/bronze/sec/decode_daily_index_v1.sql",
+        "depends_on": [],
+        "side_effects": [],
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 0,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/p03_sec_daily_index_decoder.sql",
+        "test_sha256": "8a5b95b1603b3e3fcddafde989f973ac7dde9fedfcfc69019d18376f978f00d6",
+        "version": "1.0.0",
+        "purpose": "Decode one complete original SEC daily master index response without issuer scope lookup.",
+        "algorithm": "Validate byte bound, UTF8, header vintage and complete rows; normalize CIK and accession, retain source row order and filing dates; reject malformed and future rows.",
+        "input_contract": {
+          "body": "Original response bytea, 1000 to 15000000 bytes.",
+          "date": "Explicit index date."
+        },
+        "output_contract": {
+          "type": "jsonb",
+          "fields": "Source count, parsed count, all source-shaped rows with CIK, accession, form, company and filing date."
+        },
+        "scope": "Pure TEST-only decoder; no transport, persistence, source rights or routing.",
+        "trigger": "Future trusted source-specific finalizer supplies captured bytes and occurrence date.",
+        "lineage": "Trusted caller binds exact original bytes, capture digest, request and occurrence; decoder does not assert authorization.",
+        "idempotency": "Immutable result for identical valid body and index date.",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "No side effects; caller owns transaction.",
+        "test_profile": "bounded_sec_index_decoder_v1"
+      }
+    },
+    {
+      "id": "BR-S-SEC-INDEX-PROJECT-01",
+      "process_id": "S.SEC.PROJECT.001",
+      "version": "1.0.0",
+      "path": "business-radar/silver/fundamentals/sec_daily_index_project_v1.sql",
+      "sha256": "642a0e5f9fbb730d68da4811b08a9e5c614ec17d7bfb4a0c95bc8bc4176d141c",
+      "depends_on": [
+        "BR-B-SEC-INDEX-DECODE-01"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; later reviewed corrective migration through protected main.",
+      "test": "tests/fixtures/p03_sec_daily_index_projection.sql",
+      "contract": {
+        "id": "S.SEC.PROJECT.001",
+        "layer": "silver",
+        "type": "TRANSFORM",
+        "class": "domain",
+        "implementation": "investment_os_internal.br_silver_sec_daily_index_project_v1",
+        "source": "business-radar/silver/fundamentals/sec_daily_index_project_v1.sql",
+        "depends_on": [
+          "B.SEC.DECODE.001"
+        ],
+        "side_effects": [],
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 0,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/p03_sec_daily_index_projection.sql",
+        "test_sha256": "225968576305a35c42e5a7bad699894561f65ece3160442195c49d51b85223e1",
+        "version": "1.0.0",
+        "purpose": "Project complete decoded index into exact current legacy scoped document candidate shape.",
+        "algorithm": "Validate decoded row counts and identities; apply explicit qualified CIK snapshot and all 17 legacy forms; reject duplicate candidate keys and relevant date mismatches; deterministic candidate ordering.",
+        "input_contract": {
+          "decoded": "Verified decoder output jsonb.",
+          "date": "Explicit expected index date.",
+          "scope": "Trusted qualified CIK snapshot as text array, 1 to 10000 entries."
+        },
+        "output_contract": {
+          "type": "jsonb",
+          "fields": "Source, parsed, scoped and other-date counts; canonical candidates including index URL."
+        },
+        "scope": "Pure TEST-only projection; no queue writes, additional issuer rights or methodology change.",
+        "trigger": "Future trusted caller supplies decoded bytes projection and independently authorized CIK snapshot.",
+        "lineage": "Caller binds original capture/request, decoder version and exact scope snapshot; no self-attested authority.",
+        "idempotency": "Identical semantic output for same decoded rows, date and scope; deterministic sorting.",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "No side effects; caller owns transaction and settlement.",
+        "test_profile": "bounded_sec_index_projection_v1"
+      }
+    },
+    {
+      "id": "BR-C-ETFIQ-RESERVE-01",
+      "process_id": "C.ETFIQ.RESERVE.001",
+      "version": "1.0.0",
+      "path": "business-radar/control-plane/orchestration/reserve_etfiq_dispatch_v1.sql",
+      "sha256": "04d69da72c2255d5a71ef704848305da2af230cb13eff886515af0e3345306c5",
+      "depends_on": [
+        "BR-C-SHARED-14",
+        "BR-C-ETFIQ-GUARD-01"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; later reviewed corrective migration through protected main.",
+      "test": "tests/fixtures/p02_reservation_parity.sql",
+      "contract": {
+        "id": "C.ETFIQ.RESERVE.001",
+        "layer": "control-plane",
+        "type": "DISPATCH",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_control_reserve_etfiq_dispatch_v1",
+        "source": "business-radar/control-plane/orchestration/reserve_etfiq_dispatch_v1.sql",
+        "depends_on": [
+          "C.SHARED.EXECUTION.001",
+          "C.ETFIQ.GUARD.001"
+        ],
+        "side_effects": [
+          "reserve_execution"
+        ],
+        "resource_budget": {
+          "max_formatted_loc": 150,
+          "relation_reads": 16,
+          "writes": 4,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/p02_reservation_parity.sql",
+        "test_sha256": "5a84fbba07d1cf17bad2502755672d917f434d601058caef8427fe13a3835665",
+        "dependency_fixture": "tests/fixtures/p02_reservation_dependencies.sql",
+        "dependency_fixture_sha256": "5d521c73a487076bff4d70e9ce5a9c96acfdcdd5ff04a224dcee70ba715ed4b2",
+        "version": "1.0.0",
+        "purpose": "Reserve the exact authorized ETFIQ DUE dispatch page executions before finalization.",
+        "algorithm": "Lock dispatch, check current queue and authority, validate four exact page URLs and request IDs, bind original occurrence set, reserve execution rows with ten-minute expiration, preserve SMOKE.",
+        "input_contract": {
+          "dispatch": "One existing worker DUE insertion with one to four HTTP request identities and bounded original due IDs."
+        },
+        "output_contract": {
+          "type": "trigger",
+          "fields": "Original due IDs and one to four reserved execution rows or exception."
+        },
+        "scope": "Private ETFIQ-only TEST qualification. Trigger installation is activation-only; no acquisition, new grant or Gold change.",
+        "trigger": "Before insert on ETFIQ fetch log, only as part of protected activation.",
+        "lineage": "Exact dispatch key, slot, request ID, process and original occurrence scope.",
+        "idempotency": "Daily cap and shared request uniqueness reject repeat or conflicting reservations.",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Caller owns atomic dispatch/log insert; trigger reservations roll back on rejection.",
+        "test_profile": "bounded_etfiq_reservation_v1"
+      }
+    },
+    {
+      "id": "BR-B-SEC-EVIDENCE-01",
+      "process_id": "B.SEC.EVIDENCE.001",
+      "version": "1.0.0",
+      "path": "business-radar/bronze/sec/response_proof_v1.sql",
+      "sha256": "8aa7a0859f3cf6dc7fcbdf06138c9c605addfbdbed6fd9cda7a53cbe800d5cb9",
+      "depends_on": [],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; later reviewed corrective migration via protected main.",
+      "test": "tests/fixtures/p03_sec_response_proof_rehearsal.sql",
+      "contract": {
+        "id": "B.SEC.EVIDENCE.001",
+        "layer": "bronze",
+        "type": "VALIDATE",
+        "class": "domain",
+        "implementation": "investment_os_internal.br_bronze_sec_response_proof_v1",
+        "source": "business-radar/bronze/sec/response_proof_v1.sql",
+        "depends_on": [],
+        "side_effects": [],
+        "resource_budget": {
+          "max_formatted_loc": 100,
+          "relation_reads": 0,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/p03_sec_response_proof_rehearsal.sql",
+        "test_sha256": "56e6585dcda8f976559da1968e76190376c4adc6dfad42d4459391e293e05e2c",
+        "version": "1.0.0",
+        "purpose": "Classify one supplied SEC daily index response and emit bounded identity evidence.",
+        "algorithm": "Validate exact reservation/date/URL/request/attempt/time, classify absent or invalid response, SHA256 exact UTF8 decoded text and emit canonical UTC retrieved timestamp only on READY.",
+        "input_contract": {
+          "reservation": "Explicit expected index date, attempt, request ID, exact URL, dispatch and as-of time.",
+          "response": "Matched transport ID, observed time, HTTP status, timeout and error classification, decoded text."
+        },
+        "output_contract": {
+          "type": "jsonb",
+          "fields": "Classification; ready only: request ID, index date, URL, UTC retrieval time, decoded text digest basis, SHA256 and byte length."
+        },
+        "scope": "Pure TEST-only response evidence; no I/O, source authority, capture or document publication.",
+        "trigger": "Future trusted finalizer supplies fields read from authoritative locked reservation and response.",
+        "lineage": "Caller binds actual locked request and transport response, authority and retention; decoded text digest is not original HTTP bytes.",
+        "idempotency": "Immutable canonical JSON for identical explicit inputs.",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "No side effects; caller owns transaction.",
+        "test_profile": "bounded_sec_response_proof_v1"
+      }
     }
   ]
 }

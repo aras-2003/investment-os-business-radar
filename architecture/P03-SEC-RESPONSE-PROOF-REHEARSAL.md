@@ -31,3 +31,12 @@ Next: source-specific reservation/occurrence and retention qualification,
 trusted transaction and concurrency rehearsal, then exact profile/ledger
 admission if warranted. No second queue or substitute financial-fact grant.
 Independent review NOT_PERFORMED.
+
+## Split and canonicalization
+
+The response-proof candidate is now a separate pure Bronze SQL atom and fixture,
+registered TEST_ONLY against a separately reviewed exact profile. Hosted rollback
+retest preserved all 24 cases, verified exact JSON equality across session timezone
+and DateStyle, changed-content digest inequality and client ACL. The UTC timestamp
+is canonical, not dependent on the session's textual timestamptz rendering.
+The candidate remains disconnected. Admission CI and merge are pending.
