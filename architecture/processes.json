@@ -2307,17 +2307,17 @@
     },
     {
       "id": "C.ETFIQ.MONITOR.001",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "layer": "control-plane",
       "type": "VALIDATE",
       "class": "atomic",
       "purpose": "Return explicit ETFIQ monitor evidence or a fail-closed evidence gap.",
-      "algorithm": "Call admitted audit; attach validated pending receipt identities; return verified audit or explicit evidence gap on invalid or unavailable proof.",
+      "algorithm": "Audit existing evidence and check receipt finalization against the 600-second cutoff; report EVIDENCE_GAP/DEADLINE_BREACH rather than successful evidence when settlement is late or overdue.",
       "depends_on": [
         "C.ETFIQ.AUDIT.001",
         "C.ETFIQ.RECEIPTSET.001"
       ],
-      "source": "business-radar/control-plane/audit/etfiq_monitor_evidence_v1.sql",
+      "source": "business-radar/control-plane/audit/etfiq_monitor_evidence_v2.sql",
       "implementation": "investment_os_internal.br_etfiq_monitor_evidence_v1",
       "input_contract": {
         "run_key": "Existing ETFIQ due batch key.",
@@ -2334,17 +2334,17 @@
       "idempotency": "Read only; deterministic for identical database state and input cutoff.",
       "resource_budget": {
         "max_formatted_loc": 100,
-        "relation_reads": 16,
+        "relation_reads": 17,
         "writes": 0,
         "network_calls": 0
       },
-      "test": "tests/fixtures/etfiq_read_projection_parity.sql",
-      "test_sha256": "20a4732edc0880ddc10079f35211a634ce128f66c06b1119bfd89c5451cac015",
-      "dependency_fixture": "tests/fixtures/etfiq_read_projection_dependencies.sql",
-      "dependency_fixture_sha256": "16d425177b1d9a2e781f875656a595479a5439065915719f0cc79d8aa5a87a07",
+      "test": "tests/fixtures/p02_deadline_successor_parity.sql",
+      "test_sha256": "be9b6d53aaa4aa2cb6235539a881d967208267a87e5124171c1d934e523dbe5f",
+      "dependency_fixture": "tests/fixtures/p02_deadline_concurrency_inputs.json",
+      "dependency_fixture_sha256": "17dcc0e5da478b14432a2922c931bdbd1691b70902e69453d03786f06a111e84",
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "No writes; caller supplies cutoff and owns runtime transaction and authorization.",
-      "test_profile": "bounded_etfiq_monitor_evidence_v1"
+      "test_profile": "bounded_etfiq_monitor_evidence_v2"
     },
     {
       "id": "C.EODHD.GUARD.001",
@@ -2728,11 +2728,12 @@
       "type": "VALIDATE",
       "class": "orchestration",
       "implementation": "investment_os_internal.br_bronze_etfiq_prepare_response_v1",
-      "source": "business-radar/control-plane/orchestration/prepare_etfiq_response_v1.sql",
+      "source": "business-radar/control-plane/orchestration/prepare_etfiq_response_v2.sql",
       "depends_on": [
         "B.ETFIQ.EVIDENCE.001",
         "B.ETFIQ.COMPUTED.002",
-        "S.ETFIQ.PROJECT.001"
+        "S.ETFIQ.PROJECT.001",
+        "C.ETFIQ.MANIFEST.001"
       ],
       "side_effects": [],
       "resource_budget": {
@@ -2741,20 +2742,20 @@
         "writes": 0,
         "network_calls": 0
       },
-      "test": "tests/fixtures/p02_prepare_response_contract.sql",
-      "test_sha256": "929487e7e2a0fa3c9f82c4ccad65d91311cc3bbe2e9a86bb1802d479e97fa188",
-      "dependency_fixture": "tests/fixtures/p02_prepare_response_dependencies.sql",
-      "dependency_fixture_sha256": "960e35a5b2501d917cc001300e341cbcd36d95f72281d3513799e3fa959ff16f",
-      "version": "1.0.0",
+      "test": "tests/fixtures/p02_deadline_successor_parity.sql",
+      "test_sha256": "be9b6d53aaa4aa2cb6235539a881d967208267a87e5124171c1d934e523dbe5f",
+      "dependency_fixture": "tests/fixtures/p02_deadline_concurrency_inputs.json",
+      "dependency_fixture_sha256": "17dcc0e5da478b14432a2922c931bdbd1691b70902e69453d03786f06a111e84",
+      "version": "2.0.0",
       "purpose": "Prepare one exact authorized ETFIQ response before the approved hard deadline.",
-      "algorithm": "Lock exact dispatch, validate request set and time, read bound response, enforce eligible occurrence scope, invoke existing independent family parsers and admitted evidence/envelope/projection helpers.",
+      "algorithm": "Lock exact dispatch; validate manifest through the admitted pure request validator; enforce 240-second missing-response and 540-second response-admission cutoffs, read exact authorized response, invoke admitted parsers/evidence/projection helpers.",
       "input_contract": {
         "run_key": "Existing DUE REQUESTED dispatch key.",
         "request_id": "Exact positive reserved transport request ID."
       },
       "output_contract": {
         "type": "jsonb",
-        "fields": "Status, request identity, retrieved_at, bounded computed envelope, eligible targets and family errors."
+        "fields": "Status including pending, expired, prepared, invalid or rejected response; request identity, bounded computed envelope, eligible targets and family errors."
       },
       "scope": "Private Control Plane orchestration, TEST only. No acquisition, persistence, route, new grants or Gold change.",
       "trigger": "Future trusted source-local capture finalizer only.",
@@ -2762,7 +2763,7 @@
       "idempotency": "Preparation alone is not durable replay evidence; trusted caller records event once.",
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "Caller owns transaction and execution reservation; dispatch row lock, transient read and validation only.",
-      "test_profile": "bounded_etfiq_prepare_response_v1"
+      "test_profile": "bounded_etfiq_prepare_response_v2"
     },
     {
       "id": "B.SEC.DECODE.001",
@@ -2971,7 +2972,7 @@
       "type": "FINALIZE",
       "class": "orchestration",
       "implementation": "investment_os_internal.br_control_finalize_etfiq_page_v1",
-      "source": "business-radar/control-plane/orchestration/finalize_etfiq_page_v1.sql",
+      "source": "business-radar/control-plane/orchestration/finalize_etfiq_page_v2.sql",
       "depends_on": [
         "C.SHARED.EXECUTION.001",
         "C.SHARED.RETRIEVAL.001",
@@ -2991,13 +2992,13 @@
         "writes": 113,
         "network_calls": 0
       },
-      "test": "tests/fixtures/p02_page_finalizer_parity.sql",
-      "test_sha256": "21e9524e25abeabfeab765eac4598ba2df09aabfd6145ed0b9946271e290f3f0",
-      "dependency_fixture": "tests/fixtures/p02_page_finalizer_dependencies.sql",
-      "dependency_fixture_sha256": "17eb0c791fdf52bf4cbaf0fd9b12aee8f1b0a059d0854f3eddf410f81b31cd63",
-      "version": "1.0.0",
+      "test": "tests/fixtures/p02_deadline_successor_parity.sql",
+      "test_sha256": "be9b6d53aaa4aa2cb6235539a881d967208267a87e5124171c1d934e523dbe5f",
+      "dependency_fixture": "tests/fixtures/p02_deadline_concurrency_inputs.json",
+      "dependency_fixture_sha256": "17dcc0e5da478b14432a2922c931bdbd1691b70902e69453d03786f06a111e84",
+      "version": "2.0.0",
       "purpose": "Atomically finalize one successfully captured ETFIQ page.",
-      "algorithm": "Lock execution; replay terminal identity or obtain trusted capture, validate writer receipt counts and update execution only after verified facts and receipts.",
+      "algorithm": "Lock execution; replay terminal identity or obtain trusted capture, verify writer counts, update execution and check remaining settlement reserve; rollback all page effects if completion crosses the reserve.",
       "input_contract": {
         "execution_id": "Exact reserved ETFIQ page UUID."
       },
@@ -3010,8 +3011,8 @@
       "lineage": "Execution, capture, retrieval event, bound facts and independently verified receipts.",
       "idempotency": "Terminal replay returns original execution identity; partial prior state rejected.",
       "status": "PILOT_NOT_CONNECTED",
-      "transaction_boundary": "Single caller transaction, including capture, event, facts, receipts and terminal state; any failure rolls back.",
-      "test_profile": "bounded_etfiq_page_finalizer_v1"
+      "transaction_boundary": "Caller transaction; page success effects are atomic and rolled back within a subtransaction if the completion reserve is exhausted.",
+      "test_profile": "bounded_etfiq_page_finalizer_v2"
     },
     {
       "id": "C.ETFIQ.FAILFINAL.001",
@@ -3019,13 +3020,14 @@
       "type": "FINALIZE",
       "class": "orchestration",
       "implementation": "investment_os_internal.br_control_finalize_etfiq_transport_failure_v1",
-      "source": "business-radar/control-plane/orchestration/finalize_etfiq_transport_failure_v1.sql",
+      "source": "business-radar/control-plane/orchestration/finalize_etfiq_transport_failure_v2.sql",
       "depends_on": [
         "C.SHARED.EXECUTION.001",
         "C.SHARED.RETRIEVAL.001",
-        "C.ETFIQ.CAPTURE.001",
         "C.ETFIQ.FAILSCOPE.001",
-        "C.ETFIQ.FAILURE.001"
+        "C.ETFIQ.FAILURE.001",
+        "C.ETFIQ.PREPARE.001",
+        "C.ETFIQ.BATCHSCOPE.001"
       ],
       "side_effects": [
         "append_receipt",
@@ -3037,19 +3039,19 @@
         "writes": 56,
         "network_calls": 0
       },
-      "test": "tests/fixtures/p02_transport_failure_finalizer_parity.sql",
-      "test_sha256": "0c6cdb1a4948db8e9a72843ddacfe2dfa0476bcea96178f5f4577e459802610b",
-      "dependency_fixture": "tests/fixtures/p02_page_finalizer_dependencies.sql",
-      "dependency_fixture_sha256": "17eb0c791fdf52bf4cbaf0fd9b12aee8f1b0a059d0854f3eddf410f81b31cd63",
-      "version": "1.0.0",
+      "test": "tests/fixtures/p02_deadline_successor_parity.sql",
+      "test_sha256": "be9b6d53aaa4aa2cb6235539a881d967208267a87e5124171c1d934e523dbe5f",
+      "dependency_fixture": "tests/fixtures/p02_deadline_concurrency_inputs.json",
+      "dependency_fixture_sha256": "17dcc0e5da478b14432a2922c931bdbd1691b70902e69453d03786f06a111e84",
+      "version": "2.0.0",
       "purpose": "Atomically settle transport failure for one reserved ETFIQ page.",
-      "algorithm": "Lock execution; read trusted response outcome, reject success and existing capture evidence, mark terminal failure, select authorized newest eligible vintage per indicator and append bound failure receipts.",
+      "algorithm": "Lock execution, validate original batch scope, reject existing retrieval evidence; recheck exact prepared response without capture writes; return RESPONSE_READY if newly available; otherwise terminally settle authorized failures.",
       "input_contract": {
         "execution_id": "Exact reserved ETFIQ page UUID."
       },
       "output_contract": {
         "type": "jsonb",
-        "fields": "NOT_FINALIZED, ALREADY_TERMINAL or FINALIZED_FAILURE with reason, receipt count and original scope dispositions."
+        "fields": "NOT_FINALIZED (including RESPONSE_READY), ALREADY_TERMINAL or FINALIZED_FAILURE with reason, receipt count and original scope dispositions."
       },
       "scope": "Private TEST-only failed-page settlement; no committed capture, event or observation, no HTTP, attempt or route.",
       "trigger": "Future trusted batch route; pilot not connected.",
@@ -3057,7 +3059,7 @@
       "idempotency": "Terminal replay returns state without writing; valid response rejected with rollback.",
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "Failure terminal transition and bound receipts in caller transaction; any error rolls back all effects.",
-      "test_profile": "bounded_etfiq_failure_finalizer_v1"
+      "test_profile": "bounded_etfiq_failure_finalizer_v2"
     },
     {
       "id": "C.ETFIQ.ATTEMPT.001",
@@ -3149,12 +3151,12 @@
     },
     {
       "id": "C.ETFIQ.ROUTE.001",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "layer": "control-plane",
       "type": "FINALIZE",
       "class": "orchestration",
       "purpose": "Process a reserved ETFIQ batch through exact page outcomes and terminal settlement.",
-      "algorithm": "Try shared advisory lock; validate original scope; process requested pages in request order; finalize transport failures when terminal; settle batch; audit complete evidence; verify terminal replay.",
+      "algorithm": "Try shared advisory lock, validate original scope and process reserved pages in order. At most one bounded local re-read per page when a valid response appears during failure recheck; settle failures, finalize batch, audit evidence and verify terminal replay.",
       "depends_on": [
         "C.SHARED.EXECUTION.001",
         "C.ETFIQ.BATCHSCOPE.001",
@@ -3163,7 +3165,7 @@
         "C.ETFIQ.BATCHFINAL.001",
         "C.ETFIQ.AUDIT.001"
       ],
-      "source": "business-radar/control-plane/orchestration/process_etfiq_batch_v1.sql",
+      "source": "business-radar/control-plane/orchestration/process_etfiq_batch_v2.sql",
       "implementation": "investment_os_internal.br_control_process_etfiq_batch_v1",
       "input_contract": {
         "run_key": "Existing DUE ETFIQ dispatch run key."
@@ -3187,17 +3189,60 @@
       "idempotency": "Advisory try-lock returns BUSY without writes; terminal replay verifies audit and writes nothing.",
       "resource_budget": {
         "max_formatted_loc": 150,
-        "relation_reads": 28000,
-        "writes": 514,
+        "relation_reads": 49200,
+        "writes": 1190,
         "network_calls": 0
       },
-      "test": "tests/fixtures/p02_batch_route_parity.sql",
-      "test_sha256": "314e1e8f85644b732581071ec9c4f01c374d02c3a1c961696615e4d73642c95b",
-      "dependency_fixture": "tests/fixtures/p02_batch_route_dependencies.sql",
-      "dependency_fixture_sha256": "bee5e8bb3d9a659d541007605f8240d2e8e81d11b8770a3f778ba846d5f11c3d",
+      "test": "tests/fixtures/p02_deadline_successor_parity.sql",
+      "test_sha256": "be9b6d53aaa4aa2cb6235539a881d967208267a87e5124171c1d934e523dbe5f",
+      "dependency_fixture": "tests/fixtures/p02_deadline_concurrency_inputs.json",
+      "dependency_fixture_sha256": "17dcc0e5da478b14432a2922c931bdbd1691b70902e69453d03786f06a111e84",
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "Caller transaction; page capture/event/fact/receipt/terminal state and batch settlement atomic in the invocation, rollback all effects on error.",
-      "test_profile": "bounded_etfiq_batch_route_v1"
+      "test_profile": "bounded_etfiq_batch_route_v2"
+    },
+    {
+      "id": "C.ETFIQ.MANIFEST.001",
+      "version": "1.0.0",
+      "layer": "control-plane",
+      "type": "VALIDATE",
+      "class": "atomic",
+      "implementation": "investment_os_internal.br_etfiq_validate_request_manifest_v1",
+      "source": "business-radar/control-plane/orchestration/validate_etfiq_request_manifest_v1.sql",
+      "depends_on": [],
+      "side_effects": [],
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p02_deadline_successor_parity.sql",
+      "test_sha256": "be9b6d53aaa4aa2cb6235539a881d967208267a87e5124171c1d934e523dbe5f",
+      "dependency_fixture": "tests/fixtures/p02_deadline_concurrency_inputs.json",
+      "dependency_fixture_sha256": "17dcc0e5da478b14432a2922c931bdbd1691b70902e69453d03786f06a111e84",
+      "purpose": "Validate and select one exact request in a reserved ETFIQ dispatch manifest.",
+      "algorithm": "Validate explicit timestamps, array and request cardinality, original occurrence identity, distinct page kinds and request IDs, exact source URLs; return the uniquely selected request or fail closed.",
+      "input_contract": {
+        "dispatched_at": "Reserved dispatch timestamp.",
+        "slot_at": "Reserved slot timestamp.",
+        "as_of": "Explicit finite observation time.",
+        "requests": "One to four exact reserved request objects.",
+        "due_ids": "One to 512 unique reserved occurrence IDs.",
+        "original_due_ids": "Optional original scope; must match when present.",
+        "request_id": "Exact positive request ID."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "Uniquely selected reserved request object; invalid or missing identity raises an error."
+      },
+      "scope": "Private deterministic Control Plane validation; TEST only; no table access, writes, network or new grants.",
+      "trigger": "Called by the deadline-qualified response preparation process.",
+      "lineage": "Original manifest and explicitly supplied dispatch, slot, scope and request identities.",
+      "idempotency": "Identical inputs produce identical output or error.",
+      "transaction_boundary": "No effects; caller owns transaction.",
+      "status": "PILOT_NOT_CONNECTED",
+      "test_profile": "bounded_etfiq_manifest_v1"
     }
   ],
   "contract_schema_version": 1
