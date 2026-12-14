@@ -4,6 +4,8 @@ import argparse
 import subprocess
 from pathlib import Path
 
+from scripts.treasury_tick_activation_candidate import bls_candidate
+
 
 def main():
     parser = argparse.ArgumentParser()
@@ -115,6 +117,16 @@ def main():
             check=True,
             timeout=90,
         )
+        subprocess.run(
+            [*cmd[:-1], database],
+            input="BEGIN; SET LOCAL statement_timeout='60s';\n"
+            + bls_candidate(source)
+            + "\nROLLBACK;",
+            text=True,
+            check=True,
+            timeout=90,
+        )
+        print("PASS: Treasury v3 successor preserves real BLS routing/lifecycle")
     finally:
         subprocess.run(
             ["docker", "exec", args.container, "dropdb", "-U", "postgres", database],
