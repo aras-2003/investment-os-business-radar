@@ -4,6 +4,27 @@ import hashlib
 
 # Exact reviewed artifact and effect contracts; no generic network/SQL admission.
 PROFILES = {
+    "bounded_etfiq_verify_receipts_v1": {
+        "id": "S.ETFIQ.VERIFYRECEIPTS.001",
+        "layer": "silver",
+        "type": "VALIDATE",
+        "class": "atomic",
+        "implementation": "investment_os_internal.br_silver_etfiq_verify_receipts_v1",
+        "source": "business-radar/silver/etfiq/verify_receipts_v1.sql",
+        "depends_on": ["S.ETFIQ.FACTMATCH.001", "S.ETFIQ.RECEIPTNOTES.001"],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 168,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/p02_receipt_verifier_contract.sql",
+        "test_sha256": "e526d038045e37e63e49dc7f1f513eb3f98cb9785331ad9c32bd380f73af82ae",
+        "dependency_fixture": "tests/fixtures/p02_receipt_verifier_dependencies.sql",
+        "dependency_fixture_sha256": "647058a37313203d491eb44379ff56ed268bc2655e505318c96ca1affe74a277",
+        "sha256": "5596f1cf7179f8b71bc5e51f1e3d66c4157ae1ddeda8dda783323462f50cbdff",
+    },
     "bounded_etfiq_failure_bind_v1": {
         "id": "C.ETFIQ.FAILURE.001",
         "layer": "control-plane",
