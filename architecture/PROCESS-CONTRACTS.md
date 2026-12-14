@@ -540,3 +540,16 @@ URL, daily cap, ACL, and rollback. Fixed Warsaw prior-day fixture avoids
 a midnight boundary. Actual queue/transport composition is separately
 qualified on hosted TEST; no durable activation. No policy relaxation.
 Separate functional admission follows.
+
+## P02 ETFIQ trusted capture qualification (TEST only)
+
+Exact previously hosted-tested capture source, preserving the existing symbol.
+Control Plane orchestration reads the bound execution and calls admitted
+Bronze storage/read functions and prepare adapter. At most one computed
+capture and one retrieval event, no HTTP, terminal write or new authority.
+The 64 direct/transitive relation-read estimate is a conservative budget;
+full-page performance and production transport remain separately gated.
+CI uses cloned shared schema and exact registered dependencies with synthetic
+SPY parser, checks identity, pending, HTTP error, revocation, rollback,
+replay, scope and ACL. Prior four-page actual-parser hosted parity is distinct.
+Separate functional admission; no production installation or route.
