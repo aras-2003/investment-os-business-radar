@@ -15,7 +15,9 @@ class EtfiqEventBindQualificationTest(unittest.TestCase):
         self.assertTrue(runtime_profile_valid(row))
         self.assertEqual(row["id"], "C.ETFIQ.EVENTBIND.001")
         self.assertEqual(row["layer"], "control-plane")
-        self.assertEqual(row["source"], "business-radar/control-plane/audit/bind_etfiq_event_v1.sql")
+        self.assertEqual(
+            row["source"], "business-radar/control-plane/audit/bind_etfiq_event_v1.sql"
+        )
         self.assertEqual(check_runtime("SELECT 1;", row), ["Bounded runtime digest mismatch"])
         for key, changed in (
             ("id", "S.ETFIQ.EVENTBIND.001"),
