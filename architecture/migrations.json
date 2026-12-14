@@ -4632,7 +4632,7 @@
     },
     {
       "id": "BR-B-SEC-INDEX-DECODE-01",
-      "process_id": "B.SEC.INDEX.DECODE.001",
+      "process_id": "B.SEC.DECODE.001",
       "version": "1.0.0",
       "path": "business-radar/bronze/sec/decode_daily_index_v1.sql",
       "sha256": "2381f8147c821e318cf9ddfb82b9fed8f99f30bbc60bc5e8cfb8143c58ed95fd",
@@ -4641,7 +4641,7 @@
       "rollback": "Transactional rollback before commit; later reviewed corrective migration through protected main.",
       "test": "tests/fixtures/p03_sec_daily_index_decoder.sql",
       "contract": {
-        "id": "B.SEC.INDEX.DECODE.001",
+        "id": "B.SEC.DECODE.001",
         "layer": "bronze",
         "type": "TRANSFORM",
         "class": "domain",
@@ -4679,7 +4679,7 @@
     },
     {
       "id": "BR-S-SEC-INDEX-PROJECT-01",
-      "process_id": "S.SEC.INDEX.PROJECT.001",
+      "process_id": "S.SEC.PROJECT.001",
       "version": "1.0.0",
       "path": "business-radar/silver/fundamentals/sec_daily_index_project_v1.sql",
       "sha256": "642a0e5f9fbb730d68da4811b08a9e5c614ec17d7bfb4a0c95bc8bc4176d141c",
@@ -4690,14 +4690,14 @@
       "rollback": "Transactional rollback before commit; later reviewed corrective migration through protected main.",
       "test": "tests/fixtures/p03_sec_daily_index_projection.sql",
       "contract": {
-        "id": "S.SEC.INDEX.PROJECT.001",
+        "id": "S.SEC.PROJECT.001",
         "layer": "silver",
         "type": "TRANSFORM",
         "class": "domain",
         "implementation": "investment_os_internal.br_silver_sec_daily_index_project_v1",
         "source": "business-radar/silver/fundamentals/sec_daily_index_project_v1.sql",
         "depends_on": [
-          "B.SEC.INDEX.DECODE.001"
+          "B.SEC.DECODE.001"
         ],
         "side_effects": [],
         "resource_budget": {

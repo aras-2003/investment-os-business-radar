@@ -55,8 +55,8 @@ The isolated writer retains original clock behavior and synthetic relations;
 this is not production queue dependency parity, concurrent execution, trusted
 request binding, durable activation or release evidence.
 
-Proposed source-local process IDs (not admitted): B.SEC.INDEX.DECODE.001 and
-S.SEC.INDEX.PROJECT.001. Register exact process/ledger, profiles and fixtures with
+Proposed source-local process IDs (not admitted): B.SEC.DECODE.001 and
+S.SEC.PROJECT.001. Register exact process/ledger, profiles and fixtures with
 mandatory CI; coordinate shared paths before edits. Trusted finalizer must bind
 capture, request, occurrence, actual scope snapshot and event, then record and
 verify the existing queue within the transaction. Preserve current security and

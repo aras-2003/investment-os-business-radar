@@ -4,7 +4,7 @@ SDLC only, no migration or runtime activation. Reuse the existing bounded
 runtime checker and generic exact-artifact PostgreSQL fixture runner.
 
 Two immutable, invoker, zero-I/O transforms are pinned by exact SQL and fixture
-SHA-256: B.SEC.INDEX.DECODE.001 (Bronze) and S.SEC.INDEX.PROJECT.001 (Silver).
+SHA-256: B.SEC.DECODE.001 (Bronze) and S.SEC.PROJECT.001 (Silver).
 Both candidates passed isolated hosted synthetic tests and rollback. The latter
 consumes the former's decoded shape; the caller must independently bind trusted
 capture and scope. No generic callable or new effects admitted.
