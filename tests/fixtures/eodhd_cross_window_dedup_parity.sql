@@ -133,7 +133,7 @@ BEGIN
         WHERE x.state='SUCCEEDED' ORDER BY x.slot_at
     LOOP
         seen := seen+1;
-        decoded := investment_os_internal.br_silver_eodhd_decode_close_v1(e.body,e.body_sha256,
+        decoded := investment_os_internal.br_bronze_eodhd_decode_close_v1(e.body,e.body_sha256,
             investment_os_internal.eodhd_expected_sessions_v1('IUIT.LSE',e.target-364,e.target));
         selected := jsonb_build_object('DR_SCOPE_ETF_DAILY_CLOSE_RAW',decoded->'raw_rows',
             'DR_SCOPE_ETF_DAILY_CLOSE_ADJUSTED',decoded->'adjusted_rows');
