@@ -55,8 +55,7 @@ class SecStageReleaseTests(unittest.TestCase):
         self.assertNotIn("corrective", sql + plan.readback)
         self.assertNotIn("forward", plan.readback)
         self.assertTrue(plan.readback.endswith("ROLLBACK;\n"))
-        with self.assertRaises(ValueError):
-            require_package("SEC_STAGE")
+        self.assertEqual(require_package("SEC_STAGE"), "SEC_STAGE")
 
     def test_changed_artifact_rejected(self):
         with patch.object(stage, "CANDIDATE_SHA256", self.pin()):
