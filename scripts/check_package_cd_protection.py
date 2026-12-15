@@ -221,6 +221,7 @@ def main(argv=None):
                     "ETFIQ_STOP",
                     "ETFIQ_TEST_TRANSFER",
                     "ETFIQ_TEST_RESTORE",
+                    "SEC_STAGE",
                     "NBP_HISTORY",
                     "NBP_DAILY_CORE",
                     "NBP_DAILY_ACTIVATION",
