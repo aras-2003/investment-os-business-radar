@@ -20,6 +20,7 @@ CANDIDATES = {
     "FED": "fed",
     "CENSUS": "census",
     "ETFIQ": "etfiq",
+    "SEC_STAGE": "sec-stage",
 }
 FILES = ("forward.sql", "rollback.sql", "verification.sql", "test-evidence.json")
 HEX = re.compile(r"[0-9a-f]{64}")
@@ -49,7 +50,8 @@ def read_file(package, private, filename, fetch=private_api):
         raise ValueError("invalid package identity")
     if filename not in (*FILES, "manifest.json"):
         raise ValueError("invalid package filename")
-    path = f"releases/packages/{CANDIDATES[package]}/candidate-v1/{filename}"
+    version = "staging-v1" if package == "SEC_STAGE" else "candidate-v1"
+    path = f"releases/packages/{CANDIDATES[package]}/{version}/{filename}"
     row = fetch(f"contents/{path}?ref={private}")
     if (
         row.get("type") != "file"
@@ -70,13 +72,18 @@ def read_file(package, private, filename, fetch=private_api):
 def verify_candidate(package, private, read=read_file):
     manifest_bytes = read(package, private, "manifest.json")
     manifest = json.loads(manifest_bytes)
+    expected_scope = (
+        "SEC_DISABLED_SCHEMA_STAGE_CANDIDATE_V1"
+        if package == "SEC_STAGE"
+        else "TEST_REHEARSED_CANDIDATE"
+    )
     if (
         not isinstance(manifest, dict)
         or set(manifest) != {"schema_version", "package", "scope", "files"}
         or type(manifest["schema_version"]) is not int
         or manifest["schema_version"] != 1
         or manifest["package"] != package
-        or manifest["scope"] != "TEST_REHEARSED_CANDIDATE"
+        or manifest["scope"] != expected_scope
         or not isinstance(manifest["files"], dict)
         or set(manifest["files"]) != set(FILES)
     ):

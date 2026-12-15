@@ -118,7 +118,8 @@ def validate_live(raw, expected_sha):
         or row["prod_batch_count"] != 0
         or transfer_checked.tzinfo is None
         or transfer_checked > start
-        or transfer_checked.astimezone(ZoneInfo("Europe/Warsaw")).date().isoformat() != TRANSFER_DATE
+        or transfer_checked.astimezone(ZoneInfo("Europe/Warsaw")).date().isoformat()
+        != TRANSFER_DATE
         or row["proof_status"] != "OBSERVED_INTERNAL_EVIDENCE"
         or not re.fullmatch(r"AUTO-ETFIQ-[0-9]{8}-[0-9]{4}", row["run_key"])
         or start.tzinfo is None
