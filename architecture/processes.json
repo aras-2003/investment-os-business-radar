@@ -3355,6 +3355,47 @@
       "transaction_boundary": "No side effects; caller owns transport, capture, qualification and exception handling.",
       "test_profile": "pure_jsonb_batch_v1",
       "dependency_calls": {}
+    },
+    {
+      "id": "S.SEC.COMPANYFACTS_SELECT.001",
+      "version": "1.0.0",
+      "layer": "silver",
+      "type": "TRANSFORM",
+      "class": "domain",
+      "purpose": "Select one exact Company Facts context and normalize its native value without canonical admission.",
+      "algorithm": "Require explicit period, filing and availability cutoff; exact approved indicator/tag/native unit mapping; call trusted pure decoder; limit one source array to 10000 rows; match accession/start/end/filed/form exactly, reject conflicting or invalid values, collapse identical duplicates, normalize currency scale and signed CAPEX.",
+      "depends_on": [
+        "B.SEC.COMPANYFACTS_DECODE.001"
+      ],
+      "source": "business-radar/silver/fundamentals/sec_companyfacts_select_v1.sql",
+      "implementation": "investment_os_internal.br_silver_sec_companyfacts_select_v1",
+      "input_contract": {
+        "body": "Captured decoded text and SHA256, exact expected CIK.",
+        "context": "Explicit trusted indicator, tag, accession, ISO start/end/filed, form, retrieval and cutoff timestamps."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "MATCHED_NOT_ADMITTED or explicit rejection; exact identity, native and normalized value/unit, body hash, source period, UTC retrieval and duplicate count."
+      },
+      "scope": "Pure TEST candidate, one exact requested context; no authority, fiscal period classification, revision selection, canonical writes or score changes.",
+      "trigger": "Future trusted caller binds request and real capture. Single-context pilot; batch optimization subject to measured resource budget.",
+      "side_effects": [],
+      "lineage": "Exact source digest, CIK, taxonomy/tag, accession, period, filing day and retrieval time; supplied retrieval is not independent proof.",
+      "idempotency": "Immutable deterministic output for identical valid inputs; malformed dates may raise fail-closed error.",
+      "resource_budget": {
+        "max_formatted_loc": 200,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p04_sec_companyfacts_select.sql",
+      "test_sha256": "1d172c14a9d4b5e98ec65e18eb733caec9194d5abf6690352c77b8c4353c6d75",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "No side effects; trusted caller owns capture, isolation, fiscal classification and admission.",
+      "test_profile": "pure_jsonb_batch_v1",
+      "dependency_calls": {
+        "B.SEC.COMPANYFACTS_DECODE.001": "investment_os_internal.br_bronze_sec_companyfacts_decode_v1"
+      }
     }
   ],
   "contract_schema_version": 1
