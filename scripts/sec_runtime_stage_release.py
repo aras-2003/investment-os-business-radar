@@ -5,8 +5,7 @@ from datetime import datetime
 
 from scripts.candidate_private_preflight import FILES, read_file, verify_candidate
 from scripts.release_evidence import SHA, digest, verify_main
-from scripts.sec_stage_release import CRON_POST, CRON_PRE, REVIEWS, RehearsalPlan
-from scripts.sec_stage_release import _forward_body, _readback
+from scripts.sec_stage_release import CRON_POST, CRON_PRE, REVIEWS, RehearsalPlan, _forward_body, _readback
 
 PACKAGE = "SEC_RUNTIME_STAGE"
 SCOPE = "SEC_DISABLED_RUNTIME_STAGE_PRODUCTION_RELEASE_V1"
