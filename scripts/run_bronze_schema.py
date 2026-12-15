@@ -50,6 +50,23 @@ def run_dol_gold(container, raw, contract):
     print("PASS: exact DOL Gold function, revision cutoff, lineage, ACL and rollback")
 
 
+def run_eodhd_route(container, raw, contract):
+    """Test exact current-route SQL against isolated synthetic authority only."""
+    fixture = (ROOT / contract["dependency_fixture"]).read_bytes()
+    test = (ROOT / contract["test"]).read_bytes()
+    if (
+        hashlib.sha256(fixture).hexdigest() != contract["dependency_fixture_sha256"]
+        or hashlib.sha256(test).hexdigest() != contract["test_sha256"]
+    ):
+        raise ValueError("Unverified EODHD route fixture")
+    db = "p01_eodhd_route_admission"
+    subprocess.run(["docker", "exec", container, "createdb", "-U", "postgres", db], check=True)
+    cmd = ["docker", "exec", "-i", container, "psql", "-X", "-v", "ON_ERROR_STOP=1"]
+    cmd += ["-U", "postgres", "-d", db, "--single-transaction"]
+    subprocess.run(cmd, input=fixture + raw + test, check=True, timeout=30)
+    print("PASS: EODHD exact route, authority rejection and ACL (synthetic only)")
+
+
 def run(container):
     ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
     schemas = schema_paths(ledger)
@@ -228,6 +245,9 @@ def run(container):
                 continue
             if contract["test_profile"] == "bounded_etfiq_failure_bind_v1":
                 etfiq_failure_bind_seen = True
+                continue
+            if contract["test_profile"] == "bounded_eodhd_approved_route_v1":
+                run_eodhd_route(container, raw, contract)
                 continue
             if contract["test_profile"] == "bounded_dol_gold_history_context_v1":
                 run_dol_gold(container, raw, contract)

@@ -1,12 +1,10 @@
 {
-  "status": "DRAFT_CURRENT_PRICE_SCOPE_ONLY_NOT_ROUTED_NOT_RETESTED",
-  "source_snapshot": "9289657fa5c889a1d56759eb024dcb52f608ed33",
-  "latest_observed_main": "3c5a5ea67690a7ba8eba9665bb7ffc028adefcb3",
+  "status": "DRAFT_CURRENT_PRICE_ROUTE_ADMITTED_TEST_ONLY_FULL_G3_OPEN",
+  "source_snapshot": "4a6d924cc3118fc317128b4db4d16ac5ffcc764b",
+  "latest_observed_main": "7ba8bb579e3f230bc570217644e5d75e5f056c71",
   "latest_observed_main_ci": {
-    "run_id": 49420195423,
-    "status": "SUCCESS",
-    "passed": 8,
-    "total": 8
+    "run_id": 49427120111,
+    "status": "IN_PROGRESS"
   },
   "p01_ci": {
     "run_id": 49182314421,
@@ -34,8 +32,10 @@
       "raw_lines": 62,
       "formatted_loc": "UNVERIFIED",
       "effect": "route vault, exact listing and approved pair; no source grant",
-      "status": "P07_ADMISSION_REQUIRED",
-      "sha256": "232329ca4b764201059d1f4a4f235d698477323da5f4ca25d17d1818b209ca56"
+      "status": "ADMITTED_TEST_ONLY_PR_CI_PASS_MAIN_CI_PENDING",
+      "sha256": "232329ca4b764201059d1f4a4f235d698477323da5f4ca25d17d1818b209ca56",
+      "process_id": "B.EODHD.ROUTE.001",
+      "migration_id": "BR-B-EODHD-ROUTE-01"
     },
     {
       "path": "business-radar/bronze/market-data/eodhd/claim_and_reserve_v1.sql",
@@ -262,6 +262,16 @@
       "git_blob": "4f0102b6a53a954c4a18a80bc92464a42319b7d2",
       "sha256": "b9ef85c4078fc2ad392a435f82c2d4a33e9ba94e09cb490152d2dbcfec608b6e",
       "raw_lines": 44
+    },
+    {
+      "path": "tests/fixtures/p01_eodhd_route_dependencies.sql",
+      "git_blob": "d75ae82c7f9f9cc05108dcf2a754630399dbb37f",
+      "status": "ADMITTED_TEST_ONLY_PR_CI_PASS"
+    },
+    {
+      "path": "tests/fixtures/p01_eodhd_route_parity.sql",
+      "git_blob": "fb427dd517fd2b52918f77f00369c5a3a9ded3fe",
+      "status": "ADMITTED_TEST_ONLY_PR_CI_PASS"
     }
   ],
   "historical_separate_scope": [
@@ -348,12 +358,12 @@
     "live_transport": "NOT_EXECUTED"
   },
   "qualification_open": [
-    "P07 exact eight process/listing IDs, raw-retention authority per series, private worker claim entrypoint and trusted receipt binding.",
     "P07 classify and qualify exact artifacts with explicit clock contracts and formatted LOC; finalizer and verifier proposed domain, not approved exception.",
     "Full overlap and Deno tests; actual protected fresh transport; CI 8/8; exact main and separate owner-approved protected CD.",
     "P07 must review immutable process/slot/request binding for a derived event URL distinct from original content URL, and rerun full G3 regression on revised bytes.",
     "Canonical shared v8 + terminal guard + Bronze decoder admitted and exact-main CI PASS; actual integrated G3 execution on this baseline remains OPEN.",
-    "Actual existing model consumption and exact PIT/parity evidence; no substitute from a newly designed model."
+    "Actual existing model consumption and exact PIT/parity evidence; no substitute from a newly designed model.",
+    "Eight route identities qualified in synthetic TEST CI; actual private authority, retention/plan dependency, worker claim and trusted receipt binding remain open."
   ],
   "no_change": [
     "No application code, shared registry, migration ledger, policy, scheduler, grants, TEST or PROD changes in this reconciliation.",
@@ -557,5 +567,22 @@
     "existing_vintage_facts_retained": true,
     "reason": "Defer unneeded historical re-binding, obsolete generic linker and outdated synthetic storage. No waiver of required current-price checks.",
     "runtime": "NOT_EXECUTED"
+  },
+  "route_admission": {
+    "pr": 229,
+    "source_sha": "232329ca4b764201059d1f4a4f235d698477323da5f4ca25d17d1818b209ca56",
+    "merged_main": "7ba8bb579e3f230bc570217644e5d75e5f056c71",
+    "pr_ci": 49426438370,
+    "postgres_job": 152139921097,
+    "synthetic_cases": {
+      "approved": 8,
+      "invalid_identity": 3,
+      "authority_mutations": 13,
+      "acl": "PASS",
+      "mutation_rollback": "PASS"
+    },
+    "private_dependencies": "OPEN",
+    "runtime_activation": "NOT_AUTHORIZED",
+    "independent_review": "NOT_PERFORMED"
   }
 }

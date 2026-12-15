@@ -3280,6 +3280,43 @@
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "No side effects; caller owns transport, qualification and persistence.",
       "test_profile": "bounded_eodhd_close_decoder_v1"
+    },
+    {
+      "id": "B.EODHD.ROUTE.001",
+      "layer": "bronze",
+      "type": "VALIDATE",
+      "class": "atomic",
+      "implementation": "investment_os_internal.br_eodhd_approved_route_v1",
+      "source": "business-radar/bronze/market-data/eodhd/approved_route_v1.sql",
+      "depends_on": [],
+      "side_effects": [],
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 64,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p01_eodhd_route_parity.sql",
+      "test_sha256": "6a6477584038e6c3af3a9a11cb4e6bfcc01a612efb329ba019d7f70731bbcbae",
+      "dependency_fixture": "tests/fixtures/p01_eodhd_route_dependencies.sql",
+      "dependency_fixture_sha256": "84786daf4d66219dd18f8dddc5b7640d5c3601ed99f8282aab4109efd85445fb",
+      "version": "1.0.0",
+      "purpose": "Read the exact current authorization for one of eight approved EODHD price routes.",
+      "algorithm": "Match process, ticker, listing, currency, private retention approval, existing plan and exact two free approved price series; fail closed on missing or contradictory authority.",
+      "input_contract": {
+        "process_id": "Exact approved EODHD process identity."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "Exact route and pair codes with authorized boolean; null for unknown process."
+      },
+      "scope": "Existing eight listings; TEST-only read; private dependency qualification open.",
+      "trigger": "Trusted claim, finalizer or Silver caller; not connected.",
+      "lineage": "Exact route identity and current source gate evidence; no historical authority inferred.",
+      "idempotency": "Read only; deterministic for identical dependency state.",
+      "transaction_boundary": "No writes; caller owns claim and effects.",
+      "status": "PILOT_NOT_CONNECTED",
+      "test_profile": "bounded_eodhd_approved_route_v1"
     }
   ],
   "contract_schema_version": 1
