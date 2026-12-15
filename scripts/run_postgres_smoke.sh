@@ -217,3 +217,6 @@ python3 -m scripts.run_nbp_pair_lifecycle --container "$name"
 
 # Exact ETFIQ deadline successor profile and registered closure qualification.
 bash tests/fixtures/run_p02_deadline_admission.sh "$name"
+
+# P03 evidence-only shared-schema concurrency; never connects to hosted databases.
+bash tests/fixtures/run_p03_composed_concurrency_ci.sh "$name"

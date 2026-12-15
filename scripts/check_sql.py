@@ -108,6 +108,8 @@ def main():
     from scripts.check_bronze_schema import check_schema, schema_paths
     from scripts.check_control_claim import check_claim, claim_paths
     from scripts.check_control_runtime import check_runtime, runtime_paths
+    from scripts.check_p03_sec_rehearsal import FIXTURES as sec_fixtures
+    from scripts.check_p03_sec_rehearsal import validate as validate_sec
     from scripts.check_pure_plpgsql import check_function
     from scripts.check_treasury_control_candidate import FIXTURES as treasury_fixtures
     from scripts.check_treasury_control_candidate import validate as validate_treasury
@@ -131,7 +133,7 @@ def main():
             continue  # Dedicated exact security bridge gate below.
         if name in fixtures:
             continue  # Validated with digest and isolated runtime by append profile.
-        if name in ADAPTER_FIXTURES or name in treasury_fixtures:
+        if name in ADAPTER_FIXTURES or name in treasury_fixtures or name in sec_fixtures:
             continue  # Exact TEST fixtures, validated below by their dedicated gate.
         if name in CATALOG_EXPORTS:
             continue  # psql template; executed by isolated integration tests.
@@ -190,6 +192,7 @@ def main():
 
     errors.extend(validate_bls())
     errors.extend(validate_treasury())
+    errors.extend(validate_sec())
     errors.extend(validate_bridge())
     errors.extend(validate_silver())
     errors.extend(validate_gold())
