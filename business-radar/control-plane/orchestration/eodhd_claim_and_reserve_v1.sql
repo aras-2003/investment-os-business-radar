@@ -12,6 +12,7 @@ DECLARE
     route jsonb;
     q jsonb;
     acquired timestamptz;
+    checked_at timestamptz;
 BEGIN
     SELECT * INTO a FROM investment_os_internal.br_control_execution_v1
     WHERE execution_id=p_execution_id FOR UPDATE;
@@ -30,8 +31,11 @@ BEGIN
         SELECT claimed_at INTO STRICT acquired FROM investment_os_internal.br_control_execution_v1
         WHERE execution_id=a.execution_id;
         q := public.decision_radar_eodhd_reserve_quota_v1(2);
+        checked_at := clock_timestamp();
         IF q->'allowed' IS DISTINCT FROM 'true'::jsonb
             OR q->>'quota_date' IS DISTINCT FROM to_char(acquired AT TIME ZONE 'UTC','YYYY-MM-DD')
+            OR checked_at >= least(a.expires_at,acquired+interval '3 minutes')
+            OR (checked_at AT TIME ZONE 'UTC')::date<>(acquired AT TIME ZONE 'UTC')::date
             THEN RAISE EXCEPTION 'QUOTA_REJECTED'; END IF;
         INSERT INTO investment_os_internal.eodhd_capture_transport_tickets_v1
             (token_hash,ticker,issued_at,expires_at,claimed_at)

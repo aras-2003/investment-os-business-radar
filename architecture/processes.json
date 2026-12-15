@@ -3317,6 +3317,52 @@
       "transaction_boundary": "No writes; caller owns claim and effects.",
       "status": "PILOT_NOT_CONNECTED",
       "test_profile": "bounded_eodhd_approved_route_v1"
+    },
+    {
+      "id": "C.EODHD.CLAIM.001",
+      "layer": "control-plane",
+      "type": "DISPATCH",
+      "class": "orchestration",
+      "implementation": "investment_os_internal.br_eodhd_claim_and_reserve_v1",
+      "source": "business-radar/control-plane/orchestration/eodhd_claim_and_reserve_v1.sql",
+      "depends_on": [
+        "C.SHARED.EXECUTION.001",
+        "C.SHARED.CLAIM.001",
+        "B.EODHD.ROUTE.001"
+      ],
+      "side_effects": [
+        "consume_claim",
+        "reserve_quota",
+        "append_transport_ticket"
+      ],
+      "resource_budget": {
+        "max_formatted_loc": 150,
+        "relation_reads": 100,
+        "writes": 3,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p01_eodhd_claim_parity.sql",
+      "test_sha256": "bf47a7a8b884418ea0e0c65ad00ed200fd953dc2de66cf8197ccc7db565e82b4",
+      "dependency_fixture": "tests/fixtures/p01_eodhd_claim_dependencies.sql",
+      "dependency_fixture_sha256": "1bbf2d3d4d99e3da64e2ecaa88eb88be24f11e6237a31857fc4bf5de93c2d246",
+      "version": "1.0.0",
+      "purpose": "Atomically bind one eligible EODHD execution to two existing quota calls and one private transport ticket.",
+      "algorithm": "Lock execution; verify token digest, receipt transport, exact route and UTC day; consume shared claim, reserve existing quota, recheck deadline/day, insert ticket; roll back on rejection.",
+      "input_contract": {
+        "execution_id": "Pre-reserved shared execution UUID.",
+        "token": "One-use lowercase hexadecimal claim token."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "Allowed, exact execution/listing identity and two reserved calls; false on rejection."
+      },
+      "scope": "Existing eight approved current-price routes only; TEST-only, no network or new grant.",
+      "trigger": "Future trusted worker claim before HTTP; not connected.",
+      "lineage": "Shared execution, claim digest, quota day and existing transport ticket; never store plaintext token.",
+      "idempotency": "One shared claim, no repeated quota or ticket for replay.",
+      "transaction_boundary": "Claim, quota and ticket atomic within caller transaction; reject without partial effects.",
+      "status": "PILOT_NOT_CONNECTED",
+      "test_profile": "bounded_eodhd_claim_reserve_v1"
     }
   ],
   "contract_schema_version": 1

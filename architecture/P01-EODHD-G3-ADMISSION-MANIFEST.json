@@ -1,10 +1,10 @@
 {
   "status": "DRAFT_CURRENT_PRICE_ROUTE_ADMITTED_TEST_ONLY_FULL_G3_OPEN",
-  "source_snapshot": "4b9b95b5d67c4573d58bf627df2d238556d8e5ae",
-  "latest_observed_main": "11920033791725e90dd9388e55332ae4f154490f",
+  "source_snapshot": "5a004a57580857ba249f62c57dc9b63f02175049",
+  "latest_observed_main": "f8120636325c7dacef63eedcd8da1a2a2363d57d",
   "latest_observed_main_ci": {
-    "run_id": 49532878237,
-    "status": "SUCCESS"
+    "run_id": 49663638149,
+    "status": "IN_PROGRESS"
   },
   "p01_ci": {
     "run_id": 49182314421,
@@ -32,21 +32,23 @@
       "raw_lines": 62,
       "formatted_loc": "UNVERIFIED",
       "effect": "route vault, exact listing and approved pair; no source grant",
-      "status": "ADMITTED_TEST_ONLY_PR_CI_PASS_MAIN_CI_PENDING",
+      "status": "ADMITTED_TEST_ONLY_EXACT_MAIN_CI_PASS",
       "sha256": "232329ca4b764201059d1f4a4f235d698477323da5f4ca25d17d1818b209ca56",
       "process_id": "B.EODHD.ROUTE.001",
       "migration_id": "BR-B-EODHD-ROUTE-01"
     },
     {
-      "path": "business-radar/bronze/market-data/eodhd/claim_and_reserve_v1.sql",
-      "git_blob": "92001fb437c7a1c0f02eaa6be6bc42b3f35d936e",
+      "path": "business-radar/control-plane/orchestration/eodhd_claim_and_reserve_v1.sql",
+      "git_blob": "7fb28f54d98e20c1ad512b6f3411c2688d979a32",
       "purpose": "trusted claim and quota reservation",
-      "proposed_class": "atomic",
-      "raw_lines": 48,
-      "formatted_loc": "UNVERIFIED",
-      "effect": "row lock; one claim, two quota calls reserved, one private ticket; rollback on denial",
-      "status": "P07_ADMISSION_REQUIRED",
-      "sha256": "e20db52642c8fd30858359532dd1dd65a132ac31e9674f937fb2e8988f9892b5"
+      "proposed_class": "orchestration",
+      "raw_lines": 52,
+      "formatted_loc": "CI_BOUNDED_PROFILE_PASS",
+      "effect": "row lock; one claim, two quota calls reserved, one private ticket; deadline/day recheck and atomic rollback",
+      "status": "ADMITTED_TEST_ONLY_PR_CI_PASS_MAIN_CI_PENDING",
+      "sha256": "5ea8605bbd343d1756f1e3324216df8e80da137b9fae2637dc47dcf7a856ce17",
+      "process_id": "C.EODHD.CLAIM.001",
+      "migration_id": "BR-C-EODHD-CLAIM-01"
     },
     {
       "path": "business-radar/bronze/market-data/eodhd/finalize_receipt_v1.sql",
@@ -272,6 +274,18 @@
       "path": "tests/fixtures/p01_eodhd_route_parity.sql",
       "git_blob": "fb427dd517fd2b52918f77f00369c5a3a9ded3fe",
       "status": "ADMITTED_TEST_ONLY_PR_CI_PASS"
+    },
+    {
+      "path": "tests/fixtures/p01_eodhd_claim_dependencies.sql",
+      "git_blob": "68eeb71cabddbdade947b55d2756c62ac975cdd3",
+      "sha256": "1bbf2d3d4d99e3da64e2ecaa88eb88be24f11e6237a31857fc4bf5de93c2d246",
+      "status": "ADMITTED_TEST_ONLY_PR_CI_PASS"
+    },
+    {
+      "path": "tests/fixtures/p01_eodhd_claim_parity.sql",
+      "git_blob": "b71d7b128c361f91481a392dc2aee780ef1ac362",
+      "sha256": "bf47a7a8b884418ea0e0c65ad00ed200fd953dc2de66cf8197ccc7db565e82b4",
+      "status": "ADMITTED_TEST_ONLY_PR_CI_PASS"
     }
   ],
   "historical_separate_scope": [
@@ -363,7 +377,8 @@
     "P07 must review immutable process/slot/request binding for a derived event URL distinct from original content URL, and rerun full G3 regression on revised bytes.",
     "Canonical shared v8 + terminal guard + Bronze decoder admitted and exact-main CI PASS; actual integrated G3 execution on this baseline remains OPEN.",
     "Actual existing model consumption and exact PIT/parity evidence; no substitute from a newly designed model.",
-    "Eight route identities qualified in synthetic TEST CI; actual private authority, retention/plan dependency, worker claim and trusted receipt binding remain open."
+    "Eight route identities qualified in synthetic TEST CI; actual private authority, retention/plan dependency, worker claim and trusted receipt binding remain open.",
+    "Claim and quota orchestration admitted on exact PR CI with synthetic private dependencies. Actual private dependency runtime, true overlap and transport remain OPEN."
   ],
   "no_change": [
     "No application code, shared registry, migration ledger, policy, scheduler, grants, TEST or PROD changes in this reconciliation.",
@@ -588,9 +603,26 @@
   "claim_qualification": {
     "profile_pr": 230,
     "functional_pr": 231,
-    "functional_head": "5b9a3f5b2f02a88cc182c0513dd8e1135ebab537",
-    "status": "FUNCTIONAL_CI_OPEN",
-    "source_move_pending": "business-radar/control-plane/orchestration/eodhd_claim_and_reserve_v1.sql",
-    "private_dependency_runtime": "OPEN"
+    "functional_head": "3bd55ad863da072013c41c902ceb3dc2588df671",
+    "merged_main": "f8120636325c7dacef63eedcd8da1a2a2363d57d",
+    "pr_ci": 49663071404,
+    "postgres_job": 152966674868,
+    "status": "ADMITTED_TEST_ONLY_PR_CI_PASS_MAIN_CI_PENDING",
+    "private_dependency_runtime": "OPEN",
+    "concurrency": "OPEN",
+    "superseded_draft": {
+      "path": "business-radar/bronze/market-data/eodhd/claim_and_reserve_v1.sql",
+      "git_blob": "92001fb437c7a1c0f02eaa6be6bc42b3f35d936e",
+      "purpose": "trusted claim and quota reservation",
+      "proposed_class": "atomic",
+      "raw_lines": 48,
+      "formatted_loc": "UNVERIFIED",
+      "effect": "row lock; one claim, two quota calls reserved, one private ticket; rollback on denial",
+      "status": "HISTORICAL_ONLY",
+      "sha256": "e20db52642c8fd30858359532dd1dd65a132ac31e9674f937fb2e8988f9892b5",
+      "ref": "5a004a57580857ba249f62c57dc9b63f02175049"
+    },
+    "evidence": "10 synthetic claim/quota cases, replay, deadline/day and ACL PASS; no real quota invocation or production authorization",
+    "independent_review": "NOT_PERFORMED"
   }
 }
