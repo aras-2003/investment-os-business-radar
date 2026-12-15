@@ -1,24 +1,24 @@
 {
   "status": "DRAFT_CURRENT_PRICE_ROUTE_ADMITTED_TEST_ONLY_FULL_G3_OPEN",
   "source_snapshot": "5a004a57580857ba249f62c57dc9b63f02175049",
-  "latest_observed_main": "f8120636325c7dacef63eedcd8da1a2a2363d57d",
+  "latest_observed_main": "5a9a5972aecc5dd17581b850ff6350dfd17b939d",
   "latest_observed_main_ci": {
-    "run_id": 49663638149,
-    "status": "IN_PROGRESS"
+    "run_id": 49667612708,
+    "status": "PENDING_AT_OBSERVATION"
   },
   "p01_ci": {
-    "run_id": 49182314421,
-    "passed": 5,
+    "run_id": 49666040041,
+    "status": "FAIL",
+    "passed": 4,
     "total": 8,
     "failures": [
-      "sql-static",
       "quality-matrix",
+      "sql-static",
+      "readability",
       "quality-summary"
     ],
-    "secret_history": "PASS",
-    "unreconciled_application_paths": 15,
-    "unreconciled_sql_artifacts": 14,
-    "unqualified_plpgsql": 11
+    "unreconciled_application_paths": 6,
+    "scope": "previous draft before finalizer consolidation and comment reformat"
   },
   "scope": "Current approved eight listings, trusted Bronze to canonical Silver and actual existing model consumers only. Historic source artifacts separately preserved; no deletion of production data or expansion of instruments/rights.",
   "identity": "Git blob and SHA-256 pin the exact candidate bytes; the cross-window amendment supersedes the earlier hosted evidence for changed artifacts.",
@@ -51,15 +51,17 @@
       "migration_id": "BR-C-EODHD-CLAIM-01"
     },
     {
-      "path": "business-radar/bronze/market-data/eodhd/finalize_receipt_v1.sql",
-      "git_blob": "76e3f81ac1aacf1e5dae3de5ccd9d92c178cf11a",
+      "path": "business-radar/control-plane/orchestration/eodhd_finalize_receipt_v1.sql",
+      "git_blob": "255d565cec4fbeaba45663710095fefbc1d50267",
       "purpose": "trusted response finalization",
-      "proposed_class": "domain",
-      "raw_lines": 155,
-      "formatted_loc": "UNVERIFIED",
+      "proposed_class": "orchestration",
+      "raw_lines": 150,
+      "formatted_loc": "CI_BOUNDED_PROFILE_PASS",
       "effect": "row lock; bounded original bytes, up to one capture and one event, one terminal update; atomic",
-      "status": "REVISED_DRAFT_RUNTIME_REGRESSION_NOT_EXECUTED",
-      "sha256": "2f47178cfff8a2275e595ed89fafcbc587d08363f3f73d265dab551083aa2920"
+      "status": "ADMITTED_TEST_ONLY_PR_CI_PASS_MAIN_CI_PENDING",
+      "sha256": "10d6875082cb3c128dd83a6a28fc9ce3052fa8f2c922fa15d13db98830bade5d",
+      "process_id": "C.EODHD.FINAL.001",
+      "migration_id": "BR-C-EODHD-FINAL-01"
     },
     {
       "path": "business-radar/bronze/market-data/eodhd/capture_response_v1.mjs",
@@ -637,8 +639,8 @@
       },
       {
         "path": "tests/fixtures/eodhd_verify_current_dependencies.sql",
-        "git_blob": "5c91355b42cd46008f3fc0469e87a0b543b95e2f",
-        "sha256": "071a82ab784b909ddd9f83eab67d2a49634a118a92fd7b14915400e2696dfaf3"
+        "git_blob": "650a230234ec8bb82d6534deb3585072dd34084c",
+        "sha256": "93d8476676bb2bc9fbbb085bff4c562232ca63e6bdce7e7d507067b79c85eac8"
       },
       {
         "path": "tests/fixtures/eodhd_verify_current_parity.sql",
@@ -646,7 +648,7 @@
         "sha256": "206dfbf2bdc6aec0a5aae5c0befe423c882681070f93b8213d5b992de8cc873e"
       }
     ],
-    "status": "REGRESSION_FIXTURE_PREPARED_NOT_EXECUTED",
+    "status": "REGRESSION_FIXTURE_PREPARED_NOT_EXECUTED_COMMENT_FORMAT_FIXED",
     "cases": [
       "missing recorded_at",
       "future recorded_at",
@@ -657,5 +659,27 @@
       "infinite cutoff"
     ],
     "scope": "No new instruments, methodology or production writes."
+  },
+  "finalizer_admission": {
+    "pr": 238,
+    "merged_main": "5a9a5972aecc5dd17581b850ff6350dfd17b939d",
+    "pr_ci": 49666624993,
+    "postgres_job": 152979300536,
+    "status": "ADMITTED_TEST_ONLY_PR_CI_PASS_MAIN_CI_PENDING",
+    "superseded_draft": {
+      "path": "business-radar/bronze/market-data/eodhd/finalize_receipt_v1.sql",
+      "git_blob": "76e3f81ac1aacf1e5dae3de5ccd9d92c178cf11a",
+      "purpose": "trusted response finalization",
+      "proposed_class": "domain",
+      "raw_lines": 155,
+      "formatted_loc": "UNVERIFIED",
+      "effect": "row lock; bounded original bytes, up to one capture and one event, one terminal update; atomic",
+      "status": "HISTORICAL_ONLY",
+      "sha256": "2f47178cfff8a2275e595ed89fafcbc587d08363f3f73d265dab551083aa2920",
+      "ref": "6d9fd282decae3e8929c81e54612a95c339589f7"
+    },
+    "private_dependency_runtime": "OPEN",
+    "concurrency": "OPEN",
+    "independent_review": "NOT_PERFORMED"
   }
 }

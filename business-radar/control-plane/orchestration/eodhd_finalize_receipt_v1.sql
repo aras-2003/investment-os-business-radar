@@ -1,12 +1,7 @@
 -- Finalize exactly one reserved pg_net response; no caller-provided bytes or authority.
 CREATE FUNCTION investment_os_internal.br_eodhd_finalize_receipt_v1(p_execution_id uuid)
-RETURNS jsonb
-LANGUAGE plpgsql
-VOLATILE
-SECURITY INVOKER
-SET search_path = ''
-SET DateStyle = 'ISO, YMD'
-SET TimeZone = 'UTC'
+RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY INVOKER
+SET search_path = '' SET DateStyle = 'ISO, YMD' SET TimeZone = 'UTC'
 AS $function$
 DECLARE
     a investment_os_internal.br_control_execution_v1%ROWTYPE;

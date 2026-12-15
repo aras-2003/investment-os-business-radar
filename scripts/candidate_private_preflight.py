@@ -21,6 +21,7 @@ CANDIDATES = {
     "CENSUS": "census",
     "ETFIQ": "etfiq",
     "SEC_STAGE": "sec-stage",
+    "SEC_RUNTIME_STAGE": "sec-runtime-stage",
 }
 FILES = ("forward.sql", "rollback.sql", "verification.sql", "test-evidence.json")
 HEX = re.compile(r"[0-9a-f]{64}")
@@ -50,7 +51,7 @@ def read_file(package, private, filename, fetch=private_api):
         raise ValueError("invalid package identity")
     if filename not in (*FILES, "manifest.json"):
         raise ValueError("invalid package filename")
-    version = "staging-v1" if package == "SEC_STAGE" else "candidate-v1"
+    version = "staging-v1" if package in {"SEC_STAGE", "SEC_RUNTIME_STAGE"} else "candidate-v1"
     path = f"releases/packages/{CANDIDATES[package]}/{version}/{filename}"
     row = fetch(f"contents/{path}?ref={private}")
     if (
@@ -72,11 +73,10 @@ def read_file(package, private, filename, fetch=private_api):
 def verify_candidate(package, private, read=read_file):
     manifest_bytes = read(package, private, "manifest.json")
     manifest = json.loads(manifest_bytes)
-    expected_scope = (
-        "SEC_DISABLED_SCHEMA_STAGE_CANDIDATE_V1"
-        if package == "SEC_STAGE"
-        else "TEST_REHEARSED_CANDIDATE"
-    )
+    expected_scope = {
+        "SEC_STAGE": "SEC_DISABLED_SCHEMA_STAGE_CANDIDATE_V1",
+        "SEC_RUNTIME_STAGE": "SEC_DISABLED_RUNTIME_STAGE_CANDIDATE_V1",
+    }.get(package, "TEST_REHEARSED_CANDIDATE")
     if (
         not isinstance(manifest, dict)
         or set(manifest) != {"schema_version", "package", "scope", "files"}
