@@ -27,9 +27,7 @@ class SecStageProtectedTests(unittest.TestCase):
             "reviews": {key: "synthetic review" for key in stage.REVIEWS},
             "rulesets": {},
         }
-        self.plan = stage.RehearsalPlan(
-            PRIVATE, stage.CANDIDATE_SHA256, "BEGIN;\n", "READBACK"
-        )
+        self.plan = stage.RehearsalPlan(PRIVATE, stage.CANDIDATE_SHA256, "BEGIN;\n", "READBACK")
 
     def test_exact_schema_only_evidence(self):
         stage.validate_evidence(self.evidence, COMMIT, stage.CANDIDATE_SHA256, self.now)
