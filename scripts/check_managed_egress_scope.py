@@ -28,7 +28,15 @@ TREASURY_URL_PREFIX = (
 NBP_DAILY_FAMILY = "NBP_FX_DAILY"
 NBP_DAILY_API_PREFIX = "https://api.nbp.pl/api/exchangerates/tables/a/"
 NBP_DAILY_HTML = "https://nbp.pl/statystyka-i-sprawozdawczosc/kursy/tabela-a/"
-SUPPORTED_FAMILIES = set(FAMILIES) | {TREASURY_FAMILY, NBP_DAILY_FAMILY}
+COMPANYFACTS_FAMILY = "SEC_COMPANYFACTS_PILOT"
+COMPANYFACTS_URL_PREFIX = "https://data.sec.gov/api/xbrl/companyfacts/CIK"
+COMPANYFACTS_REVIEWS = (
+    "companyfacts_source_authority",
+    "companyfacts_provider_budget",
+    "companyfacts_bounded_transport",
+    "companyfacts_capture_lineage",
+)
+SUPPORTED_FAMILIES = set(FAMILIES) | {TREASURY_FAMILY, NBP_DAILY_FAMILY, COMPANYFACTS_FAMILY}
 PRIVATE_SCHEMAS = {
     "net",
     "radar_runtime",
@@ -71,8 +79,26 @@ def nbp_daily_requests_match(requests, now):
     return today - timedelta(days=7) <= day <= today and day.weekday() < 5
 
 
-def requests_match(family, requests, now):
-    """Keep legacy scopes; admit one bounded, equal-date NBP pair for review."""
+def companyfacts_expected_requests(expected_ciks):
+    """Require independent private authority, never derive the set from evidence."""
+    if (
+        not isinstance(expected_ciks, (tuple, list))
+        or len(expected_ciks) != 3
+        or not all(
+            isinstance(cik, str) and re.fullmatch(r"[0-9]{10}", cik) and int(cik) > 0
+            for cik in expected_ciks
+        )
+        or len(set(expected_ciks)) != 3
+    ):
+        return None
+    return {("GET", COMPANYFACTS_URL_PREFIX + cik + ".json") for cik in expected_ciks}
+
+
+def requests_match(family, requests, now, expected_ciks=None):
+    """Keep legacy scopes; require exact separately approved Company Facts CIKs."""
+    if family == COMPANYFACTS_FAMILY:
+        expected = companyfacts_expected_requests(expected_ciks)
+        return expected is not None and requests == expected
     if family == NBP_DAILY_FAMILY:
         return nbp_daily_requests_match(requests, now)
     if family != TREASURY_FAMILY:
@@ -90,7 +116,7 @@ def requests_match(family, requests, now):
     return date(1990, 1, 1) <= month <= now.astimezone(timezone.utc).date().replace(day=1)
 
 
-def assess_scope(catalog, evidence, *, family, target_ref, commit, now):
+def assess_scope(catalog, evidence, *, family, target_ref, commit, now, expected_ciks=None):
     """Require private reviewed evidence bound to one family, target and commit."""
     if family not in SUPPORTED_FAMILIES:
         return "BLOCKED", ["unsupported_source_family"]
@@ -123,8 +149,25 @@ def assess_scope(catalog, evidence, *, family, target_ref, commit, now):
     requests = scoped_requests(evidence.get("requests"))
     if requests is None:
         missing.append("requests")
-    elif not requests_match(family, requests, now):
+    elif not requests_match(family, requests, now, expected_ciks):
         failures.append("request_scope_mismatch")
+    if family == COMPANYFACTS_FAMILY:
+        if companyfacts_expected_requests(expected_ciks) is None:
+            failures.append("invalid_expected_companyfacts_scope")
+        reviews = evidence.get("reviews")
+        for key in COMPANYFACTS_REVIEWS:
+            row = reviews.get(key) if isinstance(reviews, dict) else None
+            if isinstance(row, dict) and row.get("status") == "FAIL":
+                failures.append(key)
+            elif (
+                not isinstance(row, dict)
+                or row.get("status") != "PASS"
+                or not isinstance(row.get("evidence_ref"), str)
+                or not row["evidence_ref"].strip()
+            ):
+                missing.append(key)
+    elif expected_ciks is not None:
+        failures.append("unexpected_companyfacts_scope")
     api = evidence.get("api_config")
     if isinstance(api, dict):
         schemas = string_set(api.get("exposed_schemas"))
@@ -142,6 +185,7 @@ def main():
     parser.add_argument("--family", choices=sorted(SUPPORTED_FAMILIES), required=True)
     parser.add_argument("--target-ref", required=True)
     parser.add_argument("--commit", required=True)
+    parser.add_argument("--expected-cik", action="append", dest="expected_ciks")
     args = parser.parse_args()
     try:
         document = json.load(sys.stdin)
@@ -152,6 +196,7 @@ def main():
             target_ref=args.target_ref,
             commit=args.commit,
             now=datetime.now(timezone.utc),
+            expected_ciks=args.expected_ciks,
         )
     except (ValueError, KeyError, TypeError):
         status, reasons = "UNVERIFIED", ["invalid input"]

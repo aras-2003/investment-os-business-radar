@@ -4,6 +4,9 @@ from datetime import datetime, timedelta, timezone
 
 from scripts.check_managed_egress import REVIEWS
 from scripts.check_managed_egress_scope import (
+    COMPANYFACTS_FAMILY,
+    COMPANYFACTS_REVIEWS,
+    COMPANYFACTS_URL_PREFIX,
     FAMILIES,
     NBP_DAILY_API_PREFIX,
     NBP_DAILY_FAMILY,
@@ -47,7 +50,9 @@ class ScopedManagedEgressTests(unittest.TestCase):
             },
         }
 
-    def check(self, family="NBP_FX", target_ref="synthetic-test", commit="a" * 40):
+    def check(
+        self, family="NBP_FX", target_ref="synthetic-test", commit="a" * 40, expected_ciks=None
+    ):
         return assess_scope(
             self.catalog,
             self.evidence,
@@ -55,6 +60,7 @@ class ScopedManagedEgressTests(unittest.TestCase):
             target_ref=target_ref,
             commit=commit,
             now=self.now,
+            expected_ciks=expected_ciks,
         )[0]
 
     def test_exact_scope_is_review_only(self):
@@ -224,3 +230,130 @@ class ScopedManagedEgressTests(unittest.TestCase):
         self.evidence["requests"] = original
         self.evidence["api_config"]["exposed_schemas"].append("net")
         self.assertEqual(self.check(family=NBP_DAILY_FAMILY), "BLOCKED")
+
+    def companyfacts(self):
+        # Fabricated identifiers only; actual scope stays private.
+        ciks = ("0000000123", "0000000456", "0000000789")
+        self.evidence["source_group"] = COMPANYFACTS_FAMILY
+        self.evidence["requests"] = [
+            {"method": "GET", "url": COMPANYFACTS_URL_PREFIX + cik + ".json"} for cik in ciks
+        ]
+        for key in COMPANYFACTS_REVIEWS:
+            self.evidence["reviews"][key] = {
+                "status": "PASS",
+                "evidence_ref": "synthetic-companyfacts-review",
+            }
+        return ciks
+
+    def test_companyfacts_exact_scope_is_review_only(self):
+        ciks = self.companyfacts()
+        self.assertEqual(
+            self.check(family=COMPANYFACTS_FAMILY, expected_ciks=ciks),
+            "READY_FOR_SCOPED_REVIEW",
+        )
+        self.assertEqual(
+            self.check(family=COMPANYFACTS_FAMILY, expected_ciks=tuple(reversed(ciks))),
+            "READY_FOR_SCOPED_REVIEW",
+        )
+        self.assertEqual(self.check(), "BLOCKED")
+        self.assertEqual(self.check(family=COMPANYFACTS_FAMILY), "BLOCKED")
+
+    def test_companyfacts_independent_authority(self):
+        ciks = self.companyfacts()
+        for bad in (
+            ciks[:2],
+            ciks + ("0000000001",),
+            (ciks[0], ciks[0], ciks[2]),
+            ("0000000000", *ciks[1:]),
+            ("123", *ciks[1:]),
+            ("0000000999", *ciks[1:]),
+            (123, *ciks[1:]),
+            "0000000123",
+        ):
+            with self.subTest(bad=bad):
+                self.assertEqual(
+                    self.check(family=COMPANYFACTS_FAMILY, expected_ciks=bad), "BLOCKED"
+                )
+        self.assertEqual(
+            self.check(family=COMPANYFACTS_FAMILY, expected_ciks=ciks, commit="b" * 40),
+            "BLOCKED",
+        )
+        self.assertEqual(
+            self.check(family=COMPANYFACTS_FAMILY, expected_ciks=ciks, target_ref="other"),
+            "BLOCKED",
+        )
+
+    def test_companyfacts_exact_url_and_method(self):
+        ciks = self.companyfacts()
+        original = copy.deepcopy(self.evidence["requests"])
+        url = original[0]["url"]
+        for bad_url in (
+            url + "?x=1",
+            url + "#fragment",
+            url.replace("https:", "http:"),
+            url.replace("data.sec.gov", "data.sec.gov.example.invalid"),
+            url.replace("companyfacts", "companyconcept"),
+            url.replace("CIK0000000123", "CIK123"),
+            url.replace("CIK0000000123", "CIK0000000999"),
+            "https://www.sec.gov/Archives/edgar/daily-index/2026/QTR1/master.20260102.idx",
+        ):
+            with self.subTest(url=bad_url):
+                self.evidence["requests"] = [
+                    {"method": "GET", "url": bad_url},
+                    *original[1:],
+                ]
+                self.assertEqual(
+                    self.check(family=COMPANYFACTS_FAMILY, expected_ciks=ciks), "BLOCKED"
+                )
+        self.evidence["requests"] = [dict(original[0], method="POST"), *original[1:]]
+        self.assertEqual(
+            self.check(family=COMPANYFACTS_FAMILY, expected_ciks=ciks), "BLOCKED"
+        )
+        for bad in (original[:2], original + [{"method": "GET", "url": url + "?x=1"}]):
+            self.evidence["requests"] = bad
+            self.assertEqual(
+                self.check(family=COMPANYFACTS_FAMILY, expected_ciks=ciks), "BLOCKED"
+            )
+        self.evidence["requests"] = original + [original[0]]
+        self.assertEqual(
+            self.check(family=COMPANYFACTS_FAMILY, expected_ciks=ciks), "UNVERIFIED"
+        )
+
+    def test_companyfacts_additional_reviews_mandatory(self):
+        ciks = self.companyfacts()
+        for key in COMPANYFACTS_REVIEWS:
+            with self.subTest(key=key):
+                original = self.evidence["reviews"].pop(key)
+                self.assertEqual(
+                    self.check(family=COMPANYFACTS_FAMILY, expected_ciks=ciks), "UNVERIFIED"
+                )
+                self.evidence["reviews"][key] = dict(original, evidence_ref="")
+                self.assertEqual(
+                    self.check(family=COMPANYFACTS_FAMILY, expected_ciks=ciks), "UNVERIFIED"
+                )
+                self.evidence["reviews"][key] = dict(original, status="FAIL")
+                self.assertEqual(
+                    self.check(family=COMPANYFACTS_FAMILY, expected_ciks=ciks), "BLOCKED"
+                )
+                self.evidence["reviews"][key] = original
+
+    def test_companyfacts_existing_controls_preserved(self):
+        ciks = self.companyfacts()
+        self.evidence["reviewed_at"] = (self.now - timedelta(hours=25)).isoformat()
+        self.assertEqual(
+            self.check(family=COMPANYFACTS_FAMILY, expected_ciks=ciks), "BLOCKED"
+        )
+        self.evidence["reviewed_at"] = self.now.isoformat()
+        self.evidence["api_config"]["exposed_schemas"].append("net")
+        self.assertEqual(
+            self.check(family=COMPANYFACTS_FAMILY, expected_ciks=ciks), "BLOCKED"
+        )
+        self.evidence["api_config"]["exposed_schemas"].remove("net")
+        self.evidence.pop("api_config")
+        self.assertEqual(
+            self.check(family=COMPANYFACTS_FAMILY, expected_ciks=ciks), "UNVERIFIED"
+        )
+        self.catalog["client_privileged_role_count"] = 1
+        self.assertEqual(
+            self.check(family=COMPANYFACTS_FAMILY, expected_ciks=ciks), "BLOCKED"
+        )
