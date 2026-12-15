@@ -46,7 +46,7 @@ class CandidatePreflightTests(unittest.TestCase):
             verify_candidate("DOL", PRIVATE, self.read)
 
     def test_no_production_executor_admission(self):
-        for package in CANDIDATES.keys() - {"SHARED_FINALIZER", "TREASURY", "DOL"}:
+        for package in CANDIDATES.keys() - {"SHARED_FINALIZER", "TREASURY", "DOL", "SEC_STAGE"}:
             with self.subTest(package=package):
                 with self.assertRaises(ValueError):
                     require_package(package)
@@ -80,6 +80,30 @@ class CandidatePreflightTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             check_origin(env)
         self.assertEqual(require_package("DOL"), "DOL")
+
+    def test_sec_stage_fixed_scope_and_schema_only_package(self):
+        self.manifest["package"] = "SEC_STAGE"
+        self.manifest["scope"] = "SEC_DISABLED_SCHEMA_STAGE_CANDIDATE_V1"
+        self.assertRegex(verify_candidate("SEC_STAGE", PRIVATE, self.read), r"^[a-f0-9]{64}$")
+        self.manifest["scope"] = "TEST_REHEARSED_CANDIDATE"
+        with self.assertRaises(ValueError):
+            verify_candidate("SEC_STAGE", PRIVATE, self.read)
+        self.assertEqual(require_package("SEC_STAGE"), "SEC_STAGE")
+
+    def test_sec_stage_fixed_private_path(self):
+        path = "releases/packages/sec-stage/staging-v1/manifest.json"
+
+        def fetch(endpoint):
+            self.assertEqual(endpoint, f"contents/{path}?ref={PRIVATE}")
+            return {
+                "type": "file",
+                "path": path,
+                "encoding": "base64",
+                "size": 1,
+                "content": "eA==",
+            }
+
+        self.assertEqual(read_file("SEC_STAGE", PRIVATE, "manifest.json", fetch), b"x")
 
     def test_fixed_private_path(self):
         path = "releases/packages/dol/candidate-v1/forward.sql"

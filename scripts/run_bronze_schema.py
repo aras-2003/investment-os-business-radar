@@ -18,6 +18,7 @@ from scripts.check_control_runtime import PROFILES, runtime_paths, runtime_profi
 from scripts.etfiq_deadline_profiles import DEADLINE_PROFILES
 from scripts.run_control_claim import concurrent_claim
 from scripts.run_control_direct_pair import run as run_nbp_pair
+from scripts.run_eodhd_claim import run as run_eodhd_claim
 from scripts.run_etfiq_atomic_writer import run as run_etfiq_atomic_writer
 from scripts.run_etfiq_batch_finalizer import run as run_etfiq_batch_finalizer
 from scripts.run_etfiq_batch_route import run as run_etfiq_batch_route
@@ -245,6 +246,11 @@ def run(container):
                 continue
             if contract["test_profile"] == "bounded_etfiq_failure_bind_v1":
                 etfiq_failure_bind_seen = True
+                continue
+            if contract["test_profile"] == "bounded_eodhd_claim_reserve_v1":
+                run_eodhd_claim(
+                    container, ledger, raw, contract, PROFILES["bounded_eodhd_approved_route_v1"]
+                )
                 continue
             if contract["test_profile"] == "bounded_eodhd_approved_route_v1":
                 run_eodhd_route(container, raw, contract)

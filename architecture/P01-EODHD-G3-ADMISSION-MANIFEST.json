@@ -1,10 +1,10 @@
 {
   "status": "DRAFT_CURRENT_PRICE_ROUTE_ADMITTED_TEST_ONLY_FULL_G3_OPEN",
-  "source_snapshot": "4a6d924cc3118fc317128b4db4d16ac5ffcc764b",
-  "latest_observed_main": "7ba8bb579e3f230bc570217644e5d75e5f056c71",
+  "source_snapshot": "4b9b95b5d67c4573d58bf627df2d238556d8e5ae",
+  "latest_observed_main": "11920033791725e90dd9388e55332ae4f154490f",
   "latest_observed_main_ci": {
-    "run_id": 49427120111,
-    "status": "IN_PROGRESS"
+    "run_id": 49532878237,
+    "status": "SUCCESS"
   },
   "p01_ci": {
     "run_id": 49182314421,
@@ -584,5 +584,13 @@
     "private_dependencies": "OPEN",
     "runtime_activation": "NOT_AUTHORIZED",
     "independent_review": "NOT_PERFORMED"
+  },
+  "claim_qualification": {
+    "profile_pr": 230,
+    "functional_pr": 231,
+    "functional_head": "5b9a3f5b2f02a88cc182c0513dd8e1135ebab537",
+    "status": "FUNCTIONAL_CI_OPEN",
+    "source_move_pending": "business-radar/control-plane/orchestration/eodhd_claim_and_reserve_v1.sql",
+    "private_dependency_runtime": "OPEN"
   }
 }

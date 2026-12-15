@@ -186,6 +186,10 @@ def resolve(repo, commit, package):
         from scripts.etfiq_stage_release import candidate_digest
 
         return run_id, "", candidate_digest(commit), ""
+    if package == "SEC_STAGE":
+        from scripts.sec_stage_release import candidate_digest
+
+        return run_id, "", candidate_digest(commit), ""
     private, candidate, preflight = resolve_preflight(repo, commit)
     return run_id, private, candidate, preflight
 
