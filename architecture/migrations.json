@@ -5686,7 +5686,7 @@
     },
     {
       "id": "BR-B-SEC-COMPANYFACTS-DECODE-01",
-      "process_id": "B.SEC.COMPANYFACTS.DECODE.001",
+      "process_id": "B.SEC.COMPANYFACTS_DECODE.001",
       "version": "1.0.0",
       "path": "business-radar/bronze/sec/companyfacts_decode_v1.sql",
       "sha256": "1c2c0e44615c5c57929570e5b1e18954d67feb1c66dc3cec37bcf789d70dee99",
@@ -5695,7 +5695,7 @@
       "rollback": "Transactional rollback before commit; later reviewed corrective migration through protected main. No production authorization.",
       "test": "tests/fixtures/p04_sec_companyfacts_decode.sql",
       "contract": {
-        "id": "B.SEC.COMPANYFACTS.DECODE.001",
+        "id": "B.SEC.COMPANYFACTS_DECODE.001",
         "version": "1.0.0",
         "layer": "bronze",
         "type": "TRANSFORM",
