@@ -3363,6 +3363,44 @@
       "transaction_boundary": "Claim, quota and ticket atomic within caller transaction; reject without partial effects.",
       "status": "PILOT_NOT_CONNECTED",
       "test_profile": "bounded_eodhd_claim_reserve_v1"
+    },
+    {
+      "id": "B.SEC.COMPANYFACTS_DECODE.001",
+      "version": "1.0.0",
+      "layer": "bronze",
+      "type": "TRANSFORM",
+      "class": "atomic",
+      "purpose": "Validate one bounded decoded SEC Company Facts UTF-8 entity and expose seven source-shaped US-GAAP tags.",
+      "algorithm": "Require 1..5242880 UTF8 bytes, matching lowercase SHA256, exact nonzero padded issuer CIK and JSON object with unique keys; require US-GAAP object and return the seven admitted source tags with missing values explicit. Reject invalid payload, never qualify facts.",
+      "depends_on": [],
+      "source": "business-radar/bronze/sec/companyfacts_decode_v1.sql",
+      "implementation": "investment_os_internal.br_bronze_sec_companyfacts_decode_v1",
+      "input_contract": {
+        "body": "Captured decoded HTTP text, UTF8, at most 5 MiB. Caller verifies raw transport and decoding.",
+        "sha256": "Lowercase SHA256 of exact decoded UTF8 text.",
+        "expected_cik": "Trusted explicit ten-digit zero-padded nonzero issuer CIK."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "DECODED_NOT_QUALIFIED, CIK, digest, byte length, hash basis and seven source tag objects (null when absent). Null or fail-closed SQL error for invalid/nonrepresentable JSON."
+      },
+      "scope": "Pure TEST-only decoder, no transport, authorization, persistence, fact selection or canonical publication.",
+      "trigger": "Future trusted Bronze caller supplies capture-bound text and digest.",
+      "side_effects": [],
+      "lineage": "Exact decoded UTF8 text hash; not compressed wire bytes or historical source certification. Caller owns acquisition and authority.",
+      "idempotency": "Immutable deterministic output for identical valid text, digest and CIK.",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p04_sec_companyfacts_decode.sql",
+      "test_sha256": "73c99cccc4bbfaff2f3f161e5de176f7a221817a82f296ce98c8e0b2f69b108d",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "No side effects; caller owns transport, capture, qualification and exception handling.",
+      "test_profile": "pure_jsonb_batch_v1",
+      "dependency_calls": {}
     }
   ],
   "contract_schema_version": 1
