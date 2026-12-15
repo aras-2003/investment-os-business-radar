@@ -10,6 +10,7 @@ DECLARE
     n int;
     seen int := 0;
     rejected boolean;
+    route_config text;
 BEGIN
     FOR e IN
         SELECT x.execution_id,x.request_id,x.finished_at,b.body,b.body_sha256,a.recorded_at,a.retrieved_at,
@@ -32,17 +33,26 @@ BEGIN
             THEN RAISE EXCEPTION 'premature PIT'; END IF;
         IF investment_os_internal.br_silver_eodhd_prepare_event_v1(
             e.execution_id,'infinity',selected) IS NOT NULL THEN RAISE EXCEPTION 'infinite cutoff'; END IF;
-        -- Synthetic only: prove that wrong process and current authority prevent publication.
-        UPDATE investment_os_internal.br_control_execution_v1 SET process_id='B.EODHD.CLD.001'
-        WHERE execution_id=e.execution_id;
-        IF investment_os_internal.br_silver_eodhd_prepare_event_v1(
-            e.execution_id,statement_timestamp(),selected) IS NOT NULL THEN RAISE EXCEPTION 'wrong process'; END IF;
-        UPDATE investment_os_internal.br_control_execution_v1 SET process_id='B.EODHD.IUIT.001'
-        WHERE execution_id=e.execution_id;
-        UPDATE vault.decrypted_secrets SET decrypted_secret=(decrypted_secret::jsonb||'{"approved":false}')::text;
+        -- The actual terminal guard must reject a mutation, not be disabled for the fixture.
+        rejected := false;
+        BEGIN
+            UPDATE investment_os_internal.br_control_execution_v1 SET process_id='B.EODHD.CLD.001'
+                WHERE execution_id=e.execution_id;
+        EXCEPTION WHEN check_violation THEN
+            IF SQLERRM<>'EODHD_EXECUTION_IMMUTABLE' THEN RAISE; END IF;
+            rejected := true;
+        END;
+        IF NOT rejected THEN RAISE EXCEPTION 'terminal process mutation accepted'; END IF;
+        -- Synthetic authority only; restore the exact original bytes after rejection.
+        SELECT decrypted_secret INTO STRICT route_config FROM vault.decrypted_secrets
+            WHERE name='br_control_eodhd_route_iuit_v1';
+        UPDATE vault.decrypted_secrets
+            SET decrypted_secret=(route_config::jsonb||'{"raw_retention_approved":false}')::text
+            WHERE name='br_control_eodhd_route_iuit_v1';
         IF investment_os_internal.br_silver_eodhd_prepare_event_v1(
             e.execution_id,statement_timestamp(),selected) IS NOT NULL THEN RAISE EXCEPTION 'revoked route'; END IF;
-        UPDATE vault.decrypted_secrets SET decrypted_secret=(decrypted_secret::jsonb||'{"approved":true}')::text;
+        UPDATE vault.decrypted_secrets SET decrypted_secret=route_config
+            WHERE name='br_control_eodhd_route_iuit_v1';
         rejected := false;
         BEGIN
             PERFORM investment_os_internal.br_silver_eodhd_publish_event_v1(e.execution_id,'{}'::jsonb);
