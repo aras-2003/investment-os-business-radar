@@ -22,13 +22,13 @@ PROFILES = {
             "max_formatted_loc": 100,
             "relation_reads": 64,
             "writes": 0,
-            "network_calls": 0
+            "network_calls": 0,
         },
         "test": "tests/fixtures/p01_eodhd_route_parity.sql",
         "test_sha256": "6a6477584038e6c3af3a9a11cb4e6bfcc01a612efb329ba019d7f70731bbcbae",
         "dependency_fixture": "tests/fixtures/p01_eodhd_route_dependencies.sql",
         "dependency_fixture_sha256": "84786daf4d66219dd18f8dddc5b7640d5c3601ed99f8282aab4109efd85445fb",
-        "sha256": "232329ca4b764201059d1f4a4f235d698477323da5f4ca25d17d1818b209ca56"
+        "sha256": "232329ca4b764201059d1f4a4f235d698477323da5f4ca25d17d1818b209ca56",
     },
     "bounded_eodhd_close_decoder_v1": {
         "id": "B.EODHD.DECODE.001",
