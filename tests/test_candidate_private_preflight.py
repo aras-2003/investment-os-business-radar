@@ -46,7 +46,8 @@ class CandidatePreflightTests(unittest.TestCase):
             verify_candidate("DOL", PRIVATE, self.read)
 
     def test_no_production_executor_admission(self):
-        for package in CANDIDATES.keys() - {"SHARED_FINALIZER", "TREASURY", "DOL", "SEC_STAGE"}:
+        admitted = {"SHARED_FINALIZER", "TREASURY", "DOL", "SEC_STAGE", "SEC_RUNTIME_STAGE"}
+        for package in CANDIDATES.keys() - admitted:
             with self.subTest(package=package):
                 with self.assertRaises(ValueError):
                     require_package(package)
