@@ -91,9 +91,7 @@ class SecDailyIndexEgressTests(unittest.TestCase):
         self.evidence["requests"][0]["url"] = (
             SEC_INDEX_URL_PREFIX + "2025/QTR4/master.20251231.idx"
         )
-        self.assertEqual(
-            self.check(expected_index_date="2025-12-31"), "READY_FOR_SCOPED_REVIEW"
-        )
+        self.assertEqual(self.check(expected_index_date="2025-12-31"), "READY_FOR_SCOPED_REVIEW")
         self.evidence["requests"][0]["url"] = self.url.replace("QTR1", "QTR4")
         self.assertEqual(self.check(), "BLOCKED")
 
