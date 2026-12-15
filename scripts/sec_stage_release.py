@@ -1,19 +1,33 @@
-"""SEC_STAGE transaction planner; no production dispatch or credentials in this module."""
+"""Exact SEC_STAGE artifact and transaction planner; never activate the source."""
 
 import json
 import re
 from dataclasses import dataclass
+from datetime import datetime
 
 from scripts.candidate_private_preflight import FILES, read_file, verify_candidate
-from scripts.release_evidence import SHA, digest
+from scripts.release_evidence import SHA, digest, verify_main
 
 PACKAGE = "SEC_STAGE"
-CANDIDATE_SHA256 = "253225e44af70461ac3f853680c874ab2599009140e74ebcd2d04257d21b313c"
+SCOPE = "SEC_DISABLED_SCHEMA_STAGE_PRODUCTION_RELEASE_V1"
+CANDIDATE_SHA256 = "973da64297911e8fa4468c7d692a22810207e71a31c98989a607d99fd263034b"
+REVIEWS = {
+    "exact_source",
+    "hosted_test",
+    "corrective",
+    "production_baseline",
+    "disabled_route",
+    "full_relation_parity",
+    "protected_preflight",
+}
 REQUIRED_RESULTS = {
     "P03_STAGE_PINNED_INVERSE_PASS",
     "P03_PROD_READ_ONLY_PREFLIGHT_PASS",
     "P03_STAGE_VERIFY_INVERSE_GUARD_PASS",
     "P03_FIVE_RELATION_FINGERPRINTS_PASS",
+    "P03_FULL_RELATION_PARITY_PASS",
+    "P03_FULL_RELATION_ROUNDTRIP_PASS",
+    "P03_PINNED_FULL_PARITY_ROUNDTRIP_PASS",
 }
 BOUNDARY = re.compile(r"(?im)^\s*(?:BEGIN\s*;|COMMIT\s*;|ROLLBACK\s*;|END\s+TRANSACTION\s*;)")
 CRON_CATALOG = """SELECT encode(sha256(convert_to(
@@ -50,6 +64,44 @@ class RehearsalPlan:
 
     def rehearsal(self):
         return self.body + "ROLLBACK;\n"
+
+
+def candidate_digest(commit):
+    if not SHA.fullmatch(commit):
+        raise ValueError("Invalid SEC public commit")
+    return CANDIDATE_SHA256
+
+
+def verify(repo, commit, run_id):
+    verify_main(repo, commit, run_id)
+    return candidate_digest(commit)
+
+
+def validate_evidence(evidence, commit, candidate, now):
+    if (
+        evidence["scope"] != SCOPE
+        or not SHA.fullmatch(commit)
+        or evidence["commit"] != commit
+        or candidate != candidate_digest(commit)
+        or evidence["candidate_sha256"] != candidate
+        or not SHA.fullmatch(evidence["private_commit"])
+        or not re.fullmatch(r"[a-z0-9]{20}", evidence["project_ref"])
+        or evidence["activation_allowed"] is not False
+        or evidence["stage_scope"] != "SCHEMA_ONLY"
+        or evidence["transport_hold"] is not True
+    ):
+        raise ValueError("SEC staging release identity")
+    stamp = datetime.fromisoformat(evidence["reviewed_at"])
+    reviews = evidence["reviews"]
+    if (
+        stamp.tzinfo is None
+        or not 0 <= (now - stamp).total_seconds() <= 86400
+        or not isinstance(reviews, dict)
+        or set(reviews) != REVIEWS
+        or not all(isinstance(value, str) and value.strip() for value in reviews.values())
+        or not isinstance(evidence["rulesets"], dict)
+    ):
+        raise ValueError("SEC staging review missing or stale")
 
 
 def _forward_body(raw):
