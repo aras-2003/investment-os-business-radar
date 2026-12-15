@@ -1,9 +1,10 @@
-# Managed Egress Profile v1.3 — conditional public-source qualification
+# Managed Egress Profile v1.4 — conditional public-source qualification
 
 Status: OWNER-APPROVED POLICY SCOPE / TARGET NOT YET QUALIFIED.
 The alternative evidence route is limited to NBP_FX, BLS_EMP, US_TREASURY and
 US_TREASURY_STATIC, the existing bounded NBP_FX_DAILY pair, and the narrowly
-approved SEC_COMPANYFACTS_PILOT scope below, with fixed credential-free public
+approved SEC_COMPANYFACTS_PILOT and SEC_DAILY_INDEX scopes below, with fixed
+credential-free public
 endpoints. All other families retain the strict gate.
 This does not admit an application migration, authorize HTTP requests or approve
 a production deployment. The exact-main release policy remains unchanged.
@@ -96,8 +97,8 @@ Actual transport controls and target evidence are still mandatory.
 
 The conditional qualification extension covers exactly three previously approved
 issuer CIKs, held in the private pilot scope, and only the six already approved
-Company Facts fundamental indicators. It does not cover SEC daily indices,
-submissions, filing documents, custom taxonomy, new issuers or other datasets.
+Company Facts fundamental indicators. It does not cover SEC daily indices (separate family below), submissions,
+filing documents, custom taxonomy, new issuers or other datasets.
 The approved issuer set must come from the independently checked private source
 authority, not the evidence document being evaluated. Public code and fixtures
 contain no portfolio-derived issuer scope.
@@ -135,6 +136,48 @@ The strict ACL probe remains a diagnostic. Conditional eligibility is not
 permission to make a request or weaken security, and it does not admit a
 transport, change ACLs, install a worker, or activate production. If actual
 compensating controls cannot be demonstrated, do not use pg_net for this scope.
+
+
+### SEC Daily Index (owner GO 2026-12-16)
+
+Conditional qualification only, no source activation, no transport permission.
+Exactly one GET to
+`https://www.sec.gov/Archives/edgar/daily-index/YYYY/QTRn/master.YYYYMMDD.idx`.
+The independently selected due date must be a weekday in the preceding seven
+New York calendar days, with review at or after 04:00 ET. Exact year, quarter,
+date, method, host and path; no query, fragment, redirects or alternative
+endpoints. Use private approved identifying User-Agent/contact, no provider
+credentials or request body. Pass `--expected-index-date YYYY-MM-DD` derived
+from separate due-date authority, not the evidence being evaluated.
+
+Owner-approved logical original Index body retention ceiling: 30,000,000 bytes
+total, at most 15,000,000 bytes per entity. Require positive integer
+`retention_byte_cap` and `entity_byte_cap` within those ceilings; entity cap
+must not exceed retention cap. No automatic deletion; stop at capacity.
+Actual transport must demonstrate response byte limit, timeout (20 seconds),
+no redirect, request/response binding and peak transient capacity; a reviewed
+cap is not proof of streaming enforcement. Settlement expiry ten minutes.
+Do not install or activate retention merely on policy approval.
+
+Preserve combined Index/Documents two requests per NY date, three attempts per
+index date, 12-hour cooldown and pending exclusion. Documents remain disabled.
+Company Facts has a separate pilot; do not combine quotas or run profiles
+concurrently without an approved provider-wide budget, shared serialization
+and denial watermark. Preserve historic 403/429; no automatic recovery,
+elapsed-time clearance, retry or alternate egress to evade a denial.
+Owner-authorized access recovery and separate activation are mandatory.
+
+In addition to existing controls require private reviewed evidence references:
+`sec_index_source_authority`, `sec_index_provider_budget`,
+`sec_index_bounded_transport`, `sec_index_capture_lineage`,
+`sec_index_access_recovery`. Include actual API/role/indirect-call reviews,
+exact target/commit/date, approved source and retention, actual bounded
+transport, shared budget and clearance, exact original byte/hash and receipt,
+scope snapshot, Silver projection, replay, rollback, and durable hold.
+Missing is UNVERIFIED; failed or invalid scope is BLOCKED. The checker only
+returns READY_FOR_SCOPED_REVIEW, not release or source authorization. Strict
+ACL probe remains diagnostic. No actual provider call is authorized by this
+extension. Separate protected CD and owner approval remain mandatory.
 
 Review headers, query parameters, BLS body fields and exact source approval
 separately. Review shared queue/response traffic across all workers: a

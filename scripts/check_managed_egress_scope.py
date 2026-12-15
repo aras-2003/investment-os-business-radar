@@ -36,7 +36,23 @@ COMPANYFACTS_REVIEWS = (
     "companyfacts_bounded_transport",
     "companyfacts_capture_lineage",
 )
-SUPPORTED_FAMILIES = set(FAMILIES) | {TREASURY_FAMILY, NBP_DAILY_FAMILY, COMPANYFACTS_FAMILY}
+SEC_INDEX_FAMILY = "SEC_DAILY_INDEX"
+SEC_INDEX_URL_PREFIX = "https://www.sec.gov/Archives/edgar/daily-index/"
+SEC_INDEX_REVIEWS = (
+    "sec_index_source_authority",
+    "sec_index_provider_budget",
+    "sec_index_bounded_transport",
+    "sec_index_capture_lineage",
+    "sec_index_access_recovery",
+)
+SEC_INDEX_RETENTION_BYTES = 30_000_000
+SEC_INDEX_ENTITY_BYTES = 15_000_000
+SUPPORTED_FAMILIES = set(FAMILIES) | {
+    TREASURY_FAMILY,
+    NBP_DAILY_FAMILY,
+    COMPANYFACTS_FAMILY,
+    SEC_INDEX_FAMILY,
+}
 PRIVATE_SCHEMAS = {
     "net",
     "radar_runtime",
@@ -94,8 +110,36 @@ def companyfacts_expected_requests(expected_ciks):
     return {("GET", COMPANYFACTS_URL_PREFIX + cik + ".json") for cik in expected_ciks}
 
 
-def requests_match(family, requests, now, expected_ciks=None):
-    """Keep legacy scopes; require exact separately approved Company Facts CIKs."""
+def sec_index_expected_request(expected_index_date, now):
+    """Bind the URL to a separately selected due date, not the evidence itself."""
+    if (
+        now.tzinfo is None
+        or now.utcoffset() is None
+        or not isinstance(expected_index_date, str)
+        or re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", expected_index_date) is None
+    ):
+        return None
+    try:
+        day = date.fromisoformat(expected_index_date)
+    except ValueError:
+        return None
+    local = now.astimezone(ZoneInfo("America/New_York"))
+    if (
+        local.hour < 4
+        or not local.date() - timedelta(days=7) <= day < local.date()
+        or day.weekday() >= 5
+    ):
+        return None
+    quarter = (day.month - 1) // 3 + 1
+    url = SEC_INDEX_URL_PREFIX + f"{day.year:04d}/QTR{quarter}/master.{day:%Y%m%d}.idx"
+    return {("GET", url)}
+
+
+def requests_match(family, requests, now, expected_ciks=None, expected_index_date=None):
+    """Keep legacy scopes and bind SEC requests to independent private authority."""
+    if family == SEC_INDEX_FAMILY:
+        expected = sec_index_expected_request(expected_index_date, now)
+        return expected is not None and requests == expected
     if family == COMPANYFACTS_FAMILY:
         expected = companyfacts_expected_requests(expected_ciks)
         return expected is not None and requests == expected
@@ -116,7 +160,17 @@ def requests_match(family, requests, now, expected_ciks=None):
     return date(1990, 1, 1) <= month <= now.astimezone(timezone.utc).date().replace(day=1)
 
 
-def assess_scope(catalog, evidence, *, family, target_ref, commit, now, expected_ciks=None):
+def assess_scope(
+    catalog,
+    evidence,
+    *,
+    family,
+    target_ref,
+    commit,
+    now,
+    expected_ciks=None,
+    expected_index_date=None,
+):
     """Require private reviewed evidence bound to one family, target and commit."""
     if family not in SUPPORTED_FAMILIES:
         return "BLOCKED", ["unsupported_source_family"]
@@ -149,7 +203,7 @@ def assess_scope(catalog, evidence, *, family, target_ref, commit, now, expected
     requests = scoped_requests(evidence.get("requests"))
     if requests is None:
         missing.append("requests")
-    elif not requests_match(family, requests, now, expected_ciks):
+    elif not requests_match(family, requests, now, expected_ciks, expected_index_date):
         failures.append("request_scope_mismatch")
     if family == COMPANYFACTS_FAMILY:
         if companyfacts_expected_requests(expected_ciks) is None:
@@ -168,6 +222,37 @@ def assess_scope(catalog, evidence, *, family, target_ref, commit, now, expected
                 missing.append(key)
     elif expected_ciks is not None:
         failures.append("unexpected_companyfacts_scope")
+    if family == SEC_INDEX_FAMILY:
+        if sec_index_expected_request(expected_index_date, now) is None:
+            failures.append("invalid_expected_sec_index_date")
+        for key, limit in (
+            ("retention_byte_cap", SEC_INDEX_RETENTION_BYTES),
+            ("entity_byte_cap", SEC_INDEX_ENTITY_BYTES),
+        ):
+            if key not in evidence:
+                missing.append(key)
+            elif type(evidence[key]) is not int or not 0 < evidence[key] <= limit:
+                failures.append(key)
+        if (
+            type(evidence.get("entity_byte_cap")) is int
+            and type(evidence.get("retention_byte_cap")) is int
+            and evidence["entity_byte_cap"] > evidence["retention_byte_cap"]
+        ):
+            failures.append("entity_cap_exceeds_retention")
+        reviews = evidence.get("reviews")
+        for key in SEC_INDEX_REVIEWS:
+            row = reviews.get(key) if isinstance(reviews, dict) else None
+            if isinstance(row, dict) and row.get("status") == "FAIL":
+                failures.append(key)
+            elif (
+                not isinstance(row, dict)
+                or row.get("status") != "PASS"
+                or not isinstance(row.get("evidence_ref"), str)
+                or not row["evidence_ref"].strip()
+            ):
+                missing.append(key)
+    elif expected_index_date is not None:
+        failures.append("unexpected_sec_index_date")
     api = evidence.get("api_config")
     if isinstance(api, dict):
         schemas = string_set(api.get("exposed_schemas"))
@@ -186,6 +271,7 @@ def main():
     parser.add_argument("--target-ref", required=True)
     parser.add_argument("--commit", required=True)
     parser.add_argument("--expected-cik", action="append", dest="expected_ciks")
+    parser.add_argument("--expected-index-date")
     args = parser.parse_args()
     try:
         document = json.load(sys.stdin)
@@ -197,6 +283,7 @@ def main():
             commit=args.commit,
             now=datetime.now(timezone.utc),
             expected_ciks=args.expected_ciks,
+            expected_index_date=args.expected_index_date,
         )
     except (ValueError, KeyError, TypeError):
         status, reasons = "UNVERIFIED", ["invalid input"]
