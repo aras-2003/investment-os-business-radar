@@ -5916,6 +5916,58 @@
         "status": "PILOT_NOT_CONNECTED",
         "test_profile": "bounded_eodhd_finalizer_v1"
       }
+    },
+    {
+      "id": "BR-S-EODHD-VERIFY-01",
+      "process_id": "S.EODHD.VERIFY.001",
+      "version": "1.0.0",
+      "path": "business-radar/silver/market-data/eodhd/verify_current_v1.sql",
+      "sha256": "b478cdb59308cb9baefdfb251d171a4c2919dbce29471aa8eca8eb077f61af65",
+      "depends_on": [],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; later reviewed corrective migration through protected main. No production authorization.",
+      "test": "tests/fixtures/eodhd_verify_current_parity.sql",
+      "contract": {
+        "id": "S.EODHD.VERIFY.001",
+        "layer": "silver",
+        "type": "VALIDATE",
+        "class": "domain",
+        "implementation": "investment_os_internal.br_silver_eodhd_verify_current_v1",
+        "source": "business-radar/silver/market-data/eodhd/verify_current_v1.sql",
+        "depends_on": [],
+        "side_effects": [],
+        "resource_budget": {
+          "max_formatted_loc": 200,
+          "relation_reads": 64,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/eodhd_verify_current_parity.sql",
+        "test_sha256": "206dfbf2bdc6aec0a5aae5c0befe423c882681070f93b8213d5b992de8cc873e",
+        "dependency_fixture": "tests/fixtures/eodhd_verify_current_dependencies.sql",
+        "dependency_fixture_sha256": "93d8476676bb2bc9fbbb085bff4c562232ca63e6bdce7e7d507067b79c85eac8",
+        "version": "1.0.0",
+        "purpose": "Verify the exact existing qualified current vintage pair before accepting the canonical write outcome.",
+        "algorithm": "Require finite ordered cutoff and trusted prepared evidence, current approved gate and matching vintage receipt, revision, rows, digest and original availability; reject incomplete or mixed pair. Private legacy MED04 reader and gate relations remain unreconciled dependencies; statement time only limits future cutoff.",
+        "input_contract": {
+          "symbol": "One trusted LSE/WAR symbol and exact 365-day window.",
+          "retrieved_at": "Finite retrieval timestamp.",
+          "as_of": "Finite cutoff, no more than 60 seconds beyond statement time.",
+          "prepared": "Trusted preparation evidence, two bounded series.",
+          "ingest": "Trusted canonical writer result."
+        },
+        "output_contract": {
+          "type": "jsonb",
+          "fields": "Verified written/no-change pair with original vintage lineage, otherwise null."
+        },
+        "scope": "Existing approved pair only, TEST_ONLY; synthetic private authority and MED04 reader. No authorization to acquire data or publish.",
+        "trigger": "Future trusted publication caller; not connected.",
+        "lineage": "Exact vintage revision, digest, retrieved and recorded timestamps, approved instrument and currency.",
+        "idempotency": "Read only; deterministic for identical dependency state, input cutoffs and statement-time guard.",
+        "transaction_boundary": "No writes; caller owns trusted scope, authority, locking and transaction.",
+        "status": "PILOT_NOT_CONNECTED",
+        "test_profile": "bounded_eodhd_verify_current_v1"
+      }
     }
   ]
 }
