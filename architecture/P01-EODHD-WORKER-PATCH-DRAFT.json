@@ -1,0 +1,55 @@
+{
+  "status": "DRAFT_NOT_ROUTED_NOT_DEPLOYABLE",
+  "worker_slug": "investment-eodhd-preflight-v1",
+  "baseline_version": 20,
+  "baseline_package_sha256": "4d90f89ce474c9e0a08cbadf34ad021616df7df5ce3286f43a880e9701e2697f",
+  "baseline_source_sha256": "b30da0cb926a2b5b69004c2215e410126961a3804cba7bc86fdf331b2a24f30a",
+  "candidate_source_sha256": "c0722600aeefadf820850500459b53b272797fccfb2deee023aeb5b67cf3c4ab",
+  "helper_path": "business-radar/bronze/market-data/eodhd/capture_response_v1.mjs",
+  "helper_sha256": "9d0382c6f2354a0182401b440d6a7835f80b9ddf15c23c86e59ca2b3902e9369",
+  "prepend": "import { readEodhdCaptureResponse, validateEodhdClaim, buildEodhdClaimedReceipt } from \"./capture_response_v1.mjs\";\n\ntype P01Claim = Record<string, unknown>;\n\n",
+  "replacements": [
+    {
+      "before": "async function provider(path:string,params:Record<string,string>,key:string,timeout=20000){",
+      "after": "async function provider(\n path:string,params:Record<string,string>,key:string,timeout=20000,retainEvidence=false\n){"
+    },
+    {
+      "before": "  if(!r.ok)return {ok:false,status:r.status};\n  const data=await r.json();",
+      "after": "  if(!r.ok)return {ok:false,status:r.status};\n  if (retainEvidence) {\n   const captured = await readEodhdCaptureResponse(r);\n   return {ok:true,status:r.status,data:captured.data,evidence:captured.evidence};\n  }\n  const data=await r.json();"
+    },
+    {
+      "before": "async function probe(body:any,plan?:any):Promise<Response>{",
+      "after": "async function probe(body:any,plan?:any,claim?:P01Claim):Promise<Response>{"
+    },
+    {
+      "before": " if(body.operation===\"health\"&&body.ticker===undefined)return reply({...base,status:key?\"SECRET_CONFIGURED\":\"MISSING_SECRET\",provider_requests:0});",
+      "after": " if (claim !== undefined && (!plan || plan.status !== \"READY_FOR_CAPTURE\")) {\n  return reply({...base,status:\"INGESTION_BLOCKED\",reason:\"PLAN_REQUIRED\",provider_requests:0},409);\n }\n if(body.operation===\"health\"&&body.ticker===undefined)return reply({...base,status:key?\"SECRET_CONFIGURED\":\"MISSING_SECRET\",provider_requests:0});"
+    },
+    {
+      "before": " const ref={ticker:body.ticker,isin:item.isin,expected_symbol:symbol,currency,provider_exchange:exchange};",
+      "after": " const ref={ticker:body.ticker,isin:item.isin,expected_symbol:symbol,currency,provider_exchange:exchange};\n if (claim !== undefined && (!validateEodhdClaim(claim,body.ticker,symbol,day(new Date()))\n     || plan?.symbol !== symbol)) {\n  return reply({...base,status:\"INGESTION_BLOCKED\",reason:\"EXECUTION_BINDING_REQUIRED\",provider_requests:0},409);\n }"
+    },
+    {
+      "before": " const eod=await provider(\"/api/eod/\"+symbol,{from,to,period:\"d\",order:\"a\"},key);",
+      "after": " if (claim !== undefined && !validateEodhdClaim(claim,body.ticker,symbol,day(new Date()))) {\n  return reply({...base,status:\"INGESTION_BLOCKED\",reason:\"UTC_WINDOW_CHANGED\",provider_requests:1},409);\n }\n const eod=await provider(\"/api/eod/\"+symbol,{from,to,period:\"d\",order:\"a\"},key,20000,claim !== undefined);"
+    },
+    {
+      "before": "  const receipt=await dbRpc(\"decision_radar_eodhd_ingest_capture_v1\",{p_symbol:symbol,p_from:from,p_to:to,p_retrieved_at:new Date().toISOString(),p_series:selected},20000);",
+      "after": "  // Private reserved response only. Bronze finalization occurs AFTER this response.\n  // Never invoke legacy ingestion after a claimed receipt failure.\n  if (claim !== undefined) {\n   try {\n    return reply(buildEodhdClaimedReceipt(claim,body.ticker,symbol,currency,from,to,eod.evidence,selected));\n   } catch {\n    return reply({...captureBase,status:\"INGESTION_BLOCKED\",reason:\"CLAIMED_RECEIPT_REJECTED\"},409);\n   }\n  }\n  const receipt=await dbRpc(\"decision_radar_eodhd_ingest_capture_v1\",{p_symbol:symbol,p_from:from,p_to:to,p_retrieved_at:new Date().toISOString(),p_series:selected},20000);"
+    }
+  ],
+  "invariants": [
+    "Inactive private candidate; existing public Deno.serve routes never pass claim, their code remains unchanged.",
+    "P07 must authenticate restricted worker and get exact claim_and_reserve result directly from admitted DB entrypoint, never accept a caller-supplied claim object. Do not invoke legacy quota reservation a second time.",
+    "Claim shape, listing, process ID, UTC quota date and plan checked before provider search; rechecked before EOD request; exact pair and receipt UTC window checked before private response.",
+    "Return raw bytes only as bounded canonical base64 in trusted pg_net response, never public route/log/receipt summary. P07 must admit actual retention, response channel and cleanup.",
+    "No synchronous Silver acknowledgement: finalizer reads response by execution ID after worker returns; Silver runs in subsequent transaction. No fallback to legacy write.",
+    "Candidate not deployed or routed; full Deno build, actual trusted transport, approval and protected CD remain open."
+  ],
+  "supersedes_candidate_sha256": "367942e3a485ce63a551b0b23d224c326071a5af52af8c187137874ebf04a3ff",
+  "codec_tests": {
+    "status": "PASS_EXACT_JS_FUNCTIONS_V8_SYNTHETIC",
+    "count": 23,
+    "full_deno": "UNVERIFIED"
+  }
+}

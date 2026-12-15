@@ -1,0 +1,55 @@
+{
+  "status": "DRAFT_P07_ADMISSION_REQUIRED",
+  "process_id": "P07_TO_ASSIGN",
+  "migration_id": "P07_TO_ASSIGN",
+  "version": "1.0.0",
+  "layer": "silver",
+  "type": "TRANSFORM",
+  "class": "atomic",
+  "purpose": "Validate and project one already-qualified raw and adjusted closing-price vintage pair into typed session facts.",
+  "algorithm": "Require identical symbol, currency, retrieval and window; receipt cutoff, hash, positive finite prices, sorted exact expected sessions; emit paired close facts with both hashes and revisions. No provider access, no durable writes. Require explicit ISO dates and offset-bearing absolute receipt timestamps; reject malformed/nonfinite input without producing facts. Fix DateStyle and TimeZone for deterministic evaluation.",
+  "source": "business-radar/silver/market-data/eodhd/close_pair_v1.sql",
+  "implementation": "investment_os_internal.br_silver_eodhd_close_pair_v1",
+  "input_contract": {
+    "instrument_id": "Trusted MED04 exact identity; caller must bind instrument, provider symbol and approval at execution",
+    "symbol": "Exact gate symbol",
+    "currency": "Exact gate currency",
+    "as_of": "Explicit receipt availability cutoff",
+    "expected": "Authoritative expected ordered sessions from existing calendar",
+    "raw": "Qualified raw receipt reader JSON",
+    "adjusted": "Qualified adjusted receipt reader JSON"
+  },
+  "output_contract": {
+    "row": "UUID, listing, currency, session date, raw/adjusted numeric close, both hashes and revisions, retrieval time, greatest receipt recorded time"
+  },
+  "depends_on": [
+    "MED04 approved pair adapter",
+    "MED05 retained windows only after admission",
+    "existing vintage reader and session calendar"
+  ],
+  "scope": "One qualified LSE ETF or WAR raw/adjusted closing-price pair; no US or OHLV admission",
+  "trigger": "TEST rehearsal only; source-local reader binding pending",
+  "side_effects": [],
+  "lineage": "Both canonical vintage SHA256 digests and revisions, exact instrument/listing and receipt availability; not original HTTP payload hash",
+  "idempotency": "Pure deterministic projection; persistence replay not tested",
+  "transaction_boundary": "No writes; caller controls rollback and receipt binding.",
+  "resource_budget": {
+    "max_formatted_loc": 100,
+    "relation_reads": 0,
+    "writes": 0,
+    "network_calls": 0,
+    "max_sessions": 260,
+    "formatted_loc_status": "UNVERIFIED after strict validation; existing target must be measured, not waived"
+  },
+  "test": "tests/fixtures/eodhd_close_pair_parity.sql",
+  "proposed_test_profile": "UNQUALIFIED: current pure_plpgsql_v1 and pure_jsonb_batch_v1 do not cover table-returning projection, required array operations and strict byte decoding; P07 must review actual profile and formatted LOC budget. No gate change.",
+  "sha256": "2fe0c8c1027b93d1ceb3449195b316f832d26c4faf4e4922e3c33cbc981624aa",
+  "rollback": "Remove candidate function only via approved corrective migration if ever installed; isolated rehearsal rolled back",
+  "remaining": [
+    "Bind source authority and identity inside trusted source-local adapter; current atom is not an authorization boundary",
+    "Shared Bronze scope and original transport lineage require P07",
+    "Registry and migration IDs, executable static and integration gate admission",
+    "No OHLV or US publication without existing per-series approval"
+  ],
+  "test_sha256": "54fcd0b4c2e00a887e885b93cb077521f01a0d140bcf475620e83b71f47f5482"
+}

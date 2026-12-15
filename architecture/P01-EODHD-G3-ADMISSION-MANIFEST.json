@@ -1,0 +1,727 @@
+{
+  "status": "DRAFT_CURRENT_PRICE_ROUTE_ADMITTED_TEST_ONLY_FULL_G3_OPEN",
+  "source_snapshot": "5a004a57580857ba249f62c57dc9b63f02175049",
+  "latest_observed_main": "076d6aa174edee4f63fb8e50647656a709ea4182",
+  "latest_observed_main_ci": {
+    "status": "PENDING_AT_OBSERVATION"
+  },
+  "p01_ci": {
+    "run_id": 49666040041,
+    "status": "FAIL",
+    "passed": 4,
+    "total": 8,
+    "failures": [
+      "quality-matrix",
+      "sql-static",
+      "readability",
+      "quality-summary"
+    ],
+    "unreconciled_application_paths": 6,
+    "scope": "previous draft before finalizer consolidation and comment reformat"
+  },
+  "scope": "Current approved eight listings, trusted Bronze to canonical Silver and actual existing model consumers only. Historic source artifacts separately preserved; no deletion of production data or expansion of instruments/rights.",
+  "identity": "Git blob and SHA-256 pin the exact candidate bytes; the cross-window amendment supersedes the earlier hosted evidence for changed artifacts.",
+  "chronology": "capture.recorded_at <= event.recorded_at <= execution.finished_at; separate transaction Silver; no generic linker",
+  "active_artifacts": [
+    {
+      "path": "business-radar/bronze/market-data/eodhd/approved_route_v1.sql",
+      "git_blob": "c43c7ac21fe79d0bd7adac5bc1546b07c2068d68",
+      "purpose": "read-only authorization",
+      "proposed_class": "atomic",
+      "raw_lines": 62,
+      "formatted_loc": "UNVERIFIED",
+      "effect": "route vault, exact listing and approved pair; no source grant",
+      "status": "ADMITTED_TEST_ONLY_EXACT_MAIN_CI_PASS",
+      "sha256": "232329ca4b764201059d1f4a4f235d698477323da5f4ca25d17d1818b209ca56",
+      "process_id": "B.EODHD.ROUTE.001",
+      "migration_id": "BR-B-EODHD-ROUTE-01"
+    },
+    {
+      "path": "business-radar/control-plane/orchestration/eodhd_claim_and_reserve_v1.sql",
+      "git_blob": "7fb28f54d98e20c1ad512b6f3411c2688d979a32",
+      "purpose": "trusted claim and quota reservation",
+      "proposed_class": "orchestration",
+      "raw_lines": 52,
+      "formatted_loc": "CI_BOUNDED_PROFILE_PASS",
+      "effect": "row lock; one claim, two quota calls reserved, one private ticket; deadline/day recheck and atomic rollback",
+      "status": "ADMITTED_TEST_ONLY_PR_CI_PASS_MAIN_CI_PENDING",
+      "sha256": "5ea8605bbd343d1756f1e3324216df8e80da137b9fae2637dc47dcf7a856ce17",
+      "process_id": "C.EODHD.CLAIM.001",
+      "migration_id": "BR-C-EODHD-CLAIM-01"
+    },
+    {
+      "path": "business-radar/control-plane/orchestration/eodhd_finalize_receipt_v1.sql",
+      "git_blob": "255d565cec4fbeaba45663710095fefbc1d50267",
+      "purpose": "trusted response finalization",
+      "proposed_class": "orchestration",
+      "raw_lines": 150,
+      "formatted_loc": "CI_BOUNDED_PROFILE_PASS",
+      "effect": "row lock; bounded original bytes, up to one capture and one event, one terminal update; atomic",
+      "status": "ADMITTED_TEST_ONLY_PR_CI_PASS_MAIN_CI_PENDING",
+      "sha256": "10d6875082cb3c128dd83a6a28fc9ce3052fa8f2c922fa15d13db98830bade5d",
+      "process_id": "C.EODHD.FINAL.001",
+      "migration_id": "BR-C-EODHD-FINAL-01"
+    },
+    {
+      "path": "business-radar/bronze/market-data/eodhd/capture_response_v1.mjs",
+      "git_blob": "1f304f993612eca0aa9674882463a29fe846b96e",
+      "purpose": "private bounded receipt codec",
+      "proposed_class": "domain",
+      "raw_lines": 136,
+      "formatted_loc": "UNVERIFIED",
+      "effect": "up to 1 MiB original response; no standalone route or grant",
+      "status": "P07_ADMISSION_REQUIRED",
+      "sha256": "9d0382c6f2354a0182401b440d6a7835f80b9ddf15c23c86e59ca2b3902e9369"
+    },
+    {
+      "path": "business-radar/bronze/market-data/eodhd/decode_close_v1.sql",
+      "git_blob": "b4fda5ddd279b168c097fdb633f012fd9708bc1f",
+      "sha256": "a493e9277de7ff4a67b795a9e7634ccf02b237ba9ebb9026c248c23c0bca0ec8",
+      "raw_lines": 72,
+      "purpose": "canonical pure byte decoding",
+      "proposed_class": "domain",
+      "effect": "zero relation reads/writes/network; canonical Bronze decoder",
+      "status": "ADMITTED_TEST_ONLY_EXACT_MAIN_CI_PASS",
+      "process_id": "B.EODHD.DECODE.001",
+      "migration_id": "BR-B-EODHD-DECODE-01"
+    },
+    {
+      "path": "business-radar/silver/market-data/eodhd/prepare_event_v1.sql",
+      "git_blob": "0c984abc18b6d9dcf18115797087995559dbad7c",
+      "purpose": "read-only event validation",
+      "proposed_class": "atomic",
+      "raw_lines": 68,
+      "formatted_loc": "UNVERIFIED",
+      "effect": "exact route, current authorization, receipt/capture/terminal chronology, finite as-of",
+      "status": "CONTROL_PLANE_ADMISSION_PENDING",
+      "sha256": "be07226338ca2ff5645e4b9f473d9e976460f5cf56316af14e5af9bcaeac3c7a",
+      "candidate_path": "business-radar/control-plane/audit/eodhd_prepare_event_v1.sql",
+      "candidate_process_id": "C.EODHD.PREPARE.001",
+      "candidate_migration_id": "BR-C-EODHD-PREPARE-01"
+    },
+    {
+      "path": "business-radar/silver/market-data/eodhd/verify_current_v1.sql",
+      "git_blob": "4c49fc73944bdcb83dc497e07ac7a421c51b3ff0",
+      "purpose": "read-only canonical result proof",
+      "proposed_class": "domain",
+      "raw_lines": 117,
+      "formatted_loc": "CI_BOUNDED_PROFILE_PASS",
+      "effect": "two series, up to 260 sessions; review formatted LOC and explicit time contract",
+      "status": "ADMITTED_TEST_ONLY_EXACT_MAIN_CI_PASS",
+      "sha256": "b478cdb59308cb9baefdfb251d171a4c2919dbce29471aa8eca8eb077f61af65",
+      "process_id": "S.EODHD.VERIFY.001",
+      "migration_id": "BR-S-EODHD-VERIFY-01"
+    },
+    {
+      "path": "business-radar/silver/market-data/eodhd/current_event_result_schema_v1.sql",
+      "git_blob": "3137b3d191efc184bf76442323fff0303480f20e",
+      "purpose": "private result schema",
+      "proposed_class": "atomic",
+      "raw_lines": 30,
+      "formatted_loc": "UNVERIFIED",
+      "effect": "One result per event, composite vintage FK, positive revisions, finite timestamp, RLS and private ACL; append-only by caller contract.",
+      "status": "REVISED_DRAFT_NOT_EXECUTED",
+      "candidate_path": "business-radar/control-plane/audit/eodhd_current_result_schema_v1.sql",
+      "candidate_process_id": "C.EODHD.RESULT.001"
+    },
+    {
+      "path": "business-radar/silver/market-data/eodhd/publish_event_v1.sql",
+      "git_blob": "09837e39f6d6e904cb44d700f1ad812d185fce91",
+      "purpose": "atomic pair publication",
+      "proposed_class": "orchestration",
+      "raw_lines": 67,
+      "formatted_loc": "UNVERIFIED",
+      "effect": "one execution lock; existing canonical writer, max 520 facts, two vintage and projection receipts, one result",
+      "status": "P07_ADMISSION_REQUIRED",
+      "sha256": "a6118b70a6ce44d5cd321829f1eeab484b4b3aa13772d723a27c26ce17764254",
+      "candidate_path": "business-radar/control-plane/orchestration/eodhd_publish_event_v1.sql",
+      "candidate_process_id": "C.EODHD.PUBLISH.001"
+    }
+  ],
+  "shared_baseline": [
+    {
+      "path": "business-radar/bronze/shared/capture_schema_v7.sql",
+      "git_blob": "c3067c6d75492d3076e61a808e2fa7f8faba7486",
+      "sha256": "49395e90294d2b9584262c589e1ad926ccba62b85bdb2d083474a3d74388e8c5",
+      "migration_id": "BR-B-SHARED-07",
+      "depends_on": [
+        "BR-B-SHARED-06"
+      ],
+      "status": "TEST_ONLY"
+    },
+    {
+      "path": "business-radar/control-plane/audit/execution_schema_v4.sql",
+      "git_blob": "2cb5b9bc782aadafacaee6bdad5005969e92b8a8",
+      "sha256": "0834d04e7e4595a812fe13d4d151b6f39b4f26c90d6b9f685309915389c3ef2a",
+      "migration_id": "BR-C-SHARED-14",
+      "depends_on": [
+        "BR-C-SHARED-11"
+      ],
+      "status": "TEST_ONLY"
+    },
+    {
+      "path": "business-radar/control-plane/audit/retrieval_event_schema_v1.sql",
+      "git_blob": "f46f48e63cc0b78888c0ff7944d2987d4b8e74f5",
+      "sha256": "2d42e626b04a5096de8106f5e9546a43ff608de193bf460aba54ad71fa9ba73d",
+      "migration_id": "BR-C-RETRIEVAL-01",
+      "depends_on": [
+        "BR-B-SHARED-06",
+        "BR-C-SHARED-11"
+      ],
+      "status": "TEST_ONLY"
+    },
+    {
+      "path": "business-radar/control-plane/audit/etfiq_terminal_guard_v1.sql",
+      "git_blob": "0fc27ad09b9b30aaee4f8ab5136f5e8791076ce0",
+      "sha256": "59399e47ce0d76f20b7fa8d078378731bff9a5966b9a80d5d37145135a739257",
+      "migration_id": "BR-C-ETFIQ-GUARD-01",
+      "depends_on": [
+        "BR-C-SHARED-14",
+        "BR-C-RETRIEVAL-01",
+        "BR-B-SHARED-07"
+      ],
+      "status": "TEST_ONLY"
+    },
+    {
+      "path": "business-radar/control-plane/orchestration/claim_execution_v1.sql",
+      "git_blob": "9b99104a592d728a31049e5b212d13b23f13a5f0",
+      "sha256": "b597c95f622758fffa434bfe927f1176fb40f52b637e9e0a1713100a071be351",
+      "migration_id": "BR-C-SHARED-03",
+      "depends_on": [
+        "BR-C-SHARED-02"
+      ],
+      "status": "TEST_ONLY"
+    },
+    {
+      "path": "business-radar/bronze/shared/capture_schema_v8.sql",
+      "git_blob": "e0c6ec02183becac02424dd7fa34b33ee9e6d85f",
+      "sha256": "88f12068ebb67f2c6eec1f04494e2fa1a1e7f2e631ea6e5ba36549e4bc575d84",
+      "migration_id": "BR-B-SHARED-08",
+      "depends_on": [
+        "BR-B-SHARED-07"
+      ],
+      "status": "TEST_ONLY"
+    },
+    {
+      "path": "business-radar/control-plane/audit/eodhd_terminal_guard_v1.sql",
+      "git_blob": "4014450ba424d662c25495f1bec10c743bfb14b1",
+      "sha256": "55798bef2c313597652954797c35b109c11d4eea1320a98642d5af51e8ba35c1",
+      "migration_id": "BR-C-EODHD-GUARD-01",
+      "depends_on": [
+        "BR-C-SHARED-14",
+        "BR-C-RETRIEVAL-01",
+        "BR-B-SHARED-08"
+      ],
+      "status": "TEST_ONLY"
+    }
+  ],
+  "acceptance_inputs": [
+    {
+      "path": "tests/fixtures/eodhd_trusted_finalizer_dependencies.sql",
+      "git_blob": "fa6321009f9b4cf10876f4a84d11e809de75fcb5"
+    },
+    {
+      "path": "tests/fixtures/eodhd_trusted_finalizer_parity.sql",
+      "git_blob": "18210685f2be5e4a04a6f73d2a996e7dc1f52704"
+    },
+    {
+      "path": "tests/fixtures/eodhd_trusted_silver_dependencies.sql",
+      "git_blob": "4a507fae6926519f2d9c2ca76005e0990143fa2c"
+    },
+    {
+      "path": "tests/fixtures/eodhd_trusted_silver_parity.sql",
+      "git_blob": "d0f3d79da6ac8e35ba7003064ae77d7f0af6fc0c",
+      "raw_lines": 119,
+      "status": "REVISED_DRAFT_NOT_EXECUTED"
+    },
+    {
+      "path": "tests/fixtures/eodhd_event_acceptance.sql",
+      "git_blob": "825d18d911fe363852bb827b61fb236e6d51a509",
+      "sha256": "e290c211f5fc8b57ab81cf0f220c2f6b709987b5ceadb421236f174a954819f0",
+      "raw_lines": 134
+    },
+    {
+      "path": "tests/fixtures/eodhd_concurrency_seed.sql",
+      "git_blob": "0097214b1e58b51c83a64d85a22795686d8d3b4f"
+    },
+    {
+      "path": "scripts/p01_eodhd_concurrency.sh",
+      "git_blob": "2866f7d6494f1005b58a96e25005609f9621479d"
+    },
+    {
+      "path": "scripts/p01_check_eodhd_deno.sh",
+      "git_blob": "9a867d34d934dd4c5e8742edc31863ca8923ff10"
+    },
+    {
+      "path": "tests/fixtures/eodhd_claimed_receipt_v1.test.mjs",
+      "git_blob": "c24d500d689a8f0c002823026a8aa7e0108db845"
+    },
+    {
+      "path": "tests/fixtures/eodhd_cross_window_dedup_parity.sql",
+      "git_blob": "c9bf2c621e5096cc43574560a375e2ed5beb4d54",
+      "sha256": "41c2e5b63fd385eaa775911f597c4b6bcdc617a5741cbb0ec336943b7c261600",
+      "raw_lines": 163
+    },
+    {
+      "path": "tests/fixtures/eodhd_decode_close_parity.sql",
+      "git_blob": "457840a7d4f78855132e52be456b3285f44945f4",
+      "sha256": "b75ea33c3b628766024a03be0314f0f212b8f4ff7020e39eeb421089a8a29570",
+      "raw_lines": 77
+    },
+    {
+      "path": "tests/fixtures/eodhd_decode_close_additional_parity.sql",
+      "git_blob": "4f0102b6a53a954c4a18a80bc92464a42319b7d2",
+      "sha256": "b9ef85c4078fc2ad392a435f82c2d4a33e9ba94e09cb490152d2dbcfec608b6e",
+      "raw_lines": 44
+    },
+    {
+      "path": "tests/fixtures/p01_eodhd_route_dependencies.sql",
+      "git_blob": "d75ae82c7f9f9cc05108dcf2a754630399dbb37f",
+      "status": "ADMITTED_TEST_ONLY_PR_CI_PASS"
+    },
+    {
+      "path": "tests/fixtures/p01_eodhd_route_parity.sql",
+      "git_blob": "fb427dd517fd2b52918f77f00369c5a3a9ded3fe",
+      "status": "ADMITTED_TEST_ONLY_PR_CI_PASS"
+    },
+    {
+      "path": "tests/fixtures/p01_eodhd_claim_dependencies.sql",
+      "git_blob": "68eeb71cabddbdade947b55d2756c62ac975cdd3",
+      "sha256": "1bbf2d3d4d99e3da64e2ecaa88eb88be24f11e6237a31857fc4bf5de93c2d246",
+      "status": "ADMITTED_TEST_ONLY_PR_CI_PASS"
+    },
+    {
+      "path": "tests/fixtures/p01_eodhd_claim_parity.sql",
+      "git_blob": "b71d7b128c361f91481a392dc2aee780ef1ac362",
+      "sha256": "bf47a7a8b884418ea0e0c65ad00ed200fd953dc2de66cf8197ccc7db565e82b4",
+      "status": "ADMITTED_TEST_ONLY_PR_CI_PASS"
+    }
+  ],
+  "historical_separate_scope": [
+    {
+      "path": "business-radar/silver/market-data/eodhd/bind_retained_v1.sql",
+      "git_blob": "fba452a8851c3e1296c160b9cd74b86d5b958c36"
+    },
+    {
+      "path": "business-radar/silver/market-data/eodhd/close_pair_v1.sql",
+      "git_blob": "3520df26895f60b11c422416afee1cf7ebf3e8cd"
+    },
+    {
+      "path": "business-radar/silver/market-data/eodhd/retained_lineage_schema_v1.sql",
+      "git_blob": "73ccedc582202117f54b2c1cbeb818e8ff71c6d8"
+    },
+    {
+      "path": "business-radar/silver/market-data/eodhd/retained_pair_reader_v1.sql",
+      "git_blob": "94bfaf24a94f53d14595787d004ef0500c65c044"
+    },
+    {
+      "path": "business-radar/silver/market-data/eodhd/retained_payload_matches_v1.sql",
+      "git_blob": "3ff5d31d37900c2d6c33fbef870e7934f2550ba9"
+    }
+  ],
+  "superseded_generic_linker_excluded_from_release": [
+    {
+      "path": "business-radar/bronze/market-data/eodhd/record_retrieval_v1.sql",
+      "git_blob": "1a6a9818696235c9bc83146ebb670774ec382815"
+    },
+    {
+      "path": "tests/fixtures/eodhd_retrieval_event_dependencies.sql",
+      "git_blob": "faad4afdc20843ea504478f5efb7d69d9feb230d"
+    },
+    {
+      "path": "tests/fixtures/eodhd_retrieval_event_parity.sql",
+      "git_blob": "36dad5db604e5578a7bdb849409649e25c01a876"
+    },
+    {
+      "path": "tests/fixtures/eodhd_publish_event_dependencies.sql",
+      "git_blob": "ca73dc9d6341dc53da2450ac1c95abd7c7d17a7e"
+    },
+    {
+      "path": "tests/fixtures/eodhd_publish_event_mixed_parity.sql",
+      "git_blob": "75b9d7fb6be32cc5442f34dfecca6e68a234bbca"
+    },
+    {
+      "path": "tests/fixtures/eodhd_publish_event_parity.sql",
+      "git_blob": "880c6823827aa887d9d42a17566c1707872ad53f"
+    },
+    {
+      "path": "tests/fixtures/eodhd_candidate_capture_scope_v7.sql",
+      "git_blob": "4cdf62f49d54a4fb30904d8d61ddcb1a790f659d",
+      "status": "HISTORICAL_ONLY_SUPERSEDED_BY_BR_B_SHARED_08"
+    }
+  ],
+  "superseded_contract_drafts": [
+    {
+      "path": "architecture/P01-EODHD-CURRENT-PREPARE-CONTRACT-DRAFT.json",
+      "git_blob": "66a51f12ddd73bc3c33dfdf0b34fb6e802ac732d"
+    },
+    {
+      "path": "architecture/P01-EODHD-CURRENT-PUBLISH-CONTRACT-DRAFT.json",
+      "git_blob": "c6ea616ec770dc0afd1f037a424ba7ad3ce54f41"
+    },
+    {
+      "path": "architecture/P01-EODHD-EVENT-PUBLISH-CONTRACT-DRAFT.json",
+      "git_blob": "4c3e99f64cb1afbe1c5c6e549b9b577b9b6cdcf1"
+    },
+    {
+      "path": "architecture/P01-EODHD-RETRIEVAL-EVENT-CONTRACT-DRAFT.json",
+      "git_blob": "e4304bc2de3be8865396a7fba37829346193ddf2"
+    },
+    {
+      "path": "architecture/P01-EODHD-DECODE-CONTRACT-DRAFT.json",
+      "status": "HISTORICAL_ONLY_REPLACED_BY_MAIN_B.EODHD.DECODE.001"
+    }
+  ],
+  "hosted_evidence": {
+    "ref": "2eb546313f47c15fa069fb813f5f000048c16278",
+    "path": "architecture/P01-EODHD-G3-COMMON-RUNTIME-EVIDENCE.md",
+    "status": "PREVIOUS_BYTES_ONLY_HOSTED_ISOLATED_SEQUENTIAL_PASS",
+    "concurrency": "NOT_EXECUTED",
+    "deno": "NOT_EXECUTED",
+    "live_transport": "NOT_EXECUTED"
+  },
+  "qualification_open": [
+    "P07 classify and qualify exact artifacts with explicit clock contracts and formatted LOC; finalizer and verifier proposed domain, not approved exception.",
+    "Full overlap and Deno tests; actual protected fresh transport; CI 8/8; exact main and separate owner-approved protected CD.",
+    "P07 must review immutable process/slot/request binding for a derived event URL distinct from original content URL, and rerun full G3 regression on revised bytes.",
+    "Canonical shared v8 + terminal guard + Bronze decoder admitted and exact-main CI PASS; actual integrated G3 execution on this baseline remains OPEN.",
+    "Actual existing model consumption and exact PIT/parity evidence; no substitute from a newly designed model.",
+    "Eight route identities qualified in synthetic TEST CI; actual private authority, retention/plan dependency, worker claim and trusted receipt binding remain open.",
+    "Claim and quota orchestration admitted on exact PR CI with synthetic private dependencies. Actual private dependency runtime, true overlap and transport remain OPEN.",
+    "Silver readback fail-closed correction and seven additional negative cases prepared; execute on exact profile before admission."
+  ],
+  "no_change": [
+    "No application code, shared registry, migration ledger, policy, scheduler, grants, TEST or PROD changes in this reconciliation.",
+    "No historical data deletion or additional source authorization."
+  ],
+  "owner_coordination": {
+    "decision": "Federated SDLC v3: source workstream owns scoped admission; coordinate actual shared conflicts, first activation separately authorized.",
+    "issue": 96,
+    "comment": 7683523285,
+    "main": "af2a3f2666888323b52d88fe7bf7286f9f479e2f",
+    "main_ci": 49184252540
+  },
+  "source_local_requalification": {
+    "status": "PARTIAL_PASS_NOT_ADMITTED",
+    "tested_ref": "2c2791f5a0c5e02919da7aea0db1e93723f1da77",
+    "node": {
+      "version": "22.16.0",
+      "test": "tests/fixtures/eodhd_claimed_receipt_v1.test.mjs",
+      "fixture_git_blob": "c24d500d689a8f0c002823026a8aa7e0108db845",
+      "fixture_sha256": "fc5fa11a9f17e44468850003e714759172746691411be992c98347a9a02a8d0f",
+      "passed": 11,
+      "failed": 0,
+      "scope": "exact committed files, synthetic stream/codec only"
+    },
+    "scope_static": {
+      "prior_profiles_preserved_byte_for_byte_excluding_comments": 10,
+      "listing_regex_accepted": 8,
+      "listing_regex_rejected": 8,
+      "sql_and_js_mapping_match": 8,
+      "limitation": "Static source comparison and JS regex test, not SQL execution or new retention authority."
+    },
+    "deno": "NOT_EXECUTED_RUNTIME_UNAVAILABLE",
+    "concurrency": "NOT_EXECUTED_RUNTIME_UNAVAILABLE_AND_PRIOR_HOSTED_SETUP_BLOCKED"
+  },
+  "retention_authority_review": {
+    "status": "OWNER_SCOPE_APPROVED_ENTITLEMENT_AND_RUNTIME_ADMISSION_PENDING",
+    "reviewed_on": "2026-12-14",
+    "sources": [
+      {
+        "url": "https://eodhd.com/financial-apis/terms-conditions",
+        "section": "Personal and Commercial Use of Information",
+        "finding": "Non-Professional personal investment use permits private non-commercial storage, manipulation and analysis; no sharing or redistribution."
+      },
+      {
+        "url": "https://eodhd.com/help/storage",
+        "finding": "Private raw responses, normalized data and provenance may be stored and retained, including after cancellation, subject to personal-use limitations."
+      },
+      {
+        "url": "https://eodhd.com/help/ai-tools",
+        "finding": "Private cloud storage, private AI analysis and automated pipelines are permitted within plan and API limits; public source code must exclude actual data and credentials."
+      },
+      {
+        "url": "https://eodhd.com/help/plans",
+        "finding": "Personal Free plan has 20 calls per day and one-year EOD history."
+      }
+    ],
+    "proposed_scope": "Only the eight exact current listing routes and their paired qualified close series; private original response storage for personal analysis, no expanded API or redistribution rights.",
+    "conditions": [
+      "Confirm actual account/plan and exclusive personal non-commercial use; restrict private data and application access to owner.",
+      "Keep actual source payloads, private configuration and data-bearing output out of public Git and CI artifacts.",
+      "Record explicit per-series owner retention decision and reviewed reference in the private control plane; do not infer from existing canonical price approvals.",
+      "Keep current route authorization, independent identity/quality gates, local retention budget, quota and no-dual-fetch rules; separate first-cutover authority."
+    ],
+    "not_authorized": "No live route, provider request, configuration, credential, license/rights change or database write in this review. Actual private environment entitlement and access controls must be verified before activation.",
+    "owner_decision": {
+      "id": "P01-RETENTION-2026-12-14",
+      "date": "2026-12-14",
+      "decision": "APPROVED",
+      "scope": "Private personal noncommercial Business Radar only, existing free plan, original EOD responses for EIMI.LSE, IUIT.LSE, IWDA.LSE, SMH.LSE, WSML.LSE, XDWT.LSE, CLD.WAR, DIG.WAR; existing paired raw/adjusted closing-price series only.",
+      "conditions": "Actual entitlement and private access verified before activation; no redistribution, public payloads, expanded API usage, additional instruments or rights. No destructive cleanup or retention period extension inferred.",
+      "release_authority": "NOT_GRANTED; no configuration or database changes authorized by this decision alone."
+    }
+  },
+  "cross_window_defect": {
+    "status": "BRONZE_DECODER_REBOUND_RUNTIME_NOT_EXECUTED",
+    "basis": "Read-only actual calendar check found identical IUIT sessions for adjacent acquisition days 2026-12-06/07 and 2026-12-13/14; original source URL changes while body may stay identical.",
+    "rule": "Same listing, exact bytes and original canonical capture URL based on capture retrieval day; independently validate each current receipt URL and event window from exact process/slot and retrieval day. Original capture and provenance unchanged. Existing Silver exact-window methodology unchanged; changed window may legitimately write a new vintage. Cross-listing hash collision continues to fail closed.",
+    "fixture": {
+      "path": "tests/fixtures/eodhd_cross_window_dedup_parity.sql",
+      "git_blob": "c9bf2c621e5096cc43574560a375e2ed5beb4d54",
+      "sha256": "41c2e5b63fd385eaa775911f597c4b6bcdc617a5741cbb0ec336943b7c261600",
+      "raw_lines": 163
+    },
+    "previous_source_ref": "c4490e0f5f53de628c4beb930d9ff45b513e5ad4",
+    "requires": [
+      "Full isolated G3 and cross-window SQL runtime regression",
+      "Full concurrency, Deno, CI and protected acceptance",
+      "Use exact admitted BR-B-SHARED-08 and BR-C-EODHD-GUARD-01, not the superseded candidate capture scope."
+    ],
+    "notes": "Synthetic historical reservation inserted unclaimed then separate claim update; tests finalization and publication only, not real claim or transport. Run only on fresh disposable local fixture DB. No shared DDL, rights, schema, production or scheduler change."
+  },
+  "decoder_reconciliation": {
+    "previous_draft_ref": "d91a1053fe4ce28bce4337f9567e4660db492990",
+    "canonical_main": "3c5a5ea67690a7ba8eba9665bb7ffc028adefcb3",
+    "qualification_pr": 180,
+    "admission_pr": 181,
+    "status": "EXACT_MAIN_DECODER_CI_PASS_G3_NOT_EXECUTED",
+    "old_decoder_removed": true,
+    "source_identical_except_function_name": true,
+    "changed_runtime_callers": 2,
+    "changed_active_fixture_callers": 3,
+    "canonical_fixture_reused": true,
+    "additional_legacy_fixture_preserved": true,
+    "full_runtime": "NOT_EXECUTED"
+  },
+  "canonical_baseline_reconciliation": {
+    "main": "3c5a5ea67690a7ba8eba9665bb7ffc028adefcb3",
+    "merged_draft_head": "f1ee8fb8c610c5e2454865285c455713b5192cc8",
+    "main_files_preserved": 745,
+    "p01_only_files": 70,
+    "identical_overlapping_files": 2,
+    "scope_predicate_matches_historical_fixture_excluding_comments": true,
+    "main_ci": 49420195423,
+    "full_g3_runtime": "NOT_EXECUTED",
+    "guard_scope": "TEST_ONLY",
+    "legacy_dependency_installation": "PRIVATE_REVIEW_REQUIRED"
+  },
+  "release_scope_reduction": {
+    "owner_mandate": "2026-12-15 current approved prices to Silver and existing models; no new instruments until acceptance",
+    "archive_ref": "9289657fa5c889a1d56759eb024dcb52f608ed33",
+    "archive_branch": "archive/p01-g3-before-current-price-scope-9289657",
+    "excluded_artifacts": [
+      {
+        "path": "business-radar/silver/market-data/eodhd/bind_retained_v1.sql",
+        "git_blob": "fba452a8851c3e1296c160b9cd74b86d5b958c36"
+      },
+      {
+        "path": "business-radar/silver/market-data/eodhd/close_pair_v1.sql",
+        "git_blob": "3520df26895f60b11c422416afee1cf7ebf3e8cd"
+      },
+      {
+        "path": "business-radar/silver/market-data/eodhd/retained_lineage_schema_v1.sql",
+        "git_blob": "73ccedc582202117f54b2c1cbeb818e8ff71c6d8"
+      },
+      {
+        "path": "business-radar/silver/market-data/eodhd/retained_pair_reader_v1.sql",
+        "git_blob": "94bfaf24a94f53d14595787d004ef0500c65c044"
+      },
+      {
+        "path": "business-radar/silver/market-data/eodhd/retained_payload_matches_v1.sql",
+        "git_blob": "3ff5d31d37900c2d6c33fbef870e7934f2550ba9"
+      },
+      {
+        "path": "business-radar/bronze/market-data/eodhd/record_retrieval_v1.sql",
+        "git_blob": "1a6a9818696235c9bc83146ebb670774ec382815"
+      },
+      {
+        "path": "tests/fixtures/eodhd_retrieval_event_dependencies.sql",
+        "git_blob": "faad4afdc20843ea504478f5efb7d69d9feb230d"
+      },
+      {
+        "path": "tests/fixtures/eodhd_retrieval_event_parity.sql",
+        "git_blob": "36dad5db604e5578a7bdb849409649e25c01a876"
+      },
+      {
+        "path": "tests/fixtures/eodhd_publish_event_dependencies.sql",
+        "git_blob": "ca73dc9d6341dc53da2450ac1c95abd7c7d17a7e"
+      },
+      {
+        "path": "tests/fixtures/eodhd_publish_event_mixed_parity.sql",
+        "git_blob": "75b9d7fb6be32cc5442f34dfecca6e68a234bbca"
+      },
+      {
+        "path": "tests/fixtures/eodhd_publish_event_parity.sql",
+        "git_blob": "880c6823827aa887d9d42a17566c1707872ad53f"
+      },
+      {
+        "path": "tests/fixtures/eodhd_candidate_capture_scope_v7.sql",
+        "git_blob": "4cdf62f49d54a4fb30904d8d61ddcb1a790f659d"
+      },
+      {
+        "path": "tests/fixtures/eodhd_close_pair_parity.sql",
+        "git_blob": "edc5ae6b8301daeab80ffaf50d3aa9067703090f"
+      },
+      {
+        "path": "tests/fixtures/eodhd_retained_binding_dependencies.sql",
+        "git_blob": "2718a0a28c114e993ac3ec7ecbefe025b05717da"
+      },
+      {
+        "path": "tests/fixtures/eodhd_retained_binding_parity.sql",
+        "git_blob": "d72fffefa92c24e223ed671030a7e1d38f40d4e7"
+      },
+      {
+        "path": "tests/fixtures/eodhd_retained_payload_parity.sql",
+        "git_blob": "0da4aac7d9cd6bc735d4bb5eaefaad1745f66a61"
+      },
+      {
+        "path": "tests/fixtures/eodhd_retained_reader_dependencies.sql",
+        "git_blob": "11a61e7dcc912d933f27647040ae21a9e2d828a4"
+      },
+      {
+        "path": "tests/fixtures/eodhd_retained_reader_parity.sql",
+        "git_blob": "30d90b91a2519a27d0bdfc40c936ee4a38e38087"
+      },
+      {
+        "path": "tests/fixtures/eodhd_publish_current_storage.sql",
+        "git_blob": "ef70f324d863c346c2fad7b5c29dd89aa1317959"
+      }
+    ],
+    "main_unchanged": true,
+    "existing_vintage_facts_retained": true,
+    "reason": "Defer unneeded historical re-binding, obsolete generic linker and outdated synthetic storage. No waiver of required current-price checks.",
+    "runtime": "NOT_EXECUTED"
+  },
+  "route_admission": {
+    "pr": 229,
+    "source_sha": "232329ca4b764201059d1f4a4f235d698477323da5f4ca25d17d1818b209ca56",
+    "merged_main": "7ba8bb579e3f230bc570217644e5d75e5f056c71",
+    "pr_ci": 49426438370,
+    "postgres_job": 152139921097,
+    "synthetic_cases": {
+      "approved": 8,
+      "invalid_identity": 3,
+      "authority_mutations": 13,
+      "acl": "PASS",
+      "mutation_rollback": "PASS"
+    },
+    "private_dependencies": "OPEN",
+    "runtime_activation": "NOT_AUTHORIZED",
+    "independent_review": "NOT_PERFORMED"
+  },
+  "claim_qualification": {
+    "profile_pr": 230,
+    "functional_pr": 231,
+    "functional_head": "3bd55ad863da072013c41c902ceb3dc2588df671",
+    "merged_main": "f8120636325c7dacef63eedcd8da1a2a2363d57d",
+    "pr_ci": 49663071404,
+    "postgres_job": 152966674868,
+    "status": "ADMITTED_TEST_ONLY_PR_CI_PASS_MAIN_CI_PENDING",
+    "private_dependency_runtime": "OPEN",
+    "concurrency": "OPEN",
+    "superseded_draft": {
+      "path": "business-radar/bronze/market-data/eodhd/claim_and_reserve_v1.sql",
+      "git_blob": "92001fb437c7a1c0f02eaa6be6bc42b3f35d936e",
+      "purpose": "trusted claim and quota reservation",
+      "proposed_class": "atomic",
+      "raw_lines": 48,
+      "formatted_loc": "UNVERIFIED",
+      "effect": "row lock; one claim, two quota calls reserved, one private ticket; rollback on denial",
+      "status": "HISTORICAL_ONLY",
+      "sha256": "e20db52642c8fd30858359532dd1dd65a132ac31e9674f937fb2e8988f9892b5",
+      "ref": "5a004a57580857ba249f62c57dc9b63f02175049"
+    },
+    "evidence": "10 synthetic claim/quota cases, replay, deadline/day and ACL PASS; no real quota invocation or production authorization",
+    "independent_review": "NOT_PERFORMED"
+  },
+  "silver_readback_hardening": {
+    "previous_source": "b3236e21a2cf3e07226464b2093c304e06fc7af2",
+    "previous_ref": "84906df4403c705d8fd70d2e9dd46981df7df4ca",
+    "artifacts": [
+      {
+        "path": "business-radar/silver/market-data/eodhd/verify_current_v1.sql",
+        "git_blob": "4c49fc73944bdcb83dc497e07ac7a421c51b3ff0",
+        "sha256": "b478cdb59308cb9baefdfb251d171a4c2919dbce29471aa8eca8eb077f61af65"
+      },
+      {
+        "path": "tests/fixtures/eodhd_verify_current_dependencies.sql",
+        "git_blob": "650a230234ec8bb82d6534deb3585072dd34084c",
+        "sha256": "93d8476676bb2bc9fbbb085bff4c562232ca63e6bdce7e7d507067b79c85eac8"
+      },
+      {
+        "path": "tests/fixtures/eodhd_verify_current_parity.sql",
+        "git_blob": "4ce37d4f039329243d026a980e9cc213b131088c",
+        "sha256": "206dfbf2bdc6aec0a5aae5c0befe423c882681070f93b8213d5b992de8cc873e"
+      }
+    ],
+    "status": "REGRESSION_FIXTURE_PREPARED_NOT_EXECUTED_COMMENT_FORMAT_FIXED",
+    "cases": [
+      "missing recorded_at",
+      "future recorded_at",
+      "infinite recorded_at",
+      "missing revision in both receipts",
+      "missing rows in both receipts",
+      "infinite retrieved_at",
+      "infinite cutoff"
+    ],
+    "scope": "No new instruments, methodology or production writes."
+  },
+  "finalizer_admission": {
+    "pr": 238,
+    "merged_main": "5a9a5972aecc5dd17581b850ff6350dfd17b939d",
+    "pr_ci": 49666624993,
+    "postgres_job": 152979300536,
+    "status": "ADMITTED_TEST_ONLY_PR_CI_PASS_MAIN_CI_PENDING",
+    "superseded_draft": {
+      "path": "business-radar/bronze/market-data/eodhd/finalize_receipt_v1.sql",
+      "git_blob": "76e3f81ac1aacf1e5dae3de5ccd9d92c178cf11a",
+      "purpose": "trusted response finalization",
+      "proposed_class": "domain",
+      "raw_lines": 155,
+      "formatted_loc": "UNVERIFIED",
+      "effect": "row lock; bounded original bytes, up to one capture and one event, one terminal update; atomic",
+      "status": "HISTORICAL_ONLY",
+      "sha256": "2f47178cfff8a2275e595ed89fafcbc587d08363f3f73d265dab551083aa2920",
+      "ref": "6d9fd282decae3e8929c81e54612a95c339589f7"
+    },
+    "private_dependency_runtime": "OPEN",
+    "concurrency": "OPEN",
+    "independent_review": "NOT_PERFORMED"
+  },
+  "verifier_admission": {
+    "pr": 242,
+    "merged_main": "aa082e1a6a2ce5653dbd40783613fce9f6f292dd",
+    "pr_ci": 49670283854,
+    "main_ci": 49672061850,
+    "postgres_job": 152992348028,
+    "status": "ADMITTED_TEST_ONLY_EXACT_MAIN_CI_PASS",
+    "private_dependency_runtime": "OPEN",
+    "independent_review": "NOT_PERFORMED"
+  },
+  "prepare_admission": {
+    "sdlc_pr": 243,
+    "sdlc_merged_main": "076d6aa174edee4f63fb8e50647656a709ea4182",
+    "functional_pr": 244,
+    "functional_head": "e1d5d6be8b29c60630846fddeac61dc142eefc13",
+    "status": "FUNCTIONAL_CI_PENDING",
+    "historical_postgres_job": 152993271641,
+    "scope": "Synthetic dependencies only; actual source not activated."
+  },
+  "publisher_qualification": {
+    "status": "DRAFT_NOT_EXECUTED",
+    "test": "tests/fixtures/eodhd_trusted_silver_parity.sql",
+    "git_blob": "d0f3d79da6ac8e35ba7003064ae77d7f0af6fc0c",
+    "assertion": "A forced failure of the final result insert must rollback all Silver facts, vintages and receipts, preserving committed Bronze evidence; retry then succeeds. Constraint identity must match.",
+    "scope": "Synthetic isolated TEST fixture; real private writer/reader parity still required.",
+    "dependency_fixture": {
+      "path": "tests/fixtures/p01_eodhd_publisher_dependencies.sql",
+      "git_blob": "a4b0f0742e0c2da607187bb4ad11ad15cf4f4ad2"
+    },
+    "schema_fixture": {
+      "path": "tests/fixtures/p01_eodhd_result_schema_parity.sql",
+      "git_blob": "ff41cd0639952b87ab2bd0053afc2071cbbfc412"
+    },
+    "limitations": "Synthetic same-window writer and reader only; not evidence of actual canonical qualification or cross-window behavior. Runtime regression not executed."
+  }
+}

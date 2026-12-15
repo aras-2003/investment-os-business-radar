@@ -1,0 +1,38 @@
+{
+  "status": "DRAFT_SCOPED_ADMISSION_REQUIRED",
+  "process_id": "P07_TO_ASSIGN",
+  "migration_id": "P07_TO_ASSIGN",
+  "layer": "silver",
+  "type": "VALIDATE",
+  "class": "domain",
+  "implementation": "investment_os_internal.br_silver_eodhd_verify_current_v1",
+  "artifacts": [
+    {
+      "path": "business-radar/silver/market-data/eodhd/verify_current_v1.sql",
+      "sha256": "b478cdb59308cb9baefdfb251d171a4c2919dbce29471aa8eca8eb077f61af65"
+    },
+    {
+      "path": "tests/fixtures/eodhd_verify_current_dependencies.sql",
+      "sha256": "93d8476676bb2bc9fbbb085bff4c562232ca63e6bdce7e7d507067b79c85eac8"
+    },
+    {
+      "path": "tests/fixtures/eodhd_verify_current_parity.sql",
+      "sha256": "206dfbf2bdc6aec0a5aae5c0befe423c882681070f93b8213d5b992de8cc873e"
+    }
+  ],
+  "input": "Trusted prepared capture and existing qualification RPC result plus exact listing/window/retrieval/cutoff",
+  "output": "VERIFIED_WRITTEN or VERIFIED_NO_CHANGE with immutable original receipt retrieval/availability; null on partial, stale, inconsistent or mixed retrieval",
+  "depends_on": [
+    "current approved gates",
+    "existing MED04 vintage reader",
+    "prepared capture and trusted ingestion result"
+  ],
+  "resource_budget": {
+    "max_sessions": 260,
+    "max_series": 2,
+    "writes": 0,
+    "network_calls": 0
+  },
+  "evidence": "Earlier synthetic hosted evidence applies to prior bytes only. Seven additional fail-closed scenarios prepared but not executed.",
+  "remaining": "Admit exact verifier and execute current fixture under federated SDLC; private dependency parity and atomic publication remain open."
+}

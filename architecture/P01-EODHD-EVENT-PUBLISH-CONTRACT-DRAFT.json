@@ -1,0 +1,65 @@
+{
+  "status": "SUPERSEDED_HISTORICAL_EVIDENCE_NOT_RELEASE_INPUT",
+  "artifacts": [
+    {
+      "path": "business-radar/silver/market-data/eodhd/current_event_result_schema_v1.sql",
+      "sha256": "cee6229ff8fa5a7f4d83d84f4d0d0085b118a0ae84f4e73950d485bbca2254eb"
+    },
+    {
+      "path": "business-radar/silver/market-data/eodhd/publish_event_v1.sql",
+      "sha256": "a6118b70a6ce44d5cd321829f1eeab484b4b3aa13772d723a27c26ce17764254"
+    },
+    {
+      "path": "tests/fixtures/eodhd_publish_event_dependencies.sql",
+      "sha256": "4a1b758adc5f9e463d651b814cd280bcbb03e5e2f458117db21090ad45726ee8"
+    },
+    {
+      "path": "tests/fixtures/eodhd_publish_event_parity.sql",
+      "sha256": "9bc3b9080732ce4c5d2bd81466d41edf763739bcd2cd04327c959519776a620f"
+    }
+  ],
+  "processes": [
+    {
+      "id": "P07_TO_ASSIGN",
+      "layer": "silver",
+      "type": "SCHEMA",
+      "effect": "one private RLS result row per successful event, FK to common C.SHARED.RETRIEVAL.001 event and existing paired receipts"
+    },
+    {
+      "id": "P07_TO_ASSIGN",
+      "layer": "silver",
+      "type": "QUALIFY_AND_APPEND",
+      "implementation": "investment_os_internal.br_silver_eodhd_publish_event_v1",
+      "input": "previously trusted durable retrieval event execution ID and exact worker selection",
+      "output": "VERIFIED_WRITTEN or VERIFIED_NO_CHANGE or ALREADY_RECORDED (historical original status, zero new facts, no freshness claim)",
+      "resource_budget": {
+        "max_sessions": 260,
+        "max_new_fact_rows": 520,
+        "max_new_vintage_receipts": 2,
+        "max_new_projected_receipts": 2,
+        "max_new_event_result_rows": 1,
+        "network_calls": 0
+      }
+    }
+  ],
+  "evidence": "Hosted TEST actual eight legacy functions plus common registered event schema/exact P07 linker candidate and P01 atoms on synthetic data: first WRITTEN, second NO_CHANGE, each replay ALREADY_RECORDED, two common events and two Silver results, one content, original paired vintages and projected receipts unchanged; exact readback six scenarios PASS; rollback clean.",
+  "remaining": "P07 trusted source-specific finalizer and shared scope/registration; actual fresh integrated TEST, full CI, protected production. No direct source request or grant.",
+  "shared_dependencies": [
+    {
+      "process_id": "C.SHARED.RETRIEVAL.001",
+      "migration_id": "BR-C-RETRIEVAL-01",
+      "path": "business-radar/control-plane/audit/retrieval_event_schema_v1.sql",
+      "ref": "294936267ecb72525381e5241700adaec35e1c0b",
+      "sha256": "2d42e626b04a5096de8106f5e9546a43ff608de193bf460aba54ad71fa9ba73d",
+      "status": "REGISTERED_TEST_ONLY"
+    },
+    {
+      "path": "tests/fixtures/shared_retrieval_event_scoped_link_candidate.sql",
+      "ref": "30fe5c551a75a78ae9ed71508d4d03e61f639bf9",
+      "sha256": "ba0918a0098b199bf5f5db6de6ee20a09e08a62413f9631247894c70168db703",
+      "status": "DRAFT_P07_LINKER_NOT_ADMITTED"
+    }
+  ],
+  "superseded_by": "architecture/P01-EODHD-G3-ADMISSION-MANIFEST.json",
+  "superseded_reason": "G3 trusted finalizer inserts event before terminal success; previous capture-only/generic-linker design is not active. Original evidence retained."
+}

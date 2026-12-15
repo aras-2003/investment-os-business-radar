@@ -1,0 +1,54 @@
+{
+  "status": "DRAFT_P07_ADMISSION_REQUIRED",
+  "process_id": "P07_TO_ASSIGN",
+  "migration_id": "P07_TO_ASSIGN",
+  "version": "1.0.0",
+  "layer": "silver",
+  "type": "TRANSFORM",
+  "class": "atomic",
+  "purpose": "Read source-bound qualified close pairs from retained historical HTTP responses, using current approvals, MED05 and paired MED04 vintage receipts; no write, no new HTTP.",
+  "source": "business-radar/silver/market-data/eodhd/retained_pair_reader_v1.sql",
+  "implementation": "investment_os_internal.br_silver_eodhd_retained_pair_reader_v1",
+  "input_contract": {
+    "as_of": "Explicit receipt availability cutoff, current approvals apply",
+    "symbols": "Explicit 1–8 exact provider listing symbols"
+  },
+  "output_contract": {
+    "row": "Original request id and body hash, instrument UUID, exact listing and currency, session raw/adjusted close, both hashes and revisions, retrieval/availability timestamps"
+  },
+  "depends_on": [
+    "MED05 retained windows",
+    "MED04 vintage reader",
+    "current approved series/candidate/indicator/instrument",
+    "retained original HTTP and receipt relations",
+    "P01 close-pair and retained-payload validation atoms"
+  ],
+  "side_effects": [],
+  "scope": "Retained historical approved LSE/WAR closing prices only; current approval gate, no historical approval claim; no OHLV or US publication",
+  "lineage": "Exact request, symbol, instrument, time, window, session count, two unique receipt revisions/hashes",
+  "idempotency": "Pure deterministic projection per fixed source snapshot and explicit cutoff; durable writer not implemented",
+  "resource_budget": {
+    "max_symbols": 8,
+    "max_sessions_per_window": 260,
+    "writes": 0,
+    "network_calls": 0
+  },
+  "test_evidence": "Hosted TEST isolated schema-remapped complete candidate and real MED04/MED05 functions, five retained HTTP windows, ten receipts, 2,518 price facts, exact full-row parity, temp unique-key replay, ACL, revoked gate, tampered capture, future/PIT/unknown symbol rejection and rollback clean. Synthetic fixture also passed in a disposable schema. Strict date/type/absolute-time validation revision: synthetic full reader regression PASS; both revised atoms independently verified on all five actual retained bodies, 1259 session pairs and 2518 values, identical typed results under UTC/ISO YMD and America/New_York/SQL DMY, rollback clean. Synthetic fixture clock removed: fixed explicit horizon 2026-01-06T10:00:00Z, exact boundary accepted, +1 microsecond and infinity rejected; isolated hosted TEST full reader regression PASS and rollback clean. Production source unchanged.",
+  "remaining": [
+    "P07 source-local read profile and migration/registry IDs",
+    "Actual target schema installation with registered dependencies",
+    "Shared Bronze capture and canonical Silver writer/unique constraint",
+    "Source approvals unchanged"
+  ],
+  "test": "tests/fixtures/eodhd_retained_reader_parity.sql",
+  "dependency_fixture": "tests/fixtures/eodhd_retained_reader_dependencies.sql",
+  "dependency_fixture_sha256": "3a0091af76aee98dccb4b1d49de1074e51e7c85d3f23b7ae0861ec5fb45656ed",
+  "test_sha256": "de4c2f3e121c6ee1920c9fcba53de66e40af2585ab16ccbe99b4a7175288c9de",
+  "sha256": "4521217fcb8903059d63b147f7edda4ddd51e626c0ed72dcaf0ed5c9e3e2aa72",
+  "dependency_artifact_sha256": {
+    "business-radar/silver/market-data/eodhd/close_pair_v1.sql": "2fe0c8c1027b93d1ceb3449195b316f832d26c4faf4e4922e3c33cbc981624aa",
+    "business-radar/silver/market-data/eodhd/retained_payload_matches_v1.sql": "8c4934f93f4452ab7aa107e9aa75c9396288ebc578c9e6543bb752afef97b00c",
+    "tests/fixtures/eodhd_close_pair_parity.sql": "54fcd0b4c2e00a887e885b93cb077521f01a0d140bcf475620e83b71f47f5482",
+    "tests/fixtures/eodhd_retained_payload_parity.sql": "a678fd0a068d4159169aecef1888408c58883be638856c9b89fd2a5f1387c359"
+  }
+}
