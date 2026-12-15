@@ -129,9 +129,9 @@ def validate_live(raw, expected_sha):
         or row["run_key"] not in {"AUTO-ETFIQ-20261215-0800", "AUTO-ETFIQ-20261215-2000"}
         or not 0 < (finish - start).total_seconds() <= 600
         or type(row["page_requests"]) is not int
-        or not 1 <= row["page_requests"] <= 4
+        or row["page_requests"] != 4
         or type(count) is not int
-        or not 1 <= count <= 61
+        or count != 61
         or type(row["valid_bindings"]) is not int
         or row["valid_bindings"] != count
         or any(type(value) is not int or value < 0 for value in totals)
