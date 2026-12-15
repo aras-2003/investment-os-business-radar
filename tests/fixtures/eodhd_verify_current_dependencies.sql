@@ -30,5 +30,5 @@ CREATE FUNCTION public.decision_radar_eodhd_read_vintage_v1(p_symbol text,p_indi
 RETURNS jsonb LANGUAGE sql STABLE SET search_path=''
 AS $fixture$
     SELECT payload FROM investment_os_internal.eodhd_verify_fixture
-    WHERE code=p_indicator AND payload->>'symbol'=p_symbol AND (payload->>'recorded_at')::timestamptz<=p_as_of
+    WHERE code=p_indicator AND payload->>'symbol'=p_symbol -- Deliberately return malformed or out-of-cut payloads to exercise verifier fail-closed checks.
 $fixture$;

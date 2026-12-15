@@ -29,10 +29,13 @@ DECLARE
     written int := 0;
     original_retrieved timestamptz;
     paired_retrieved timestamptz;
+    original_recorded timestamptz;
 BEGIN
     IF p_symbol IS NULL OR p_symbol !~ '^[A-Z0-9]+[.](LSE|WAR)$'
-        OR p_from IS NULL OR p_to IS NULL OR p_to-p_from<>364
-        OR p_retrieved_at IS NULL OR p_as_of IS NULL OR p_retrieved_at>p_as_of
+        OR p_from IS NULL OR p_to IS NULL OR NOT isfinite(p_from) OR NOT isfinite(p_to)
+        OR p_to-p_from<>364
+        OR p_retrieved_at IS NULL OR p_as_of IS NULL
+        OR NOT isfinite(p_retrieved_at) OR NOT isfinite(p_as_of) OR p_retrieved_at>p_as_of
         OR p_to<>(p_retrieved_at AT TIME ZONE 'UTC')::date-1
         OR p_as_of>statement_timestamp()+interval '60 seconds'
         OR p_prepared->>'status' IS DISTINCT FROM 'READY_FOR_EXISTING_QUALIFICATION_NOT_PUBLISHED'
@@ -63,7 +66,12 @@ BEGIN
         item := p_ingest->'series'->code;
         prior := public.decision_radar_eodhd_read_vintage_v1(p_symbol,code,p_as_of);
         original_retrieved := (prior->>'retrieved_at')::timestamptz;
-        IF expected_sha IS NULL OR expected_sha !~ '^[a-f0-9]{64}$'
+        original_recorded := (prior->>'recorded_at')::timestamptz;
+        IF g.instrument_id IS NULL OR g.currency IS NULL
+            OR coalesce((prior->>'revision')::int,0)<1
+            OR jsonb_typeof(prior->'rows') IS DISTINCT FROM 'array'
+            OR jsonb_typeof(p_prepared->'series'->code) IS DISTINCT FROM 'array'
+            OR expected_sha IS NULL OR expected_sha !~ '^[a-f0-9]{64}$'
             OR item->>'status' IS NULL OR item->>'status' NOT IN ('WRITTEN','NO_CHANGE')
             OR item->>'sha256' IS DISTINCT FROM expected_sha
             OR prior->>'status' IS DISTINCT FROM 'QUALIFIED_VINTAGE'
@@ -75,8 +83,10 @@ BEGIN
             OR prior->>'window_end' IS DISTINCT FROM p_to::text
             OR (prior->>'session_count')::int IS DISTINCT FROM n
             OR prior->'rows' IS DISTINCT FROM p_prepared->'series'->code
-            OR original_retrieved IS NULL OR original_retrieved>p_retrieved_at
-            OR (prior->>'recorded_at')::timestamptz NOT BETWEEN original_retrieved AND p_as_of
+            OR original_retrieved IS NULL OR NOT isfinite(original_retrieved)
+            OR original_retrieved>p_retrieved_at
+            OR original_recorded IS NULL OR NOT isfinite(original_recorded)
+            OR original_recorded NOT BETWEEN original_retrieved AND p_as_of
             OR (item->>'status'='WRITTEN' AND (original_retrieved<>p_retrieved_at
                 OR (item->>'written')::int IS DISTINCT FROM n))
             OR (item->>'status'='NO_CHANGE' AND (item->>'written')::int IS DISTINCT FROM 0)
@@ -87,7 +97,7 @@ BEGIN
         proof := proof||jsonb_build_object(code,jsonb_build_object(
             'instrument_id',g.instrument_id,'currency',g.currency,'revision',(prior->>'revision')::int,
             'sha256',expected_sha,'status',item->>'status','original_retrieved_at',original_retrieved,
-            'original_available_at',(prior->>'recorded_at')::timestamptz));
+            'original_available_at',original_recorded));
     END LOOP;
     IF proof->codes[1]->>'instrument_id' IS DISTINCT FROM proof->codes[2]->>'instrument_id'
         OR proof->codes[1]->>'currency' IS DISTINCT FROM proof->codes[2]->>'currency'

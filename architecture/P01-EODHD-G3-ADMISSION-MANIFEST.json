@@ -97,14 +97,14 @@
     },
     {
       "path": "business-radar/silver/market-data/eodhd/verify_current_v1.sql",
-      "git_blob": "b3236e21a2cf3e07226464b2093c304e06fc7af2",
+      "git_blob": "4c49fc73944bdcb83dc497e07ac7a421c51b3ff0",
       "purpose": "read-only canonical result proof",
       "proposed_class": "domain",
-      "raw_lines": 107,
+      "raw_lines": 117,
       "formatted_loc": "UNVERIFIED",
       "effect": "two series, up to 260 sessions; review formatted LOC and explicit time contract",
-      "status": "P07_ADMISSION_REQUIRED",
-      "sha256": "c8fbe97bb7ff7e01fdb05ba09fca39dfba23bf6ac56f26c5e50e9e4cdf652952"
+      "status": "DRAFT_FAIL_CLOSED_CORRECTION_TEST_NOT_EXECUTED",
+      "sha256": "b478cdb59308cb9baefdfb251d171a4c2919dbce29471aa8eca8eb077f61af65"
     },
     {
       "path": "business-radar/silver/market-data/eodhd/current_event_result_schema_v1.sql",
@@ -378,7 +378,8 @@
     "Canonical shared v8 + terminal guard + Bronze decoder admitted and exact-main CI PASS; actual integrated G3 execution on this baseline remains OPEN.",
     "Actual existing model consumption and exact PIT/parity evidence; no substitute from a newly designed model.",
     "Eight route identities qualified in synthetic TEST CI; actual private authority, retention/plan dependency, worker claim and trusted receipt binding remain open.",
-    "Claim and quota orchestration admitted on exact PR CI with synthetic private dependencies. Actual private dependency runtime, true overlap and transport remain OPEN."
+    "Claim and quota orchestration admitted on exact PR CI with synthetic private dependencies. Actual private dependency runtime, true overlap and transport remain OPEN.",
+    "Silver readback fail-closed correction and seven additional negative cases prepared; execute on exact profile before admission."
   ],
   "no_change": [
     "No application code, shared registry, migration ledger, policy, scheduler, grants, TEST or PROD changes in this reconciliation.",
@@ -624,5 +625,37 @@
     },
     "evidence": "10 synthetic claim/quota cases, replay, deadline/day and ACL PASS; no real quota invocation or production authorization",
     "independent_review": "NOT_PERFORMED"
+  },
+  "silver_readback_hardening": {
+    "previous_source": "b3236e21a2cf3e07226464b2093c304e06fc7af2",
+    "previous_ref": "84906df4403c705d8fd70d2e9dd46981df7df4ca",
+    "artifacts": [
+      {
+        "path": "business-radar/silver/market-data/eodhd/verify_current_v1.sql",
+        "git_blob": "4c49fc73944bdcb83dc497e07ac7a421c51b3ff0",
+        "sha256": "b478cdb59308cb9baefdfb251d171a4c2919dbce29471aa8eca8eb077f61af65"
+      },
+      {
+        "path": "tests/fixtures/eodhd_verify_current_dependencies.sql",
+        "git_blob": "5c91355b42cd46008f3fc0469e87a0b543b95e2f",
+        "sha256": "071a82ab784b909ddd9f83eab67d2a49634a118a92fd7b14915400e2696dfaf3"
+      },
+      {
+        "path": "tests/fixtures/eodhd_verify_current_parity.sql",
+        "git_blob": "4ce37d4f039329243d026a980e9cc213b131088c",
+        "sha256": "206dfbf2bdc6aec0a5aae5c0befe423c882681070f93b8213d5b992de8cc873e"
+      }
+    ],
+    "status": "REGRESSION_FIXTURE_PREPARED_NOT_EXECUTED",
+    "cases": [
+      "missing recorded_at",
+      "future recorded_at",
+      "infinite recorded_at",
+      "missing revision in both receipts",
+      "missing rows in both receipts",
+      "infinite retrieved_at",
+      "infinite cutoff"
+    ],
+    "scope": "No new instruments, methodology or production writes."
   }
 }
