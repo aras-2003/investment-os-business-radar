@@ -3319,7 +3319,7 @@
       "test_profile": "bounded_eodhd_approved_route_v1"
     },
     {
-      "id": "B.SEC.COMPANYFACTS.DECODE.001",
+      "id": "B.SEC.COMPANYFACTS_DECODE.001",
       "version": "1.0.0",
       "layer": "bronze",
       "type": "TRANSFORM",
