@@ -3494,12 +3494,53 @@
       "test_profile": "bounded_eodhd_finalizer_v1"
     },
     {
-      "id": "S.EODHD.PREPARE.001",
+      "id": "S.EODHD.VERIFY.001",
       "layer": "silver",
+      "type": "VALIDATE",
+      "class": "domain",
+      "implementation": "investment_os_internal.br_silver_eodhd_verify_current_v1",
+      "source": "business-radar/silver/market-data/eodhd/verify_current_v1.sql",
+      "depends_on": [],
+      "side_effects": [],
+      "resource_budget": {
+        "max_formatted_loc": 200,
+        "relation_reads": 64,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/eodhd_verify_current_parity.sql",
+      "test_sha256": "206dfbf2bdc6aec0a5aae5c0befe423c882681070f93b8213d5b992de8cc873e",
+      "dependency_fixture": "tests/fixtures/eodhd_verify_current_dependencies.sql",
+      "dependency_fixture_sha256": "93d8476676bb2bc9fbbb085bff4c562232ca63e6bdce7e7d507067b79c85eac8",
+      "version": "1.0.0",
+      "purpose": "Verify the exact existing qualified current vintage pair before accepting the canonical write outcome.",
+      "algorithm": "Require finite ordered cutoff and trusted prepared evidence, current approved gate and matching vintage receipt, revision, rows, digest and original availability; reject incomplete or mixed pair. Private legacy MED04 reader and gate relations remain unreconciled dependencies; statement time only limits future cutoff.",
+      "input_contract": {
+        "symbol": "One trusted LSE/WAR symbol and exact 365-day window.",
+        "retrieved_at": "Finite retrieval timestamp.",
+        "as_of": "Finite cutoff, no more than 60 seconds beyond statement time.",
+        "prepared": "Trusted preparation evidence, two bounded series.",
+        "ingest": "Trusted canonical writer result."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "Verified written/no-change pair with original vintage lineage, otherwise null."
+      },
+      "scope": "Existing approved pair only, TEST_ONLY; synthetic private authority and MED04 reader. No authorization to acquire data or publish.",
+      "trigger": "Future trusted publication caller; not connected.",
+      "lineage": "Exact vintage revision, digest, retrieved and recorded timestamps, approved instrument and currency.",
+      "idempotency": "Read only; deterministic for identical dependency state, input cutoffs and statement-time guard.",
+      "transaction_boundary": "No writes; caller owns trusted scope, authority, locking and transaction.",
+      "status": "PILOT_NOT_CONNECTED",
+      "test_profile": "bounded_eodhd_verify_current_v1"
+    },
+    {
+      "id": "C.EODHD.PREPARE.001",
+      "layer": "control-plane",
       "type": "VALIDATE",
       "class": "atomic",
       "implementation": "investment_os_internal.br_silver_eodhd_prepare_event_v1",
-      "source": "business-radar/silver/market-data/eodhd/prepare_event_v1.sql",
+      "source": "business-radar/control-plane/audit/eodhd_prepare_event_v1.sql",
       "depends_on": [
         "C.EODHD.FINAL.001",
         "B.EODHD.ROUTE.001",
@@ -3518,7 +3559,7 @@
       "test": "tests/fixtures/p01_eodhd_prepare_event_parity.sql",
       "test_sha256": "14334f9a338f67019f04209f1e72ae9ef5aa118eec45a86dfb1b72fde9f684b2",
       "version": "1.0.0",
-      "purpose": "Prepare one exact durable EODHD retrieval event for existing canonical qualification.",
+      "purpose": "Bind one exact durable EODHD retrieval event at the Control Plane boundary before existing Silver qualification.",
       "algorithm": "Match successful claimed execution, immutable capture and original-byte event, explicit finite cutoff, current route and requested UTC window, canonical decoder and exact selected pair. Reject inconsistent evidence; statement time is future-cutoff guard.",
       "input_contract": {
         "execution_id": "Exact successful execution UUID.",
@@ -3529,7 +3570,7 @@
         "type": "jsonb",
         "fields": "Prepared event identity, original body digest, execution window, retrieved/recorded time, session count and pair, otherwise null."
       },
-      "scope": "TEST-only approved eight route identities; private exchange calendar and authority dependencies not yet runtime-qualified. No source authorization or publication.",
+      "scope": "Private TEST-only Control Plane read for the eight approved route identities; private exchange calendar and authority dependencies not yet runtime-qualified. No source authorization or publication.",
       "trigger": "Future trusted Silver publication caller after Bronze commits.",
       "lineage": "Execution/request/capture identity, original body digest, current event and requested window.",
       "idempotency": "Read only; deterministic for identical dependency state, explicit cutoff and statement-time guard.",
