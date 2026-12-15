@@ -3442,6 +3442,56 @@
       "dependency_calls": {
         "B.SEC.COMPANYFACTS_DECODE.001": "investment_os_internal.br_bronze_sec_companyfacts_decode_v1"
       }
+    },
+    {
+      "id": "C.EODHD.FINAL.001",
+      "layer": "control-plane",
+      "type": "FINALIZE",
+      "class": "orchestration",
+      "implementation": "investment_os_internal.br_eodhd_finalize_receipt_v1",
+      "source": "business-radar/control-plane/orchestration/eodhd_finalize_receipt_v1.sql",
+      "depends_on": [
+        "B.SHARED.CAPTURE.001",
+        "C.EODHD.GUARD.001",
+        "C.ETFIQ.GUARD.001",
+        "B.EODHD.DECODE.001",
+        "C.EODHD.CLAIM.001",
+        "C.SHARED.EXECUTION.001",
+        "C.SHARED.RETRIEVAL.001",
+        "B.EODHD.ROUTE.001"
+      ],
+      "side_effects": [
+        "append_bronze_capture",
+        "append_retrieval_event",
+        "finalize_execution"
+      ],
+      "resource_budget": {
+        "max_formatted_loc": 150,
+        "relation_reads": 100,
+        "writes": 3,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p01_eodhd_finalizer_parity.sql",
+      "test_sha256": "8fd2f36bb3c656cf46c902b41399ea522273f625b7c6919b3fe581c263fb33eb",
+      "dependency_fixture": "tests/fixtures/p01_eodhd_finalizer_dependencies.sql",
+      "dependency_fixture_sha256": "3688356f3f2f36f4f52200b637ae22a0e59f20bf0385a0956024756c49b5e274",
+      "version": "1.0.0",
+      "purpose": "Validate one reserved EODHD response and commit its original bytes, retrieval event and terminal execution atomically.",
+      "algorithm": "Lock execution; check current route and exact receipt identity, time, reservation, original bytes and canonical decoded pair; deduplicate capture, append event then terminal state; rollback on rejection.",
+      "input_contract": {
+        "execution_id": "Exact reserved execution UUID; no caller bytes or authorization."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "Status, execution/result references or reason; replay makes no freshness claim."
+      },
+      "scope": "Existing eight approved current-price routes; TEST-only; up to 1 MiB original response and 260 sessions.",
+      "trigger": "Future trusted response finalizer; not connected.",
+      "lineage": "Execution/request, original capture bytes and SHA256, retrieval event and terminal chronology.",
+      "idempotency": "Content dedup by exact original bytes; one event per execution; terminal replay no additional writes.",
+      "transaction_boundary": "Capture, event and terminal success atomic; rollback partial evidence and record failure.",
+      "status": "PILOT_NOT_CONNECTED",
+      "test_profile": "bounded_eodhd_finalizer_v1"
     }
   ],
   "contract_schema_version": 1
