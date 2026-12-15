@@ -17,7 +17,8 @@ grants on the optional synchronous http extension when installed. PostgreSQL
 effective privileges include PUBLIC and inherited role grants. The strict
 baseline denies all these rights to those roles. Conditional evidence is allowed
 only for explicitly enumerated scopes in [Managed Egress Profile](MANAGED-EGRESS-PROFILE.md),
-including the owner-approved, three-issuer SEC_COMPANYFACTS_PILOT extension.
+including the owner-approved, three-issuer SEC_COMPANYFACTS_PILOT and separate
+SEC_DAILY_INDEX qualification scopes.
 The strict probe remains mandatory outside those scopes and diagnostic within them.
 The scoped route requires verified private evidence; approval
 of the policy alone cannot turn a BLOCKED or UNVERIFIED target into PASS.
