@@ -40,6 +40,7 @@ PACKAGES = {
     "ETFIQ_TEST_TRANSFER": "ETFIQ_TEST_TRANSFER_PRODUCTION_RELEASE_V1",
     "ETFIQ_TEST_RESTORE": "ETFIQ_TEST_RESTORE_PRODUCTION_RELEASE_V1",
     "SEC_STAGE": "SEC_DISABLED_SCHEMA_STAGE_PRODUCTION_RELEASE_V1",
+    "SEC_RUNTIME_STAGE": "SEC_DISABLED_RUNTIME_STAGE_PRODUCTION_RELEASE_V1",
 }
 
 
@@ -206,6 +207,10 @@ def verify_artifact(package, repo, commit, run_id):
         from scripts.sec_stage_release import verify
 
         return verify(repo, commit, run_id)
+    if package == "SEC_RUNTIME_STAGE":
+        from scripts.sec_runtime_stage_release import verify
+
+        return verify(repo, commit, run_id)
     raise ValueError("No qualified package verifier")
 
 
@@ -337,6 +342,10 @@ def execute_package(package):
         return main()
     if package == "SEC_STAGE":
         from scripts.deploy_sec_stage import main
+
+        return main()
+    if package == "SEC_RUNTIME_STAGE":
+        from scripts.deploy_sec_runtime_stage import main
 
         return main()
     raise ValueError("No qualified package executor")
