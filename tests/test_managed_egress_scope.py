@@ -306,18 +306,12 @@ class ScopedManagedEgressTests(unittest.TestCase):
                     self.check(family=COMPANYFACTS_FAMILY, expected_ciks=ciks), "BLOCKED"
                 )
         self.evidence["requests"] = [dict(original[0], method="POST"), *original[1:]]
-        self.assertEqual(
-            self.check(family=COMPANYFACTS_FAMILY, expected_ciks=ciks), "BLOCKED"
-        )
+        self.assertEqual(self.check(family=COMPANYFACTS_FAMILY, expected_ciks=ciks), "BLOCKED")
         for bad in (original[:2], original + [{"method": "GET", "url": url + "?x=1"}]):
             self.evidence["requests"] = bad
-            self.assertEqual(
-                self.check(family=COMPANYFACTS_FAMILY, expected_ciks=ciks), "BLOCKED"
-            )
+            self.assertEqual(self.check(family=COMPANYFACTS_FAMILY, expected_ciks=ciks), "BLOCKED")
         self.evidence["requests"] = original + [original[0]]
-        self.assertEqual(
-            self.check(family=COMPANYFACTS_FAMILY, expected_ciks=ciks), "UNVERIFIED"
-        )
+        self.assertEqual(self.check(family=COMPANYFACTS_FAMILY, expected_ciks=ciks), "UNVERIFIED")
 
     def test_companyfacts_additional_reviews_mandatory(self):
         ciks = self.companyfacts()
@@ -340,20 +334,12 @@ class ScopedManagedEgressTests(unittest.TestCase):
     def test_companyfacts_existing_controls_preserved(self):
         ciks = self.companyfacts()
         self.evidence["reviewed_at"] = (self.now - timedelta(hours=25)).isoformat()
-        self.assertEqual(
-            self.check(family=COMPANYFACTS_FAMILY, expected_ciks=ciks), "BLOCKED"
-        )
+        self.assertEqual(self.check(family=COMPANYFACTS_FAMILY, expected_ciks=ciks), "BLOCKED")
         self.evidence["reviewed_at"] = self.now.isoformat()
         self.evidence["api_config"]["exposed_schemas"].append("net")
-        self.assertEqual(
-            self.check(family=COMPANYFACTS_FAMILY, expected_ciks=ciks), "BLOCKED"
-        )
+        self.assertEqual(self.check(family=COMPANYFACTS_FAMILY, expected_ciks=ciks), "BLOCKED")
         self.evidence["api_config"]["exposed_schemas"].remove("net")
         self.evidence.pop("api_config")
-        self.assertEqual(
-            self.check(family=COMPANYFACTS_FAMILY, expected_ciks=ciks), "UNVERIFIED"
-        )
+        self.assertEqual(self.check(family=COMPANYFACTS_FAMILY, expected_ciks=ciks), "UNVERIFIED")
         self.catalog["client_privileged_role_count"] = 1
-        self.assertEqual(
-            self.check(family=COMPANYFACTS_FAMILY, expected_ciks=ciks), "BLOCKED"
-        )
+        self.assertEqual(self.check(family=COMPANYFACTS_FAMILY, expected_ciks=ciks), "BLOCKED")

@@ -18,7 +18,8 @@ effective privileges include PUBLIC and inherited role grants. The strict
 baseline denies all these rights to those roles. Conditional evidence is allowed
 only for explicitly enumerated scopes in [Managed Egress Profile](MANAGED-EGRESS-PROFILE.md),
 including the owner-approved, three-issuer SEC_COMPANYFACTS_PILOT extension.
-The strict probe remains mandatory outside those scopes and diagnostic within them. The scoped route requires verified private evidence; approval
+The strict probe remains mandatory outside those scopes and diagnostic within them.
+The scoped route requires verified private evidence; approval
 of the policy alone cannot turn a BLOCKED or UNVERIFIED target into PASS.
 
 The worker minimum check establishes the presence of basic postgres permissions
