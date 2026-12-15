@@ -1,9 +1,10 @@
-# Managed Egress Profile v1.2 — conditional public-source qualification
+# Managed Egress Profile v1.3 — conditional public-source qualification
 
 Status: OWNER-APPROVED POLICY SCOPE / TARGET NOT YET QUALIFIED.
 The alternative evidence route is limited to NBP_FX, BLS_EMP, US_TREASURY and
-US_TREASURY_STATIC, with fixed
-credential-free public endpoints. All other families retain the strict gate.
+US_TREASURY_STATIC, the existing bounded NBP_FX_DAILY pair, and the narrowly
+approved SEC_COMPANYFACTS_PILOT scope below, with fixed credential-free public
+endpoints. All other families retain the strict gate.
 This does not admit an application migration, authorize HTTP requests or approve
 a production deployment. The exact-main release policy remains unchanged.
 
@@ -90,6 +91,50 @@ static/monthly requests. Existing storage contracts, PIT quality and vintage
 rules remain unchanged. The monthly family is reserved for separately
 qualified backfill; this policy does not grant monthly storage rights.
 Actual transport controls and target evidence are still mandatory.
+
+### SEC Company Facts pilot (owner GO 2026-12-15)
+
+The conditional qualification extension covers exactly three previously approved
+issuer CIKs, held in the private pilot scope, and only the six already approved
+Company Facts fundamental indicators. It does not cover SEC daily indices,
+submissions, filing documents, custom taxonomy, new issuers or other datasets.
+The approved issuer set must come from the independently checked private source
+authority, not the evidence document being evaluated. Public code and fixtures
+contain no portfolio-derived issuer scope.
+
+Each of the three distinct planned requests is a GET to exactly:
+
+```text
+https://data.sec.gov/api/xbrl/companyfacts/CIK<10-digit CIK>.json
+```
+
+No redirects, query strings, fragments, arbitrary URL, request body, provider
+credentials or proxy fallback. Use an authorized identifying SEC User-Agent
+and contact, stored privately. The qualification plan is sequential, at most
+one request per second across the provider, maximum two attempts per issuer
+and six requests total; stop on HTTP 403/429 without immediate retry or alternate
+egress. The maximum is 5 MiB per decoded entity, 60 seconds per request, and
+15 MiB of successful bodies for the three-issuer pilot. Reject over-limit
+streaming, malformed UTF-8/JSON, wrong CIK and missing request/response binding.
+These are hard pilot bounds, not estimates of actual response sizes or an
+authorization for ongoing retention. Verify provider-wide rate coordination,
+full shared queue/response integrity and capacity before any target admission.
+
+In addition to all existing reviews, require private references for
+`companyfacts_source_authority`, `companyfacts_provider_budget`,
+`companyfacts_bounded_transport`, and `companyfacts_capture_lineage` in
+`reviews`. The latter two include the actual streaming limit, timeout, exact
+entity byte/hash basis, immutable reservation binding, storage authorization,
+replay and rollback. A missing reference is UNVERIFIED; a failed review is
+BLOCKED. Review results are evidence assertions, not cryptographic proof.
+The scope checker must be passed exactly three distinct nonzero, zero-padded
+ten-digit `--expected-cik` arguments derived from the separately verified
+private authority; request URLs must match that exact set. No CIKs may be
+derived from untrusted evidence. Do not expose private scope in CI or logs.
+The strict ACL probe remains a diagnostic. Conditional eligibility is not
+permission to make a request or weaken security, and it does not admit a
+transport, change ACLs, install a worker, or activate production. If actual
+compensating controls cannot be demonstrated, do not use pg_net for this scope.
 
 Review headers, query parameters, BLS body fields and exact source approval
 separately. Review shared queue/response traffic across all workers: a
