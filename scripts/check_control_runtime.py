@@ -9,6 +9,32 @@ else:
 
 # Exact reviewed artifact and effect contracts; no generic network/SQL admission.
 PROFILES = {
+    "bounded_eodhd_prepare_event_v1": {
+        "id": "C.EODHD.PREPARE.001",
+        "layer": "control-plane",
+        "type": "VALIDATE",
+        "class": "atomic",
+        "implementation": "investment_os_internal.br_silver_eodhd_prepare_event_v1",
+        "source": "business-radar/control-plane/audit/eodhd_prepare_event_v1.sql",
+        "depends_on": [
+            "C.EODHD.FINAL.001",
+            "B.EODHD.ROUTE.001",
+            "B.EODHD.DECODE.001",
+            "C.SHARED.RETRIEVAL.001",
+            "C.SHARED.EXECUTION.001",
+            "B.SHARED.CAPTURE.001",
+        ],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 64,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/p01_eodhd_prepare_event_parity.sql",
+        "test_sha256": "14334f9a338f67019f04209f1e72ae9ef5aa118eec45a86dfb1b72fde9f684b2",
+        "sha256": "be07226338ca2ff5645e4b9f473d9e976460f5cf56316af14e5af9bcaeac3c7a",
+    },
     "bounded_eodhd_verify_current_v1": {
         "id": "S.EODHD.VERIFY.001",
         "layer": "silver",
