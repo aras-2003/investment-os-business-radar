@@ -83,7 +83,9 @@ def run_eodhd_verify(container, raw, contract):
     cmd = ["docker", "exec", "-i", container, "psql", "-X", "-v", "ON_ERROR_STOP=1"]
     cmd += ["-U", "postgres", "-d", db, "--single-transaction"]
     subprocess.run(cmd, input=fixture + raw + test, check=True, timeout=30)
-    print("PASS: EODHD exact Silver verifier, written/no-change, fail-closed PIT and ACL (synthetic)")
+    print(
+        "PASS: EODHD exact Silver verifier, written/no-change, fail-closed PIT and ACL (synthetic)"
+    )
 
 
 def run(container):
