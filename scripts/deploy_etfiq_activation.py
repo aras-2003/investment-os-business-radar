@@ -11,8 +11,7 @@ from scripts.check_package_cd_protection import main as protection_main
 from scripts.deploy_bls_cutover import exact_private_main
 from scripts.deploy_nbp_cutover import database_env, psql
 from scripts.etfiq_activation_release import (
-    ACTIVATION,
-    STOP,
+    PACKAGES,
     candidate_digest,
     prepare,
     validate_evidence,
@@ -41,7 +40,7 @@ def main():
 
     try:
         package = os.environ.get("BR_RELEASE_PACKAGE")
-        if package not in {ACTIVATION, STOP} or protection_main(["--approved"]):
+        if package not in PACKAGES or protection_main(["--approved"]):
             return 1
         commit = os.environ["GITHUB_SHA"]
         candidate = os.environ["CANDIDATE_SHA256"]

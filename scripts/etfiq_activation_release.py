@@ -4,6 +4,7 @@ import base64
 import json
 import re
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from scripts import etfiq_stage_release as stage
 from scripts.deploy_bls_cutover import private_api
@@ -11,7 +12,12 @@ from scripts.release_evidence import SHA, digest, read_commit_file, verify_main
 
 ACTIVATION = "ETFIQ_ACTIVATION"
 STOP = "ETFIQ_STOP"
-CANDIDATE_SHA256 = "6c4742ffdfcbe3793fd3fd4d946655d88b849c0057e3d2545574cd27b1dd7fa8"
+TRANSFER = "ETFIQ_TEST_TRANSFER"
+RESTORE = "ETFIQ_TEST_RESTORE"
+PACKAGES = {ACTIVATION, STOP, TRANSFER, RESTORE}
+TRANSFER_DATE = "2026-12-15"
+TRANSFER_TICK_SHA256 = "cde003e55f79d095cdec56f52426b7aaea790f968b875ed2c3b36e08840f2566"
+CANDIDATE_SHA256 = "72c503358d528c2de26887a3cb2ed26a0ec619cf70cc461abf95ab8e040f199a"
 PREFIX = "releases/packages/etfiq-activation/v1/"
 FILES = (
     "forward-draft.sql",
@@ -21,6 +27,12 @@ FILES = (
     "qualification.json",
     "natural-cycle-readback.sql",
     "stop-evidence.json",
+    "natural-consumer-readback-draft.sql",
+    "transfer.sql",
+    "restore.sql",
+    "transfer-readback.sql",
+    "transfer-verification.sql",
+    "restore-verification.sql",
 )
 LIVE = "natural-test-evidence.json"
 HEX = re.compile(r"[0-9a-f]{64}")
@@ -59,7 +71,7 @@ def read_file(private, name, fetch=private_api):
 
 def validate_evidence(evidence, package, commit, candidate, now):
     if (
-        package not in {ACTIVATION, STOP}
+        package not in PACKAGES
         or evidence["scope"] != f"{package}_PRODUCTION_RELEASE_V1"
         or not SHA.fullmatch(commit)
         or evidence["commit"] != commit
@@ -91,6 +103,7 @@ def validate_live(raw, expected_sha):
     row = json.loads(raw)
     start = datetime.fromisoformat(row["dispatched_at"])
     finish = datetime.fromisoformat(row["receipt_finalized_at"])
+    transfer_checked = datetime.fromisoformat(row["prod_transfer_verified_at"])
     count = row["receipts"]
     totals = [row[key] for key in ("saved", "no_new", "failed")]
     if (
@@ -99,10 +112,20 @@ def validate_live(raw, expected_sha):
         or row["transport"] != "LIVE_HTTP"
         or row["timing_basis"] != "DATABASE_CLOCK"
         or row["calendar_basis"] != "NATURAL_SLOT"
+        or row["prod_transfer_tick_sha256"] != TRANSFER_TICK_SHA256
+        or row["prod_transfer_permitted"] is not True
+        or type(row["prod_batch_count"]) is not int
+        or row["prod_batch_count"] != 0
+        or transfer_checked.tzinfo is None
+        or transfer_checked > start
+        or transfer_checked.astimezone(ZoneInfo("Europe/Warsaw")).date().isoformat() != TRANSFER_DATE
         or row["proof_status"] != "OBSERVED_INTERNAL_EVIDENCE"
         or not re.fullmatch(r"AUTO-ETFIQ-[0-9]{8}-[0-9]{4}", row["run_key"])
         or start.tzinfo is None
         or finish.tzinfo is None
+        or start.astimezone(ZoneInfo("Europe/Warsaw")).date().isoformat() != TRANSFER_DATE
+        or finish.astimezone(ZoneInfo("Europe/Warsaw")).date().isoformat() != TRANSFER_DATE
+        or row["run_key"] not in {"AUTO-ETFIQ-20261215-0800", "AUTO-ETFIQ-20261215-2000"}
         or not 0 < (finish - start).total_seconds() <= 600
         or type(row["page_requests"]) is not int
         or not 1 <= row["page_requests"] <= 4
@@ -122,7 +145,7 @@ def validate_live(raw, expected_sha):
 
 
 def prepare(private, package, evidence, read=read_file):
-    if package not in {ACTIVATION, STOP}:
+    if package not in PACKAGES:
         raise ValueError("ETFIQ package not admitted")
     raw = read(private, "manifest.json")
     if digest(raw) != CANDIDATE_SHA256:
@@ -149,13 +172,23 @@ def prepare(private, package, evidence, read=read_file):
         or proof["legacy_health_audit_equal_except_checked_at"] is not True
         or proof["health_sources"] != 9
         or proof["rollback_clean"] is not True
+        or proof["mandatory_flow_consumer_18_of_18"] is not True
+        or proof["exact_safe_tick_success_61_of_61"] is not True
+        or proof["single_day_transfer_guard"] is not True
+        or proof["test_disabled_route_installed"] is not True
+        or qualification["transfer_warsaw_date"] != TRANSFER_DATE
+        or qualification["transfer_tick_sha256"] != TRANSFER_TICK_SHA256
     ):
         raise ValueError("ETFIQ scoped rehearsal incomplete")
     if package == ACTIVATION:
         validate_live(read(private, LIVE), evidence["natural_test_sha256"])
         name, check = "forward-draft.sql", "verification.sql"
-    else:
+    elif package == STOP:
         name, check = "stop.sql", "stop-verification.sql"
+    elif package == TRANSFER:
+        name, check = "transfer.sql", "transfer-verification.sql"
+    else:
+        name, check = "restore.sql", "restore-verification.sql"
     body = "BEGIN;\n" + stage.CRON_PRE + files[name].decode() + "\n"
     body += files[check].decode() + "\n" + stage.CRON_POST
     readback = "BEGIN;\n" + stage.CRON_PRE + files[check].decode() + "\n"

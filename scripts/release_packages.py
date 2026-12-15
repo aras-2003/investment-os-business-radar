@@ -37,6 +37,8 @@ PACKAGES = {
     "ETFIQ_STAGE": "ETFIQ_DISABLED_STAGE_PRODUCTION_RELEASE_V1",
     "ETFIQ_ACTIVATION": "ETFIQ_ACTIVATION_PRODUCTION_RELEASE_V1",
     "ETFIQ_STOP": "ETFIQ_STOP_PRODUCTION_RELEASE_V1",
+    "ETFIQ_TEST_TRANSFER": "ETFIQ_TEST_TRANSFER_PRODUCTION_RELEASE_V1",
+    "ETFIQ_TEST_RESTORE": "ETFIQ_TEST_RESTORE_PRODUCTION_RELEASE_V1",
 }
 
 
@@ -195,7 +197,7 @@ def verify_artifact(package, repo, commit, run_id):
         from scripts.etfiq_stage_release import verify
 
         return verify(repo, commit, run_id)
-    if package in {"ETFIQ_ACTIVATION", "ETFIQ_STOP"}:
+    if package in {"ETFIQ_ACTIVATION", "ETFIQ_STOP", "ETFIQ_TEST_TRANSFER", "ETFIQ_TEST_RESTORE"}:
         from scripts.etfiq_activation_release import verify
 
         return verify(repo, commit, run_id)
@@ -324,7 +326,7 @@ def execute_package(package):
         from scripts.deploy_etfiq_stage import main
 
         return main()
-    if package in {"ETFIQ_ACTIVATION", "ETFIQ_STOP"}:
+    if package in {"ETFIQ_ACTIVATION", "ETFIQ_STOP", "ETFIQ_TEST_TRANSFER", "ETFIQ_TEST_RESTORE"}:
         from scripts.deploy_etfiq_activation import main
 
         return main()
