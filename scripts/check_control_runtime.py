@@ -9,6 +9,36 @@ else:
 
 # Exact reviewed artifact and effect contracts; no generic network/SQL admission.
 PROFILES = {
+    "bounded_eodhd_finalizer_v1": {
+        "id": "C.EODHD.FINAL.001",
+        "layer": "control-plane",
+        "type": "FINALIZE",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_eodhd_finalize_receipt_v1",
+        "source": "business-radar/control-plane/orchestration/eodhd_finalize_receipt_v1.sql",
+        "depends_on": [
+            "B.SHARED.CAPTURE.001",
+            "C.EODHD.GUARD.001",
+            "C.ETFIQ.GUARD.001",
+            "B.EODHD.DECODE.001",
+            "C.EODHD.CLAIM.001",
+            "C.SHARED.EXECUTION.001",
+            "C.SHARED.RETRIEVAL.001",
+            "B.EODHD.ROUTE.001",
+        ],
+        "side_effects": ["append_bronze_capture", "append_retrieval_event", "finalize_execution"],
+        "resource_budget": {
+            "max_formatted_loc": 150,
+            "relation_reads": 100,
+            "writes": 3,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/p01_eodhd_finalizer_parity.sql",
+        "test_sha256": "8fd2f36bb3c656cf46c902b41399ea522273f625b7c6919b3fe581c263fb33eb",
+        "dependency_fixture": "tests/fixtures/p01_eodhd_finalizer_dependencies.sql",
+        "dependency_fixture_sha256": "3688356f3f2f36f4f52200b637ae22a0e59f20bf0385a0956024756c49b5e274",
+        "sha256": "10d6875082cb3c128dd83a6a28fc9ce3052fa8f2c922fa15d13db98830bade5d",
+    },
     "bounded_eodhd_claim_reserve_v1": {
         "id": "C.EODHD.CLAIM.001",
         "layer": "control-plane",
