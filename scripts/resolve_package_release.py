@@ -186,6 +186,10 @@ def resolve(repo, commit, package):
         from scripts.etfiq_stage_release import candidate_digest
 
         return run_id, "", candidate_digest(commit), ""
+    if package in {"ETFIQ_ACTIVATION", "ETFIQ_STOP", "ETFIQ_TEST_TRANSFER", "ETFIQ_TEST_RESTORE"}:
+        from scripts.etfiq_activation_release import candidate_digest
+
+        return run_id, "", candidate_digest(commit), ""
     if package == "SEC_STAGE":
         from scripts.sec_stage_release import candidate_digest
 
