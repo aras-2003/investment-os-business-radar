@@ -103,7 +103,7 @@ DEPENDENCIES = (
 )
 
 
-def run(container, ledger, raw, contract, route, claim):
+def run(container, ledger, raw, contract, route, claim, db="p01_eodhd_finalizer_admission"):
     """Use a fresh disposable database; never call a live provider."""
     chunks = [
         verified(route["dependency_fixture"], route["dependency_fixture_sha256"]),
@@ -119,7 +119,6 @@ def run(container, ledger, raw, contract, route, claim):
             raise ValueError("Unverified EODHD finalizer dependency")
         chunks.append(verified(path, digest))
     chunks.extend([raw, verified(contract["test"], contract["test_sha256"])])
-    db = "p01_eodhd_finalizer_admission"
     subprocess.run(["docker", "exec", container, "createdb", "-U", "postgres", db], check=True)
     cmd = ["docker", "exec", "-i", container, "psql", "-X", "-v", "ON_ERROR_STOP=1"]
     cmd += ["-U", "postgres", "-d", db, "--single-transaction"]
@@ -127,3 +126,23 @@ def run(container, ledger, raw, contract, route, claim):
     print(
         "PASS: EODHD exact finalizer, original bytes, dedup, event rollback, PIT and ACL (synthetic)"
     )
+
+
+def run_prepare(container, ledger, raw, contract, route, claim, finalizer):
+    """Reuse the exact finalizer closure, then test Silver in a new transaction."""
+    entries = [row for row in ledger["migrations"] if row["id"] == "BR-C-EODHD-FINAL-01"]
+    if (
+        len(entries) != 1
+        or entries[0]["path"] != finalizer["source"]
+        or entries[0]["sha256"] != finalizer["sha256"]
+        or entries[0]["status"] != "TEST_ONLY"
+    ):
+        raise ValueError("Unverified EODHD prepare finalizer dependency")
+    db = "p01_eodhd_prepare_admission"
+    finalizer_raw = verified(finalizer["source"], finalizer["sha256"])
+    run(container, ledger, finalizer_raw, finalizer, route, claim, db=db)
+    cmd = ["docker", "exec", "-i", container, "psql", "-X", "-v", "ON_ERROR_STOP=1"]
+    cmd += ["-U", "postgres", "-d", db, "--single-transaction"]
+    test = verified(contract["test"], contract["test_sha256"])
+    subprocess.run(cmd, input=raw + b"\n" + test, check=True, timeout=30)
+    print("PASS: EODHD exact Silver prepare, event identity, PIT, authority and ACL (synthetic)")

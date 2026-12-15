@@ -20,6 +20,7 @@ from scripts.run_control_claim import concurrent_claim
 from scripts.run_control_direct_pair import run as run_nbp_pair
 from scripts.run_eodhd_claim import run as run_eodhd_claim
 from scripts.run_eodhd_finalizer import run as run_eodhd_finalizer
+from scripts.run_eodhd_finalizer import run_prepare as run_eodhd_prepare
 from scripts.run_etfiq_atomic_writer import run as run_etfiq_atomic_writer
 from scripts.run_etfiq_batch_finalizer import run as run_etfiq_batch_finalizer
 from scripts.run_etfiq_batch_route import run as run_etfiq_batch_route
@@ -266,6 +267,17 @@ def run(container):
                 continue
             if contract["test_profile"] == "bounded_etfiq_failure_bind_v1":
                 etfiq_failure_bind_seen = True
+                continue
+            if contract["test_profile"] == "bounded_eodhd_prepare_event_v1":
+                run_eodhd_prepare(
+                    container,
+                    ledger,
+                    raw,
+                    contract,
+                    PROFILES["bounded_eodhd_approved_route_v1"],
+                    PROFILES["bounded_eodhd_claim_reserve_v1"],
+                    PROFILES["bounded_eodhd_finalizer_v1"],
+                )
                 continue
             if contract["test_profile"] == "bounded_eodhd_verify_current_v1":
                 run_eodhd_verify(container, raw, contract)
