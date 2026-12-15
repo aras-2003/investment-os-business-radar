@@ -114,25 +114,28 @@
     },
     {
       "path": "business-radar/silver/market-data/eodhd/current_event_result_schema_v1.sql",
-      "git_blob": "71449a800d9e094ee9f616a3e93f13b90ecf73e3",
+      "git_blob": "3137b3d191efc184bf76442323fff0303480f20e",
       "purpose": "private result schema",
       "proposed_class": "atomic",
       "raw_lines": 30,
       "formatted_loc": "UNVERIFIED",
-      "effect": "one result per execution, FK lineage, RLS and private ACL",
-      "status": "P07_ADMISSION_REQUIRED",
-      "sha256": "cee6229ff8fa5a7f4d83d84f4d0d0085b118a0ae84f4e73950d485bbca2254eb"
+      "effect": "One result per event, composite vintage FK, positive revisions, finite timestamp, RLS and private ACL; append-only by caller contract.",
+      "status": "REVISED_DRAFT_NOT_EXECUTED",
+      "candidate_path": "business-radar/control-plane/audit/eodhd_current_result_schema_v1.sql",
+      "candidate_process_id": "C.EODHD.RESULT.001"
     },
     {
       "path": "business-radar/silver/market-data/eodhd/publish_event_v1.sql",
       "git_blob": "09837e39f6d6e904cb44d700f1ad812d185fce91",
       "purpose": "atomic pair publication",
-      "proposed_class": "atomic",
+      "proposed_class": "orchestration",
       "raw_lines": 67,
       "formatted_loc": "UNVERIFIED",
       "effect": "one execution lock; existing canonical writer, max 520 facts, two vintage and projection receipts, one result",
       "status": "P07_ADMISSION_REQUIRED",
-      "sha256": "a6118b70a6ce44d5cd321829f1eeab484b4b3aa13772d723a27c26ce17764254"
+      "sha256": "a6118b70a6ce44d5cd321829f1eeab484b4b3aa13772d723a27c26ce17764254",
+      "candidate_path": "business-radar/control-plane/orchestration/eodhd_publish_event_v1.sql",
+      "candidate_process_id": "C.EODHD.PUBLISH.001"
     }
   ],
   "shared_baseline": [
@@ -710,6 +713,15 @@
     "test": "tests/fixtures/eodhd_trusted_silver_parity.sql",
     "git_blob": "d0f3d79da6ac8e35ba7003064ae77d7f0af6fc0c",
     "assertion": "A forced failure of the final result insert must rollback all Silver facts, vintages and receipts, preserving committed Bronze evidence; retry then succeeds. Constraint identity must match.",
-    "scope": "Synthetic isolated TEST fixture; real private writer/reader parity still required."
+    "scope": "Synthetic isolated TEST fixture; real private writer/reader parity still required.",
+    "dependency_fixture": {
+      "path": "tests/fixtures/p01_eodhd_publisher_dependencies.sql",
+      "git_blob": "a4b0f0742e0c2da607187bb4ad11ad15cf4f4ad2"
+    },
+    "schema_fixture": {
+      "path": "tests/fixtures/p01_eodhd_result_schema_parity.sql",
+      "git_blob": "ff41cd0639952b87ab2bd0053afc2071cbbfc412"
+    },
+    "limitations": "Synthetic same-window writer and reader only; not evidence of actual canonical qualification or cross-window behavior. Runtime regression not executed."
   }
 }
