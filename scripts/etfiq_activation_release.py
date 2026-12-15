@@ -15,9 +15,9 @@ STOP = "ETFIQ_STOP"
 TRANSFER = "ETFIQ_TEST_TRANSFER"
 RESTORE = "ETFIQ_TEST_RESTORE"
 PACKAGES = {ACTIVATION, STOP, TRANSFER, RESTORE}
-TRANSFER_DATE = "2026-12-15"
-TRANSFER_TICK_SHA256 = "cde003e55f79d095cdec56f52426b7aaea790f968b875ed2c3b36e08840f2566"
-CANDIDATE_SHA256 = "72c503358d528c2de26887a3cb2ed26a0ec619cf70cc461abf95ab8e040f199a"
+TRANSFER_DATE = "2026-12-16"
+TRANSFER_TICK_SHA256 = "2fabb45a12c1388e5a48a46b87d7c877872942759db7ccee15bf5c6e711e7fb7"
+CANDIDATE_SHA256 = "25a84592bdd47251bc503d763676764dcf324c69cc60398c5eee67a4d6494db7"
 PREFIX = "releases/packages/etfiq-activation/v1/"
 FILES = (
     "forward-draft.sql",
@@ -126,7 +126,7 @@ def validate_live(raw, expected_sha):
         or finish.tzinfo is None
         or start.astimezone(ZoneInfo("Europe/Warsaw")).date().isoformat() != TRANSFER_DATE
         or finish.astimezone(ZoneInfo("Europe/Warsaw")).date().isoformat() != TRANSFER_DATE
-        or row["run_key"] not in {"AUTO-ETFIQ-20261215-0800", "AUTO-ETFIQ-20261215-2000"}
+        or row["run_key"] not in {"AUTO-ETFIQ-20261216-0800", "AUTO-ETFIQ-20261216-2000"}
         or not 0 < (finish - start).total_seconds() <= 600
         or type(row["page_requests"]) is not int
         or row["page_requests"] != 4
