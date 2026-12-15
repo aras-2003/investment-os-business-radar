@@ -32,9 +32,7 @@ class SecStageReleaseTests(unittest.TestCase):
                 "package": "SEC_STAGE",
                 "scope": "SEC_DISABLED_SCHEMA_STAGE_CANDIDATE_V1",
                 "files": {
-                    name: digest(raw)
-                    for name, raw in self.files.items()
-                    if name != "manifest.json"
+                    name: digest(raw) for name, raw in self.files.items() if name != "manifest.json"
                 },
             }
         ).encode()
@@ -105,9 +103,7 @@ class SecStageReleaseTests(unittest.TestCase):
         with patch.object(stage, "CANDIDATE_SHA256", self.pin()):
             plan = stage.prepare_rehearsal(PRIVATE, self.read)
         run, public, private = Mock(), Mock(), Mock()
-        stage.run_rehearsal(
-            plan, PUBLIC, run=run, exact_main=public, exact_private_main=private
-        )
+        stage.run_rehearsal(plan, PUBLIC, run=run, exact_main=public, exact_private_main=private)
         self.assertEqual(public.call_count, 2)
         self.assertEqual(private.call_count, 2)
         run.assert_called_once_with(plan.rehearsal())
