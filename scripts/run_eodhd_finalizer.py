@@ -1,0 +1,129 @@
+"""Exact EODHD finalizer on admitted shared schemas and synthetic private boundaries."""
+
+import subprocess
+
+from scripts.run_eodhd_claim import verified
+
+DEPENDENCIES = (
+    (
+        "BR-B-SHARED-01",
+        "business-radar/bronze/shared/capture_schema_v1.sql",
+        "05b94c9ae90c01bc978dfda4302976412d995e4b075fcd0c9a79df5f878fa7fc",
+    ),
+    (
+        "BR-B-SHARED-02",
+        "business-radar/bronze/shared/capture_schema_v2.sql",
+        "5c143566f415e8db7d8122a4a8aae30413bef7c5a98b2fbba0941eb4fdf4e2af",
+    ),
+    (
+        "BR-B-SHARED-03",
+        "business-radar/bronze/shared/capture_schema_v3.sql",
+        "d9c80b4cc206f7308b9483dad42b4aa2d05d2374356fd66e6bda8ea15915106c",
+    ),
+    (
+        "BR-B-SHARED-04",
+        "business-radar/bronze/shared/capture_schema_v4.sql",
+        "b26347a1948be2e88580736778e70bb5b40bf82cda0a32b22bb3f79dcb68af0f",
+    ),
+    (
+        "BR-B-SHARED-05",
+        "business-radar/bronze/shared/capture_schema_v5.sql",
+        "7a4b7ceedb07a1085cc61d2b2b2142e52eb73834ae2a8b7f5fc5042d03a5223e",
+    ),
+    (
+        "BR-B-SHARED-06",
+        "business-radar/bronze/shared/capture_schema_v6.sql",
+        "52137951a9c873c22725f2567bbda6772fcba1632959c3655a989f7ab712f75f",
+    ),
+    (
+        "BR-B-SHARED-07",
+        "business-radar/bronze/shared/capture_schema_v7.sql",
+        "49395e90294d2b9584262c589e1ad926ccba62b85bdb2d083474a3d74388e8c5",
+    ),
+    (
+        "BR-B-SHARED-08",
+        "business-radar/bronze/shared/capture_schema_v8.sql",
+        "88f12068ebb67f2c6eec1f04494e2fa1a1e7f2e631ea6e5ba36549e4bc575d84",
+    ),
+    (
+        "BR-C-SHARED-02",
+        "business-radar/control-plane/audit/execution_schema_v1.sql",
+        "3b3a6100a6a4f7698b37ec04508c473af746ef9a158cd26c9181842cdfac8f00",
+    ),
+    (
+        "BR-C-SHARED-08",
+        "business-radar/control-plane/audit/execution_schema_v2.sql",
+        "096bde3ff6671301896514c04a3962fa01b31f1cd9914eed285bce2ed1698723",
+    ),
+    (
+        "BR-C-SHARED-11",
+        "business-radar/control-plane/audit/execution_schema_v3.sql",
+        "1cd2b05e2e69f546ad232fe989cabbfe41676f4b22c352ea5b78c0068b7b281a",
+    ),
+    (
+        "BR-C-SHARED-14",
+        "business-radar/control-plane/audit/execution_schema_v4.sql",
+        "0834d04e7e4595a812fe13d4d151b6f39b4f26c90d6b9f685309915389c3ef2a",
+    ),
+    (
+        "BR-C-RETRIEVAL-01",
+        "business-radar/control-plane/audit/retrieval_event_schema_v1.sql",
+        "2d42e626b04a5096de8106f5e9546a43ff608de193bf460aba54ad71fa9ba73d",
+    ),
+    (
+        "BR-C-EODHD-GUARD-01",
+        "business-radar/control-plane/audit/eodhd_terminal_guard_v1.sql",
+        "55798bef2c313597652954797c35b109c11d4eea1320a98642d5af51e8ba35c1",
+    ),
+    (
+        "BR-C-ETFIQ-GUARD-01",
+        "business-radar/control-plane/audit/etfiq_terminal_guard_v1.sql",
+        "59399e47ce0d76f20b7fa8d078378731bff9a5966b9a80d5d37145135a739257",
+    ),
+    (
+        "BR-B-EODHD-DECODE-01",
+        "business-radar/bronze/market-data/eodhd/decode_close_v1.sql",
+        "a493e9277de7ff4a67b795a9e7634ccf02b237ba9ebb9026c248c23c0bca0ec8",
+    ),
+    (
+        "BR-C-SHARED-03",
+        "business-radar/control-plane/orchestration/claim_execution_v1.sql",
+        "b597c95f622758fffa434bfe927f1176fb40f52b637e9e0a1713100a071be351",
+    ),
+    (
+        "BR-B-EODHD-ROUTE-01",
+        "business-radar/bronze/market-data/eodhd/approved_route_v1.sql",
+        "232329ca4b764201059d1f4a4f235d698477323da5f4ca25d17d1818b209ca56",
+    ),
+    (
+        "BR-C-EODHD-CLAIM-01",
+        "business-radar/control-plane/orchestration/eodhd_claim_and_reserve_v1.sql",
+        "5ea8605bbd343d1756f1e3324216df8e80da137b9fae2637dc47dcf7a856ce17",
+    ),
+)
+
+
+def run(container, ledger, raw, contract, route, claim):
+    """Use a fresh disposable database; never call a live provider."""
+    chunks = [
+        verified(route["dependency_fixture"], route["dependency_fixture_sha256"]),
+        verified(claim["dependency_fixture"], claim["dependency_fixture_sha256"]),
+        verified(contract["dependency_fixture"], contract["dependency_fixture_sha256"]),
+    ]
+    for key, path, digest in DEPENDENCIES:
+        entries = [row for row in ledger["migrations"] if row["id"] == key]
+        if len(entries) != 1:
+            raise ValueError("Missing or duplicate EODHD finalizer dependency")
+        entry = entries[0]
+        if entry["path"] != path or entry["sha256"] != digest or entry["status"] != "TEST_ONLY":
+            raise ValueError("Unverified EODHD finalizer dependency")
+        chunks.append(verified(path, digest))
+    chunks.extend([raw, verified(contract["test"], contract["test_sha256"])])
+    db = "p01_eodhd_finalizer_admission"
+    subprocess.run(["docker", "exec", container, "createdb", "-U", "postgres", db], check=True)
+    cmd = ["docker", "exec", "-i", container, "psql", "-X", "-v", "ON_ERROR_STOP=1"]
+    cmd += ["-U", "postgres", "-d", db, "--single-transaction"]
+    subprocess.run(cmd, input=b"\n".join(chunks), check=True, timeout=30)
+    print(
+        "PASS: EODHD exact finalizer, original bytes, dedup, event rollback, PIT and ACL (synthetic)"
+    )
