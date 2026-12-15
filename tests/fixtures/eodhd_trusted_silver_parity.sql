@@ -11,6 +11,7 @@ DECLARE
     seen int := 0;
     rejected boolean;
     route_config text;
+    failed_constraint text;
 BEGIN
     FOR e IN
         SELECT x.execution_id,x.request_id,x.finished_at,b.body,b.body_sha256,a.recorded_at,a.retrieved_at,
@@ -61,6 +62,29 @@ BEGIN
             rejected := true;
         END;
         IF NOT rejected THEN RAISE EXCEPTION 'wrong selected'; END IF;
+        IF seen=1 THEN
+            -- Fail only at the final result insert, after the existing writer and verifier.
+            ALTER TABLE investment_os_internal.br_eodhd_current_result_v1
+                ADD CONSTRAINT fixture_force_result_failure CHECK (false);
+            rejected := false;
+            BEGIN
+                PERFORM investment_os_internal.br_silver_eodhd_publish_event_v1(e.execution_id,selected);
+            EXCEPTION WHEN check_violation THEN
+                GET STACKED DIAGNOSTICS failed_constraint = CONSTRAINT_NAME;
+                IF failed_constraint<>'fixture_force_result_failure' THEN RAISE; END IF;
+                rejected := true;
+            END;
+            ALTER TABLE investment_os_internal.br_eodhd_current_result_v1
+                DROP CONSTRAINT fixture_force_result_failure;
+            IF NOT rejected
+                OR EXISTS(SELECT 1 FROM investment_os_internal.br_eodhd_vintage_receipts)
+                OR EXISTS(SELECT 1 FROM public.decision_radar_scoped_raw_facts)
+                OR EXISTS(SELECT 1 FROM public.decision_radar_ingestion_receipts)
+                OR EXISTS(SELECT 1 FROM investment_os_internal.br_eodhd_current_result_v1)
+                OR (SELECT count(*) FROM investment_os_internal.br_bronze_capture_v1)<>1
+                OR (SELECT count(*) FROM investment_os_internal.br_bronze_retrieval_event_v1)<>2
+            THEN RAISE EXCEPTION 'late result failure did not roll back entire Silver publication'; END IF;
+        END IF;
         proof := investment_os_internal.br_silver_eodhd_publish_event_v1(e.execution_id,selected);
         IF seen=1 THEN
             IF proof->>'status' IS DISTINCT FROM 'VERIFIED_WRITTEN'

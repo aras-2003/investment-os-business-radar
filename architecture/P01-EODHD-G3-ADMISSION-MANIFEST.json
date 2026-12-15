@@ -1,9 +1,8 @@
 {
   "status": "DRAFT_CURRENT_PRICE_ROUTE_ADMITTED_TEST_ONLY_FULL_G3_OPEN",
   "source_snapshot": "5a004a57580857ba249f62c57dc9b63f02175049",
-  "latest_observed_main": "5a9a5972aecc5dd17581b850ff6350dfd17b939d",
+  "latest_observed_main": "076d6aa174edee4f63fb8e50647656a709ea4182",
   "latest_observed_main_ci": {
-    "run_id": 49667612708,
     "status": "PENDING_AT_OBSERVATION"
   },
   "p01_ci": {
@@ -94,8 +93,11 @@
       "raw_lines": 68,
       "formatted_loc": "UNVERIFIED",
       "effect": "exact route, current authorization, receipt/capture/terminal chronology, finite as-of",
-      "status": "REVISED_DRAFT_RUNTIME_REGRESSION_NOT_EXECUTED",
-      "sha256": "be07226338ca2ff5645e4b9f473d9e976460f5cf56316af14e5af9bcaeac3c7a"
+      "status": "CONTROL_PLANE_ADMISSION_PENDING",
+      "sha256": "be07226338ca2ff5645e4b9f473d9e976460f5cf56316af14e5af9bcaeac3c7a",
+      "candidate_path": "business-radar/control-plane/audit/eodhd_prepare_event_v1.sql",
+      "candidate_process_id": "C.EODHD.PREPARE.001",
+      "candidate_migration_id": "BR-C-EODHD-PREPARE-01"
     },
     {
       "path": "business-radar/silver/market-data/eodhd/verify_current_v1.sql",
@@ -103,10 +105,12 @@
       "purpose": "read-only canonical result proof",
       "proposed_class": "domain",
       "raw_lines": 117,
-      "formatted_loc": "UNVERIFIED",
+      "formatted_loc": "CI_BOUNDED_PROFILE_PASS",
       "effect": "two series, up to 260 sessions; review formatted LOC and explicit time contract",
-      "status": "DRAFT_FAIL_CLOSED_CORRECTION_TEST_NOT_EXECUTED",
-      "sha256": "b478cdb59308cb9baefdfb251d171a4c2919dbce29471aa8eca8eb077f61af65"
+      "status": "ADMITTED_TEST_ONLY_EXACT_MAIN_CI_PASS",
+      "sha256": "b478cdb59308cb9baefdfb251d171a4c2919dbce29471aa8eca8eb077f61af65",
+      "process_id": "S.EODHD.VERIFY.001",
+      "migration_id": "BR-S-EODHD-VERIFY-01"
     },
     {
       "path": "business-radar/silver/market-data/eodhd/current_event_result_schema_v1.sql",
@@ -223,9 +227,9 @@
     },
     {
       "path": "tests/fixtures/eodhd_trusted_silver_parity.sql",
-      "git_blob": "ff241fa43f906af09cd2ee3cf470fbd25bd36015",
-      "sha256": "09466ad683d6203f1c2958cd5efec0754dd4907da86bf10c348354d44e0364b6",
-      "raw_lines": 85
+      "git_blob": "d0f3d79da6ac8e35ba7003064ae77d7f0af6fc0c",
+      "raw_lines": 119,
+      "status": "REVISED_DRAFT_NOT_EXECUTED"
     },
     {
       "path": "tests/fixtures/eodhd_event_acceptance.sql",
@@ -681,5 +685,31 @@
     "private_dependency_runtime": "OPEN",
     "concurrency": "OPEN",
     "independent_review": "NOT_PERFORMED"
+  },
+  "verifier_admission": {
+    "pr": 242,
+    "merged_main": "aa082e1a6a2ce5653dbd40783613fce9f6f292dd",
+    "pr_ci": 49670283854,
+    "main_ci": 49672061850,
+    "postgres_job": 152992348028,
+    "status": "ADMITTED_TEST_ONLY_EXACT_MAIN_CI_PASS",
+    "private_dependency_runtime": "OPEN",
+    "independent_review": "NOT_PERFORMED"
+  },
+  "prepare_admission": {
+    "sdlc_pr": 243,
+    "sdlc_merged_main": "076d6aa174edee4f63fb8e50647656a709ea4182",
+    "functional_pr": 244,
+    "functional_head": "e1d5d6be8b29c60630846fddeac61dc142eefc13",
+    "status": "FUNCTIONAL_CI_PENDING",
+    "historical_postgres_job": 152993271641,
+    "scope": "Synthetic dependencies only; actual source not activated."
+  },
+  "publisher_qualification": {
+    "status": "DRAFT_NOT_EXECUTED",
+    "test": "tests/fixtures/eodhd_trusted_silver_parity.sql",
+    "git_blob": "d0f3d79da6ac8e35ba7003064ae77d7f0af6fc0c",
+    "assertion": "A forced failure of the final result insert must rollback all Silver facts, vintages and receipts, preserving committed Bronze evidence; retry then succeeds. Constraint identity must match.",
+    "scope": "Synthetic isolated TEST fixture; real private writer/reader parity still required."
   }
 }
