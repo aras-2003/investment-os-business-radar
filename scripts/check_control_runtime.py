@@ -10,12 +10,12 @@ else:
 # Exact reviewed artifact and effect contracts; no generic network/SQL admission.
 PROFILES = {
     "bounded_eodhd_prepare_event_v1": {
-        "id": "S.EODHD.PREPARE.001",
-        "layer": "silver",
+        "id": "C.EODHD.PREPARE.001",
+        "layer": "control-plane",
         "type": "VALIDATE",
         "class": "atomic",
         "implementation": "investment_os_internal.br_silver_eodhd_prepare_event_v1",
-        "source": "business-radar/silver/market-data/eodhd/prepare_event_v1.sql",
+        "source": "business-radar/control-plane/audit/eodhd_prepare_event_v1.sql",
         "depends_on": [
             "C.EODHD.FINAL.001",
             "B.EODHD.ROUTE.001",
