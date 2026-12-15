@@ -35,6 +35,7 @@ PACKAGES = {
     "TREASURY_H15": "TREASURY_H15_PRODUCTION_RELEASE_V1",
     "SHARED_TICK_V3": "SHARED_TICK_V3_DISABLED_PRODUCTION_RELEASE_V1",
     "ETFIQ_STAGE": "ETFIQ_DISABLED_STAGE_PRODUCTION_RELEASE_V1",
+    "SEC_STAGE": "SEC_DISABLED_SCHEMA_STAGE_PRODUCTION_RELEASE_V1",
 }
 
 
@@ -193,6 +194,10 @@ def verify_artifact(package, repo, commit, run_id):
         from scripts.etfiq_stage_release import verify
 
         return verify(repo, commit, run_id)
+    if package == "SEC_STAGE":
+        from scripts.sec_stage_release import verify
+
+        return verify(repo, commit, run_id)
     raise ValueError("No qualified package verifier")
 
 
@@ -316,6 +321,10 @@ def execute_package(package):
         return main()
     if package == "ETFIQ_STAGE":
         from scripts.deploy_etfiq_stage import main
+
+        return main()
+    if package == "SEC_STAGE":
+        from scripts.deploy_sec_stage import main
 
         return main()
     raise ValueError("No qualified package executor")
