@@ -69,6 +69,25 @@ def run_eodhd_route(container, raw, contract):
     print("PASS: EODHD exact route, authority rejection and ACL (synthetic only)")
 
 
+def run_eodhd_verify(container, raw, contract):
+    """Test exact current-vintage verifier with isolated synthetic private dependencies."""
+    fixture = (ROOT / contract["dependency_fixture"]).read_bytes()
+    test = (ROOT / contract["test"]).read_bytes()
+    if (
+        hashlib.sha256(fixture).hexdigest() != contract["dependency_fixture_sha256"]
+        or hashlib.sha256(test).hexdigest() != contract["test_sha256"]
+    ):
+        raise ValueError("Unverified EODHD verifier fixture")
+    db = "p01_eodhd_verify_admission"
+    subprocess.run(["docker", "exec", container, "createdb", "-U", "postgres", db], check=True)
+    cmd = ["docker", "exec", "-i", container, "psql", "-X", "-v", "ON_ERROR_STOP=1"]
+    cmd += ["-U", "postgres", "-d", db, "--single-transaction"]
+    subprocess.run(cmd, input=fixture + raw + test, check=True, timeout=30)
+    print(
+        "PASS: EODHD exact Silver verifier, written/no-change, fail-closed PIT and ACL (synthetic)"
+    )
+
+
 def run(container):
     ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
     schemas = schema_paths(ledger)
@@ -247,6 +266,9 @@ def run(container):
                 continue
             if contract["test_profile"] == "bounded_etfiq_failure_bind_v1":
                 etfiq_failure_bind_seen = True
+                continue
+            if contract["test_profile"] == "bounded_eodhd_verify_current_v1":
+                run_eodhd_verify(container, raw, contract)
                 continue
             if contract["test_profile"] == "bounded_eodhd_finalizer_v1":
                 run_eodhd_finalizer(
