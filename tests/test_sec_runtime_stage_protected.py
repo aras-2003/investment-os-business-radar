@@ -99,7 +99,10 @@ class SecRuntimeStageProtectedTests(unittest.TestCase):
     def test_main_drift_after_rehearsal_prevents_commit(self):
         run, before = Mock(return_value=STATUS), Mock()
         with (
-            patch("scripts.deploy_sec_runtime_stage.exact_main", side_effect=[None, ValueError("drift")]),
+            patch(
+                "scripts.deploy_sec_runtime_stage.exact_main",
+                side_effect=[None, ValueError("drift")],
+            ),
             patch("scripts.deploy_sec_runtime_stage.exact_private_main"),
             self.assertRaises(ValueError),
         ):
