@@ -3,6 +3,7 @@
 import subprocess
 
 from scripts.run_eodhd_claim import verified
+from scripts.run_eodhd_overlap import run_overlap
 
 DEPENDENCIES = (
     (
@@ -103,7 +104,7 @@ DEPENDENCIES = (
 )
 
 
-def run(container, ledger, raw, contract, route, claim, db="p01_eodhd_finalizer_admission"):
+def run(container, ledger, raw, contract, route, claim, db="p01_eodhd_finalizer_admission", seed=None):
     """Use a fresh disposable database; never call a live provider."""
     chunks = [
         verified(route["dependency_fixture"], route["dependency_fixture_sha256"]),
@@ -118,14 +119,18 @@ def run(container, ledger, raw, contract, route, claim, db="p01_eodhd_finalizer_
         if entry["path"] != path or entry["sha256"] != digest or entry["status"] != "TEST_ONLY":
             raise ValueError("Unverified EODHD finalizer dependency")
         chunks.append(verified(path, digest))
-    chunks.extend([raw, verified(contract["test"], contract["test_sha256"])])
+    fixture = verified(contract["test"], contract["test_sha256"]) if seed is None else seed
+    chunks.extend([raw, fixture])
     subprocess.run(["docker", "exec", container, "createdb", "-U", "postgres", db], check=True)
     cmd = ["docker", "exec", "-i", container, "psql", "-X", "-v", "ON_ERROR_STOP=1"]
     cmd += ["-U", "postgres", "-d", db, "--single-transaction"]
     subprocess.run(cmd, input=b"\n".join(chunks), check=True, timeout=30)
-    print(
-        "PASS: EODHD exact finalizer, original bytes, dedup, event rollback, PIT and ACL (synthetic)"
-    )
+    if seed is None:
+        print(
+            "PASS: EODHD exact finalizer, original bytes, dedup, event rollback, PIT and ACL (synthetic)"
+        )
+    else:
+        print("PASS: isolated EODHD overlap seed, four pending executions")
 
 
 def run_prepare(container, ledger, raw, contract, route, claim, finalizer):
@@ -193,3 +198,29 @@ def run_publish(container, ledger, profiles):
     print(
         "PASS: EODHD publisher rollback, same-window replay, result constraints and ACL (synthetic)"
     )
+
+    # A separate database starts with four pending requests; never reuse terminal test rows.
+    overlap_db = "p01_eodhd_overlap_admission"
+    seed = verified(
+        "tests/fixtures/eodhd_concurrency_seed.sql",
+        "e20d168fb424584b5d289fc2235b909d820eff33ee7535566544938c3e6a1a6f",
+    )
+    run(
+        container,
+        ledger,
+        registered_bytes(ledger, "BR-C-EODHD-FINAL-01", finalizer),
+        finalizer,
+        profiles["bounded_eodhd_approved_route_v1"],
+        profiles["bounded_eodhd_claim_reserve_v1"],
+        db=overlap_db,
+        seed=seed,
+    )
+    overlap_cmd = ["docker", "exec", "-i", container, "psql", "-X", "-v", "ON_ERROR_STOP=1"]
+    overlap_cmd += ["-U", "postgres", "-d", overlap_db]
+    subprocess.run(
+        overlap_cmd + ["--single-transaction"],
+        input=b"\n".join(chunks[:-2]),
+        check=True,
+        timeout=30,
+    )
+    run_overlap(overlap_cmd)
