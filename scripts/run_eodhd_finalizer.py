@@ -2,6 +2,7 @@
 
 import subprocess
 
+from scripts.check_eodhd_bridge import BRIDGE, FIXTURE, ROLLBACK, read_bundle
 from scripts.run_eodhd_claim import verified
 from scripts.run_eodhd_overlap import run_overlap
 
@@ -132,7 +133,7 @@ def run(
             "PASS: EODHD exact finalizer, original bytes, dedup, event rollback, PIT and ACL (synthetic)"
         )
     else:
-        print("PASS: isolated EODHD overlap seed, four pending executions")
+        print("PASS: isolated EODHD custom seed setup")
 
 
 def run_prepare(container, ledger, raw, contract, route, claim, finalizer):
@@ -226,3 +227,48 @@ def run_publish(container, ledger, profiles):
         timeout=30,
     )
     run_overlap(overlap_cmd)
+
+    run_bridge(container, ledger, profiles)
+
+
+def run_bridge(container, ledger, profiles):
+    """Exercise exact candidate ACL and rollback on a fresh isolated database."""
+    tracked = subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0")
+    bundle = read_bundle(tracked)
+    if not bundle:
+        return
+    finalizer = profiles["bounded_eodhd_finalizer_v1"]
+    db = "p01_eodhd_bridge_admission"
+    run(
+        container,
+        ledger,
+        registered_bytes(ledger, "BR-C-EODHD-FINAL-01", finalizer),
+        finalizer,
+        profiles["bounded_eodhd_approved_route_v1"],
+        profiles["bounded_eodhd_claim_reserve_v1"],
+        db=db,
+        seed=b"SELECT 1;",
+    )
+    setup = b"""
+CREATE SCHEMA br_worker_private;
+REVOKE ALL ON SCHEMA br_worker_private FROM PUBLIC, anon, authenticated, service_role;
+GRANT USAGE ON SCHEMA br_worker_private TO service_role;
+"""
+    verify = b"""
+DO $verify$
+BEGIN
+    IF to_regprocedure('public.br_worker_claim_eodhd_v1(uuid,text)') IS NOT NULL
+        OR to_regprocedure('br_worker_private.claim_eodhd_v1(uuid,text)') IS NOT NULL
+        OR NOT has_schema_privilege('service_role','br_worker_private','USAGE')
+        OR (SELECT count(*) FROM investment_os_internal.br_control_execution_v1
+            WHERE claimed_at IS NOT NULL)<>1
+        OR (SELECT sum(reserved_calls) FROM investment_os_internal.eodhd_quota_daily)<>2
+    THEN RAISE EXCEPTION 'EODHD_BRIDGE_ROLLBACK_MISMATCH'; END IF;
+END;
+$verify$;
+"""
+    cmd = ["docker", "exec", "-i", container, "psql", "-X", "-v", "ON_ERROR_STOP=1"]
+    cmd += ["-U", "postgres", "-d", db, "--single-transaction"]
+    chunks = [setup, bundle[BRIDGE], bundle[FIXTURE], bundle[ROLLBACK], verify]
+    subprocess.run(cmd, input=b"\n".join(chunks), check=True, timeout=30)
+    print("PASS: EODHD exact bridge, service role, denial, single quota and rollback (synthetic)")

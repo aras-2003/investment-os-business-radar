@@ -125,7 +125,10 @@ def validate(matrix):
 def allowed_bootstrap_path(name, procedural_paths=()):
     if name in {silver_path, gold_path}:
         return True  # Exact scoped research reader, dedicated SQL and integration gate.
-    if name == "infrastructure/security/treasury_claim_bridge_v1.sql":
+    if name in {
+        "infrastructure/security/treasury_claim_bridge_v1.sql",
+        "infrastructure/security/eodhd_claim_bridge_v1.sql",
+    }:
         return True  # Exact bridge, dedicated security and integration gate.
     if name in EODHD_CODEC:
         return True  # Exact optional closure, digest and regression checked below.

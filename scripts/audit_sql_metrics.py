@@ -17,6 +17,7 @@ from scripts.check_bronze_schema import (
     schema_paths,
 )
 from scripts.check_control_runtime import check_runtime
+from scripts.check_eodhd_bridge import BRIDGE as EODHD_BRIDGE_PATH
 from scripts.check_plpgsql import format_function, inspect_function
 from scripts.check_pure_plpgsql import function_body, options
 from scripts.check_sql import ADAPTER_FIXTURES, CATALOG_EXPORTS, strings, walk
@@ -152,7 +153,7 @@ def main():
         and name not in single_schemas
         and name not in fixtures
         and name not in FIXTURES
-        and name != BRIDGE_PATH
+        and name not in {BRIDGE_PATH, EODHD_BRIDGE_PATH}
     ]
     try:
         result = summarize(
