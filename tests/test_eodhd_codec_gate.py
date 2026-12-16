@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from scripts.check_eodhd_codec import ARTIFACTS, validate_codec
+from scripts.repository_layout import application_source_paths
 
 
 class EodhdCodecGateTest(unittest.TestCase):
@@ -13,6 +14,14 @@ class EodhdCodecGateTest(unittest.TestCase):
         self.assertEqual(validate_codec([]), [])
         self.assertEqual(
             validate_codec([next(iter(ARTIFACTS))]), ["Incomplete EODHD codec closure"]
+        )
+
+    def test_only_exact_codec_paths_are_outside_sql_ledger(self):
+        codec = next(iter(ARTIFACTS))
+        other = "business-radar/bronze/market-data/eodhd/other.mjs"
+        sql = "business-radar/bronze/market-data/eodhd/example.sql"
+        self.assertEqual(
+            application_source_paths({codec, other, sql}) - ARTIFACTS.keys(), {other, sql}
         )
 
     def test_changed_artifact_never_executes(self):
