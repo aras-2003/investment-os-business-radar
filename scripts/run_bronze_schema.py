@@ -142,7 +142,10 @@ def run(container):
         concurrent_claim(cmd)
     runtimes = runtime_paths(ledger)
     if runtimes:
-        eodhd_publish_profiles = {"bounded_eodhd_result_schema_v1", "bounded_eodhd_publish_event_v1"}
+        eodhd_publish_profiles = {
+            "bounded_eodhd_result_schema_v1",
+            "bounded_eodhd_publish_event_v1",
+        }
         eodhd_publish_seen = {c["test_profile"] for c in runtimes.values()} & eodhd_publish_profiles
         if eodhd_publish_seen and eodhd_publish_seen != eodhd_publish_profiles:
             raise ValueError("EODHD result and publisher must be qualified together")

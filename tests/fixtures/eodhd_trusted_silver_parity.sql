@@ -77,7 +77,7 @@ BEGIN
             ALTER TABLE investment_os_internal.br_eodhd_current_result_v1
                 DROP CONSTRAINT fixture_force_result_failure;
             IF NOT rejected
-                OR EXISTS(SELECT 1 FROM investment_os_internal.br_eodhd_vintage_receipts)
+                OR EXISTS(SELECT 1 FROM investment_os_internal.eodhd_vintage_receipts)
                 OR EXISTS(SELECT 1 FROM public.decision_radar_scoped_raw_facts)
                 OR EXISTS(SELECT 1 FROM public.decision_radar_ingestion_receipts)
                 OR EXISTS(SELECT 1 FROM investment_os_internal.br_eodhd_current_result_v1)

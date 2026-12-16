@@ -49,7 +49,7 @@ PROFILES = {
             "network_calls": 0,
         },
         "test": "tests/fixtures/eodhd_trusted_silver_parity.sql",
-        "test_sha256": "f71d91750f579d6d423e4d6a39660358b89566eb4fdf9b3300c443de707bd7f7",
+        "test_sha256": "f8ad1cc28ff482c944c73e2b456d610448ae4dac5b11b75b00e399a69168a2e8",
         "dependency_fixture": "tests/fixtures/p01_eodhd_publisher_dependencies.sql",
         "dependency_fixture_sha256": "382a08008deea416c0301a298610233c0f547bdcf7e3a752dce0ede3e79583ff",
         "sha256": "a6118b70a6ce44d5cd321829f1eeab484b4b3aa13772d723a27c26ce17764254",
