@@ -190,4 +190,6 @@ def run_publish(container, ledger, profiles):
         verified(result["test"], result["test_sha256"]),
     ]
     subprocess.run(cmd, input=b"\n".join(chunks), check=True, timeout=30)
-    print("PASS: EODHD publisher rollback, same-window replay, result constraints and ACL (synthetic)")
+    print(
+        "PASS: EODHD publisher rollback, same-window replay, result constraints and ACL (synthetic)"
+    )
