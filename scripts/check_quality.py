@@ -12,6 +12,8 @@ if __package__:
     from scripts.check_bls_silver import PATH as silver_path
     from scripts.check_bls_silver import validate_identity as validate_silver
     from scripts.check_bronze_schema import schema_paths
+    from scripts.check_eodhd_codec import ARTIFACTS as EODHD_CODEC
+    from scripts.check_eodhd_codec import validate_codec
     from scripts.process_profiles import procedural_paths
     from scripts.repository_layout import LAYOUT_DOCS, validate_layout
 else:
@@ -20,6 +22,8 @@ else:
     from check_bls_silver import PATH as silver_path
     from check_bls_silver import validate_identity as validate_silver
     from check_bronze_schema import schema_paths
+    from check_eodhd_codec import ARTIFACTS as EODHD_CODEC
+    from check_eodhd_codec import validate_codec
     from process_profiles import procedural_paths
     from repository_layout import LAYOUT_DOCS, validate_layout
 
@@ -123,6 +127,8 @@ def allowed_bootstrap_path(name, procedural_paths=()):
         return True  # Exact scoped research reader, dedicated SQL and integration gate.
     if name == "infrastructure/security/treasury_claim_bridge_v1.sql":
         return True  # Exact bridge, dedicated security and integration gate.
+    if name in EODHD_CODEC:
+        return True  # Exact optional closure, digest and regression checked below.
     if name in DOL_EDGE_DIAGNOSTIC or name in EDGE_TRANSPORT_CANDIDATES:
         return True  # Exact TEST fixture; integrity checked below.
     if name in procedural_paths:
@@ -159,6 +165,7 @@ def main():
         if name and not allowed_bootstrap_path(name, procedural)
     )
     errors.extend(validate_layout(set(tracked)))
+    errors.extend(validate_codec(tracked))
     errors.extend(validate_silver())
     errors.extend(validate_gold())
     for path, digest in (DOL_EDGE_DIAGNOSTIC | EDGE_TRANSPORT_CANDIDATES).items():
