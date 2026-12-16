@@ -9,6 +9,51 @@ else:
 
 # Exact reviewed artifact and effect contracts; no generic network/SQL admission.
 PROFILES = {
+    "bounded_eodhd_result_schema_v1": {
+        "id": "C.EODHD.RESULT.001",
+        "layer": "control-plane",
+        "type": "SCHEMA",
+        "class": "atomic",
+        "implementation": "investment_os_internal.br_eodhd_current_result_v1",
+        "source": "business-radar/control-plane/audit/eodhd_current_result_schema_v1.sql",
+        "depends_on": ["C.SHARED.RETRIEVAL.001"],
+        "side_effects": ["create_eodhd_result_table"],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 0,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/p01_eodhd_result_schema_parity.sql",
+        "test_sha256": "1b4cbbb1eb217bcfa696abdda169f5a8d4312bf66cf239ae3e8672dc1d3d9520",
+        "sha256": "1715e94d3ebe7ec017c192153d5a124a066e9350344da5813610d93f1b17f29f",
+    },
+    "bounded_eodhd_publish_event_v1": {
+        "id": "C.EODHD.PUBLISH.001",
+        "layer": "control-plane",
+        "type": "FINALIZE",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_silver_eodhd_publish_event_v1",
+        "source": "business-radar/control-plane/orchestration/eodhd_publish_event_v1.sql",
+        "depends_on": ["C.EODHD.PREPARE.001", "S.EODHD.VERIFY.001", "C.EODHD.RESULT.001"],
+        "side_effects": [
+            "append_observations",
+            "append_vintage_receipts",
+            "append_ingestion_receipts",
+            "append_result_receipt",
+        ],
+        "resource_budget": {
+            "max_formatted_loc": 150,
+            "relation_reads": 128,
+            "writes": 525,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/eodhd_trusted_silver_parity.sql",
+        "test_sha256": "f8ad1cc28ff482c944c73e2b456d610448ae4dac5b11b75b00e399a69168a2e8",
+        "dependency_fixture": "tests/fixtures/p01_eodhd_publisher_dependencies.sql",
+        "dependency_fixture_sha256": "382a08008deea416c0301a298610233c0f547bdcf7e3a752dce0ede3e79583ff",
+        "sha256": "a6118b70a6ce44d5cd321829f1eeab484b4b3aa13772d723a27c26ce17764254",
+    },
     "bounded_eodhd_prepare_event_v1": {
         "id": "C.EODHD.PREPARE.001",
         "layer": "control-plane",
@@ -1580,7 +1625,14 @@ def check_runtime(sql, contract):
         return ["Bounded runtime digest mismatch"]
     if contract["test_profile"] == "bounded_dol_gold_history_context_v1":
         return check_dol_gold_sql(sql)
-    if contract["test_profile"] == "bounded_nbp_receipt_route_v1":
+    if contract["test_profile"] == "bounded_eodhd_result_schema_v1":
+        # Exact reviewed create-only DDL; do not broaden the function admission gate.
+        from pglast import parse_sql
+
+        statements = [type(node.stmt).__name__ for node in parse_sql(sql)]
+        if statements != ["CreateStmt", "AlterTableStmt", "GrantStmt"]:
+            return ["EODHD result schema statement scope"]
+    elif contract["test_profile"] == "bounded_nbp_receipt_route_v1":
         # The exact digest pins this mixed DO/trigger DDL; it is not a function.
         from pglast import parse_sql
 
