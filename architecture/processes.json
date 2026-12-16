@@ -3577,6 +3577,91 @@
       "transaction_boundary": "No writes; caller owns publication transaction; Bronze terminal evidence already committed.",
       "status": "PILOT_NOT_CONNECTED",
       "test_profile": "bounded_eodhd_prepare_event_v1"
+    },
+    {
+      "id": "C.EODHD.RESULT.001",
+      "layer": "control-plane",
+      "type": "SCHEMA",
+      "class": "atomic",
+      "implementation": "investment_os_internal.br_eodhd_current_result_v1",
+      "source": "business-radar/control-plane/audit/eodhd_current_result_schema_v1.sql",
+      "depends_on": [
+        "C.SHARED.RETRIEVAL.001"
+      ],
+      "side_effects": [
+        "create_eodhd_result_table"
+      ],
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 0,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p01_eodhd_result_schema_parity.sql",
+      "test_sha256": "1b4cbbb1eb217bcfa696abdda169f5a8d4312bf66cf239ae3e8672dc1d3d9520",
+      "version": "1.0.0",
+      "purpose": "Store one private publication result receipt for a verified EODHD retrieval event.",
+      "algorithm": "Create-only table with event and composite private vintage receipt foreign keys, positive revisions, finite timestamp, pair scope and count constraints, RLS and revocation.",
+      "input_contract": {
+        "schema": "Admitted retrieval event schema and existing private vintage receipt schema (private parity open)."
+      },
+      "output_contract": {
+        "relation": "One append-only-by-caller-contract result row per successful event."
+      },
+      "scope": "TEST-only private receipt, no data values or runtime authorization; privileged owner mutation not ruled out by table definition.",
+      "trigger": "Reviewed TEST-only migration.",
+      "lineage": "Execution FK and two exact vintage identities.",
+      "idempotency": "Create-only; existing object requires separate reconciliation; event primary key.",
+      "transaction_boundary": "Atomic DDL, RLS and revocation; no data write or runtime activation.",
+      "status": "PILOT_NOT_CONNECTED",
+      "test_profile": "bounded_eodhd_result_schema_v1"
+    },
+    {
+      "id": "C.EODHD.PUBLISH.001",
+      "layer": "control-plane",
+      "type": "FINALIZE",
+      "class": "orchestration",
+      "implementation": "investment_os_internal.br_silver_eodhd_publish_event_v1",
+      "source": "business-radar/control-plane/orchestration/eodhd_publish_event_v1.sql",
+      "depends_on": [
+        "C.EODHD.PREPARE.001",
+        "S.EODHD.VERIFY.001",
+        "C.EODHD.RESULT.001"
+      ],
+      "side_effects": [
+        "append_observations",
+        "append_vintage_receipts",
+        "append_ingestion_receipts",
+        "append_result_receipt"
+      ],
+      "resource_budget": {
+        "max_formatted_loc": 150,
+        "relation_reads": 128,
+        "writes": 525,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/eodhd_trusted_silver_parity.sql",
+      "test_sha256": "f8ad1cc28ff482c944c73e2b456d610448ae4dac5b11b75b00e399a69168a2e8",
+      "dependency_fixture": "tests/fixtures/p01_eodhd_publisher_dependencies.sql",
+      "dependency_fixture_sha256": "382a08008deea416c0301a298610233c0f547bdcf7e3a752dce0ede3e79583ff",
+      "version": "1.0.0",
+      "purpose": "Atomically coordinate publication of one trusted, committed retrieval event using existing Silver writer and independent readback.",
+      "algorithm": "Lock execution; prepare and validate exact pair; return prior recorded result on replay; invoke existing private writer then exact verifier; append bound result or roll back all writes on rejection.",
+      "input_contract": {
+        "execution_id": "Exact successful retrieval event UUID.",
+        "selected": "Exact normalized approved close pair."
+      },
+      "output_contract": {
+        "type": "jsonb",
+        "fields": "Verified written/no-change proof or original outcome identity for replay; exception on rejection."
+      },
+      "scope": "TEST-only existing approved pair, synthetic private writer and reader in CI; actual methodology, concurrent and cross-window parity open. No source authorization or production activation.",
+      "trigger": "Future trusted publication caller after Bronze commits.",
+      "lineage": "Event, capture, original body and exact verified vintage revisions; no freshness from replay.",
+      "idempotency": "Per-execution lock and unique receipt; replay returns original result without writes.",
+      "transaction_boundary": "One caller transaction for canonical write, readback and receipt; committed Bronze preserved.",
+      "status": "PILOT_NOT_CONNECTED",
+      "test_profile": "bounded_eodhd_publish_event_v1"
     }
   ],
   "contract_schema_version": 1

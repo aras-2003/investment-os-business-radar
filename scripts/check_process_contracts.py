@@ -13,6 +13,7 @@ if __package__:
     from scripts.check_bronze_schema import schema_profile_valid
     from scripts.check_control_claim import claim_profile_valid
     from scripts.check_control_runtime import runtime_profile_valid
+    from scripts.check_eodhd_codec import ARTIFACTS as EODHD_CODEC
     from scripts.process_profiles import (
         PURE_BATCH,
         PURE_PLPGSQL,
@@ -26,6 +27,7 @@ else:
     from check_bronze_schema import schema_profile_valid
     from check_control_claim import claim_profile_valid
     from check_control_runtime import runtime_profile_valid
+    from check_eodhd_codec import ARTIFACTS as EODHD_CODEC
     from process_profiles import PURE_BATCH, PURE_PLPGSQL, append_profile_valid, pure_profile_valid
     from repository_layout import application_source_paths
 
@@ -274,7 +276,9 @@ def main():
     ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
     errors = validate_processes(registry, tracked)
     if not errors:
-        contents = {name: (ROOT / name).read_bytes() for name in application_source_paths(tracked)}
+        # Exact offline codec closure is checked by check_quality; it is not SQL DDL.
+        sql_sources = application_source_paths(tracked) - EODHD_CODEC.keys()
+        contents = {name: (ROOT / name).read_bytes() for name in sql_sources}
         errors.extend(validate_migrations(ledger, registry, contents, tracked))
     if args.base_sha:
         if not re.fullmatch(r"[0-9a-f]{40}", args.base_sha):
