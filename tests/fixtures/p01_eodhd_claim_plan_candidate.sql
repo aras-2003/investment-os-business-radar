@@ -38,11 +38,11 @@ BEGIN
         OR plan->>'status' IS DISTINCT FROM 'READY_FOR_CAPTURE'
         OR jsonb_typeof(plan->'eligible_series') IS DISTINCT FROM 'array'
         OR jsonb_typeof(plan->'series') IS DISTINCT FROM 'array'
-        OR NOT coalesce(plan->'eligible_series' @> route->'codes',false)
+        OR NOT coalesce((plan->'eligible_series') @> (route->'codes'),false)
         OR octet_length(plan::text)>262144
         THEN RETURN jsonb_build_object('allowed',false,'reason','PLAN_REJECTED'); END IF;
     FOR entry IN SELECT value FROM jsonb_array_elements(plan->'series')
-        WHERE route->'codes' @> jsonb_build_array(value->>'indicator_code')
+        WHERE (route->'codes') @> jsonb_build_array(value->>'indicator_code')
     LOOP
         IF entry->'eligible' IS DISTINCT FROM 'true'::jsonb
             OR jsonb_typeof(entry->'reviewed_large_move_events') IS DISTINCT FROM 'array'
