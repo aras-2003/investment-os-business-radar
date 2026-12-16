@@ -128,6 +128,7 @@ def allowed_bootstrap_path(name, procedural_paths=()):
     if name in {
         "infrastructure/security/treasury_claim_bridge_v1.sql",
         "infrastructure/security/eodhd_claim_bridge_v1.sql",
+        "infrastructure/security/eodhd_claim_plan_v2.sql",
     }:
         return True  # Exact bridge, dedicated security and integration gate.
     if name in EODHD_CODEC:

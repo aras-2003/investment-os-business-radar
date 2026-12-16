@@ -108,7 +108,7 @@ def main():
     from scripts.check_bronze_schema import check_schema, schema_paths
     from scripts.check_control_claim import check_claim, claim_paths
     from scripts.check_control_runtime import check_runtime, runtime_paths
-    from scripts.check_eodhd_bridge import ARTIFACTS as eodhd_bridge_paths
+    from scripts.check_eodhd_bridge import EXACT_PATHS as eodhd_bridge_paths
     from scripts.check_eodhd_bridge import validate as validate_eodhd_bridge
     from scripts.check_pure_plpgsql import check_function
     from scripts.check_treasury_control_candidate import FIXTURES as treasury_fixtures
