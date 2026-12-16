@@ -11,7 +11,9 @@ from scripts.check_eodhd_codec import ARTIFACTS, validate_codec
 class EodhdCodecGateTest(unittest.TestCase):
     def test_absence_and_partial_closure(self):
         self.assertEqual(validate_codec([]), [])
-        self.assertEqual(validate_codec([next(iter(ARTIFACTS))]), ["Incomplete EODHD codec closure"])
+        self.assertEqual(
+            validate_codec([next(iter(ARTIFACTS))]), ["Incomplete EODHD codec closure"]
+        )
 
     def test_changed_artifact_never_executes(self):
         with tempfile.TemporaryDirectory() as directory:
