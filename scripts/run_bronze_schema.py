@@ -21,6 +21,7 @@ from scripts.run_control_direct_pair import run as run_nbp_pair
 from scripts.run_eodhd_claim import run as run_eodhd_claim
 from scripts.run_eodhd_finalizer import run as run_eodhd_finalizer
 from scripts.run_eodhd_finalizer import run_prepare as run_eodhd_prepare
+from scripts.run_eodhd_finalizer import run_publish as run_eodhd_publish
 from scripts.run_etfiq_atomic_writer import run as run_etfiq_atomic_writer
 from scripts.run_etfiq_batch_finalizer import run as run_etfiq_batch_finalizer
 from scripts.run_etfiq_batch_route import run as run_etfiq_batch_route
@@ -141,6 +142,13 @@ def run(container):
         concurrent_claim(cmd)
     runtimes = runtime_paths(ledger)
     if runtimes:
+        eodhd_publish_profiles = {
+            "bounded_eodhd_result_schema_v1",
+            "bounded_eodhd_publish_event_v1",
+        }
+        eodhd_publish_seen = {c["test_profile"] for c in runtimes.values()} & eodhd_publish_profiles
+        if eodhd_publish_seen and eodhd_publish_seen != eodhd_publish_profiles:
+            raise ValueError("EODHD result and publisher must be qualified together")
         for entry in ledger["migrations"]:
             if entry["id"] in {"BR-C-SHARED-01", "BR-B-TREASURY-01"}:
                 raw = (ROOT / entry["path"]).read_bytes()
@@ -267,6 +275,10 @@ def run(container):
                 continue
             if contract["test_profile"] == "bounded_etfiq_failure_bind_v1":
                 etfiq_failure_bind_seen = True
+                continue
+            if contract["test_profile"] in eodhd_publish_profiles:
+                if contract["test_profile"] == "bounded_eodhd_publish_event_v1":
+                    run_eodhd_publish(container, ledger, PROFILES)
                 continue
             if contract["test_profile"] == "bounded_eodhd_prepare_event_v1":
                 run_eodhd_prepare(
