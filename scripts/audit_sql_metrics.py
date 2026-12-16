@@ -184,7 +184,10 @@ def main():
         result["eodhd_result_schema_statements"] = result_schema_statements
         measurements = [
             measure_procedural((ROOT / name).read_text())
-            for name in (set(procedural) | {FINALIZER}) - route_paths - dol_gold_paths - result_schema_paths
+            for name in (set(procedural) | {FINALIZER})
+            - route_paths
+            - dol_gold_paths
+            - result_schema_paths
         ]
         for name, contract in single_schemas.items():
             sql = (ROOT / name).read_text()
