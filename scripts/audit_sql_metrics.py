@@ -16,6 +16,7 @@ from scripts.check_bronze_schema import (
     check_schema,
     schema_paths,
 )
+from scripts.check_control_runtime import check_runtime
 from scripts.check_plpgsql import format_function, inspect_function
 from scripts.check_pure_plpgsql import function_body, options
 from scripts.check_sql import ADAPTER_FIXTURES, CATALOG_EXPORTS, strings, walk
@@ -168,9 +169,25 @@ def main():
         result["receipt_route_ddl_measured"] = len(route_metrics)
         result["receipt_route_ddl_statements"] = sum(row["statements"] for row in route_metrics)
         result["receipt_route_triggers"] = sum(row["triggers"] for row in route_metrics)
+        result_schema_paths = {
+            name
+            for name, contract in procedural.items()
+            if contract.get("test_profile") == "bounded_eodhd_result_schema_v1"
+        }
+        result_schema_statements = 0
+        for name in sorted(result_schema_paths):
+            sql = (ROOT / name).read_text()
+            if check_runtime(sql, procedural[name]):
+                raise ValueError("Unqualified EODHD result schema")
+            result_schema_statements += len(json.loads(parse_sql_json(sql))["stmts"])
+        result["eodhd_result_schema_measured"] = len(result_schema_paths)
+        result["eodhd_result_schema_statements"] = result_schema_statements
         measurements = [
             measure_procedural((ROOT / name).read_text())
-            for name in (set(procedural) | {FINALIZER}) - route_paths - dol_gold_paths
+            for name in (set(procedural) | {FINALIZER})
+            - route_paths
+            - dol_gold_paths
+            - result_schema_paths
         ]
         for name, contract in single_schemas.items():
             sql = (ROOT / name).read_text()
