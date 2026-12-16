@@ -146,3 +146,48 @@ def run_prepare(container, ledger, raw, contract, route, claim, finalizer):
     test = verified(contract["test"], contract["test_sha256"])
     subprocess.run(cmd, input=raw + b"\n" + test, check=True, timeout=30)
     print("PASS: EODHD exact Silver prepare, event identity, PIT, authority and ACL (synthetic)")
+
+
+def registered_bytes(ledger, key, profile):
+    """Verify the exact admitted migration and source before executing a dependency."""
+    entries = [row for row in ledger["migrations"] if row["id"] == key]
+    if (
+        len(entries) != 1
+        or entries[0]["path"] != profile["source"]
+        or entries[0]["sha256"] != profile["sha256"]
+        or entries[0]["status"] != "TEST_ONLY"
+    ):
+        raise ValueError("Unverified EODHD publisher dependency")
+    return verified(profile["source"], profile["sha256"])
+
+
+def run_publish(container, ledger, profiles):
+    """Test both exact artifacts together after committed Bronze, with mock private boundaries."""
+    finalizer = profiles["bounded_eodhd_finalizer_v1"]
+    prepare = profiles["bounded_eodhd_prepare_event_v1"]
+    verify = profiles["bounded_eodhd_verify_current_v1"]
+    result = profiles["bounded_eodhd_result_schema_v1"]
+    publish = profiles["bounded_eodhd_publish_event_v1"]
+    db = "p01_eodhd_publish_admission"
+    run(
+        container,
+        ledger,
+        registered_bytes(ledger, "BR-C-EODHD-FINAL-01", finalizer),
+        finalizer,
+        profiles["bounded_eodhd_approved_route_v1"],
+        profiles["bounded_eodhd_claim_reserve_v1"],
+        db=db,
+    )
+    cmd = ["docker", "exec", "-i", container, "psql", "-X", "-v", "ON_ERROR_STOP=1"]
+    cmd += ["-U", "postgres", "-d", db, "--single-transaction"]
+    chunks = [
+        registered_bytes(ledger, "BR-C-EODHD-PREPARE-01", prepare),
+        verified(publish["dependency_fixture"], publish["dependency_fixture_sha256"]),
+        registered_bytes(ledger, "BR-S-EODHD-VERIFY-01", verify),
+        registered_bytes(ledger, "BR-C-EODHD-RESULT-01", result),
+        registered_bytes(ledger, "BR-C-EODHD-PUBLISH-01", publish),
+        verified(publish["test"], publish["test_sha256"]),
+        verified(result["test"], result["test_sha256"]),
+    ]
+    subprocess.run(cmd, input=b"\n".join(chunks), check=True, timeout=30)
+    print("PASS: EODHD publisher rollback, same-window replay, result constraints and ACL (synthetic)")
