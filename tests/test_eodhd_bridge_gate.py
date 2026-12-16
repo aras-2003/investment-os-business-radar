@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.check_eodhd_bridge import ARTIFACTS, BRIDGE, read_bundle
+from scripts.check_eodhd_bridge import ARTIFACTS, BRIDGE, PLAN, read_bundle, read_plan_bundle
 
 
 class EodhdBridgeGateTest(unittest.TestCase):
@@ -22,3 +22,8 @@ class EodhdBridgeGateTest(unittest.TestCase):
                 path.write_bytes(b"modified")
             with self.assertRaisesRegex(ValueError, "digest mismatch"):
                 read_bundle(ARTIFACTS, root)
+
+    def test_plan_partial(self):
+        self.assertEqual(read_plan_bundle([]), {})
+        with self.assertRaisesRegex(ValueError, "Incomplete"):
+            read_plan_bundle([PLAN])

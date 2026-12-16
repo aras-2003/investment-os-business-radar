@@ -11,7 +11,7 @@ from pglast import prettify
 from pglast.parser import parse_sql_json
 
 from scripts.check_bronze_schema import schema_paths
-from scripts.check_eodhd_bridge import BRIDGE as EODHD_BRIDGE_PATH
+from scripts.check_eodhd_bridge import EXACT_PATHS as EODHD_BRIDGE_PATHS
 from scripts.check_sql import ADAPTER_FIXTURES, CATALOG_EXPORTS, strings, walk
 from scripts.check_treasury_control_candidate import FIXTURES as TREASURY_CONTROL_FIXTURES
 from scripts.check_worker_claim_bridge import PATH as BRIDGE_PATH
@@ -72,7 +72,8 @@ def main():
                 name in procedural
                 or name in fixtures
                 or name in TREASURY_CONTROL_FIXTURES
-                or name in {BRIDGE_PATH, EODHD_BRIDGE_PATH}
+                or name == BRIDGE_PATH
+                or name in EODHD_BRIDGE_PATHS
             ):
                 continue  # Dedicated procedural formatter gate in check_sql.
             if name.lower().endswith(".sql") and name not in (CATALOG_EXPORTS | ADAPTER_FIXTURES):

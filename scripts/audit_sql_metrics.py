@@ -17,7 +17,8 @@ from scripts.check_bronze_schema import (
     schema_paths,
 )
 from scripts.check_control_runtime import check_runtime
-from scripts.check_eodhd_bridge import BRIDGE as EODHD_BRIDGE_PATH
+from scripts.check_eodhd_bridge import EXACT_PATHS as EODHD_BRIDGE_PATHS
+from scripts.check_eodhd_bridge import PLAN as EODHD_PLAN_PATH
 from scripts.check_plpgsql import format_function, inspect_function
 from scripts.check_pure_plpgsql import function_body, options
 from scripts.check_sql import ADAPTER_FIXTURES, CATALOG_EXPORTS, strings, walk
@@ -153,7 +154,8 @@ def main():
         and name not in single_schemas
         and name not in fixtures
         and name not in FIXTURES
-        and name not in {BRIDGE_PATH, EODHD_BRIDGE_PATH}
+        and name != BRIDGE_PATH
+        and name not in EODHD_BRIDGE_PATHS
     ]
     try:
         result = summarize(
@@ -205,6 +207,12 @@ def main():
         result["eodhd_scope_guard_measured"] = sum(
             row["test_profile"] == EODHD_TERMINAL_GUARD_PROFILE for row in single_schemas.values()
         )
+        if EODHD_PLAN_PATH in tracked:
+            plan_sql = (ROOT / EODHD_PLAN_PATH).read_text()
+            result["eodhd_plan_successor"] = {
+                **inspect_function(plan_sql),
+                "raw_loc": sum(bool(line.strip()) for line in plan_sql.splitlines()),
+            }
         result["procedural_definitions_measured"] = len(measurements)
         result["max_procedural_nesting"] = max((m["nesting"] for m in measurements), default=0)
         result["max_procedural_formatted_loc"] = max(
