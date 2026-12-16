@@ -104,7 +104,9 @@ DEPENDENCIES = (
 )
 
 
-def run(container, ledger, raw, contract, route, claim, db="p01_eodhd_finalizer_admission", seed=None):
+def run(
+    container, ledger, raw, contract, route, claim, db="p01_eodhd_finalizer_admission", seed=None
+):
     """Use a fresh disposable database; never call a live provider."""
     chunks = [
         verified(route["dependency_fixture"], route["dependency_fixture_sha256"]),

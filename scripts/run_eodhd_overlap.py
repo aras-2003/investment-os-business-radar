@@ -6,9 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 
 def query(cmd, sql):
-    result = subprocess.run(
-        cmd + ["-qAt", "-c", sql], capture_output=True, check=True, timeout=20
-    )
+    result = subprocess.run(cmd + ["-qAt", "-c", sql], capture_output=True, check=True, timeout=20)
     return result.stdout.decode().strip()
 
 
@@ -43,9 +41,7 @@ def race(cmd, layer, first, second, disposition, expected):
     )
     second_sql = (
         "BEGIN; SET LOCAL application_name='p01_overlap_b'; "
-        "SET LOCAL statement_timeout='15s'; "
-        + invocation(layer, second)
-        + " COMMIT;"
+        "SET LOCAL statement_timeout='15s'; " + invocation(layer, second) + " COMMIT;"
     )
     sleeping = """
 SELECT EXISTS(SELECT 1 FROM pg_stat_activity
@@ -103,4 +99,6 @@ SELECT
 """
     if query(cmd, assertion) != "t":
         raise ValueError("EODHD overlap final cardinality or PIT")
-    print("PASS: EODHD five observed lock waits, final cardinality and PIT (synthetic private writer)")
+    print(
+        "PASS: EODHD five observed lock waits, final cardinality and PIT (synthetic private writer)"
+    )
