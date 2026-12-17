@@ -73,9 +73,7 @@ class FixtureAPI:
                 {"ticker": ticker, "outcome": "PASS", "sessions": 250, "provider_fixture_calls": 2}
                 for ticker in sorted(runner.ROUTES)
             ],
-            "negatives": [
-                {"case": case, "outcome": "BLOCKED"} for case in sorted(runner.DENIALS)
-            ],
+            "negatives": [{"case": case, "outcome": "BLOCKED"} for case in sorted(runner.DENIALS)],
         }
 
 

@@ -108,8 +108,7 @@ def multipart(files, slug):
     )
     parts = [
         (
-            f'--{boundary}\r\nContent-Disposition: form-data; name="metadata"\r\n\r\n'
-            f"{metadata}\r\n"
+            f'--{boundary}\r\nContent-Disposition: form-data; name="metadata"\r\n\r\n{metadata}\r\n'
         ).encode()
     ]
     for name in FILES:
