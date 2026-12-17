@@ -1,0 +1,51 @@
+# P01 — caller-bound claim (offline)
+
+## Scope
+
+Prior hosted TEST pilot completed two approved IUIT requests, Bronze and Silver
+(506 facts, zero replay writes) and parity. It qualified a temporary variant,
+not the exact #256 candidate. The temporary slug and route were removed.
+Do not repeat the live provider pilot for this authorization correction.
+
+The original candidate compared the inbound key to worker environment defaults.
+The observed gateway accepted the TEST JWT but the handler rejected it. The
+overlay forwards the caller's exact JWT to the fixed, same-project REST claim
+RPC. The SQL public and private wrappers require service_role and the private
+wrapper also requires the verified JWT role. No local JWT decoding confers
+authority; malformed or mixed credentials fail closed. No worker credential
+substitution, fallback, retry or redirect. The claim still binds execution,
+token, route, quota and expiry before provider access.
+
+This is not a production release. The prior #256 manifest and qualification
+remain unmodified. The new overlay uses the exact candidate digest and helper
+digest; a changed base or ambiguous patch anchor is rejected.
+
+## Offline rehearsal
+
+From a private v20 baseline, outside this public repository:
+
+```sh
+node scripts/p01_apply_eodhd_worker_patch.mjs PRIVATE_INDEX_TS NEW_PRIVATE_BASE
+node scripts/p01_qualify_claim_auth.mjs NEW_PRIVATE_BASE NEW_PRIVATE_OUTPUT
+```
+
+The latter requires Node with TypeScript stripping and runs fixed synthetic data
+with lexical fixture-only fetch and an empty child process environment.
+It emits an aggregate report and writes only the source and helper outside
+the repository. The fixture models (does not cryptographically verify) REST
+authorization. Recorded exact-source results: 9 positive, 14 denial and 4
+legacy request cases; zero real provider or database requests. The eight
+approved listing fixtures remain in scope; this does not extend source
+authorization. No actual provider response or secrets are committed.
+
+## Review and unresolved gates
+
+- SELF_REVIEW; independent review NOT_PERFORMED.
+- Pre-authentication parsing is byte-bounded at 1024 UTF-8 bytes; legacy
+  authorization checks and allowed operations are preserved, with stricter
+  rejection of oversized multibyte input. Only legacy JWT format is supported
+  on the new claimed route, not modern opaque secret keys.
+- Actual hosted JWT gateway + REST ACL behavior using the new exact candidate,
+  without a real EODHD request, and full Deno qualification remain open.
+- No grant, scheduler, route, environment, production package or gate changed.
+  Separate exact-artifact approval is required before production admission.
