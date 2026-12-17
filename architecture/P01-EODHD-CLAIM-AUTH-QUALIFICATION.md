@@ -49,3 +49,36 @@ authorization. No actual provider response or secrets are committed.
   without a real EODHD request, and full Deno qualification remain open.
 - No grant, scheduler, route, environment, production package or gate changed.
   Separate exact-artifact approval is required before production admission.
+
+## 17 December: actual TEST qualification and inherited type debt
+
+The original caller-auth candidate passed the JWT-verified hosted diagnostic
+wrapper. A request without JWT was rejected by the platform (401). A matching
+legacy anon JWT was rejected by the REST claim RPC (401); a matching TEST
+service-role JWT reached the RPC (200), which rejected the fixed nonexistent
+execution; the candidate rejected the claim (409). No actual provider requests
+or control execution changes. The diagnostic was made inert immediately after
+the test; physical deletion is tracked in the PR discussion.
+
+Deno 2.9.9 reported the same 28 strict errors on v20, #256 and the original
+caller-auth candidate (23 TS7006, 4 TS2339, 1 TS7053). The separate type-only
+overlay annotates the inherited code without changing runtime JavaScript.
+It is bound to the exact caller-auth source and unchanged helper.
+
+```sh
+node scripts/p01_check_claim_types.mjs PRIVATE_AUTH_CANDIDATE NEW_PRIVATE_TYPED_OUTPUT DENO_BINARY
+```
+
+Actual strict offline Deno check passed on the typed source, and Node 24.24.0
+type erasure in transform mode yielded identical JavaScript. Repeated fixed
+fixture suite: 9 positives, 14 denials, 4 legacy cases, zero live provider or
+database requests. Exact typed hosted execution is NOT_PERFORMED; equivalence
+does not replace exact-artifact admission.
+
+Supabase's TEST dashboard announces retirement of legacy API keys in early
+2027. Do not treat this legacy-JWT qualification as a durable production
+solution. The next scoped security decision is the modern secret-key caller
+contract, preserving the fixed same-project REST RPC, SQL ACL and JWT role
+check, one-use execution binding and quota reservation. Qualify actual
+platform behavior with verification enabled first; any change to security
+settings or credential grants requires separate owner authorization.
