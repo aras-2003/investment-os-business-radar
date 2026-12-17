@@ -82,3 +82,26 @@ contract, preserving the fixed same-project REST RPC, SQL ACL and JWT role
 check, one-use execution binding and quota reservation. Qualify actual
 platform behavior with verification enabled first; any change to security
 settings or credential grants requires separate owner authorization.
+
+## Modern caller authentication candidate
+
+The typed candidate's exact digest is the base of a separate modern-key
+overlay. Existing legacy JWT behavior is retained. A modern secret key is
+accepted syntactically only in `apikey` with no Authorization header and
+forwarded unchanged to the fixed, same-project REST claim RPC. The key prefix
+does not authenticate a caller; only a successfully authorized database
+claim can start the provider path. No new grants, key creation, credential
+retention, fallback/default-key substitution or security setting changes.
+Publishable keys, opaque bearer tokens, mixed and malformed headers fail closed.
+
+```sh
+node scripts/p01_qualify_modern_caller.mjs PRIVATE_TYPED_CANDIDATE NEW_PRIVATE_OUTPUT DENO_BINARY
+```
+
+Actual offline strict Deno check and fixed suite: 17 positive (8 modern
+approved listings), 23 negative, 4 legacy; zero real provider/DB requests.
+Hosted modern secret-key compatibility with verification enabled is not yet
+qualified. Test only a fixed nonexistent claim, force denied response, and
+allow no provider egress; independently confirm the existing SQL service-role
+and verified-JWT-role checks remain effective. If the hosted gateway does not
+accept this credential model, do not disable its check under this mandate.

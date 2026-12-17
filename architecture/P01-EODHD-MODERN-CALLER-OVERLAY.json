@@ -1,0 +1,33 @@
+{
+  "status": "OFFLINE_MODERN_CALLER_CANDIDATE_NOT_ADMITTED",
+  "base_candidate_sha256": "91c88a7ad85d87e1a0b8898482d4ceaec13662723024c05616b40c28be7d39ea",
+  "candidate_sha256": "30640efa8c3481b8ce216e903a992affc7b4cbb81b7761e6480357b0a281d7da",
+  "helper_sha256": "9d0382c6f2354a0182401b440d6a7835f80b9ddf15c23c86e59ca2b3902e9369",
+  "fixture_sha256": "9a8788ecc9527ba8c6e0d7716b6b90bd2fc5f0efdaba837ba1496f1e5397c94b",
+  "node_version": "24.24.0",
+  "deno_version": "2.9.9",
+  "replacements": [
+    {
+      "before": "function claimedBearer(req: Request): string | null {\n const bearer = req.headers.get(\"authorization\")?.match(/^Bearer ([A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+)$/i)?.[1];\n const apiKey = req.headers.get(\"apikey\");\n return bearer && (!apiKey || apiKey === bearer) ? bearer : null;\n}\n",
+      "after": "type ClaimCredential = {kind: \"legacy_jwt\" | \"secret_key\"; value: string};\n\nfunction claimedCredential(req: Request): ClaimCredential | null {\n const authorization = req.headers.get(\"authorization\");\n const apiKey = req.headers.get(\"apikey\");\n // Modern service keys belong only in apikey. Never derive authority from prefix.\n if (authorization === null && apiKey && /^sb_secret_[A-Za-z0-9_-]{16,256}$/.test(apiKey)) {\n  return {kind: \"secret_key\", value: apiKey};\n }\n const bearer = authorization?.match(/^Bearer ([A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+)$/i)?.[1];\n if (bearer && (apiKey === null || apiKey === bearer)) return {kind:\"legacy_jwt\",value:bearer};\n return null;\n}\n"
+    },
+    {
+      "before": "async function claimAsCaller(bearer: string, executionId: string, claimToken: string): Promise<any> {",
+      "after": "async function claimAsCaller(credential: ClaimCredential, executionId: string, claimToken: string): Promise<any> {"
+    },
+    {
+      "before": "  const response = await fetch(url, {\n   method: \"POST\",\n   headers: { apikey: bearer, Authorization: \"Bearer \" + bearer, \"Content-Type\": \"application/json\" },",
+      "after": "  const headers: Record<string,string> = {apikey:credential.value,\"Content-Type\":\"application/json\"};\n  if (credential.kind === \"legacy_jwt\") headers.Authorization = \"Bearer \" + credential.value;\n  const response = await fetch(url, {\n   method: \"POST\",\n   headers,"
+    },
+    {
+      "before": "const caller=claimedBearer(req);",
+      "after": "const caller=claimedCredential(req);"
+    }
+  ],
+  "invariants": [
+    "verify_jwt remains enabled; caller credential is authenticated by fixed same-project REST RPC, not by shape alone.",
+    "Modern secret key is accepted only in apikey with no Authorization header and forwarded unchanged without bearer; legacy JWT support remains.",
+    "Mixed, publishable, malformed and opaque bearer credentials fail closed. No worker credential substitution, no retry or redirects.",
+    "No provider call prior to exact allowed claim; no SQL, grants, schedule or production configuration change."
+  ]
+}
