@@ -12,8 +12,14 @@ FILES = {name: b"synthetic only" for name in runner.FILES}
 
 
 class FixtureAPI:
-    def __init__(self, *, signed_failure=False, unsigned_allowed=False, preexisting=False,
-                 cleanup_drift=False):
+    def __init__(
+        self,
+        *,
+        signed_failure=False,
+        unsigned_allowed=False,
+        preexisting=False,
+        cleanup_drift=False,
+    ):
         self.live = preexisting
         self.signed_failure = signed_failure
         self.unsigned_allowed = unsigned_allowed
@@ -22,13 +28,21 @@ class FixtureAPI:
         self.reads = 0
 
     def metadata(self):
-        return {"slug": SLUG, "status": "ACTIVE", "verify_jwt": True, "version": 1,
-                "id": "00000000-0000-4000-8000-000000000001",
-                "ezbr_sha256": "a" * 64}
+        return {
+            "slug": SLUG,
+            "status": "ACTIVE",
+            "verify_jwt": True,
+            "version": 1,
+            "id": "00000000-0000-4000-8000-000000000001",
+            "ezbr_sha256": "a" * 64,
+        }
 
     def __call__(self, url, method="GET", token=None, data=None, content_type=None):
-        target = "gateway" if "/functions/v1/" in url else (
-            "deploy" if "/deploy?" in url else "metadata")
+        target = (
+            "gateway"
+            if "/functions/v1/" in url
+            else ("deploy" if "/deploy?" in url else "metadata")
+        )
         self.calls.append((method, target, token))
         if target == "deploy":
             self.live = True
@@ -51,11 +65,17 @@ class FixtureAPI:
         if self.signed_failure:
             raise HTTPError(url, 500, "fixture failed", {}, None)
         return 200, {
-            "status": "PASS", "scope": "P01_SYNTHETIC_GATEWAY",
-            "live_provider_requests": 0, "live_database_requests": 0,
-            "positives": [{"ticker": ticker, "outcome": "PASS", "sessions": 250,
-                           "provider_fixture_calls": 2} for ticker in sorted(runner.ROUTES)],
-            "negatives": [{"case": case, "outcome": "BLOCKED"} for case in sorted(runner.DENIALS)],
+            "status": "PASS",
+            "scope": "P01_SYNTHETIC_GATEWAY",
+            "live_provider_requests": 0,
+            "live_database_requests": 0,
+            "positives": [
+                {"ticker": ticker, "outcome": "PASS", "sessions": 250, "provider_fixture_calls": 2}
+                for ticker in sorted(runner.ROUTES)
+            ],
+            "negatives": [
+                {"case": case, "outcome": "BLOCKED"} for case in sorted(runner.DENIALS)
+            ],
         }
 
 
@@ -69,11 +89,19 @@ class GatewayQualificationTest(unittest.TestCase):
         self.assertEqual(result["positive"], 8)
         self.assertEqual(result["negative"], 9)
         self.assertFalse(api.live)
-        self.assertEqual(api.calls, [
-            ("GET", "metadata", "management"), ("POST", "deploy", "management"),
-            ("GET", "metadata", "management"), ("POST", "gateway", None),
-            ("POST", "gateway", "anon"), ("GET", "metadata", "management"),
-            ("DELETE", "metadata", "management"), ("GET", "metadata", "management")])
+        self.assertEqual(
+            api.calls,
+            [
+                ("GET", "metadata", "management"),
+                ("POST", "deploy", "management"),
+                ("GET", "metadata", "management"),
+                ("POST", "gateway", None),
+                ("POST", "gateway", "anon"),
+                ("GET", "metadata", "management"),
+                ("DELETE", "metadata", "management"),
+                ("GET", "metadata", "management"),
+            ],
+        )
 
     def test_signed_failure_still_cleans(self):
         api = FixtureAPI(signed_failure=True)
@@ -110,9 +138,13 @@ class GatewayQualificationTest(unittest.TestCase):
     def test_service_role_is_rejected(self):
         import base64
 
-        payload = base64.urlsafe_b64encode(
-            json.dumps({"role": "service_role", "ref": PROJECT, "exp": 9999999999}).encode()
-        ).decode().rstrip("=")
+        payload = (
+            base64.urlsafe_b64encode(
+                json.dumps({"role": "service_role", "ref": PROJECT, "exp": 9999999999}).encode()
+            )
+            .decode()
+            .rstrip("=")
+        )
         with self.assertRaises(ValueError):
             runner.validate_jwt("header." + payload + ".signature", PROJECT)
 
