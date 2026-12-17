@@ -190,7 +190,10 @@ export const Deno = {
       busy = true;
       try {
         const input = await boundedBody(request);
-        if (input !== '{"operation":"p01_fixture_suite"}') {
+        let fixtureInput;
+        try { fixtureInput = JSON.parse(input ?? "null"); } catch { fixtureInput = null; }
+        if (!fixtureInput || typeof fixtureInput !== "object" || Array.isArray(fixtureInput)
+            || Object.keys(fixtureInput).length !== 1 || fixtureInput.operation !== "p01_fixture_suite") {
           return Response.json({ status: "FIXED_FIXTURE_ONLY" }, { status: 400 });
         }
         return Response.json(await runSuite(handler));

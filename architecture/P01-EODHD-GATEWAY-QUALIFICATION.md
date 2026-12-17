@@ -11,13 +11,13 @@ are reused; no TEST or PROD project identifier is embedded in the repository.
 - Existing private v20 source SHA-256: `b30da0cb926a2b5b69004c2215e410126961a3804cba7bc86fdf331b2a24f30a`.
 - Exact candidate SHA-256: `b60555a9c7ed3bf6c2d63c9c0384321c3d41ce6467721a499060dd2a09c9de01`.
 - Existing helper SHA-256: `9d0382c6f2354a0182401b440d6a7835f80b9ddf15c23c86e59ca2b3902e9369`.
-- Fixture runtime SHA-256: `6a5dbc7d2473fab16ad19bd10002ee952d6267796b4c38d85fd7a98e81cbd25d`.
+- Fixture runtime SHA-256: `2326c907e966607a8a9ca90faa0f4b990480b0662c1eeaa48b9d937524e60ae6`.
 
 The qualification entrypoint adds precisely one lexical import to the verified
 candidate: the fixture-provided Deno facade and fetch implementation. All
 candidate environment lookups resolve synthetic values, all fetches resolve
 fixtures or fail closed, and only the single fixed synthetic suite can be
-requested through the real JWT-protected gateway. The candidate itself is not
+requested through the real JWT-protected gateway. The bounded JSON input accepts insignificant whitespace (including pg_net JSONB serialization) but rejects malformed, oversized or extra-field payloads. The candidate itself is not
 published in GitHub or substituted for the deployed worker. The fixture returns
 only a sanitized summary, not raw receipts or arbitrary provider/DB interactions.
 
