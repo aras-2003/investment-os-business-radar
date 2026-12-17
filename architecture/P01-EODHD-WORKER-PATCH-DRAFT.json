@@ -1,0 +1,75 @@
+{
+  "status": "OFFLINE_SCOPED_PLAN_CANDIDATE_NOT_EXECUTED_NOT_AUTHORIZED",
+  "worker_slug": "investment-eodhd-preflight-v1",
+  "baseline_version": 20,
+  "baseline_package_sha256": "4d90f89ce474c9e0a08cbadf34ad021616df7df5ce3286f43a880e9701e2697f",
+  "baseline_source_sha256": "b30da0cb926a2b5b69004c2215e410126961a3804cba7bc86fdf331b2a24f30a",
+  "candidate_source_sha256": "b60555a9c7ed3bf6c2d63c9c0384321c3d41ce6467721a499060dd2a09c9de01",
+  "helper_path": "business-radar/bronze/market-data/eodhd/capture_response_v1.mjs",
+  "helper_sha256": "9d0382c6f2354a0182401b440d6a7835f80b9ddf15c23c86e59ca2b3902e9369",
+  "prepend": "import { readEodhdCaptureResponse, validateEodhdClaim, buildEodhdClaimedReceipt } from \"./capture_response_v1.mjs\";\n\ntype P01Claim = Record<string, unknown>;\n\n",
+  "replacements": [
+    {
+      "before": "async function provider(path:string,params:Record<string,string>,key:string,timeout=20000){",
+      "after": "async function provider(\n path:string,params:Record<string,string>,key:string,timeout=20000,retainEvidence=false\n){"
+    },
+    {
+      "before": "  if(!r.ok)return {ok:false,status:r.status};\n  const data=await r.json();",
+      "after": "  if(!r.ok)return {ok:false,status:r.status};\n  if (retainEvidence) {\n   const captured = await readEodhdCaptureResponse(r);\n   return {ok:true,status:r.status,data:captured.data,evidence:captured.evidence};\n  }\n  const data=await r.json();"
+    },
+    {
+      "before": "async function probe(body:any,plan?:any):Promise<Response>{",
+      "after": "async function probe(body:any,plan?:any,claim?:P01Claim):Promise<Response>{"
+    },
+    {
+      "before": " if(body.operation===\"health\"&&body.ticker===undefined)return reply({...base,status:key?\"SECRET_CONFIGURED\":\"MISSING_SECRET\",provider_requests:0});",
+      "after": " if (claim !== undefined && (!plan || plan.status !== \"READY_FOR_CAPTURE\")) {\n  return reply({...base,status:\"INGESTION_BLOCKED\",reason:\"PLAN_REQUIRED\",provider_requests:0},409);\n }\n if(body.operation===\"health\"&&body.ticker===undefined)return reply({...base,status:key?\"SECRET_CONFIGURED\":\"MISSING_SECRET\",provider_requests:0});"
+    },
+    {
+      "before": " const ref={ticker:body.ticker,isin:item.isin,expected_symbol:symbol,currency,provider_exchange:exchange};",
+      "after": " const ref={ticker:body.ticker,isin:item.isin,expected_symbol:symbol,currency,provider_exchange:exchange};\n if (claim !== undefined && (!validateEodhdClaim(claim,body.ticker,symbol,day(new Date()))\n     || plan?.symbol !== symbol)) {\n  return reply({...base,status:\"INGESTION_BLOCKED\",reason:\"EXECUTION_BINDING_REQUIRED\",provider_requests:0},409);\n }"
+    },
+    {
+      "before": " const eod=await provider(\"/api/eod/\"+symbol,{from,to,period:\"d\",order:\"a\"},key);",
+      "after": " if (claim !== undefined && !validateEodhdClaim(claim,body.ticker,symbol,day(new Date()))) {\n  return reply({...base,status:\"INGESTION_BLOCKED\",reason:\"UTC_WINDOW_CHANGED\",provider_requests:1},409);\n }\n const eod=await provider(\"/api/eod/\"+symbol,{from,to,period:\"d\",order:\"a\"},key,20000,claim !== undefined);"
+    },
+    {
+      "before": "  const receipt=await dbRpc(\"decision_radar_eodhd_ingest_capture_v1\",{p_symbol:symbol,p_from:from,p_to:to,p_retrieved_at:new Date().toISOString(),p_series:selected},20000);",
+      "after": "  // Private reserved response only. Bronze finalization occurs AFTER this response.\n  // Never invoke legacy ingestion after a claimed receipt failure.\n  if (claim !== undefined) {\n   try {\n    return reply(buildEodhdClaimedReceipt(claim,body.ticker,symbol,currency,from,to,eod.evidence,selected));\n   } catch {\n    return reply({...captureBase,status:\"INGESTION_BLOCKED\",reason:\"CLAIMED_RECEIPT_REJECTED\"},409);\n   }\n  }\n  const receipt=await dbRpc(\"decision_radar_eodhd_ingest_capture_v1\",{p_symbol:symbol,p_from:from,p_to:to,p_retrieved_at:new Date().toISOString(),p_series:selected},20000);"
+    },
+    {
+      "before": " if(!body||typeof body!==\"object\"||Array.isArray(body)||Object.keys(body).some(k=>![\"operation\",\"ticker\",\"tickers\",\"request_budget\"].includes(k)))return reply({error:\"INVALID_BODY\"},400);",
+      "after": " // This candidate route is not deployed; the database bridge must be separately admitted.\n if(body&&typeof body===\"object\"&&!Array.isArray(body)&&body.operation===\"claimed_capture\"){\n  const rejected=(reason:string,status=409)=>reply({status:\"INGESTION_BLOCKED\",reason,provider_requests:0},status);\n  if(!isService(req))return rejected(\"SERVICE_AUTH_REQUIRED\",403);\n  if(Object.keys(body).length!==3||!Object.hasOwn(body,\"execution_id\")||!Object.hasOwn(body,\"claim_token\")\n     ||typeof body.execution_id!==\"string\"\n     ||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(body.execution_id)\n     ||typeof body.claim_token!==\"string\"||!/^[0-9a-f]{64}$/.test(body.claim_token)){\n   return rejected(\"INVALID_CLAIM_INPUT\",400);\n  }\n  if(!Deno.env.get(\"EODHD_API_KEY\"))return rejected(\"MISSING_SECRET\",503);\n  // No caller-supplied ticker, plan, claim object, URL or quota. No fallback or automatic retry.\n  const claim=await dbRpc(\"br_worker_claim_eodhd_v1\",{p_execution_id:body.execution_id,p_token:body.claim_token});\n  if(!claim||claim.execution_id!==body.execution_id||typeof claim.ticker!==\"string\"\n     ||!Object.hasOwn(scope,claim.ticker))return rejected(\"CLAIM_REJECTED\");\n  const symbol=listing(claim.ticker as keyof typeof scope);\n  if(!validateEodhdClaim(claim,claim.ticker,symbol,day(new Date())))return rejected(\"CLAIM_REJECTED\");\n  const plan=claim.plan;\n  const codes=symbol.endsWith(\".WAR\")?[\"DR_SCOPE_PL_PRICE_CLOSE_RAW\",\"DR_SCOPE_PL_PRICE_CLOSE_ADJ\"]:\n   [\"DR_SCOPE_ETF_DAILY_CLOSE_RAW\",\"DR_SCOPE_ETF_DAILY_CLOSE_ADJUSTED\"];\n  if(!plan||plan.symbol!==symbol||plan.status!==\"READY_FOR_CAPTURE\"||!Array.isArray(plan.eligible_series)\n     ||plan.eligible_series.length!==2||!Array.isArray(plan.series)||plan.series.length!==2\n     ||!codes.every(code=>plan.eligible_series.includes(code)\n       &&plan.series.filter((s:unknown)=>s&&typeof s===\"object\"\n         &&\"indicator_code\" in s&&s.indicator_code===code&&\"eligible\" in s&&s.eligible===true).length===1)){\n   return rejected(\"PAIR_NOT_APPROVED\");\n  }\n  // Existing plan and quality controls are retained; only the approved pair is selected.\n  return await probe({operation:\"probe\",ticker:claim.ticker},plan,claim);\n }\n if(!body||typeof body!==\"object\"||Array.isArray(body)||Object.keys(body).some(k=>![\"operation\",\"ticker\",\"tickers\",\"request_budget\"].includes(k)))return reply({error:\"INVALID_BODY\"},400);"
+    }
+  ],
+  "invariants": [
+    "Inactive private candidate; existing public Deno.serve routes never pass claim, their code remains unchanged.",
+    "P07 must authenticate restricted worker and get exact claim_and_reserve result directly from admitted DB entrypoint, never accept a caller-supplied claim object. Do not invoke legacy quota reservation a second time.",
+    "Claim shape, listing, process ID, UTC quota date and plan checked before provider search; rechecked before EOD request; exact pair and receipt UTC window checked before private response.",
+    "Return raw bytes only as bounded canonical base64 in trusted pg_net response, never public route/log/receipt summary. P07 must admit actual retention, response channel and cleanup.",
+    "No synchronous Silver acknowledgement: finalizer reads response by execution ID after worker returns; Silver runs in subsequent transaction. No fallback to legacy write.",
+    "Candidate not deployed or routed; full Deno build, actual trusted transport, approval and protected CD remain open."
+  ],
+  "supersedes_candidate_sha256": "d9d1019e032248727ff8c08fb1733366ebce5fd4a073ceae9f4cb6dfe234f1e4",
+  "codec_tests": {
+    "status": "PASS_EXACT_JS_FUNCTIONS_V8_SYNTHETIC",
+    "count": 23,
+    "full_deno": "UNVERIFIED"
+  },
+  "claim_entrypoint": {
+    "operation": "claimed_capture",
+    "request_keys": [
+      "operation",
+      "execution_id",
+      "claim_token"
+    ],
+    "authentication": "existing authorized() AND isService(req); no owner-user access",
+    "claim_rpc": "br_worker_claim_eodhd_v1",
+    "claim_rpc_status": "V1_INSTALLED_TEST_INACTIVE_PLAN_EXTENSION_NOT_INSTALLED",
+    "source_scope": "eight existing approved close pairs; ticker derived solely from DB claim",
+    "quota": "one reservation by atomic SQL claim, no extra quotaRpc",
+    "failure": "fail closed; no automatic retry or fallback; legacy routes unchanged",
+    "tests": "source anchors/digest verified; SQL plan extension, Deno and transport qualification pending",
+    "plan": "minimal exact pair projection returned inside one-use claim; no separate plan RPC"
+  }
+}
