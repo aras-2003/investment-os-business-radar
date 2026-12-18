@@ -5,6 +5,7 @@ import subprocess
 
 from scripts.eodhd_runtime_bridge import MASKED_STAGE, SCHEMA_FINGERPRINT
 from scripts.eodhd_runtime_bridge import prepare as prepare_runtime_bridge
+from scripts.eodhd_runtime_bridge_release import execute as execute_runtime_bridge
 from scripts.eodhd_stage_corrective import STAGE_FINGERPRINT, prepare_corrective
 from scripts.eodhd_stage_executor import SCOPE, execute, prepare_plan
 from scripts.eodhd_stage_release import CRON, digest, prepare_rehearsal
@@ -265,6 +266,31 @@ RESET ROLE;
     if subprocess.check_output(cmd, input=(CATALOG + COUNTS).encode(), timeout=30) != before:
         raise ValueError("Runtime bridge rehearsal changed stage or data")
     print("PASS: P01 runtime bridge v2 forward/inverse rollback, ACL and nonexistent claim denial")
+    run_runtime_commit(cmd, plan, before)
+
+
+def run_runtime_commit(cmd, plan, before):
+    # Synthetic fixture only: save and clear route rows to exercise the exact executor.
+    def run(sql):
+        return subprocess.check_output(cmd, input=sql.encode(), timeout=60).decode().strip()
+
+    run("""CREATE TABLE vault.p01_saved_routes AS
+ SELECT * FROM vault.decrypted_secrets WHERE name ~ '^br_control_eodhd_route_.*_v1$';
+ DELETE FROM vault.decrypted_secrets WHERE name ~ '^br_control_eodhd_route_.*_v1$';""")
+    started = []
+    receipt = execute_runtime_bridge(
+        plan, authorize=lambda: True, run=run, before_commit=lambda: started.append(True)
+    )
+    if len(receipt) != 64 or started != [True]:
+        raise ValueError("Synthetic runtime bridge commit missing")
+    run("BEGIN;\n" + plan.verify + plan.inverse + plan.restored + "COMMIT;\n")
+    run(
+        "INSERT INTO vault.decrypted_secrets SELECT * FROM vault.p01_saved_routes;"
+        "DROP TABLE vault.p01_saved_routes;"
+    )
+    if subprocess.check_output(cmd, input=(CATALOG + COUNTS).encode(), timeout=30) != before:
+        raise ValueError("Runtime bridge commit/inverse changed stage or data")
+    print("PASS: P01 protected runtime bridge executor commit, independent readback and inverse")
 
 
 def run_corrective(cmd, commit):
