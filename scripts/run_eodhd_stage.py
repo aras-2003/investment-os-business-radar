@@ -3,6 +3,7 @@
 import subprocess
 
 from scripts.eodhd_stage_release import prepare_rehearsal
+from scripts.eodhd_stage_scope import EXPRESSION, union_block
 from scripts.run_eodhd_claim import verified
 
 CATALOG = """
@@ -15,6 +16,10 @@ SELECT jsonb_build_array(
   WHERE n.nspname IN ('investment_os_internal','public','cron')),
  (SELECT jsonb_agg(to_jsonb(t) ORDER BY t.oid)
   FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid
+  JOIN pg_namespace n ON n.oid=c.relnamespace
+  WHERE n.nspname='investment_os_internal'),
+ (SELECT jsonb_agg(to_jsonb(k) ORDER BY k.oid)
+  FROM pg_constraint k JOIN pg_class c ON c.oid=k.conrelid
   JOIN pg_namespace n ON n.oid=c.relnamespace
   WHERE n.nspname='investment_os_internal'),
  (SELECT jsonb_agg(to_jsonb(j) ORDER BY jobid) FROM cron.job j)
@@ -70,3 +75,75 @@ def run_stage(container, ledger, profiles, dependencies):
             raise ValueError("EODHD stage rollback catalog or data count drift")
         print(f"PASS: EODHD_STAGE rollback {attempt}/2, catalog/cron and data counts unchanged")
     print(f"PASS: EODHD_STAGE exact rollback SQL SHA256 {plan.sql_sha256}")
+    run_union(cmd, commit, dependencies, plan)
+
+
+# Only a disposable CI substitute for the independently installed SEC source.
+# The production definition is never exported or reconstructed in the public repo.
+SEC_BASELINE = f"""
+DO $synthetic_sec$
+DECLARE prior text := ({EXPRESSION});
+BEGIN
+ EXECUTE format('ALTER TABLE investment_os_internal.br_bronze_capture_v1 '
+  'DROP CONSTRAINT capture_source_scope, ADD CONSTRAINT capture_source_scope '
+  'CHECK ((%s) OR (source_profile=%L AND source_url=%L AND media_type=%L))',
+  prior,'SEC_DAILY_INDEX_TEXT_V1','https://fixture.invalid/sec/index','text/plain');
+END $synthetic_sec$;
+"""
+SEC_ASSERT = """
+INSERT INTO investment_os_internal.br_bronze_capture_v1
+ (source_profile,source_url,retrieved_at,media_type,parser_version,body)
+ VALUES('SEC_DAILY_INDEX_TEXT_V1','https://fixture.invalid/sec/index',
+ clock_timestamp()-interval '1 minute','text/plain','1.0.0',decode('6162','hex'));
+DO $assert_sec$
+BEGIN
+ BEGIN
+  INSERT INTO investment_os_internal.br_bronze_capture_v1
+   (source_profile,source_url,retrieved_at,media_type,parser_version,body)
+   VALUES('SEC_DAILY_INDEX_TEXT_V1','https://fixture.invalid/denied',
+   clock_timestamp()-interval '1 minute','text/plain','1.0.0',decode('6163','hex'));
+  RAISE EXCEPTION 'SYNTHETIC_SEC_ACCEPTED_INVALID';
+ EXCEPTION WHEN check_violation THEN NULL;
+ END;
+END $assert_sec$;
+"""
+
+
+def run_union(cmd, commit, dependencies, plan):
+    """Prove the additive scope direction on synthetic v7+SEC, not the live database."""
+    _, path, raw_sha = next(item for item in dependencies if item[0] == "BR-B-SHARED-07")
+    subprocess.run(
+        cmd + ["--single-transaction"],
+        input=verified(path, raw_sha) + SEC_BASELINE.encode(),
+        check=True,
+        timeout=30,
+    )
+    fingerprint = (
+        subprocess.check_output(
+            cmd,
+            input=f"SELECT encode(sha256(convert_to(({EXPRESSION}),'UTF8')),'hex');".encode(),
+            timeout=30,
+        )
+        .decode()
+        .strip()
+    )
+    before = subprocess.check_output(cmd, input=(CATALOG + COUNTS).encode(), timeout=30)
+    eodhd_fixture = verified(
+        "tests/fixtures/eodhd_scope_v8_parity.sql",
+        "3bc6883d302f1149bcf204ad0cd0fec2f1304107548dcc11cfb37a84e9df3efc",
+    ).decode()
+    sql = (
+        "BEGIN;\nSET LOCAL lock_timeout='3s';\nSET LOCAL statement_timeout='30s';\n"
+        + union_block(commit, fingerprint)
+        + SEC_ASSERT
+        + eodhd_fixture
+        + plan.sql.removeprefix("BEGIN;\n").removesuffix("ROLLBACK;\n")
+        + "ROLLBACK;\n"
+    )
+    subprocess.run(cmd, input=sql.encode(), check=True, timeout=60)
+    if subprocess.check_output(cmd, input=(CATALOG + COUNTS).encode(), timeout=30) != before:
+        raise ValueError("EODHD plus SEC scope rollback drift")
+    print(
+        "PASS: EODHD additive scope preserves synthetic SEC accept/deny, eight EODHD "
+        "listings, eight denials and stage rollback"
+    )

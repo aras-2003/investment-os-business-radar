@@ -37,3 +37,19 @@ the P01 objects, so do not drop them to make this rehearsal pass. No
 production credential, endpoint or runtime is needed by the planner.
 
 This is intentionally not an activation or a deployable package.
+
+## Shared scope drift and additive rehearsal
+
+A read-only hosted comparison found identical definitions for 12 of 14 direct
+prerequisite functions/relations. Two shared tables diverge: Bronze contains
+SEC in PROD versus EODHD in TEST; PROD execution supports SEC transport/attempt
+fields while retaining EDGE_CLAIM. Replacing either shared schema with its TEST
+version is not admissible. Do not copy the cumulative v8 constraint onto PROD.
+
+The additional synthetic CI rehearsal takes v7 plus a synthetic SEC branch,
+locks the affected relation, checks the exact baseline predicate fingerprint,
+and ORs only the final pinned EODHD disjunct onto the existing expression.
+It checks both SEC accept/deny and the existing eight positive/eight negative
+EODHD tests, followed by stage rehearsal and transaction rollback. Exact live
+SEC definition, target baseline, shared release approval, and protected CD
+registration remain private/release gates. This is not a production migration.
