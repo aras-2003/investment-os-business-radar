@@ -41,6 +41,7 @@ PACKAGES = {
     "ETFIQ_TEST_RESTORE": "ETFIQ_TEST_RESTORE_PRODUCTION_RELEASE_V1",
     "SEC_STAGE": "SEC_DISABLED_SCHEMA_STAGE_PRODUCTION_RELEASE_V1",
     "SEC_RUNTIME_STAGE": "SEC_DISABLED_RUNTIME_STAGE_PRODUCTION_RELEASE_V1",
+    "EODHD_EDGE": "EODHD_DISABLED_CLAIM_ONLY_EDGE_PRODUCTION_RELEASE_V1",
     "EODHD_RUNTIME_BRIDGE": "EODHD_DISABLED_RUNTIME_BRIDGE_PRODUCTION_RELEASE_V1",
     "EODHD_STAGE": "EODHD_DISABLED_SCHEMA_STAGE_PRODUCTION_RELEASE_V1",
 }
@@ -143,6 +144,10 @@ def verify_artifact(package, repo, commit, run_id):
         return verify(repo, commit, run_id)
     if package == "TREASURY_EDGE":
         from scripts.treasury_edge_release import verify
+
+        return verify(repo, commit, run_id)
+    if package == "EODHD_EDGE":
+        from scripts.eodhd_edge_release import verify
 
         return verify(repo, commit, run_id)
     if package == "EODHD_RUNTIME_BRIDGE":
@@ -284,6 +289,10 @@ def execute_package(package):
         return main()
     if package == "TREASURY_EDGE":
         from scripts.deploy_treasury_edge import main
+
+        return main()
+    if package == "EODHD_EDGE":
+        from scripts.deploy_eodhd_edge import main
 
         return main()
     if package == "EODHD_RUNTIME_BRIDGE":
