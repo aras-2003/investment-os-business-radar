@@ -1,0 +1,60 @@
+{
+  "status": "OFFLINE_TYPE_ONLY_CANDIDATE_NOT_ADMITTED",
+  "base_candidate_sha256": "f1324ad1e74c469a6634b82ff6e17a983c0ef88ec57cd71a95156b5cdc49c8db",
+  "candidate_sha256": "91c88a7ad85d87e1a0b8898482d4ceaec13662723024c05616b40c28be7d39ea",
+  "helper_sha256": "9d0382c6f2354a0182401b440d6a7835f80b9ddf15c23c86e59ca2b3902e9369",
+  "deno_version": "2.9.9",
+  "node_version": "24.24.0",
+  "replacements": [
+    {
+      "before": "function expectedSessions(exchange,from,to,closedDates){",
+      "after": "function expectedSessions(exchange:string,from:string,to:string,closedDates:Record<string,string[]>){"
+    },
+    {
+      "before": "function compareSessions(expected,actual){",
+      "after": "function compareSessions(expected:string[] | null,actual:string[]){"
+    },
+    {
+      "before": "function reconcileUSCorporateActions(m,splits,dividends){",
+      "after": "type USReferenceManifest = {\n dates: string[];\n ticker: string;\n isin: string;\n dividend_amount_tolerance_usd: number;\n corporate_action_reference: {\n  ticker: string;\n  isin: string;\n  expected_dividends: {ex_date:string;currency:string;amount:number}[];\n };\n references: {date:string;close:number;volume:number}[];\n};\nfunction reconcileUSCorporateActions(m:USReferenceManifest,splits:unknown,dividends:unknown){"
+    },
+    {
+      "before": "function reviewUSWindow(m,rows,splits,dividends){",
+      "after": "function reviewUSWindow(m:USReferenceManifest,rows:unknown,splits:unknown,dividends:unknown){"
+    },
+    {
+      "before": "const ds=m.dates,valid=(x)=>",
+      "after": "const ds=m.dates,valid=(x:unknown)=>"
+    },
+    {
+      "before": "function checkBKNGSplit(rows){",
+      "after": "function checkBKNGSplit(rows:unknown){"
+    },
+    {
+      "before": "function fixedReferenceSamples(ticker,rows){",
+      "after": "type ReferenceSampleRow = {date:string;close:number;adjusted_close?:number;volume?:number;open?:number};\nfunction fixedReferenceSamples(ticker:string,rows:ReferenceSampleRow[]){"
+    },
+    {
+      "before": "const dates={CLD:",
+      "after": "const dates=({CLD:"
+    },
+    {
+      "before": "}[ticker]??[];",
+      "after": "} as Record<string,string[]>)[ticker]??[];"
+    },
+    {
+      "before": "const wanted=new Set(ds),map=new Map(),seen=new Set(),dups=new Set(),invalid=[];",
+      "after": "const wanted=new Set<unknown>(ds),map=new Map(),seen=new Set(),dups=new Set(),invalid=[];"
+    }
+  ],
+  "qualification": {
+    "strict_baseline_errors": 28,
+    "strict_typed_errors": 0,
+    "transformed_javascript_identical": true,
+    "synthetic_positive": 9,
+    "synthetic_denials": 14,
+    "synthetic_legacy": 4,
+    "live_provider_calls": 0,
+    "hosted_exact_typed_candidate": "NOT_PERFORMED"
+  }
+}

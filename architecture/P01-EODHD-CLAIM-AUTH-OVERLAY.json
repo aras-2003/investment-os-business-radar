@@ -1,0 +1,28 @@
+{
+  "status": "OFFLINE_CANDIDATE_NOT_ADMITTED",
+  "base_candidate_sha256": "b60555a9c7ed3bf6c2d63c9c0384321c3d41ce6467721a499060dd2a09c9de01",
+  "candidate_sha256": "f1324ad1e74c469a6634b82ff6e17a983c0ef88ec57cd71a95156b5cdc49c8db",
+  "helper_sha256": "9d0382c6f2354a0182401b440d6a7835f80b9ddf15c23c86e59ca2b3902e9369",
+  "fixture_sha256": "1719f3ebb2b8a061626fa5e4e3be1f5bfff9e66981c2ffac13489abf98da2516",
+  "replacements": [
+    {
+      "before": "Deno.serve(async req=>{\n if(req.method!==\"POST\")return reply({error:\"METHOD_NOT_ALLOWED\"},405);\n if(!await authorized(req))return reply({error:\"AUTH_REQUIRED\"},403);\n let body:any;\n try { const raw=await req.text(); if(raw.length>1024)return reply({error:\"INVALID_BODY\"},400);body=JSON.parse(raw); }catch{return reply({error:\"INVALID_BODY\"},400);}",
+      "after": "// Claimed capture delegates authentication to the same-project REST gateway and\n// the service-role-only claim RPC. Never substitute this worker's credentials.\nfunction claimedBearer(req: Request): string | null {\n const bearer = req.headers.get(\"authorization\")?.match(/^Bearer ([A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+)$/i)?.[1];\n const apiKey = req.headers.get(\"apikey\");\n return bearer && (!apiKey || apiKey === bearer) ? bearer : null;\n}\n\nasync function claimAsCaller(bearer: string, executionId: string, claimToken: string): Promise<any> {\n const base = Deno.env.get(\"SUPABASE_URL\");\n if (!base) return null;\n try {\n  const url = new URL(\"/rest/v1/rpc/br_worker_claim_eodhd_v1\", base);\n  if (url.protocol !== \"https:\" || url.username || url.password) return null;\n  const response = await fetch(url, {\n   method: \"POST\",\n   headers: { apikey: bearer, Authorization: \"Bearer \" + bearer, \"Content-Type\": \"application/json\" },\n   body: JSON.stringify({ p_execution_id: executionId, p_token: claimToken }),\n   redirect: \"error\", signal: AbortSignal.timeout(8000)\n  });\n  if (!response.ok) return null;\n  const result = await response.json();\n  return result && result.allowed === true ? result : null;\n } catch {\n  return null;\n }\n}\n\n// Limit untrusted pre-authentication input before deciding the route.\nasync function readDispatchBody(req: Request): Promise<any> {\n if (!req.body) throw new Error(\"INVALID_BODY\");\n const reader = req.body.getReader();\n const buffer = new Uint8Array(1024);\n let length = 0;\n let complete = false;\n try {\n  for (;;) {\n   const { done, value } = await reader.read();\n   if (done) break;\n   if (length + value.byteLength > buffer.length) throw new Error(\"INVALID_BODY\");\n   buffer.set(value, length);\n   length += value.byteLength;\n  }\n  complete = true;\n  return JSON.parse(new TextDecoder(\"utf-8\", { fatal: true }).decode(buffer.subarray(0,length)));\n } finally {\n  if (!complete) await reader.cancel().catch(() => {});\n  reader.releaseLock();\n }\n}\n\nDeno.serve(async req=>{\n if(req.method!==\"POST\")return reply({error:\"METHOD_NOT_ALLOWED\"},405);\n let body:any;\n let invalidBody=false;\n try { body=await readDispatchBody(req); }\n catch{invalidBody=true;}\n const claimed=!invalidBody&&body&&typeof body===\"object\"&&!Array.isArray(body)&&body.operation===\"claimed_capture\";\n if(!claimed&&!await authorized(req))return reply({error:\"AUTH_REQUIRED\"},403);\n if(invalidBody)return reply({error:\"INVALID_BODY\"},400);"
+    },
+    {
+      "before": "  if(!isService(req))return rejected(\"SERVICE_AUTH_REQUIRED\",403);",
+      "after": "  const caller=claimedBearer(req);\n  if(!caller)return rejected(\"SERVICE_AUTH_REQUIRED\",403);"
+    },
+    {
+      "before": "  const claim=await dbRpc(\"br_worker_claim_eodhd_v1\",{p_execution_id:body.execution_id,p_token:body.claim_token});",
+      "after": "  const claim=await claimAsCaller(caller,body.execution_id,body.claim_token);"
+    }
+  ],
+  "invariants": [
+    "Same-project HTTPS REST RPC only; caller bearer forwarded unchanged as both Authorization and apikey.",
+    "Malformed or ambiguous credentials rejected locally; the database role and JWT claims are authoritative, not local JWT decoding.",
+    "No substitution of worker credentials; no retry or redirects; provider starts only after exact allowed claim.",
+    "Legacy authorization and operations retained; pre-authentication request body bounded to 1024 UTF-8 bytes.",
+    "Offline only; existing admitted manifest and protected CD unchanged."
+  ]
+}
