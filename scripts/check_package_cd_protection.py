@@ -231,6 +231,7 @@ def main(argv=None):
                     "SEC_STAGE",
                     "SEC_RUNTIME_STAGE",
                     "EODHD_STAGE",
+                    "EODHD_RUNTIME_BRIDGE",
                     "NBP_HISTORY",
                     "NBP_DAILY_CORE",
                     "NBP_DAILY_ACTIVATION",
