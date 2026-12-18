@@ -41,6 +41,7 @@ PACKAGES = {
     "ETFIQ_TEST_RESTORE": "ETFIQ_TEST_RESTORE_PRODUCTION_RELEASE_V1",
     "SEC_STAGE": "SEC_DISABLED_SCHEMA_STAGE_PRODUCTION_RELEASE_V1",
     "SEC_RUNTIME_STAGE": "SEC_DISABLED_RUNTIME_STAGE_PRODUCTION_RELEASE_V1",
+    "EODHD_STAGE": "EODHD_DISABLED_SCHEMA_STAGE_PRODUCTION_RELEASE_V1",
 }
 
 
@@ -97,11 +98,11 @@ def verify_artifact(package, repo, commit, run_id):
         from scripts.bls_current_activation_release import verify
 
         return verify(repo, commit, run_id)
-    if package == "BLS":
+    if package in {"BLS", "EODHD_STAGE"}:
         from scripts.release_evidence import verify_main
 
         verify_main(repo, commit, run_id)
-        # Private ZIP is rebuilt only after owner environment approval.
+        # Private candidate is rebuilt only after owner environment approval.
         return None
     if package == "BRONZE":
         from scripts.shared_bronze_release import verify
@@ -346,6 +347,10 @@ def execute_package(package):
         return main()
     if package == "SEC_RUNTIME_STAGE":
         from scripts.deploy_sec_runtime_stage import main
+
+        return main()
+    if package == "EODHD_STAGE":
+        from scripts.deploy_eodhd_stage import main
 
         return main()
     raise ValueError("No qualified package executor")

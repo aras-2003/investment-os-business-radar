@@ -22,6 +22,7 @@ CANDIDATES = {
     "ETFIQ": "etfiq",
     "SEC_STAGE": "sec-stage",
     "SEC_RUNTIME_STAGE": "sec-runtime-stage",
+    "EODHD_STAGE": "eodhd-stage",
 }
 FILES = ("forward.sql", "rollback.sql", "verification.sql", "test-evidence.json")
 HEX = re.compile(r"[0-9a-f]{64}")
@@ -51,7 +52,11 @@ def read_file(package, private, filename, fetch=private_api):
         raise ValueError("invalid package identity")
     if filename not in (*FILES, "manifest.json"):
         raise ValueError("invalid package filename")
-    version = "staging-v1" if package in {"SEC_STAGE", "SEC_RUNTIME_STAGE"} else "candidate-v1"
+    version = (
+        "staging-v1"
+        if package in {"SEC_STAGE", "SEC_RUNTIME_STAGE", "EODHD_STAGE"}
+        else "candidate-v1"
+    )
     path = f"releases/packages/{CANDIDATES[package]}/{version}/{filename}"
     row = fetch(f"contents/{path}?ref={private}")
     if (
@@ -76,6 +81,7 @@ def verify_candidate(package, private, read=read_file):
     expected_scope = {
         "SEC_STAGE": "SEC_DISABLED_SCHEMA_STAGE_CANDIDATE_V1",
         "SEC_RUNTIME_STAGE": "SEC_DISABLED_RUNTIME_STAGE_CANDIDATE_V1",
+        "EODHD_STAGE": "EODHD_DISABLED_SCHEMA_STAGE_CANDIDATE_V1",
     }.get(package, "TEST_REHEARSED_CANDIDATE")
     if (
         not isinstance(manifest, dict)
@@ -112,17 +118,30 @@ def main():
         private = private_api("branches/main")["commit"]["sha"]
         exact_private_main(private)
         stage = "PRIVATE_CANDIDATE_MANIFEST_OR_DIGEST"
-        candidate = verify_candidate(package, private)
+        if package == "EODHD_STAGE":
+            from scripts.eodhd_stage_private import load_plan
+
+            stage = "EODHD_EXACT_EXECUTION_INPUT_IDENTITY"
+            plan, _qualification = load_plan(commit, private)
+            candidate = plan.candidate
+        else:
+            candidate = verify_candidate(package, private)
         stage = "MAIN_DRIFT"
         exact_main(commit)
         exact_private_main(private)
     except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
         print(f"BLOCKED: CANDIDATE_PREFLIGHT_{stage} (details redacted)")
         return 1
-    print(f"PASS: {package} immutable private candidate artifact integrity")
+    if package == "EODHD_STAGE":
+        from scripts.eodhd_stage_identity import MARKER
+
+        print(f"PASS: {MARKER}")
+    else:
+        print(f"PASS: {package} immutable private candidate artifact integrity")
     print(f"Public main: {commit}")
     print(f"Private main: {private}")
-    print(f"Manifest SHA256: {candidate}")
+    label = "Candidate input SHA256" if package == "EODHD_STAGE" else "Manifest SHA256"
+    print(f"{label}: {candidate}")
     print("PREFLIGHT ONLY: separate release review and deployment approval required")
     return 0
 

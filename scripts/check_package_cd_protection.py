@@ -11,6 +11,8 @@ from scripts.bls_release_identity import verify_preflight
 from scripts.release_evidence import JOBS, api
 from scripts.release_packages import require_package, unwrap_evidence, verify_artifact
 
+PRIVATE_BOUND_PACKAGES = {"BLS", "EODHD_STAGE"}
+
 
 def check_environment(environment, branches, owner):
     policy = environment["deployment_branch_policy"]
@@ -64,7 +66,7 @@ def check_approval(
     reviews, owner, commit, candidate, package="NBP", private="", *, bound_run=False
 ):
     require_package(package)
-    if package == "BLS":
+    if package in PRIVATE_BOUND_PACKAGES:
         if not re.fullmatch(r"[0-9a-f]{40}", private):
             raise ValueError("invalid private commit")
         expected = f"{package} {commit} {private} {candidate}"
@@ -152,8 +154,8 @@ def main(argv=None):
             or os.environ["GITHUB_ACTOR"] != repo.split("/")[0]
             or os.environ["GITHUB_RUN_ATTEMPT"] != "1"
             or not re.fullmatch(r"[0-9a-f]{64}", requested_digest)
-            or (package == "BLS" and not re.fullmatch(r"[0-9a-f]{40}", private))
-            or (package != "BLS" and private != "")
+            or (package in PRIVATE_BOUND_PACKAGES and not re.fullmatch(r"[0-9a-f]{40}", private))
+            or (package not in PRIVATE_BOUND_PACKAGES and private != "")
         ):
             raise ValueError("invalid run origin")
         stage = "MAIN_DRIFT"
@@ -164,7 +166,7 @@ def main(argv=None):
             evidence = unwrap_evidence(
                 os.environ["BR_RELEASE_EVIDENCE"], package, commit, requested_digest
             )
-            if package == "BLS" and evidence.get("private_commit") != private:
+            if package in PRIVATE_BOUND_PACKAGES and evidence.get("private_commit") != private:
                 raise ValueError("private release commit mismatch")
             reviewed = evidence["rulesets"]
             if not isinstance(reviewed, dict):
@@ -173,11 +175,16 @@ def main(argv=None):
         verify_protection(repo, reviewed)
         stage = "CI_OR_ARTIFACT"
         candidate = verify_artifact(package, repo, commit, os.environ["CI_RUN_ID"])
-        if package == "BLS":
+        if package in PRIVATE_BOUND_PACKAGES:
             if candidate is not None:
                 raise ValueError("unexpected public-only verification result")
-            stage = "BLS_PREFLIGHT_IDENTITY"
-            verified = verify_preflight(repo, commit, os.environ["BLS_PREFLIGHT_RUN_ID"])
+            stage = "PRIVATE_PREFLIGHT_IDENTITY"
+            verifier = verify_preflight
+            if package == "EODHD_STAGE":
+                from scripts.eodhd_stage_identity import verify_preflight as verify_eodhd_preflight
+
+                verifier = verify_eodhd_preflight
+            verified = verifier(repo, commit, os.environ["BLS_PREFLIGHT_RUN_ID"])
             if verified != (private, requested_digest):
                 raise ValueError("Preflight identity mismatch")
         elif candidate != requested_digest:
@@ -223,6 +230,7 @@ def main(argv=None):
                     "ETFIQ_TEST_RESTORE",
                     "SEC_STAGE",
                     "SEC_RUNTIME_STAGE",
+                    "EODHD_STAGE",
                     "NBP_HISTORY",
                     "NBP_DAILY_CORE",
                     "NBP_DAILY_ACTIVATION",
@@ -250,7 +258,7 @@ def main(argv=None):
     ):
         print(f"BLOCKED: {stage} (details redacted)")
         return 1
-    if package == "BLS":
+    if package in PRIVATE_BOUND_PACKAGES:
         print("PASS: public CI, protection and exact protected preflight identity")
     else:
         print("PASS: main, visible protection and immutable candidate evidence")
