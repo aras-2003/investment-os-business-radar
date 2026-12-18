@@ -198,6 +198,11 @@ def resolve(repo, commit, package):
         from scripts.sec_runtime_stage_release import candidate_digest
 
         return run_id, "", candidate_digest(commit), ""
+    if package == "EODHD_STAGE":
+        from scripts.eodhd_stage_identity import resolve_preflight as resolve_eodhd_preflight
+
+        private, candidate, preflight = resolve_eodhd_preflight(repo, commit)
+        return run_id, private, candidate, preflight
     private, candidate, preflight = resolve_preflight(repo, commit)
     return run_id, private, candidate, preflight
 
@@ -219,7 +224,7 @@ def main():
         return 1
     print(f"Resolved CI {run_id}, candidate SHA256 {candidate}")
     if preflight:
-        print(f"Protected BLS preflight {preflight}, private main {private}")
+        print(f"Protected preflight {preflight}, private main {private}")
     return 0
 
 
