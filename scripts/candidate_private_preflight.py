@@ -22,6 +22,7 @@ CANDIDATES = {
     "ETFIQ": "etfiq",
     "SEC_STAGE": "sec-stage",
     "SEC_RUNTIME_STAGE": "sec-runtime-stage",
+    "EODHD_STAGE": "eodhd-stage",
 }
 FILES = ("forward.sql", "rollback.sql", "verification.sql", "test-evidence.json")
 HEX = re.compile(r"[0-9a-f]{64}")
@@ -51,7 +52,11 @@ def read_file(package, private, filename, fetch=private_api):
         raise ValueError("invalid package identity")
     if filename not in (*FILES, "manifest.json"):
         raise ValueError("invalid package filename")
-    version = "staging-v1" if package in {"SEC_STAGE", "SEC_RUNTIME_STAGE"} else "candidate-v1"
+    version = (
+        "staging-v1"
+        if package in {"SEC_STAGE", "SEC_RUNTIME_STAGE", "EODHD_STAGE"}
+        else "candidate-v1"
+    )
     path = f"releases/packages/{CANDIDATES[package]}/{version}/{filename}"
     row = fetch(f"contents/{path}?ref={private}")
     if (
@@ -76,6 +81,7 @@ def verify_candidate(package, private, read=read_file):
     expected_scope = {
         "SEC_STAGE": "SEC_DISABLED_SCHEMA_STAGE_CANDIDATE_V1",
         "SEC_RUNTIME_STAGE": "SEC_DISABLED_RUNTIME_STAGE_CANDIDATE_V1",
+        "EODHD_STAGE": "EODHD_DISABLED_SCHEMA_STAGE_CANDIDATE_V1",
     }.get(package, "TEST_REHEARSED_CANDIDATE")
     if (
         not isinstance(manifest, dict)
@@ -113,6 +119,13 @@ def main():
         exact_private_main(private)
         stage = "PRIVATE_CANDIDATE_MANIFEST_OR_DIGEST"
         candidate = verify_candidate(package, private)
+        if package == "EODHD_STAGE":
+            from scripts.eodhd_stage_candidate import verify_bundle
+
+            stage = "EODHD_EXACT_ROLLBACK_ONLY_IDENTITY"
+            files = {name: read_file(package, private, name) for name in (*FILES, "manifest.json")}
+            if verify_bundle(commit, files) != candidate:
+                raise ValueError("EODHD private candidate changed between reads")
         stage = "MAIN_DRIFT"
         exact_main(commit)
         exact_private_main(private)
