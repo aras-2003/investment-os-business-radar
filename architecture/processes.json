@@ -3662,6 +3662,177 @@
       "transaction_boundary": "One caller transaction for canonical write, readback and receipt; committed Bronze preserved.",
       "status": "PILOT_NOT_CONNECTED",
       "test_profile": "bounded_eodhd_publish_event_v1"
+    },
+    {
+      "id": "C.EODHD.DIRECTVALID.001",
+      "layer": "control-plane",
+      "type": "VALIDATE",
+      "class": "atomic",
+      "implementation": "investment_os_internal.br_eodhd_validate_direct_v1",
+      "source": "business-radar/control-plane/orchestration/eodhd_validate_direct_v1.sql",
+      "depends_on": [
+        "C.EODHD.CLAIM.001",
+        "B.EODHD.DECODE.001",
+        "B.EODHD.ROUTE.001"
+      ],
+      "side_effects": [],
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 20,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p01_eodhd_direct_receipt_admission.sql",
+      "test_sha256": "95a581977e04a525b397bfb95e32cfe251b292979db767b70df287b076a7e75b",
+      "dependency_fixture": "tests/fixtures/p01_eodhd_finalizer_dependencies.sql",
+      "dependency_fixture_sha256": "3688356f3f2f36f4f52200b637ae22a0e59f20bf0385a0956024756c49b5e274",
+      "version": "1.0.0",
+      "purpose": "Validate claimed receipt bytes, timestamp, exact authorized pair and quota without writes.",
+      "algorithm": "Recheck receipt contract and claim identity; decode and verify original bytes, approved series, bounded timestamps and quota ticket; return typed proof.",
+      "input_contract": {
+        "scope": "Exact reserved execution, bounded route or receipt proof; no caller-selected provider or URL."
+      },
+      "output_contract": {
+        "type": "typed proof or jsonb status",
+        "fields": "Body/time proof, durable proof boolean, or bounded terminal status."
+      },
+      "scope": "TEST-only current approved pair; no source authorization, scheduler, or production activation.",
+      "trigger": "Future direct worker or private control-plane caller; not connected.",
+      "lineage": "Exact execution, claim, original bytes SHA256, retrieval event and terminal chronology.",
+      "idempotency": "One reserved execution and unique event; terminal replay does not claim freshness.",
+      "transaction_boundary": "Private caller transaction; validation read-only or atomic capture-event-state writes.",
+      "status": "PILOT_NOT_CONNECTED",
+      "test_profile": "bounded_eodhd_direct_validate_v1"
+    },
+    {
+      "id": "C.EODHD.DIRECTPROOF.001",
+      "layer": "control-plane",
+      "type": "VALIDATE",
+      "class": "atomic",
+      "implementation": "investment_os_internal.br_eodhd_terminal_proof_v1",
+      "source": "business-radar/control-plane/orchestration/eodhd_terminal_proof_v1.sql",
+      "depends_on": [
+        "B.SHARED.CAPTURE.001",
+        "C.SHARED.RETRIEVAL.001",
+        "C.SHARED.EXECUTION.001"
+      ],
+      "side_effects": [],
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 2,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p01_eodhd_direct_receipt_admission.sql",
+      "test_sha256": "95a581977e04a525b397bfb95e32cfe251b292979db767b70df287b076a7e75b",
+      "dependency_fixture": "tests/fixtures/p01_eodhd_finalizer_dependencies.sql",
+      "dependency_fixture_sha256": "3688356f3f2f36f4f52200b637ae22a0e59f20bf0385a0956024756c49b5e274",
+      "version": "1.0.0",
+      "purpose": "Read existing committed original-byte evidence for terminal replay without claiming freshness.",
+      "algorithm": "Check terminal event, capture digest, source identity and point-in-time chronology against the locked execution.",
+      "input_contract": {
+        "scope": "Exact reserved execution, bounded route or receipt proof; no caller-selected provider or URL."
+      },
+      "output_contract": {
+        "type": "typed proof or jsonb status",
+        "fields": "Body/time proof, durable proof boolean, or bounded terminal status."
+      },
+      "scope": "TEST-only current approved pair; no source authorization, scheduler, or production activation.",
+      "trigger": "Future direct worker or private control-plane caller; not connected.",
+      "lineage": "Exact execution, claim, original bytes SHA256, retrieval event and terminal chronology.",
+      "idempotency": "One reserved execution and unique event; terminal replay does not claim freshness.",
+      "transaction_boundary": "Private caller transaction; validation read-only or atomic capture-event-state writes.",
+      "status": "PILOT_NOT_CONNECTED",
+      "test_profile": "bounded_eodhd_direct_terminal_v1"
+    },
+    {
+      "id": "C.EODHD.DIRECTFINAL.001",
+      "layer": "control-plane",
+      "type": "FINALIZE",
+      "class": "orchestration",
+      "implementation": "investment_os_internal.br_eodhd_finalize_direct_v1",
+      "source": "business-radar/control-plane/orchestration/eodhd_finalize_direct_v1.sql",
+      "depends_on": [
+        "C.EODHD.DIRECTVALID.001",
+        "C.EODHD.DIRECTPROOF.001",
+        "C.EODHD.GUARD.001",
+        "C.ETFIQ.GUARD.001",
+        "B.EODHD.ROUTE.001",
+        "C.EODHD.CLAIM.001"
+      ],
+      "side_effects": [
+        "append_bronze_capture",
+        "append_retrieval_event",
+        "finalize_execution"
+      ],
+      "resource_budget": {
+        "max_formatted_loc": 150,
+        "relation_reads": 100,
+        "writes": 3,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p01_eodhd_direct_receipt_admission.sql",
+      "test_sha256": "95a581977e04a525b397bfb95e32cfe251b292979db767b70df287b076a7e75b",
+      "dependency_fixture": "tests/fixtures/p01_eodhd_finalizer_dependencies.sql",
+      "dependency_fixture_sha256": "3688356f3f2f36f4f52200b637ae22a0e59f20bf0385a0956024756c49b5e274",
+      "version": "1.0.0",
+      "purpose": "Atomically settle one directly submitted validated receipt or privately expire a pending execution.",
+      "algorithm": "Lock exact execution; verify token and route; validate private direct receipt; deduplicate capture, append event then terminal state; atomically roll back rejected evidence.",
+      "input_contract": {
+        "scope": "Exact reserved execution, bounded route or receipt proof; no caller-selected provider or URL."
+      },
+      "output_contract": {
+        "type": "typed proof or jsonb status",
+        "fields": "Body/time proof, durable proof boolean, or bounded terminal status."
+      },
+      "scope": "TEST-only current approved pair; no source authorization, scheduler, or production activation.",
+      "trigger": "Future direct worker or private control-plane caller; not connected.",
+      "lineage": "Exact execution, claim, original bytes SHA256, retrieval event and terminal chronology.",
+      "idempotency": "One reserved execution and unique event; terminal replay does not claim freshness.",
+      "transaction_boundary": "Private caller transaction; validation read-only or atomic capture-event-state writes.",
+      "status": "PILOT_NOT_CONNECTED",
+      "test_profile": "bounded_eodhd_direct_finalize_v1"
+    },
+    {
+      "id": "C.EODHD.DIRECTSUBMIT.001",
+      "layer": "control-plane",
+      "type": "AUTHORIZE",
+      "class": "atomic",
+      "implementation": "public.br_worker_submit_eodhd_receipt_v1",
+      "source": "business-radar/control-plane/orchestration/eodhd_direct_submit_bridge_v1.sql",
+      "depends_on": [
+        "C.EODHD.DIRECTFINAL.001"
+      ],
+      "side_effects": [
+        "delegate_direct_finalization"
+      ],
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 100,
+        "writes": 3,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p01_eodhd_direct_receipt_admission.sql",
+      "test_sha256": "95a581977e04a525b397bfb95e32cfe251b292979db767b70df287b076a7e75b",
+      "dependency_fixture": "tests/fixtures/p01_eodhd_finalizer_dependencies.sql",
+      "dependency_fixture_sha256": "3688356f3f2f36f4f52200b637ae22a0e59f20bf0385a0956024756c49b5e274",
+      "version": "1.0.0",
+      "purpose": "Restrict direct receipt submission to service-role gateway context and exact execution binding.",
+      "algorithm": "Validate role and JWT context with fixed search path and bounded object; delegate exact receipt and token to private finalizer.",
+      "input_contract": {
+        "scope": "Exact reserved execution, bounded route or receipt proof; no caller-selected provider or URL."
+      },
+      "output_contract": {
+        "type": "typed proof or jsonb status",
+        "fields": "Body/time proof, durable proof boolean, or bounded terminal status."
+      },
+      "scope": "TEST-only current approved pair; no source authorization, scheduler, or production activation.",
+      "trigger": "Future direct worker or private control-plane caller; not connected.",
+      "lineage": "Exact execution, claim, original bytes SHA256, retrieval event and terminal chronology.",
+      "idempotency": "One reserved execution and unique event; terminal replay does not claim freshness.",
+      "transaction_boundary": "Private caller transaction; validation read-only or atomic capture-event-state writes.",
+      "status": "PILOT_NOT_CONNECTED",
+      "test_profile": "bounded_eodhd_direct_submit_v1"
     }
   ],
   "contract_schema_version": 1
