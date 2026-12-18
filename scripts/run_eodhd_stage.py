@@ -254,6 +254,17 @@ def run_corrective(cmd, commit):
     )
     if subprocess.check_output(cmd, input=(CATALOG + COUNTS).encode(), timeout=30) != staged:
         raise ValueError("ACL denial altered committed stage")
+    column_grant = (
+        "GRANT SELECT(execution_id) ON "
+        "investment_os_internal.br_eodhd_current_result_v1 TO service_role;\n"
+    )
+    _run_denial(
+        cmd,
+        "BEGIN;\n" + column_grant + inverse.removeprefix("BEGIN;\n"),
+        "P01_CORRECTIVE_STAGE_DRIFT",
+    )
+    if subprocess.check_output(cmd, input=(CATALOG + COUNTS).encode(), timeout=30) != staged:
+        raise ValueError("Stage column ACL denial altered committed stage")
     insert = """
 INSERT INTO investment_os_internal.br_bronze_capture_v1
  (source_profile,source_url,retrieved_at,media_type,parser_version,body)

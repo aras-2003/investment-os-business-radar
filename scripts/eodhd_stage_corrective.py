@@ -16,17 +16,27 @@ SIGNATURES = ", ".join(f"('{SCHEMA}.{fn}')" for fn in FUNCTIONS)
 STAGE_FINGERPRINT = f"""
 SELECT encode(sha256(convert_to(jsonb_build_array(
  (SELECT jsonb_agg(jsonb_build_array(s.sig,pg_get_functiondef(p.oid),
-         p.proacl::text,p.prosecdef) ORDER BY s.sig)
+         pg_get_userbyid(p.proowner),p.proacl::text,p.prosecdef) ORDER BY s.sig)
   FROM (VALUES {SIGNATURES}) s(sig)
   LEFT JOIN pg_proc p ON p.oid=to_regprocedure(s.sig)),
- (SELECT jsonb_build_array(c.relrowsecurity,c.relforcerowsecurity,c.relacl::text)
+ (SELECT jsonb_build_array(pg_get_userbyid(c.relowner),c.relrowsecurity,
+         c.relforcerowsecurity,c.relacl::text,c.relkind,c.reloptions)
   FROM pg_class c WHERE c.oid=to_regclass('{TABLE}')),
  (SELECT jsonb_agg(jsonb_build_array(a.attname,format_type(a.atttypid,a.atttypmod),
-         a.attnotnull,pg_get_expr(d.adbin,d.adrelid)) ORDER BY a.attnum)
+         a.attnotnull,a.attacl::text,a.attidentity,a.attgenerated,pg_get_expr(d.adbin,d.adrelid)) ORDER BY a.attnum)
   FROM pg_attribute a LEFT JOIN pg_attrdef d ON d.adrelid=a.attrelid AND d.adnum=a.attnum
   WHERE a.attrelid=to_regclass('{TABLE}') AND a.attnum>0 AND NOT a.attisdropped),
- (SELECT jsonb_agg(jsonb_build_array(conname,pg_get_constraintdef(oid)) ORDER BY conname)
+ (SELECT jsonb_agg(jsonb_build_array(conname,pg_get_constraintdef(oid),convalidated,condeferrable,condeferred) ORDER BY conname)
   FROM pg_constraint WHERE conrelid=to_regclass('{TABLE}')),
+ (SELECT jsonb_agg(jsonb_build_array(pg_get_indexdef(i.indexrelid),i.indisvalid,i.indisready)
+          ORDER BY pg_get_indexdef(i.indexrelid)) FROM pg_index i
+  WHERE i.indrelid=to_regclass('{TABLE}')),
+ (SELECT jsonb_agg(jsonb_build_array(p.polname,p.polcmd,p.polpermissive,
+         pg_get_expr(p.polqual,p.polrelid),pg_get_expr(p.polwithcheck,p.polrelid),
+         ARRAY(SELECT pg_get_userbyid(r) FROM unnest(p.polroles) r ORDER BY pg_get_userbyid(r)))
+         ORDER BY p.polname) FROM pg_policy p WHERE p.polrelid=to_regclass('{TABLE}')),
+ (SELECT jsonb_agg(jsonb_build_array(tgname,pg_get_triggerdef(oid),tgenabled) ORDER BY tgname)
+  FROM pg_trigger WHERE tgrelid=to_regclass('{TABLE}') AND NOT tgisinternal),
  (SELECT jsonb_agg(jsonb_build_array(tgname,pg_get_triggerdef(oid),tgenabled) ORDER BY tgname)
   FROM pg_trigger WHERE tgrelid=to_regclass('{EXECUTION}')
   AND tgname='br_control_guard_eodhd_v1'),

@@ -58,7 +58,8 @@ registration remain private/release gates. This is not a production migration.
 
 The corrective generator is exclusively an offline rehearsal surface. It requires
 the exact original scope text and its SHA256 plus a fingerprint of all eight
-installed function definitions/ACLs, result-table schema, scoped trigger and
+installed function definitions/owners/ACLs, result-table owner, column ACLs,
+indexes, policies, schema, scoped trigger and
 additive predicate. Under bounded locks it rejects existing P01 data, execution
 or claim bridges and any object drift. It drops only the named P01 objects with
 RESTRICT (never CASCADE or data deletion), restores the original constraint and

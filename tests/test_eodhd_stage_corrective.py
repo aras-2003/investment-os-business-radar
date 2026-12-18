@@ -5,7 +5,7 @@ import unittest
 
 from pglast import parse_sql
 
-from scripts.eodhd_stage_corrective import prepare_corrective
+from scripts.eodhd_stage_corrective import STAGE_FINGERPRINT, prepare_corrective
 from scripts.eodhd_stage_release import FUNCTIONS, digest
 from scripts.run_eodhd_stage import assert_corrective_readback
 
@@ -26,6 +26,18 @@ class CorrectiveTests(unittest.TestCase):
         self.assertIn("P01_CORRECTIVE_NOT_INACTIVE", sql)
         self.assertIn("P01_CORRECTIVE_STAGE_DRIFT", sql)
         self.assertIn("P01_CORRECTIVE_CRON_DRIFT", sql)
+
+    def test_fingerprint_covers_stage_security_and_catalog(self):
+        parse_sql(STAGE_FINGERPRINT)
+        for marker in (
+            "p.proowner",
+            "c.relowner",
+            "a.attacl",
+            "pg_policy",
+            "pg_index",
+            "convalidated",
+        ):
+            self.assertIn(marker, STAGE_FINGERPRINT)
 
     def test_reject_baseline_drift(self):
         with self.assertRaises(ValueError):
