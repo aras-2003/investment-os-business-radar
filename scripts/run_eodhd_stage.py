@@ -4,7 +4,8 @@ import json
 import subprocess
 
 from scripts.eodhd_stage_corrective import STAGE_FINGERPRINT, prepare_corrective
-from scripts.eodhd_stage_release import digest, prepare_rehearsal
+from scripts.eodhd_stage_executor import SCOPE, execute, prepare_plan
+from scripts.eodhd_stage_release import CRON, digest, prepare_rehearsal
 from scripts.eodhd_stage_scope import EXPRESSION, union_block
 from scripts.eodhd_stage_target import (
     inventory_sql,
@@ -231,9 +232,39 @@ def run_corrective(cmd, commit):
     )
     if subprocess.check_output(cmd, input=(CATALOG + COUNTS).encode(), timeout=30) != before:
         raise ValueError("Target dependency denial altered baseline")
-    forward = prepare_target_rehearsal(commit, baseline, rows)
-    out = subprocess.check_output(cmd, input=_commit_synthetic(forward).encode(), timeout=60)
-    receipt = json.loads(out.decode().splitlines()[-1])
+    cron = subprocess.check_output(cmd, input=(CRON + ";").encode(), timeout=30).decode().strip()
+    inputs = json.dumps(
+        {
+            "schema_version": 1,
+            "scope": SCOPE,
+            "public_source_commit": commit,
+            "qualification_sha256": digest(b"synthetic CI only"),
+            "baseline_sha256": baseline,
+            "prior_scope": prior,
+            "dependencies": rows,
+            "cron_sha256": cron,
+        }
+    ).encode()
+    target = prepare_plan(commit, inputs, digest(inputs))
+    calls = []
+
+    def authorize():
+        # CI only: this runner owns a disposable PostgreSQL instance; never PROD.
+        calls.append("synthetic authorization")
+        return True
+
+    def before_commit():
+        calls.append("synthetic commit")
+
+    def run(sql):
+        return subprocess.check_output(cmd, input=sql.encode(), timeout=60).decode().strip()
+
+    receipt, evidence = execute(target, authorize=authorize, before_commit=before_commit, run=run)
+    if calls != ["synthetic authorization", "synthetic authorization", "synthetic commit"]:
+        raise ValueError("Unexpected synthetic execution order")
+    if len(evidence) != 64:
+        raise ValueError("Missing sanitized commit evidence")
+    print("PASS: P01 executor forward/inverse rollback, guarded commit and independent readback")
     installed = (
         subprocess.check_output(cmd, input=(STAGE_FINGERPRINT + ";").encode(), timeout=30)
         .decode()

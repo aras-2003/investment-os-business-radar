@@ -90,3 +90,23 @@ A rehearsal receipt is not a trusted deployment receipt or authorization.
 The actual production installed fingerprint does not yet exist; a protected
 executor, durable post-commit evidence and explicit owner approval are still
 required. Do not copy TEST grants or introduce a commit path in this planner.
+
+## Disabled-stage execution core (not admitted)
+
+The execution core regenerates the target rehearsal from a digest-bound private
+data input, never executing arbitrary private SQL. It expects a protected
+authorization callback and an error-stopping database runner. It checks the
+pinned cron fingerprint, runs a rollback-only forward rehearsal, then a complete
+forward/inverse rehearsal in a single transaction ending in rollback. Both
+receipts must agree before it rechecks protected authorization. The forward
+commit transaction must reproduce the receipt and prove inactive state before
+COMMIT; an independent read-only transaction repeats the verification. It
+returns a digest bound to the exact source, private input and installed receipt.
+No raw target fingerprints should enter public logs.
+
+Any uncertain commit or readback failure requires manual reconciliation; the
+core never retries or commits a corrective script. The durable digest is evidence
+only and must be paired with the protected run and private receipt readback
+before any future corrective authorization. The public allowlist, workflow,
+production credentials and package admission are intentionally unchanged.
+Only disposable PostgreSQL CI supplies an execution runner at this stage.
