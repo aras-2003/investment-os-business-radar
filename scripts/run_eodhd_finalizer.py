@@ -6,6 +6,7 @@ from scripts.check_eodhd_bridge import BRIDGE, FIXTURE, ROLLBACK, read_bundle
 from scripts.run_eodhd_claim import verified
 from scripts.run_eodhd_claim_plan import run_plan
 from scripts.run_eodhd_overlap import run_overlap
+from scripts.run_eodhd_stage import run_stage
 
 DEPENDENCIES = (
     (
@@ -229,6 +230,7 @@ def run_publish(container, ledger, profiles):
     )
     run_overlap(overlap_cmd)
 
+    run_stage(container, ledger, profiles, DEPENDENCIES)
     run_bridge(container, ledger, profiles)
     run_plan(container, ledger, profiles, run, registered_bytes)
 
