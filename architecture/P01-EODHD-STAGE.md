@@ -53,3 +53,15 @@ It checks both SEC accept/deny and the existing eight positive/eight negative
 EODHD tests, followed by stage rehearsal and transaction rollback. Exact live
 SEC definition, target baseline, shared release approval, and protected CD
 registration remain private/release gates. This is not a production migration.
+
+## Post-commit corrective qualification
+
+The corrective generator is exclusively an offline rehearsal surface. It requires
+the exact original scope text and its SHA256 plus a fingerprint of all eight
+installed function definitions/ACLs, result-table schema, scoped trigger and
+additive predicate. Under bounded locks it rejects existing P01 data, execution
+or claim bridges and any object drift. It drops only the named P01 objects with
+RESTRICT (never CASCADE or data deletion), restores the original constraint and
+verifies the scope hash and unchanged cron. The CI runner tests committed install
+and committed corrective on disposable synthetic SEC data, plus drift/data
+denials. No protected deploy executor is registered by this qualification.
