@@ -110,3 +110,25 @@ only and must be paired with the protected run and private receipt readback
 before any future corrective authorization. The public allowlist, workflow,
 production credentials and package admission are intentionally unchanged.
 Only disposable PostgreSQL CI supplies an execution runner at this stage.
+
+## Protected schema-only admission
+
+`EODHD_STAGE` now has an explicit protected package adapter. The protected
+preflight regenerates the data-only candidate from the fixed qualification-v2
+manifest at private main and exact public main; it never executes private SQL
+or reads database credentials. Only the exact successful owner-dispatched
+preflight with its five-job inventory and unique identity markers qualifies.
+The earlier staging-v1 preflight does not qualify this executor.
+
+A separate reviewed private release envelope at
+`releases/evidence/eodhd_stage/current.json` on the `release-evidence` branch
+must bind public and private main, candidate and qualification SHA256, exact
+preflight run, target project, current rulesets and seven scope reviews.
+Evidence expires after 24 hours. The existing production owner environment
+approval remains mandatory for the separate deploy run; protected checks and
+both exact main identities are checked again before commit. No envelope is
+created by CI or preflight. Existing transport hold and inactive guard remain
+mandatory; there is no EODHD activation package or scheduler mutation.
+The only permitted committed change is the disabled schema stage. Any uncertain
+commit/readback requires reconciliation, not retry. Production stage execution
+and its private readback remain unperformed until the explicit owner release.

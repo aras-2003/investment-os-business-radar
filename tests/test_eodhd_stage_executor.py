@@ -40,9 +40,10 @@ class ExecutorTests(unittest.TestCase):
         }
         self.out = self.receipt["preserved"] + "\n" + json.dumps(self.receipt)
 
-    def test_not_admitted(self):
+    def test_admitted_only_for_exact_stage_package(self):
+        self.assertEqual(require_package("EODHD_STAGE"), "EODHD_STAGE")
         with self.assertRaises(ValueError):
-            require_package("EODHD_STAGE")
+            require_package("EODHD_ACTIVATION")
 
     def test_input_identity_and_scope(self):
         for changed in (

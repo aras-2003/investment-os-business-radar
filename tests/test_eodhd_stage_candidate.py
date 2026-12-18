@@ -40,11 +40,10 @@ class EodhdCandidateTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify_bundle(COMMIT, files, read)
 
-    def test_preflight_only_route(self):
+    def test_protected_preflight_and_deploy_routes(self):
         package = "EODHD_STAGE"
         self.assertIn(package, CANDIDATES)
-        with self.assertRaises(ValueError):
-            require_package(package)
+        self.assertEqual(require_package(package), package)
         env = {
             "GITHUB_SHA": COMMIT,
             "BR_RELEASE_PACKAGE": package,
@@ -61,4 +60,8 @@ class EodhdCandidateTests(unittest.TestCase):
                 check_origin(dict(env, BR_RELEASE_MODE=mode))
         workflow = (ROOT / ".github/workflows/package-production.yml").read_text()
         self.assertIn("SEC_RUNTIME_STAGE, EODHD_STAGE]", workflow)
-        self.assertNotIn("inputs.package == 'EODHD_STAGE'", workflow)
+        self.assertIn("inputs.package == 'EODHD_STAGE'", workflow)
+        deploy = workflow.split("  deploy-package:", 1)[1].split("  bls-private-preflight:", 1)[0]
+        self.assertIn("environment: production", deploy)
+        self.assertIn("needs: verify", deploy)
+        self.assertIn("inputs.mode == 'deploy'", deploy)
