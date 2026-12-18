@@ -6149,7 +6149,7 @@
       "process_id": "C.EODHD.DIRECTVALID.001",
       "version": "1.0.0",
       "path": "business-radar/control-plane/orchestration/eodhd_validate_direct_v1.sql",
-      "sha256": "72db232be12f19fbbe768316040fbbe74ae54ae2f664aba76b7dd4cb343c13cd",
+      "sha256": "40636cb2e98ab660c990882959f883e7706af17472ced005aea7765c8e8b01dc",
       "depends_on": [
         "BR-C-EODHD-CLAIM-01",
         "BR-B-EODHD-DECODE-01",
@@ -6178,7 +6178,7 @@
           "network_calls": 0
         },
         "test": "tests/fixtures/p01_eodhd_direct_receipt_admission.sql",
-        "test_sha256": "48e94bc18bfd7605e9da5d280cfea630055dff384b4590047ded65a4874fa70e",
+        "test_sha256": "95a581977e04a525b397bfb95e32cfe251b292979db767b70df287b076a7e75b",
         "dependency_fixture": "tests/fixtures/p01_eodhd_finalizer_dependencies.sql",
         "dependency_fixture_sha256": "3688356f3f2f36f4f52200b637ae22a0e59f20bf0385a0956024756c49b5e274",
         "version": "1.0.0",
@@ -6205,7 +6205,7 @@
       "process_id": "C.EODHD.DIRECTPROOF.001",
       "version": "1.0.0",
       "path": "business-radar/control-plane/orchestration/eodhd_terminal_proof_v1.sql",
-      "sha256": "02e1018762a92c183fbde47ea84f6055fe12b9941e2e2182d746723d65298c79",
+      "sha256": "c230b49639f34d9f3d203b1031d7767ade2f67e3f7e5b8641e4b69345d1f008d",
       "depends_on": [
         "BR-B-SHARED-08",
         "BR-C-RETRIEVAL-01",
@@ -6234,7 +6234,7 @@
           "network_calls": 0
         },
         "test": "tests/fixtures/p01_eodhd_direct_receipt_admission.sql",
-        "test_sha256": "48e94bc18bfd7605e9da5d280cfea630055dff384b4590047ded65a4874fa70e",
+        "test_sha256": "95a581977e04a525b397bfb95e32cfe251b292979db767b70df287b076a7e75b",
         "dependency_fixture": "tests/fixtures/p01_eodhd_finalizer_dependencies.sql",
         "dependency_fixture_sha256": "3688356f3f2f36f4f52200b637ae22a0e59f20bf0385a0956024756c49b5e274",
         "version": "1.0.0",
@@ -6261,7 +6261,7 @@
       "process_id": "C.EODHD.DIRECTFINAL.001",
       "version": "1.0.0",
       "path": "business-radar/control-plane/orchestration/eodhd_finalize_direct_v1.sql",
-      "sha256": "375dc7f81b321ef844a4f029993299fdcfd841a8fa3c7875f27f7feb9874dff3",
+      "sha256": "895822ef4dc586ab7d05b5437ad60fe34c98cd15618ba99948348ba96b90e6e2",
       "depends_on": [
         "BR-C-EODHD-DIRECT-VALID-01",
         "BR-C-EODHD-DIRECT-PROOF-01",
@@ -6300,7 +6300,7 @@
           "network_calls": 0
         },
         "test": "tests/fixtures/p01_eodhd_direct_receipt_admission.sql",
-        "test_sha256": "48e94bc18bfd7605e9da5d280cfea630055dff384b4590047ded65a4874fa70e",
+        "test_sha256": "95a581977e04a525b397bfb95e32cfe251b292979db767b70df287b076a7e75b",
         "dependency_fixture": "tests/fixtures/p01_eodhd_finalizer_dependencies.sql",
         "dependency_fixture_sha256": "3688356f3f2f36f4f52200b637ae22a0e59f20bf0385a0956024756c49b5e274",
         "version": "1.0.0",
@@ -6327,7 +6327,7 @@
       "process_id": "C.EODHD.DIRECTSUBMIT.001",
       "version": "1.0.0",
       "path": "business-radar/control-plane/orchestration/eodhd_direct_submit_bridge_v1.sql",
-      "sha256": "586288232e7817cf5086cbe4922cabc0ab498471f0afe0b2843b762c3578dd46",
+      "sha256": "babf403c75e99bf177622a63be35f2c114e91dc43b2518f7f9813fe222433e1c",
       "depends_on": [
         "BR-C-EODHD-DIRECT-FINAL-01"
       ],
@@ -6354,7 +6354,7 @@
           "network_calls": 0
         },
         "test": "tests/fixtures/p01_eodhd_direct_receipt_admission.sql",
-        "test_sha256": "48e94bc18bfd7605e9da5d280cfea630055dff384b4590047ded65a4874fa70e",
+        "test_sha256": "95a581977e04a525b397bfb95e32cfe251b292979db767b70df287b076a7e75b",
         "dependency_fixture": "tests/fixtures/p01_eodhd_finalizer_dependencies.sql",
         "dependency_fixture_sha256": "3688356f3f2f36f4f52200b637ae22a0e59f20bf0385a0956024756c49b5e274",
         "version": "1.0.0",

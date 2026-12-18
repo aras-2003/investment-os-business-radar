@@ -2,7 +2,7 @@
 
 BASE = "business-radar/control-plane/orchestration/"
 TEST = "tests/fixtures/p01_eodhd_direct_receipt_admission.sql"
-TEST_SHA = "48e94bc18bfd7605e9da5d280cfea630055dff384b4590047ded65a4874fa70e"
+TEST_SHA = "95a581977e04a525b397bfb95e32cfe251b292979db767b70df287b076a7e75b"
 FIXTURE = "tests/fixtures/p01_eodhd_finalizer_dependencies.sql"
 FIXTURE_SHA = "3688356f3f2f36f4f52200b637ae22a0e59f20bf0385a0956024756c49b5e274"
 
@@ -42,7 +42,7 @@ DIRECT_PROFILES = {
         [],
         20,
         0,
-        "72db232be12f19fbbe768316040fbbe74ae54ae2f664aba76b7dd4cb343c13cd",
+        "40636cb2e98ab660c990882959f883e7706af17472ced005aea7765c8e8b01dc",
     ),
     "bounded_eodhd_direct_terminal_v1": profile(
         "C.EODHD.DIRECTPROOF.001",
@@ -54,7 +54,7 @@ DIRECT_PROFILES = {
         [],
         2,
         0,
-        "02e1018762a92c183fbde47ea84f6055fe12b9941e2e2182d746723d65298c79",
+        "c230b49639f34d9f3d203b1031d7767ade2f67e3f7e5b8641e4b69345d1f008d",
     ),
     "bounded_eodhd_direct_finalize_v1": profile(
         "C.EODHD.DIRECTFINAL.001",
@@ -73,7 +73,7 @@ DIRECT_PROFILES = {
         ["append_bronze_capture", "append_retrieval_event", "finalize_execution"],
         100,
         3,
-        "375dc7f81b321ef844a4f029993299fdcfd841a8fa3c7875f27f7feb9874dff3",
+        "895822ef4dc586ab7d05b5437ad60fe34c98cd15618ba99948348ba96b90e6e2",
     ),
     "bounded_eodhd_direct_submit_v1": profile(
         "C.EODHD.DIRECTSUBMIT.001",
@@ -85,6 +85,6 @@ DIRECT_PROFILES = {
         ["delegate_direct_finalization"],
         100,
         3,
-        "586288232e7817cf5086cbe4922cabc0ab498471f0afe0b2843b762c3578dd46",
+        "babf403c75e99bf177622a63be35f2c114e91dc43b2518f7f9813fe222433e1c",
     ),
 }

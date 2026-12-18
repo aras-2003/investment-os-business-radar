@@ -183,7 +183,8 @@ BEGIN
  IF public.br_worker_submit_eodhd_receipt_v1(gen_random_uuid(),repeat('1',64),'{}')->>'status'
     IS DISTINCT FROM 'UNKNOWN_EXECUTION' THEN RAISE EXCEPTION 'service role route'; END IF;
  IF public.br_worker_submit_eodhd_receipt_v1(current_setting('p01.fixture_replay_id')::uuid,
-    lpad('1',64,'0'),current_setting('p01.fixture_replay_receipt')::jsonb)->>'status' IS DISTINCT FROM 'ALREADY_RECORDED'
+    lpad('1',64,'0'),current_setting('p01.fixture_replay_receipt')::jsonb)->>'status'
+    IS DISTINCT FROM 'ALREADY_RECORDED'
  THEN RAISE EXCEPTION 'authenticated terminal replay'; END IF;
  IF public.br_worker_submit_eodhd_receipt_v1(current_setting('p01.fixture_replay_id')::uuid,
     lpad('1',64,'0'),'{}')->>'status' IS DISTINCT FROM 'CLAIM_REJECTED'

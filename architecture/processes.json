@@ -3683,7 +3683,7 @@
         "network_calls": 0
       },
       "test": "tests/fixtures/p01_eodhd_direct_receipt_admission.sql",
-      "test_sha256": "48e94bc18bfd7605e9da5d280cfea630055dff384b4590047ded65a4874fa70e",
+      "test_sha256": "95a581977e04a525b397bfb95e32cfe251b292979db767b70df287b076a7e75b",
       "dependency_fixture": "tests/fixtures/p01_eodhd_finalizer_dependencies.sql",
       "dependency_fixture_sha256": "3688356f3f2f36f4f52200b637ae22a0e59f20bf0385a0956024756c49b5e274",
       "version": "1.0.0",
@@ -3724,7 +3724,7 @@
         "network_calls": 0
       },
       "test": "tests/fixtures/p01_eodhd_direct_receipt_admission.sql",
-      "test_sha256": "48e94bc18bfd7605e9da5d280cfea630055dff384b4590047ded65a4874fa70e",
+      "test_sha256": "95a581977e04a525b397bfb95e32cfe251b292979db767b70df287b076a7e75b",
       "dependency_fixture": "tests/fixtures/p01_eodhd_finalizer_dependencies.sql",
       "dependency_fixture_sha256": "3688356f3f2f36f4f52200b637ae22a0e59f20bf0385a0956024756c49b5e274",
       "version": "1.0.0",
@@ -3772,7 +3772,7 @@
         "network_calls": 0
       },
       "test": "tests/fixtures/p01_eodhd_direct_receipt_admission.sql",
-      "test_sha256": "48e94bc18bfd7605e9da5d280cfea630055dff384b4590047ded65a4874fa70e",
+      "test_sha256": "95a581977e04a525b397bfb95e32cfe251b292979db767b70df287b076a7e75b",
       "dependency_fixture": "tests/fixtures/p01_eodhd_finalizer_dependencies.sql",
       "dependency_fixture_sha256": "3688356f3f2f36f4f52200b637ae22a0e59f20bf0385a0956024756c49b5e274",
       "version": "1.0.0",
@@ -3813,7 +3813,7 @@
         "network_calls": 0
       },
       "test": "tests/fixtures/p01_eodhd_direct_receipt_admission.sql",
-      "test_sha256": "48e94bc18bfd7605e9da5d280cfea630055dff384b4590047ded65a4874fa70e",
+      "test_sha256": "95a581977e04a525b397bfb95e32cfe251b292979db767b70df287b076a7e75b",
       "dependency_fixture": "tests/fixtures/p01_eodhd_finalizer_dependencies.sql",
       "dependency_fixture_sha256": "3688356f3f2f36f4f52200b637ae22a0e59f20bf0385a0956024756c49b5e274",
       "version": "1.0.0",
