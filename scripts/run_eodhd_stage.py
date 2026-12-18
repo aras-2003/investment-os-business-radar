@@ -1,5 +1,6 @@
 """Actual rollback-only EODHD stage rehearsal in the isolated CI PostgreSQL container."""
 
+import json
 import subprocess
 
 from scripts.eodhd_stage_corrective import STAGE_FINGERPRINT, prepare_corrective
@@ -167,6 +168,44 @@ def _run_denial(cmd, sql, marker):
         raise ValueError(f"Expected corrective denial missing: {marker}")
 
 
+def assert_corrective_readback(before, after):
+    """Compare committed inverse logically; pg_class.relhastriggers is a lazy hint.
+
+    Exact pg_trigger rows are compared independently. Only the two FK parent
+    relations can acquire a stale false-to-true hint when stage FKs are dropped.
+    All other catalog fields, relation identities, data and cron remain strict.
+    """
+    prior_catalog, prior_counts = map(json.loads, before.decode().splitlines())
+    final_catalog, final_counts = map(json.loads, after.decode().splitlines())
+    parents = {"br_bronze_retrieval_event_v1", "eodhd_vintage_receipts"}
+    prior_relations = {row["oid"]: row for row in prior_catalog[0]}
+    for row in final_catalog[0]:
+        prior = prior_relations.get(row["oid"])
+        if (
+            prior is not None
+            and prior["relname"] in parents
+            and prior["relhastriggers"] is False
+            and row["relhastriggers"] is True
+        ):
+            row["relhastriggers"] = False
+            print(f"INFO: retained PostgreSQL trigger hint on {prior['relname']}")
+    sections = ("relation", "function", "trigger", "constraint", "cron")
+    differences = [
+        name
+        for name, old, new in zip(sections, prior_catalog, final_catalog, strict=True)
+        if old != new
+    ]
+    if prior_counts != final_counts:
+        differences.append("data")
+    if differences:
+        for row in final_catalog[0]:
+            prior = prior_relations.get(row["oid"])
+            if prior is not None and prior != row:
+                fields = sorted(key for key in prior if prior[key] != row.get(key))
+                print(f"DIFF: synthetic relation {prior['relname']}: {fields}")
+        raise ValueError(f"EODHD corrective roundtrip drift: {', '.join(differences)}")
+
+
 def run_corrective(cmd, commit, plan):
     # Existing SEC data must survive committed stage and committed inverse.
     subprocess.run(
@@ -209,8 +248,8 @@ INSERT INTO investment_os_internal.br_bronze_capture_v1
     if subprocess.check_output(cmd, input=(CATALOG + COUNTS).encode(), timeout=30) != staged:
         raise ValueError("Data denial altered committed stage")
     subprocess.run(cmd, input=_commit_synthetic(inverse).encode(), check=True, timeout=60)
-    if subprocess.check_output(cmd, input=(CATALOG + COUNTS).encode(), timeout=30) != before:
-        raise ValueError("EODHD corrective roundtrip catalog/cron or data count drift")
+    after = subprocess.check_output(cmd, input=(CATALOG + COUNTS).encode(), timeout=30)
+    assert_corrective_readback(before, after)
     print(
         "PASS: EODHD committed inactive stage and corrective roundtrip; "
         "SEC data, catalog and cron preserved; drift/data denials PASS"
