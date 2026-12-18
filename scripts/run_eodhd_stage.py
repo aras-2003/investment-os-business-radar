@@ -6,6 +6,11 @@ import subprocess
 from scripts.eodhd_stage_corrective import STAGE_FINGERPRINT, prepare_corrective
 from scripts.eodhd_stage_release import digest, prepare_rehearsal
 from scripts.eodhd_stage_scope import EXPRESSION, union_block
+from scripts.eodhd_stage_target import (
+    inventory_sql,
+    prepare_target_corrective,
+    prepare_target_rehearsal,
+)
 from scripts.run_eodhd_claim import verified
 
 CATALOG = """
@@ -81,7 +86,7 @@ def run_stage(container, ledger, profiles, dependencies):
         print(f"PASS: EODHD_STAGE rollback {attempt}/2, catalog/cron and data counts unchanged")
     print(f"PASS: EODHD_STAGE exact rollback SQL SHA256 {plan.sql_sha256}")
     run_union(cmd, commit, dependencies, plan)
-    run_corrective(cmd, commit, plan)
+    run_corrective(cmd, commit)
 
 
 # Only a disposable CI substitute for the independently installed SEC source.
@@ -206,7 +211,7 @@ def assert_corrective_readback(before, after):
         raise ValueError(f"EODHD corrective roundtrip drift: {', '.join(differences)}")
 
 
-def run_corrective(cmd, commit, plan):
+def run_corrective(cmd, commit):
     # Existing SEC data must survive committed stage and committed inverse.
     subprocess.run(
         cmd + ["--single-transaction"], input=SEC_ASSERT.encode(), check=True, timeout=30
@@ -216,23 +221,50 @@ def run_corrective(cmd, commit, plan):
         subprocess.check_output(cmd, input=(EXPRESSION + ";").encode(), timeout=30).decode().strip()
     )
     baseline = digest(prior.encode())
-    forward = (
-        plan.sql.split("DO $p01_stage_pre$", 1)[0]
-        + union_block(commit, baseline)
-        + "DO $p01_stage_pre$"
-        + plan.sql.split("DO $p01_stage_pre$", 1)[1]
+    rows = json.loads(
+        subprocess.check_output(cmd, input=(inventory_sql() + ";").encode(), timeout=30)
     )
-    subprocess.run(cmd, input=_commit_synthetic(forward).encode(), check=True, timeout=60)
+    wrong = [dict(row) for row in rows]
+    wrong[0]["acl_sha"] = "0" * 64
+    _run_denial(
+        cmd, prepare_target_rehearsal(commit, baseline, wrong), "P01_TARGET_DEPENDENCY_DRIFT"
+    )
+    if subprocess.check_output(cmd, input=(CATALOG + COUNTS).encode(), timeout=30) != before:
+        raise ValueError("Target dependency denial altered baseline")
+    forward = prepare_target_rehearsal(commit, baseline, rows)
+    out = subprocess.check_output(cmd, input=_commit_synthetic(forward).encode(), timeout=60)
+    receipt = json.loads(out.decode().splitlines()[-1])
     installed = (
         subprocess.check_output(cmd, input=(STAGE_FINGERPRINT + ";").encode(), timeout=30)
         .decode()
         .strip()
     )
-    inverse = prepare_corrective(prior, baseline, installed)
+    if receipt["installed"] != installed:
+        raise ValueError("Installed fingerprint differs from in-transaction receipt")
+    inverse = prepare_target_corrective(commit, prior, baseline, rows, receipt)
     staged = subprocess.check_output(cmd, input=(CATALOG + COUNTS).encode(), timeout=30)
     _run_denial(cmd, prepare_corrective(prior, baseline, "0" * 64), "P01_CORRECTIVE_STAGE_DRIFT")
     if subprocess.check_output(cmd, input=(CATALOG + COUNTS).encode(), timeout=30) != staged:
         raise ValueError("Drift denial altered committed stage")
+    grant = "GRANT SELECT ON investment_os_internal.eodhd_quota_daily TO service_role;\n"
+    _run_denial(
+        cmd,
+        "BEGIN;\n" + grant + inverse.removeprefix("BEGIN;\n"),
+        "P01_TARGET_INVERSE_DEPENDENCY_DRIFT",
+    )
+    if subprocess.check_output(cmd, input=(CATALOG + COUNTS).encode(), timeout=30) != staged:
+        raise ValueError("ACL denial altered committed stage")
+    column_grant = (
+        "GRANT SELECT(execution_id) ON "
+        "investment_os_internal.br_eodhd_current_result_v1 TO service_role;\n"
+    )
+    _run_denial(
+        cmd,
+        "BEGIN;\n" + column_grant + inverse.removeprefix("BEGIN;\n"),
+        "P01_CORRECTIVE_STAGE_DRIFT",
+    )
+    if subprocess.check_output(cmd, input=(CATALOG + COUNTS).encode(), timeout=30) != staged:
+        raise ValueError("Stage column ACL denial altered committed stage")
     insert = """
 INSERT INTO investment_os_internal.br_bronze_capture_v1
  (source_profile,source_url,retrieved_at,media_type,parser_version,body)
@@ -253,4 +285,7 @@ INSERT INTO investment_os_internal.br_bronze_capture_v1
     print(
         "PASS: EODHD committed inactive stage and corrective roundtrip; "
         "SEC data, catalog and cron preserved; drift/data denials PASS"
+    )
+    print(
+        "PASS: exact target pins, receipt readback, dependency ACL denial and full inverse readback"
     )
