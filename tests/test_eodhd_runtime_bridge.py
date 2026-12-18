@@ -15,7 +15,7 @@ def read(_commit, path):
 
 class RuntimeBridgeTests(unittest.TestCase):
     def test_exact_sources_and_transaction_boundaries(self):
-        plan = prepare("a" * 40, "b" * 64, "c" * 64, "d" * 64, read)
+        plan = prepare("a" * 40, "b" * 64, "c" * 64, "d" * 64, "e" * 64, "f" * 64, read)
         for sql in (plan.rehearsal(), plan.rehearsal(True)):
             parse_sql(sql)
             self.assertTrue(sql.startswith("BEGIN;"))
@@ -28,6 +28,8 @@ class RuntimeBridgeTests(unittest.TestCase):
 
     def test_pin_and_source_drift(self):
         with self.assertRaises(ValueError):
-            prepare("a" * 40, "bad", "c" * 64, "d" * 64, read)
+            prepare("a" * 40, "bad", "c" * 64, "d" * 64, "e" * 64, "f" * 64, read)
         with self.assertRaises(ValueError):
-            prepare("a" * 40, "b" * 64, "c" * 64, "d" * 64, lambda *_: b"SELECT 1;")
+            prepare(
+                "a" * 40, "b" * 64, "c" * 64, "d" * 64, "e" * 64, "f" * 64, lambda *_: b"SELECT 1;"
+            )

@@ -103,14 +103,16 @@ class BridgePlan:
         )
 
 
-def prepare(commit, installed, preserved, cron, read=read_commit_file):
-    if not SHA.fullmatch(commit) or not all(HEX.fullmatch(v) for v in (installed, preserved, cron)):
+def prepare(commit, installed, preserved, cron, masked, schema, read=read_commit_file):
+    if not SHA.fullmatch(commit) or not all(
+        HEX.fullmatch(v) for v in (installed, preserved, cron, masked, schema)
+    ):
         raise ValueError("Exact installed stage receipt required")
     if MASKED_STAGE == STAGE_FINGERPRINT:
         raise ValueError("Claim fingerprint not masked")
     unchanged = f"""IF ({PRESERVED}) IS DISTINCT FROM '{preserved}' OR ({CRON}) IS DISTINCT FROM '{cron}'
- OR ({MASKED_STAGE}) IS DISTINCT FROM current_setting('br.p01.runtime.masked')
- OR ({SCHEMA_FINGERPRINT}) IS DISTINCT FROM current_setting('br.p01.runtime.schema')
+ OR ({MASKED_STAGE}) IS DISTINCT FROM '{masked}'
+ OR ({SCHEMA_FINGERPRINT}) IS DISTINCT FROM '{schema}'
  THEN RAISE EXCEPTION 'P01_RUNTIME_PRESERVATION'; END IF;"""
     setup = (
         PREFIX
@@ -124,9 +126,7 @@ def prepare(commit, installed, preserved, cron, read=read_commit_file):
             + IDLE
             + BOUNDARY
             + ABSENT
-            + f"""
- PERFORM set_config('br.p01.runtime.masked',({MASKED_STAGE}),true);
- PERFORM set_config('br.p01.runtime.schema',({SCHEMA_FINGERPRINT}),true);"""
+            + unchanged
         )
     )
     forward = _pinned(commit, PLAN, read) + _pinned(commit, BRIDGE, read)
