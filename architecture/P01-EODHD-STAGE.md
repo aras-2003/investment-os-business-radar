@@ -65,3 +65,27 @@ RESTRICT (never CASCADE or data deletion), restores the original constraint and
 verifies the scope hash and unchanged cron. The CI runner tests committed install
 and committed corrective on disposable synthetic SEC data, plus drift/data
 denials. No protected deploy executor is registered by this qualification.
+
+## Exact target pin and receipt rehearsal
+
+The offline target planner accepts all fourteen named dependency identities
+with owner, normalized ACL, structure, non-internal triggers and policy
+fingerprints from the private target qualification. No private pins are
+tracked here. It rejects missing, extra or changed identities before staging,
+under bounded relation locks. The before/after preservation comparison masks
+only the exact Bronze scope constraint and the P01 terminal guard trigger;
+all other fingerprint components, including column grants, must match.
+The pinned create-only stage and additive scope retain their original checks.
+
+The transaction returns a rehearsal receipt binding the source commit,
+original scope hash, canonical target inventory, installed stage fingerprint
+and preservation hash. The guarded inverse requires that receipt, checks the
+preservation hash again, executes the existing guarded reverse plan and checks
+the entire original inventory after restoring the scope. Both public planner
+outputs end in ROLLBACK. The isolated CI runner alone exercises a synthetic
+committed install/inverse and negative dependency/ACL/data tests.
+
+A rehearsal receipt is not a trusted deployment receipt or authorization.
+The actual production installed fingerprint does not yet exist; a protected
+executor, durable post-commit evidence and explicit owner approval are still
+required. Do not copy TEST grants or introduce a commit path in this planner.
