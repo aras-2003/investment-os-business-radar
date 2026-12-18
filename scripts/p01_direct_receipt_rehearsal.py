@@ -54,22 +54,8 @@ def parity():
     return case
 
 
-def build(prefix):
-    if not re.fullmatch(r"p01d_[a-z0-9]{8}", prefix):
-        raise ValueError("Invalid isolated schema prefix")
-    chunks = [f"CREATE SCHEMA {prefix}_pub;", f"CREATE SCHEMA {prefix}_worker;"]
-    for path, digest in PINS.items():
-        raw = (FIXTURES / path).read_text()
-        if sha(raw) != digest:
-            raise ValueError("Fixture drift: " + path)
-        chunks.append(raw)
-    for _, path, digest in DEPENDENCIES:
-        raw = (ROOT / path).read_text()
-        if sha(raw) != digest:
-            raise ValueError("Dependency drift: " + path)
-        chunks.append(raw)
-    chunks.extend([direct(SOURCE.read_text()), BRIDGE, parity()])
-    chunks.append("""
+def fixture_tail():
+    return """
 DO $expiry$
 DECLARE
     eid uuid := gen_random_uuid();
@@ -123,7 +109,31 @@ BEGIN
 END;
 $allowed$;
 RESET ROLE;
-""")
+"""
+
+
+def build(prefix, artifacts=None, test_sql=None):
+    if not re.fullmatch(r"p01d_[a-z0-9]{8}", prefix):
+        raise ValueError("Invalid isolated schema prefix")
+    chunks = [f"CREATE SCHEMA {prefix}_pub;", f"CREATE SCHEMA {prefix}_worker;"]
+    for path, digest in PINS.items():
+        raw = (FIXTURES / path).read_text()
+        if sha(raw) != digest:
+            raise ValueError("Fixture drift: " + path)
+        chunks.append(raw)
+    for _, path, digest in DEPENDENCIES:
+        raw = (ROOT / path).read_text()
+        if sha(raw) != digest:
+            raise ValueError("Dependency drift: " + path)
+        chunks.append(raw)
+    if artifacts is None:
+        chunks.extend([direct(SOURCE.read_text()), BRIDGE])
+    else:
+        chunks.extend(artifacts)
+    if test_sql is None:
+        chunks.extend([parity(), fixture_tail()])
+    else:
+        chunks.append(test_sql)
     sql = "\n".join(chunks)
     for old, new in (
         ("investment_os_internal", prefix + "_internal"),
