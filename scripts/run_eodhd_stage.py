@@ -3,6 +3,8 @@
 import json
 import subprocess
 
+from scripts.eodhd_runtime_bridge import MASKED_STAGE, SCHEMA_FINGERPRINT
+from scripts.eodhd_runtime_bridge import prepare as prepare_runtime_bridge
 from scripts.eodhd_stage_corrective import STAGE_FINGERPRINT, prepare_corrective
 from scripts.eodhd_stage_executor import SCOPE, execute, prepare_plan
 from scripts.eodhd_stage_release import CRON, digest, prepare_rehearsal
@@ -212,6 +214,59 @@ def assert_corrective_readback(before, after):
         raise ValueError(f"EODHD corrective roundtrip drift: {', '.join(differences)}")
 
 
+def run_runtime_bridge(cmd, commit, receipt, cron):
+    # Only the disposable PostgreSQL fixture gets a synthetic schema and route cleanup.
+    # The actual planner never changes schema grants or source authority.
+    subprocess.run(
+        cmd,
+        input=b"""CREATE SCHEMA IF NOT EXISTS br_worker_private;
+REVOKE ALL ON SCHEMA br_worker_private FROM PUBLIC,anon,authenticated,service_role;
+GRANT USAGE ON SCHEMA br_worker_private TO service_role;
+""",
+        check=True,
+        timeout=30,
+    )
+    fixture = """BEGIN;
+DELETE FROM vault.decrypted_secrets WHERE name ~ '^br_control_eodhd_route_.*_v1$';
+"""
+    before = subprocess.check_output(cmd, input=(CATALOG + COUNTS).encode(), timeout=30)
+    masked, schema = (
+        subprocess.check_output(
+            cmd,
+            input=f"SELECT ({MASKED_STAGE}); SELECT ({SCHEMA_FINGERPRINT});".encode(),
+            timeout=30,
+        )
+        .decode()
+        .splitlines()
+    )
+    plan = prepare_runtime_bridge(
+        commit, receipt["installed"], receipt["preserved"], cron, masked, schema
+    )
+    probe = """SET LOCAL ROLE service_role;
+SET LOCAL request.jwt.claims='{"role":"service_role"}';
+DO $probe$ BEGIN
+ IF public.br_worker_claim_eodhd_v1('00000000-0000-4000-8000-000000000099',repeat('a',64))
+    ->'allowed' IS DISTINCT FROM 'false'::jsonb THEN RAISE EXCEPTION 'P01_RUNTIME_DENIED_CLAIM'; END IF;
+END $probe$;
+RESET ROLE;
+"""
+    sql = fixture + plan.setup.removeprefix("BEGIN;\n") + plan.forward + plan.verify
+    sql += probe + plan.inverse + plan.restored + "ROLLBACK;\n"
+    subprocess.run(cmd, input=sql.encode(), check=True, timeout=60)
+    wrong = prepare_runtime_bridge(commit, "0" * 64, receipt["preserved"], cron, masked, schema)
+    _run_denial(cmd, fixture + wrong.rehearsal().removeprefix("BEGIN;\n"), "P01_RUNTIME_BASELINE")
+    _run_denial(
+        cmd,
+        fixture
+        + "GRANT CREATE ON SCHEMA br_worker_private TO service_role;\n"
+        + plan.rehearsal().removeprefix("BEGIN;\n"),
+        "P01_RUNTIME_BOUNDARY",
+    )
+    if subprocess.check_output(cmd, input=(CATALOG + COUNTS).encode(), timeout=30) != before:
+        raise ValueError("Runtime bridge rehearsal changed stage or data")
+    print("PASS: P01 runtime bridge v2 forward/inverse rollback, ACL and nonexistent claim denial")
+
+
 def run_corrective(cmd, commit):
     # Existing SEC data must survive committed stage and committed inverse.
     subprocess.run(
@@ -272,6 +327,7 @@ def run_corrective(cmd, commit):
     )
     if receipt["installed"] != installed:
         raise ValueError("Installed fingerprint differs from in-transaction receipt")
+    run_runtime_bridge(cmd, commit, receipt, cron)
     inverse = prepare_target_corrective(commit, prior, baseline, rows, receipt)
     staged = subprocess.check_output(cmd, input=(CATALOG + COUNTS).encode(), timeout=30)
     _run_denial(cmd, prepare_corrective(prior, baseline, "0" * 64), "P01_CORRECTIVE_STAGE_DRIFT")
