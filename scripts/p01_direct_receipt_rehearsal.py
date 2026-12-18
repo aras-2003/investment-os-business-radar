@@ -1,4 +1,5 @@
 """Generate isolated synthetic rollback-only SQL (never deploy this fixture)."""
+
 import hashlib
 import re
 import sys
@@ -31,16 +32,25 @@ def parity():
     marker = "        INSERT INTO net._http_response VALUES(variant,claimed,200,false,NULL,receipt::text);\n"
     if case.count(marker) != 1:
         raise ValueError("Fixture drift")
-    case = case.replace(marker + "        proof := " + new + ";", marker + """
+    case = case.replace(
+        marker + "        proof := " + new + ";",
+        marker
+        + """
         IF variant<>6 THEN
             proof := investment_os_internal.br_eodhd_finalize_direct_v1(eid,NULL,NULL);
             IF proof->>'status' IS DISTINCT FROM 'PENDING' THEN RAISE EXCEPTION 'forged queue response'; END IF;
         END IF;
         proof := investment_os_internal.br_eodhd_finalize_direct_v1(eid,repeat('f',64),receipt);
         IF proof->>'status' IS DISTINCT FROM 'CLAIM_REJECTED' THEN RAISE EXCEPTION 'wrong receipt token'; END IF;
-        proof := investment_os_internal.br_eodhd_finalize_direct_v1(eid,token,receipt);""")
-    case = case.replace("        IF variant=3 THEN receipt :=", "        IF variant=1 THEN PERFORM set_config('p01.fixture_replay_receipt',receipt::text,true); END IF;\n        IF variant=3 THEN receipt :=")
-    case = case.replace("br_eodhd_finalize_receipt_v1(uuid)", "br_eodhd_finalize_direct_v1(uuid,text,jsonb)")
+        proof := investment_os_internal.br_eodhd_finalize_direct_v1(eid,token,receipt);""",
+    )
+    case = case.replace(
+        "        IF variant=3 THEN receipt :=",
+        "        IF variant=1 THEN PERFORM set_config('p01.fixture_replay_receipt',receipt::text,true); END IF;\n        IF variant=3 THEN receipt :=",
+    )
+    case = case.replace(
+        "br_eodhd_finalize_receipt_v1(uuid)", "br_eodhd_finalize_direct_v1(uuid,text,jsonb)"
+    )
     return case
 
 
@@ -115,13 +125,20 @@ $allowed$;
 RESET ROLE;
 """)
     sql = "\n".join(chunks)
-    for old, new in (("investment_os_internal", prefix+"_internal"), ("vault", prefix+"_vault"),
-                     ("net", prefix+"_net"), ("br_worker_private", prefix+"_worker"),
-                     ("public", prefix+"_pub")):
-        sql = re.sub(r"\b"+old+r"(?=\.|\s*;|\s*,|\s+TO\b)", new, sql)
+    for old, new in (
+        ("investment_os_internal", prefix + "_internal"),
+        ("vault", prefix + "_vault"),
+        ("net", prefix + "_net"),
+        ("br_worker_private", prefix + "_worker"),
+        ("public", prefix + "_pub"),
+    ):
+        sql = re.sub(r"\b" + old + r"(?=\.|\s*;|\s*,|\s+TO\b)", new, sql)
     # No actual writes: exact same SQL shapes in fresh synthetic namespaces only.
-    return ("BEGIN; SET LOCAL lock_timeout='2s'; SET LOCAL statement_timeout='30s';\n"
-            + sql + "\nSELECT 'PASS_DIRECT_RECEIPT_ROLLBACK' AS outcome; ROLLBACK;")
+    return (
+        "BEGIN; SET LOCAL lock_timeout='2s'; SET LOCAL statement_timeout='30s';\n"
+        + sql
+        + "\nSELECT 'PASS_DIRECT_RECEIPT_ROLLBACK' AS outcome; ROLLBACK;"
+    )
 
 
 if __name__ == "__main__":
