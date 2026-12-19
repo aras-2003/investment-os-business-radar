@@ -4,9 +4,11 @@ import hashlib
 
 if __package__:
     from scripts.eodhd_direct_profiles import DIRECT_PROFILES
+    from scripts.eodhd_dispatch_profiles import DISPATCH_PROFILES
     from scripts.etfiq_deadline_profiles import DEADLINE_PROFILES
 else:
     from eodhd_direct_profiles import DIRECT_PROFILES
+    from eodhd_dispatch_profiles import DISPATCH_PROFILES
     from etfiq_deadline_profiles import DEADLINE_PROFILES
 
 # Exact reviewed artifact and effect contracts; no generic network/SQL admission.
@@ -1584,6 +1586,7 @@ PROFILES = {
 
 PROFILES.update(DEADLINE_PROFILES)
 PROFILES.update(DIRECT_PROFILES)
+PROFILES.update(DISPATCH_PROFILES)
 
 
 def runtime_profile_valid(row):

@@ -16,11 +16,13 @@ from scripts.check_bronze_schema import (
 from scripts.check_control_claim import SHA256, claim_paths, claim_profile_valid
 from scripts.check_control_runtime import PROFILES, runtime_paths, runtime_profile_valid
 from scripts.eodhd_direct_profiles import DIRECT_PROFILES
+from scripts.eodhd_dispatch_profiles import DISPATCH_PROFILES
 from scripts.etfiq_deadline_profiles import DEADLINE_PROFILES
 from scripts.run_control_claim import concurrent_claim
 from scripts.run_control_direct_pair import run as run_nbp_pair
 from scripts.run_eodhd_claim import run as run_eodhd_claim
 from scripts.run_eodhd_direct_receipt import run as run_eodhd_direct_receipt
+from scripts.run_eodhd_dispatch import run as run_eodhd_dispatch
 from scripts.run_eodhd_finalizer import run as run_eodhd_finalizer
 from scripts.run_eodhd_finalizer import run_prepare as run_eodhd_prepare
 from scripts.run_eodhd_finalizer import run_publish as run_eodhd_publish
@@ -234,6 +236,10 @@ def run(container):
             if contract["test_profile"] in DIRECT_PROFILES:
                 if contract["test_profile"] == "bounded_eodhd_direct_submit_v1":
                     run_eodhd_direct_receipt(container, ledger)
+                continue
+            if contract["test_profile"] in DISPATCH_PROFILES:
+                if contract["test_profile"] == "bounded_control_tick_v6":
+                    run_eodhd_dispatch(container, ledger)
                 continue
             if contract["test_profile"] in DEADLINE_PROFILES:
                 # The mandatory deadline admission runner executes the complete

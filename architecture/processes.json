@@ -639,7 +639,7 @@
       "type": "TICK",
       "class": "orchestration",
       "implementation": "investment_os_internal.br_control_tick_v1",
-      "source": "business-radar/control-plane/orchestration/tick_v5.sql",
+      "source": "business-radar/control-plane/orchestration/tick_v6.sql",
       "depends_on": [
         "C.SHARED.EXECUTION.001",
         "C.SHARED.DISPATCH.001",
@@ -648,34 +648,41 @@
         "C.NBP.FINISH.001",
         "C.NBP.ROUTE.001",
         "C.BLS.DISPATCH.001",
-        "C.BLS.FINISH.001"
+        "C.BLS.FINISH.001",
+        "C.EODHD.IUITWAKE.001",
+        "C.EODHD.IUITRECONCILE.001",
+        "C.EODHD.DIRECTFINAL.001"
       ],
       "side_effects": [
-        "coordinate_dispatch_or_finalize"
+        "coordinate_dispatch_or_finalize",
+        "coordinate_direct_iuit"
       ],
       "resource_budget": {
         "max_formatted_loc": 150,
-        "relation_reads": 351,
-        "writes": 26,
+        "relation_reads": 640,
+        "writes": 552,
         "network_calls": 2
       },
-      "test": "tests/fixtures/treasury_finalizer_v3_tick_parity.sql",
-      "purpose": "Coordinate exactly three explicit routes with existing scheduler.",
-      "algorithm": "Retain exact v4 pending checks, locks, route order and dispatch; call the admitted Treasury finalizer v3 only for Treasury pending execution to append retrieval evidence before terminal success.",
-      "version": "5.0.0",
+      "test": "tests/fixtures/p01_eodhd_dispatch_parity.sql",
+      "test_sha256": "2b8951694727cc1352b302a6caede209d6872f1d1f82f17d02f43e608ce61c99",
+      "dependency_fixture": "tests/fixtures/p01_eodhd_dispatch_dependencies.sql",
+      "dependency_fixture_sha256": "45558c5b92efa356cfafd732cae598046291298d1b2044aa786ae3531cae052d",
+      "version": "6.0.0",
+      "purpose": "Coordinate four explicit routes without changing existing priorities or cron.",
+      "algorithm": "Preserve Treasury, NBP and BLS pending and dispatch branches; add only IUIT direct expiry, terminal reconciliation and nonprivileged wake.",
       "input_contract": {
-        "scope": "Private bound execution or existing shared tick"
+        "scope": "Trusted explicit as-of for IUIT or existing private no-argument tick."
       },
       "output_contract": {
-        "scope": "Bound receipt, terminal state or explicit route status"
+        "scope": "Bound execution identity, terminal publication proof or explicit status."
       },
-      "scope": "Non-activating TEST-only lifecycle; protected production cutover separate.",
-      "trigger": "Existing trusted shared scheduler only after release.",
-      "lineage": "Execution, immutable occurrence scope, request ID, receipt and attempt identity; Treasury adds execution-specific retrieval event bound atomically to the capture.",
-      "idempotency": "Terminal replay no writes, one claim per slot and exact receipt and attempt keys.",
+      "scope": "IUIT.LSE only; TEST-only; independent protected activation required.",
+      "trigger": "Existing trusted Control Plane tick; no new cron.",
+      "lineage": "Execution ID, slot, request ID, one-use ticket hash, original-byte SHA256 and existing result receipt.",
+      "idempotency": "One attempted IUIT slot per UTC day; direct expiry and Silver replay never repeat source requests.",
+      "transaction_boundary": "Caller transaction; mock queue and publisher used only in isolated rollback fixture.",
       "status": "PILOT_NOT_CONNECTED",
-      "transaction_boundary": "Caller transaction; no new scheduler; unknown state aborts.",
-      "test_profile": "bounded_control_tick_v5"
+      "test_profile": "bounded_control_tick_v6"
     },
     {
       "id": "S.BLS.HISTORY.001",
@@ -3833,6 +3840,132 @@
       "transaction_boundary": "Private caller transaction; validation read-only or atomic capture-event-state writes.",
       "status": "PILOT_NOT_CONNECTED",
       "test_profile": "bounded_eodhd_direct_submit_v1"
+    },
+    {
+      "id": "C.EODHD.IUITPLAN.001",
+      "layer": "control-plane",
+      "type": "PLAN",
+      "class": "atomic",
+      "implementation": "investment_os_internal.br_eodhd_plan_iuit_slot_v1",
+      "source": "business-radar/control-plane/orchestration/eodhd_plan_iuit_slot_v1.sql",
+      "depends_on": [
+        "C.SHARED.EXECUTION.001"
+      ],
+      "side_effects": [],
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 2,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p01_eodhd_dispatch_parity.sql",
+      "test_sha256": "2b8951694727cc1352b302a6caede209d6872f1d1f82f17d02f43e608ce61c99",
+      "dependency_fixture": "tests/fixtures/p01_eodhd_dispatch_dependencies.sql",
+      "dependency_fixture_sha256": "45558c5b92efa356cfafd732cae598046291298d1b2044aa786ae3531cae052d",
+      "version": "1.0.0",
+      "purpose": "Plan one IUIT daily occurrence after Warsaw 08:00.",
+      "algorithm": "Explicit clock and prior execution ledger; block pending or used UTC day.",
+      "input_contract": {
+        "scope": "Trusted explicit as-of for IUIT or existing private no-argument tick."
+      },
+      "output_contract": {
+        "scope": "Bound execution identity, terminal publication proof or explicit status."
+      },
+      "scope": "IUIT.LSE only; TEST-only; independent protected activation required.",
+      "trigger": "Existing trusted Control Plane tick; no new cron.",
+      "lineage": "Execution ID, slot, request ID, one-use ticket hash, original-byte SHA256 and existing result receipt.",
+      "idempotency": "One attempted IUIT slot per UTC day; direct expiry and Silver replay never repeat source requests.",
+      "transaction_boundary": "Caller transaction; mock queue and publisher used only in isolated rollback fixture.",
+      "status": "PILOT_NOT_CONNECTED",
+      "test_profile": "bounded_eodhd_plan_iuit_slot_v1"
+    },
+    {
+      "id": "C.EODHD.IUITWAKE.001",
+      "layer": "control-plane",
+      "type": "DISPATCH",
+      "class": "orchestration",
+      "implementation": "investment_os_internal.br_eodhd_dispatch_iuit_v1",
+      "source": "business-radar/control-plane/orchestration/eodhd_dispatch_iuit_v1.sql",
+      "depends_on": [
+        "C.EODHD.IUITPLAN.001",
+        "B.EODHD.ROUTE.001",
+        "C.SHARED.EXECUTION.001",
+        "C.EODHD.CLAIM.001"
+      ],
+      "side_effects": [
+        "enqueue_nonprivileged_wake",
+        "append_execution"
+      ],
+      "resource_budget": {
+        "max_formatted_loc": 150,
+        "relation_reads": 32,
+        "writes": 2,
+        "network_calls": 1
+      },
+      "test": "tests/fixtures/p01_eodhd_dispatch_parity.sql",
+      "test_sha256": "2b8951694727cc1352b302a6caede209d6872f1d1f82f17d02f43e608ce61c99",
+      "dependency_fixture": "tests/fixtures/p01_eodhd_dispatch_dependencies.sql",
+      "dependency_fixture_sha256": "45558c5b92efa356cfafd732cae598046291298d1b2044aa786ae3531cae052d",
+      "version": "1.0.0",
+      "purpose": "Dispatch one nonprivileged IUIT wake for an authorized unused slot.",
+      "algorithm": "Lock shared scheduler and IUIT, validate exact route and project-bound anon JWT, enqueue wake and bind ticket hash atomically.",
+      "input_contract": {
+        "scope": "Trusted explicit as-of for IUIT or existing private no-argument tick."
+      },
+      "output_contract": {
+        "scope": "Bound execution identity, terminal publication proof or explicit status."
+      },
+      "scope": "IUIT.LSE only; TEST-only; independent protected activation required.",
+      "trigger": "Existing trusted Control Plane tick; no new cron.",
+      "lineage": "Execution ID, slot, request ID, one-use ticket hash, original-byte SHA256 and existing result receipt.",
+      "idempotency": "One attempted IUIT slot per UTC day; direct expiry and Silver replay never repeat source requests.",
+      "transaction_boundary": "Caller transaction; mock queue and publisher used only in isolated rollback fixture.",
+      "status": "PILOT_NOT_CONNECTED",
+      "test_profile": "bounded_eodhd_dispatch_iuit_v1"
+    },
+    {
+      "id": "C.EODHD.IUITRECONCILE.001",
+      "layer": "control-plane",
+      "type": "FINALIZE",
+      "class": "orchestration",
+      "implementation": "investment_os_internal.br_eodhd_reconcile_iuit_v1",
+      "source": "business-radar/control-plane/orchestration/eodhd_reconcile_iuit_v1.sql",
+      "depends_on": [
+        "C.EODHD.DIRECTFINAL.001",
+        "B.EODHD.DECODE.001",
+        "C.EODHD.PUBLISH.001",
+        "C.EODHD.RESULT.001",
+        "B.EODHD.ROUTE.001"
+      ],
+      "side_effects": [
+        "delegate_existing_silver_publication"
+      ],
+      "resource_budget": {
+        "max_formatted_loc": 150,
+        "relation_reads": 256,
+        "writes": 525,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p01_eodhd_dispatch_parity.sql",
+      "test_sha256": "2b8951694727cc1352b302a6caede209d6872f1d1f82f17d02f43e608ce61c99",
+      "dependency_fixture": "tests/fixtures/p01_eodhd_dispatch_dependencies.sql",
+      "dependency_fixture_sha256": "45558c5b92efa356cfafd732cae598046291298d1b2044aa786ae3531cae052d",
+      "version": "1.0.0",
+      "purpose": "Reconcile a current-day committed IUIT Bronze result to existing Silver writer.",
+      "algorithm": "Select terminal execution without result; recheck authorization and original-byte proof, decode exact pair and delegate existing writer atomically.",
+      "input_contract": {
+        "scope": "Trusted explicit as-of for IUIT or existing private no-argument tick."
+      },
+      "output_contract": {
+        "scope": "Bound execution identity, terminal publication proof or explicit status."
+      },
+      "scope": "IUIT.LSE only; TEST-only; independent protected activation required.",
+      "trigger": "Existing trusted Control Plane tick; no new cron.",
+      "lineage": "Execution ID, slot, request ID, one-use ticket hash, original-byte SHA256 and existing result receipt.",
+      "idempotency": "One attempted IUIT slot per UTC day; direct expiry and Silver replay never repeat source requests.",
+      "transaction_boundary": "Caller transaction; mock queue and publisher used only in isolated rollback fixture.",
+      "status": "PILOT_NOT_CONNECTED",
+      "test_profile": "bounded_eodhd_reconcile_iuit_v1"
     }
   ],
   "contract_schema_version": 1
