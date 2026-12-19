@@ -56,9 +56,7 @@ def source_files(evidence):
     if not isinstance(files, dict) or set(files) != set(SOURCE):
         raise ValueError("Invalid worker members")
     result = {k: v.encode() for k, v in files.items()}
-    if any(
-        not 0 < len(raw) <= 128 * 1024 or digest(raw) != SOURCE[k] for k, raw in result.items()
-    ):
+    if any(not 0 < len(raw) <= 128 * 1024 or digest(raw) != SOURCE[k] for k, raw in result.items()):
         raise ValueError("Direct worker source drift")
     return result
 
@@ -123,9 +121,7 @@ def baseline(evidence):
         "BEGIN READ ONLY;\n"
         + baseline_guard(evidence["baseline_sha256"])
         + _block(
-            IDLE
-            + ACL
-            + f"IF ({NEW_FINGERPRINT}) IS DISTINCT FROM '{receipt}' "
+            IDLE + ACL + f"IF ({NEW_FINGERPRINT}) IS DISTINCT FROM '{receipt}' "
             "THEN RAISE EXCEPTION 'P01_DIRECT_SQL_DRIFT'; END IF;"
         )
         + "SELECT true; ROLLBACK;\n"
