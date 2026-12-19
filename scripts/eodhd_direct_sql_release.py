@@ -6,8 +6,8 @@ from datetime import datetime
 from scripts.eodhd_direct_profiles import DIRECT_PROFILES
 from scripts.eodhd_dispatch_profiles import DISPATCH_PROFILES
 from scripts.eodhd_runtime_bridge import BOUNDARY, BRIDGES, CRON, IDLE, PRESERVED, _block
-from scripts.eodhd_stage_release import TABLE
 from scripts.eodhd_runtime_bridge_release import FINGERPRINT, canonical
+from scripts.eodhd_stage_release import TABLE
 from scripts.eodhd_stage_target import LOCKS, PREFIX
 from scripts.release_evidence import SHA, digest, read_commit_file, verify_main
 
@@ -123,7 +123,9 @@ def baseline_guard(pin):
     if not HEX.fullmatch(pin):
         raise ValueError("Invalid baseline SHA")
     return _block(
-        BOUNDARY + BRIDGES + HOLD
+        BOUNDARY
+        + BRIDGES
+        + HOLD
         + f"IF ({BASELINE}) IS DISTINCT FROM '{pin}' THEN RAISE EXCEPTION 'P01_DIRECT_DRIFT'; END IF;"
     )
 
@@ -135,8 +137,12 @@ def plan(commit, pin, read=read_commit_file):
  OR NOT pg_try_advisory_xact_lock(hashtextextended('B.EODHD.IUIT.001',0))
  THEN RAISE EXCEPTION 'P01_DIRECT_BUSY'; END IF;""")
     start = (
-        PREFIX + locks + LOCKS + f"LOCK TABLE {TABLE} IN ACCESS EXCLUSIVE MODE;\n"
-        + guard + _block(IDLE + ABSENT)
+        PREFIX
+        + locks
+        + LOCKS
+        + f"LOCK TABLE {TABLE} IN ACCESS EXCLUSIVE MODE;\n"
+        + guard
+        + _block(IDLE + ABSENT)
     )
     verify_sql = guard + _block(IDLE + ACL)
     return start + forward + verify_sql, INVERSE + guard + _block(IDLE + ABSENT), verify_sql

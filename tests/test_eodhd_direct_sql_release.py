@@ -50,8 +50,12 @@ class DirectSqlReleaseTest(unittest.TestCase):
             return RECEIPT
 
         result = execute(
-            COMMIT, BASE, authorize=lambda: True, run=run,
-            before_commit=lambda: calls.append("AUTHORIZED"), read=read,
+            COMMIT,
+            BASE,
+            authorize=lambda: True,
+            run=run,
+            before_commit=lambda: calls.append("AUTHORIZED"),
+            read=read,
         )
         self.assertEqual(result, RECEIPT)
         self.assertTrue(calls[0].endswith("ROLLBACK;\n"))
@@ -64,14 +68,22 @@ class DirectSqlReleaseTest(unittest.TestCase):
         results = iter([RECEIPT, "d" * 64])
         with self.assertRaises(ValueError):
             execute(
-                COMMIT, BASE, authorize=lambda: True, run=lambda _: next(results),
-                before_commit=lambda: self.fail("commit must not be reached"), read=read,
+                COMMIT,
+                BASE,
+                authorize=lambda: True,
+                run=lambda _: next(results),
+                before_commit=lambda: self.fail("commit must not be reached"),
+                read=read,
             )
 
     def test_revoked_authority_never_commits(self):
         allowed = iter([True, False])
         with self.assertRaises(ValueError):
             execute(
-                COMMIT, BASE, authorize=lambda: next(allowed), run=lambda _: RECEIPT,
-                before_commit=lambda: self.fail("commit must not be reached"), read=read,
+                COMMIT,
+                BASE,
+                authorize=lambda: next(allowed),
+                run=lambda _: RECEIPT,
+                before_commit=lambda: self.fail("commit must not be reached"),
+                read=read,
             )
