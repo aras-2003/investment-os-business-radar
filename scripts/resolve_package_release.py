@@ -130,6 +130,10 @@ def resolve(repo, commit, package):
         from scripts.treasury_edge_release import candidate_digest
 
         return run_id, "", candidate_digest(commit), ""
+    if package == "EODHD_DIRECT_SQL":
+        from scripts.eodhd_direct_sql_release import candidate_digest
+
+        return run_id, "", candidate_digest(commit), ""
     if package == "EODHD_EDGE":
         from scripts.eodhd_edge_release import candidate_digest
 
