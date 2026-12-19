@@ -34,5 +34,7 @@ def plan_successor(sql):
     if digest(sql.encode()) != PLAN_SHA:
         raise ValueError("Direct plan source drift")
     sql = replace_unique(sql, "CREATE FUNCTION ", "CREATE OR REPLACE FUNCTION ")
-    pending_anchor = PLAN_ANCHOR + "\n        WHERE process_id='B.EODHD.IUIT.001' AND state='REQUESTED')"
+    pending_anchor = (
+        PLAN_ANCHOR + "\n        WHERE process_id='B.EODHD.IUIT.001' AND state='REQUESTED')"
+    )
     return replace_unique(sql, pending_anchor, TICKET_GUARD + pending_anchor)

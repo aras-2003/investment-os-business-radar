@@ -33,3 +33,38 @@ and explicit activation approval. The disabled SQL receipt must be re-bound
 to the new exact plan after the authorized transition. Do not separately
 deploy the derived legacy exclusion or change the shared tick before cutover.
 No production activation or scheduler change is authorized by this PR.
+
+## Owner expanded scope — 19 December 2026
+
+Supersedes the IUIT-only prospective activation: all eight approved routes
+(IUIT, XDWT, SWDA, SMH, EMIM, WSML, CLD, DIG), conditional on provider limit.
+The two Warsaw instruments are explicitly included; VUSD/XPL remain blocked.
+Read-only PROD: 8/8 plans READY_FOR_CAPTURE with two eligible series each;
+CLD/DIG have a third ineligible plan entry, excluded by the existing claim-plan
+projection. The daily cycle rises from 12 to at most 16 calls; existing atomic
+20-call local reservation ceiling remains unchanged. Actual account remaining
+budget and shared TEST/PROD consumption are not inferred from that ceiling.
+
+The expanded candidate reuses exact installed worker and direct receipt logic,
+generates three generic bounded functions (plan, dispatch, reconcile), and a
+shared tick successor admitting exactly eight EODHD routes and retaining
+Treasury/NBP/BLS priority and cron command. A same-day ticket or failed execution
+prevents a repeated attempt for that specific ticker. Reconciliation addresses
+an existing succeeded execution even after midnight; failure does not retry the
+provider or prevent other routes from being considered. Idle tick reports
+individual route status. Legacy exclusion uses the digest-pinned private
+definition, changing only the selector; successor digest:
+a8517fe63c3e1ebc70aad51611f77166f8beaf8b307eca48e18b57f4940b8823.
+
+Expanded hosted TEST: PASS_EIGHT_ROUTE_PLANNER_DISPATCH_RECONCILE_TICK.
+All eight exact generated routes executed against isolated synthetic dependency
+schemas, mock HTTP queue (8 wakes), mock Silver publisher (8 results), each
+route's failure/replay, next-day and legacy-ticket guards, USD/PLN code mapping,
+unknown route and daily-cap rejection, tick status/known pending/unknown pending.
+Cleanup readback: 0 residual schemas. Local focused unit tests: 9/9 PASS.
+This is not live EODHD or full hosted production dependency/activation parity.
+No operational scheduler or configuration change, no live request.
+
+Remaining exact atomic transaction includes legacy and shared locks, eight
+route/wake configs and provider-account budget verification, full forward/inverse
+qualification and protected CD with explicit exact owner release authorization.
