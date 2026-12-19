@@ -233,6 +233,7 @@ def main(argv=None):
                     "EODHD_STAGE",
                     "EODHD_RUNTIME_BRIDGE",
                     "EODHD_EDGE",
+                    "EODHD_DIRECT_SQL",
                     "NBP_HISTORY",
                     "NBP_DAILY_CORE",
                     "NBP_DAILY_ACTIVATION",
