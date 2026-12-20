@@ -124,6 +124,20 @@ class QuotaEdgeReleaseTest(unittest.TestCase):
             )
         self.assertEqual(stages[-1], "PREDECESSOR_RESPONSE_METADATA")
 
+    def test_non_object_predecessor_fails_closed(self):
+        stages = []
+        with patch.object(release, "SOURCE", PINS), self.assertRaises(ValueError):
+            release.deploy(
+                "x" * 20,
+                FILES,
+                "synthetic",
+                OLD,
+                call=lambda *_a, **_kw: (200, None),
+                before_write=lambda: self.fail("write must not be reached"),
+                checkpoint=stages.append,
+            )
+        self.assertEqual(stages[-1], "PREDECESSOR_RESPONSE_METADATA")
+
     def test_metadata_rejects_jwt_disabled(self):
         with self.assertRaises(ValueError):
             release.metadata({**NEW, "verify_jwt": False}, 3)
