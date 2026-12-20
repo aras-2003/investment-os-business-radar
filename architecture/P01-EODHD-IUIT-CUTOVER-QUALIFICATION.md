@@ -116,3 +116,31 @@ successor, checks the installed direct SQL fingerprint and inactivity before
 and after deployment, and requires unsigned HTTP rejection. No scheduler
 or activation mutation; no provider call. The protected release does not
 replace the separate eight-route cutover and inverse qualification.
+
+
+## Non-admitted atomic eight-route rehearsal candidate — 20 December 2026
+
+Production read-only snapshot: shared requested executions 0, legacy requested
+executions 0, unclaimed/unexpired transport tickets 0. Cron fingerprint
+de726b6eeb355cc584a2be0ca2170da39baa73c047de0175b90d316f7c1918e5.
+Exact live legacy/tick definitions matched recorded SHA pins; the legacy raw
+definition remains private. The generator produces a single transaction with
+shared and legacy advisory locks, bounded table locks, exact direct SQL and
+predecessor fingerprints, sixteen configuration entries (eight route and
+eight wake), exact production project/anon JWT shape and claim checks,
+legacy exclusion, all-route tick body digest, ACL and cron preservation.
+An in-transaction inverse restores both definitions and drops only the
+new three generic functions and sixteen configuration rows. It refuses to
+run once EODHD executions exist; post-first-capture incident recovery must
+preserve receipts and prevent duplicate metered requests.
+
+4/4 local structural tests pass. Exact actual production-source generation
+without execution: forward SHA256
+58639f52afafff9bbd33caccc750097c8ac45ac1e98aa12ef086dd14700ac170,
+inverse fa6769818af1f7fdf31389494d6a4538f457a8f64f7b3bc193068d3e67a2483d.
+No COMMIT, no live SQL execution, no provider call, no scheduler mutation.
+Not a release package. Before admission require exact hosted forward/inverse
+rollback rehearsal, runtime proof of genuine anon gateway and eight
+retention references, fresh provider standard allowance and concurrency
+ownership, per-route receipt/Silver checks, and exact owner-protected approval.
+The quota worker installation is independently in protected run #80.
