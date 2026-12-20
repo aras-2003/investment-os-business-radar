@@ -82,6 +82,13 @@ class QuotaEdgeReleaseTest(unittest.TestCase):
                 3,
             )
 
+    def test_predecessor_optional_source_field(self):
+        omitted = {k: v for k, v in OLD.items() if k != "source_sha256"}
+        prior = release.metadata(OLD, 2)
+        self.assertTrue(release.same_predecessor(omitted, prior))
+        self.assertFalse(release.same_predecessor({**OLD, "source_sha256": "f" * 64}, prior))
+        self.assertFalse(release.same_predecessor({**OLD, "ezbr_sha256": "f" * 64}, prior))
+
     def test_metadata_rejects_jwt_disabled(self):
         with self.assertRaises(ValueError):
             release.metadata({**NEW, "verify_jwt": False}, 3)
