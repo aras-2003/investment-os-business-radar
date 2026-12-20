@@ -41,6 +41,7 @@ PACKAGES = {
     "ETFIQ_TEST_RESTORE": "ETFIQ_TEST_RESTORE_PRODUCTION_RELEASE_V1",
     "SEC_STAGE": "SEC_DISABLED_SCHEMA_STAGE_PRODUCTION_RELEASE_V1",
     "SEC_RUNTIME_STAGE": "SEC_DISABLED_RUNTIME_STAGE_PRODUCTION_RELEASE_V1",
+    "EODHD_QUOTA_EDGE": "EODHD_DISABLED_QUOTA_EDGE_PRODUCTION_RELEASE_V1",
     "EODHD_DIRECT_EDGE": "EODHD_DISABLED_DIRECT_EDGE_PRODUCTION_RELEASE_V1",
     "EODHD_DIRECT_SQL": "EODHD_DISABLED_DIRECT_SQL_PRODUCTION_RELEASE_V1",
     "EODHD_EDGE": "EODHD_DISABLED_CLAIM_ONLY_EDGE_PRODUCTION_RELEASE_V1",
@@ -146,6 +147,10 @@ def verify_artifact(package, repo, commit, run_id):
         return verify(repo, commit, run_id)
     if package == "TREASURY_EDGE":
         from scripts.treasury_edge_release import verify
+
+        return verify(repo, commit, run_id)
+    if package == "EODHD_QUOTA_EDGE":
+        from scripts.eodhd_quota_edge_release import verify
 
         return verify(repo, commit, run_id)
     if package == "EODHD_DIRECT_EDGE":
@@ -299,6 +304,10 @@ def execute_package(package):
         return main()
     if package == "TREASURY_EDGE":
         from scripts.deploy_treasury_edge import main
+
+        return main()
+    if package == "EODHD_QUOTA_EDGE":
+        from scripts.deploy_eodhd_quota_edge import main
 
         return main()
     if package == "EODHD_DIRECT_EDGE":
