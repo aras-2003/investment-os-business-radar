@@ -68,3 +68,36 @@ No operational scheduler or configuration change, no live request.
 Remaining exact atomic transaction includes legacy and shared locks, eight
 route/wake configs and provider-account budget verification, full forward/inverse
 qualification and protected CD with explicit exact owner release authorization.
+
+
+## Account quota guard — 20 December 2026
+
+The provider's documented usage endpoint (/api/user) costs zero quota units.
+Before the metered identity search require two remaining standard calls; before
+the EOD request independently recheck one remaining call. On error, timeout,
+missing/malformed account fields, future or changed UTC date, or insufficient
+daily allowance, block without retry. Clamp the account allowance to the local
+20-call ceiling, never count extraLimit, and honor the provider's lazy GMT reset.
+The status-only worker response contains no provider account details or key.
+The existing one-use DB claim and non-refundable local reservation remain
+mandatory. Two extra zero-cost requests fit the existing transport design;
+the bounded helper adds at most six seconds of network timeout per execution.
+
+Previous actual dashboard observation (19 December): 12/20 spent; daily plan
+16/20, four standard calls of headroom. This is not a current live reading.
+Runtime checks reduce but cannot eliminate a race with external consumers; no
+concurrent TEST/manual/external metered requests may be run during PROD capture.
+The provider does not offer an atomic cross-client reservation; local scheduler
+serialization and account ownership remain necessary controls.
+
+Local: 26/26 quota helper/overlay tests; 4/4 exact worker dispatch tests using
+mock fetch (no external HTTP, no market writes, no secrets), proving invalid
+claim makes no provider request, initial quota denial makes no metered request,
+exhaustion between legs blocks EOD, and an admitted pair makes exactly two
+metered attempts. Exact private overlay baseline and candidate:
+- baseline index e4d8e8511b03b60e2bcc03c99490ae00bad0f9c6a9ed8268ddbdbc54d91f6dbf
+- candidate index 80e49e1241680c56ce39fbb56f5a6e3a642da18ec94570a45bcf89b065e0b064
+- capture helper unchanged.
+Private evidence commit ce0a540489818e064c525337c8390332ed50768d readback identical.
+This is explicitly non-deployable qualification evidence, not an admission.
+Hosted TEST runtime and exact protected CD admission remain outstanding.

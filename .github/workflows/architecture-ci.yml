@@ -145,7 +145,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Run isolated Edge worker transport tests
-        run: node --experimental-strip-types --test tests/fixtures/treasury_control_worker_test.mjs
+        run: node --experimental-strip-types --test tests/fixtures/treasury_control_worker_test.mjs tests/fixtures/eodhd_provider_quota_test.mjs
       - name: Run isolated PostgreSQL 17 synthetic integration
         run: bash scripts/run_postgres_smoke.sh
 
