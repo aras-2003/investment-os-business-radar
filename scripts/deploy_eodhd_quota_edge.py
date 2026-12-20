@@ -22,7 +22,12 @@ from scripts.release_packages import unwrap_evidence
 
 
 def main():
-    write_started = False
+    stage = "IDENTITY"
+
+    def checkpoint(name):
+        nonlocal stage
+        stage = name
+        print(f"P01_QUOTA_EDGE_STAGE: {stage}", flush=True)
 
     def authorize():
         if protection_main(["--approved"]):
@@ -34,10 +39,8 @@ def main():
             raise ValueError("Inactive direct SQL baseline not confirmed")
 
     def before_write():
-        nonlocal write_started
         authorize()
         guard()
-        write_started = True
 
     try:
         if os.environ.get("BR_RELEASE_PACKAGE") != PACKAGE:
@@ -45,15 +48,20 @@ def main():
         commit = os.environ["GITHUB_SHA"]
         candidate = os.environ["CANDIDATE_SHA256"]
         evidence = unwrap_evidence(os.environ["BR_RELEASE_EVIDENCE"], PACKAGE, commit, candidate)
+        checkpoint("PROTECTED_EVIDENCE")
         authorize()
+        checkpoint("CANDIDATE_DIGEST")
         if candidate_digest(commit) != candidate:
             raise ValueError("Candidate drift")
+        checkpoint("SOURCE_FILES")
         files = source_files(evidence)
         with tempfile.TemporaryDirectory() as directory:
+            checkpoint("DB_CREDENTIALS")
             cert = Path(directory) / "supabase-ca.pem"
             cert.write_text(os.environ["BR_PROD_DB_CA"], encoding="utf-8")
             cert.chmod(0o600)
             env = database_env(evidence, cert)
+            checkpoint("DB_BASELINE")
             guard()
             installed = deploy(
                 evidence["project_ref"],
@@ -62,14 +70,12 @@ def main():
                 evidence["previous_metadata"],
                 call=request,
                 before_write=before_write,
+                checkpoint=checkpoint,
             )
+            checkpoint("POST_DB_BASELINE")
             guard()
     except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError):
-        print(
-            "BLOCKED: P01 Edge outcome requires reconciliation; no retry"
-            if write_started
-            else "BLOCKED: P01 Edge protected preflight failed"
-        )
+        print(f"BLOCKED: P01 quota Edge stage {stage}; reconcile before retry")
         return 1
     print(f"EODHD QUOTA EDGE INSTALLED DISABLED: {SLUG}, version 3, JWT enabled")
     print(f"EDGE BUNDLE SHA256: {installed['ezbr_sha256']}")
