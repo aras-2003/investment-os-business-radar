@@ -178,7 +178,7 @@ def make_candidate(
  OR (SELECT encode(sha256(convert_to(prosrc,'UTF8')),'hex') FROM pg_proc
  WHERE oid='{TICK}'::regprocedure) IS DISTINCT FROM '{tick_body_sha}'
  OR (SELECT count(*)<>16 OR count(DISTINCT name)<>16 FROM vault.secrets WHERE name IN ({NAMES_SQL}))
- OR EXISTS (SELECT 1 FROM unnest(ARRAY[{','.join(f"'B.EODHD.{t}.001'" for t in TICKERS)}]) p
+ OR EXISTS (SELECT 1 FROM unnest(ARRAY[{",".join(f"'B.EODHD.{t}.001'" for t in TICKERS)}]) p
  WHERE investment_os_internal.br_eodhd_approved_route_v1(p)->'authorized' IS DISTINCT FROM 'true'::jsonb)
  THEN RAISE EXCEPTION 'P01_CUTOVER_VERIFY'; END IF;"""
         )

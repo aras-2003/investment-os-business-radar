@@ -144,3 +144,17 @@ rollback rehearsal, runtime proof of genuine anon gateway and eight
 retention references, fresh provider standard allowance and concurrency
 ownership, per-route receipt/Silver checks, and exact owner-protected approval.
 The quota worker installation is independently in protected run #80.
+
+
+Retention authority reconciliation: owner explicitly approved
+P01-RETENTION-2026-12-14 for exactly eight listing routes and sixteen paired
+series in PR #126 comment 7683689698, manifest c4490e0f5f53de628c4beb930d9ff45b513e5ad4.
+Provider official private-use storage and cloud/pipeline FAQ rechecked
+20 December (https://eodhd.com/help/storage, https://eodhd.com/help/ai-tools).
+PROD gate readback: 8/8 symbols each exactly two APPROVED series with
+production_approved=true; no raw retention reference in the per-series gate
+itself. Bind the existing retention decision per route in the private
+release evidence, only for the already approved private single-user,
+noncommercial scope (no public data, no redistribution). The protected
+quota release #80 failed closed before mutation; complete reconciled
+worker admission before any actual cutover.
