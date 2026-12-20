@@ -78,6 +78,9 @@ DOL_EDGE_DIAGNOSTIC = {
 }
 # Versioned Edge transport candidate; not an authorized runtime grant or release.
 EDGE_TRANSPORT_CANDIDATES = {
+    "scripts/eodhd_provider_quota_guard.ts": (
+        "7eb94cbe0d5b65cc22f4ab0ba9aa35ede56103690abede7a599a2ef307f41220"
+    ),
     "infrastructure/supabase/treasury_worker_v1.ts": (
         "3025caf70690ac73e46eedab42e1d1c042403b413a27cc193a61a24b3cda5330"
     ),
