@@ -157,10 +157,17 @@ def multipart(files):
 def deploy(project, files, token, previous, *, call, before_write, checkpoint=lambda _: None):
     if not re.fullmatch(r"[a-z0-9]{20}", project) or not token.strip():
         raise ValueError("Invalid Edge target")
-    checkpoint("PREDECESSOR_READ")
+    checkpoint("PREDECESSOR_EXPECTED_METADATA")
     prior = metadata(previous, 2)
     endpoint = API + project + "/functions/"
-    status, actual = call(endpoint + SLUG, token=token)
+    checkpoint("PREDECESSOR_HTTP")
+    try:
+        status, actual = call(endpoint + SLUG, token=token)
+    except HTTPError as error:
+        code = error.code if type(error.code) is int and 100 <= error.code <= 599 else 0
+        checkpoint(f"PREDECESSOR_HTTP_STATUS_{code}")
+        raise
+    checkpoint("PREDECESSOR_RESPONSE_METADATA")
     if status != 200 or not same_predecessor(actual, prior):
         raise ValueError("Predecessor drift")
     checkpoint("MULTIPART")
