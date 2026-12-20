@@ -65,6 +65,8 @@ def source_files(evidence):
 
 
 def metadata(row, version):
+    if not isinstance(row, dict):
+        raise ValueError("Unexpected Edge metadata")
     if (
         row.get("slug") != SLUG
         or row.get("status") != "ACTIVE"
