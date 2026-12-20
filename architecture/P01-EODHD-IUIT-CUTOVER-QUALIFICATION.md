@@ -101,3 +101,18 @@ metered attempts. Exact private overlay baseline and candidate:
 Private evidence commit ce0a540489818e064c525337c8390332ed50768d readback identical.
 This is explicitly non-deployable qualification evidence, not an admission.
 Hosted TEST runtime and exact protected CD admission remain outstanding.
+
+
+## Protected inactive quota Edge admission — 20 December 2026
+
+Exact TEST deployment version 7 with JWT and exact source readback; actual
+invalid-claim request returned HTTP 409, zero provider requests. Previous
+source restored byte-for-byte as version 8; no route configuration or queued
+request remained. Private hosted proof ca011951d465e12e9069c769851feb4aa02ef3ca.
+The owner approved an inactive quota guard installation through protected CD;
+the exact production environment review remains mandatory. The new package
+EODHD_QUOTA_EDGE admits only the pinned version 2 predecessor and version 3
+successor, checks the installed direct SQL fingerprint and inactivity before
+and after deployment, and requires unsigned HTTP rejection. No scheduler
+or activation mutation; no provider call. The protected release does not
+replace the separate eight-route cutover and inverse qualification.
