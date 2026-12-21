@@ -1,0 +1,158 @@
+"""Failure boundaries for the unregistered P01 cutover executor candidate."""
+
+import unittest
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+
+from scripts import eodhd_cutover_release_candidate as candidate
+
+NOW = datetime(2026, 12, 21, 12, tzinfo=timezone.utc)
+COMMIT = "a" * 40
+CANDIDATE = "b" * 64
+RECEIPT = "c" * 64
+PLAN = SimpleNamespace(forward="BEGIN;\n-- FORWARD\n", inverse="-- INVERSE\n")
+
+
+def evidence():
+    return {
+        "scope": candidate.SCOPE,
+        "commit": COMMIT,
+        "candidate_sha256": CANDIDATE,
+        "project_ref": "a" * 20,
+        "test_project_ref": "b" * 20,
+        "test_status": "EXACT_HOSTED_FORWARD_INVERSE_PASS",
+        "post_capture_status": "HOSTED_HOLD_AND_LEGACY_RETURN_PASS",
+        "gateway_status": "REAL_GATEWAY_VERIFIED",
+        "retention_status": "EIGHT_APPROVED",
+        "other_clients_quiesced": True,
+        "baseline": "c" * 64,
+        "receipt": "d" * 64,
+        "cron": "e" * 64,
+        "input_pin": "f" * 64,
+        "reviewed_at": NOW.isoformat(),
+        "quota_observed_at": NOW.isoformat(),
+        "quota_counter_day": "2026-12-21",
+        "quota_status": "ACCOUNT_QUOTA_OBSERVED",
+        "quota_limit": 20,
+        "quota_reported_used": 2,
+        "local_reserved_today": 2,
+        "reviews": dict.fromkeys(candidate.REVIEWS, "reviewed-reference"),
+    }
+
+
+class CutoverReleaseCandidateTest(unittest.TestCase):
+    def test_candidate_identity_binds_source_bytes_and_commit(self):
+        sources = dict.fromkeys(candidate.SOURCES, b"synthetic-source")
+        expected = candidate.candidate_digest(COMMIT, read=lambda _commit, path: sources[path])
+        changed = sources | {candidate.SOURCES[0]: b"modified-source"}
+        self.assertNotEqual(
+            expected, candidate.candidate_digest(COMMIT, read=lambda _commit, path: changed[path])
+        )
+        self.assertNotEqual(
+            expected, candidate.candidate_digest("b" * 40, read=lambda _commit, path: sources[path])
+        )
+
+    def test_evidence_fails_closed(self):
+        identity = candidate.release_identity(evidence())
+        candidate.validate_evidence(evidence(), COMMIT, CANDIDATE, identity, NOW)
+        invalid = [
+            {"quota_reported_used": 3},
+            {"local_reserved_today": 3},
+            {"quota_limit": 15, "quota_reported_used": 0, "local_reserved_today": 0},
+            {"quota_reported_used": True},
+            {"quota_counter_day": "2026-12-22"},
+            {"other_clients_quiesced": False},
+            {"test_status": "SYNTHETIC_PASS"},
+            {"gateway_status": "SHAPE_ONLY"},
+            {"post_capture_status": "NOT_TESTED"},
+            {"test_project_ref": "a" * 20},
+            {"input_pin": "not-a-hash"},
+            {"quota_observed_at": (NOW - timedelta(seconds=121)).isoformat()},
+            {"reviews": {}},
+        ]
+        for change in invalid:
+            with self.subTest(change=change), self.assertRaises((ValueError, KeyError)):
+                changed = evidence() | change
+                candidate.validate_evidence(
+                    changed, COMMIT, CANDIDATE, candidate.release_identity(changed), NOW
+                )
+
+    def test_lazy_reset_never_overrides_local_reservations(self):
+        changed = evidence() | {"quota_counter_day": "2026-12-20", "quota_reported_used": 20}
+        candidate.validate_evidence(
+            changed, COMMIT, CANDIDATE, candidate.release_identity(changed), NOW
+        )
+        changed["local_reserved_today"] = 5
+        with self.assertRaisesRegex(ValueError, "quota"):
+            candidate.validate_evidence(
+                changed, COMMIT, CANDIDATE, candidate.release_identity(changed), NOW
+            )
+
+    def test_approval_is_bound_to_all_private_inputs(self):
+        original = evidence()
+        changed = original | {"input_pin": "0" * 64}
+        with self.assertRaisesRegex(ValueError, "identity"):
+            candidate.validate_evidence(
+                changed, COMMIT, CANDIDATE, candidate.release_identity(original), NOW
+            )
+
+    def test_rehearsals_precede_authorized_commit_and_readback(self):
+        calls = []
+        markers = []
+
+        def run(sql):
+            calls.append(sql)
+            return RECEIPT
+
+        result = candidate.execute_candidate(
+            PLAN, authorize=lambda: True, run=run, before_commit=lambda: markers.append("write")
+        )
+        self.assertEqual(result, RECEIPT)
+        self.assertEqual(markers, ["write"])
+        self.assertEqual(len(calls), 4)
+        self.assertIn("ROLLBACK;", calls[0])
+        self.assertIn("-- INVERSE", calls[1])
+        self.assertIn("ROLLBACK;", calls[1])
+        self.assertIn("COMMIT;", calls[2])
+        self.assertIn("BEGIN READ ONLY;", calls[3])
+
+    def test_inverse_drift_or_expired_approval_never_commits(self):
+        for mode in ("inverse", "approval"):
+            calls = []
+            approvals = iter([True, mode != "approval"])
+            writes = []
+
+            def run(sql):
+                calls.append(sql)
+                return "d" * 64 if mode == "inverse" and len(calls) == 2 else RECEIPT
+
+            with self.subTest(mode=mode), self.assertRaises(ValueError):
+                candidate.execute_candidate(
+                    PLAN,
+                    authorize=lambda: next(approvals),
+                    run=run,
+                    before_commit=lambda: writes.append(True),
+                )
+            self.assertFalse(writes)
+            self.assertFalse(any("COMMIT;" in sql for sql in calls))
+
+    def test_uncertain_commit_is_not_retried(self):
+        calls = []
+        writes = []
+
+        def run(sql):
+            calls.append(sql)
+            if "COMMIT;" in sql:
+                raise TimeoutError("synthetic")
+            return RECEIPT
+
+        with self.assertRaises(TimeoutError):
+            candidate.execute_candidate(
+                PLAN, authorize=lambda: True, run=run, before_commit=lambda: writes.append(True)
+            )
+        self.assertEqual(writes, [True])
+        self.assertEqual(sum("COMMIT;" in sql for sql in calls), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
