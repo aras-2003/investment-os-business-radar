@@ -43,7 +43,7 @@ QUIET = """IF EXISTS (SELECT 1 FROM investment_os_internal.br_control_execution_
  WHERE state='REQUESTED')
  OR EXISTS (SELECT 1 FROM radar_runtime.eodhd_etf_refresh_log_v1 WHERE status='REQUESTED')
  OR EXISTS (SELECT 1 FROM investment_os_internal.eodhd_capture_transport_tickets_v1
- WHERE claimed_at IS NULL AND expires_at>clock_timestamp())
+ WHERE expires_at>clock_timestamp())
  THEN RAISE EXCEPTION 'P01_CUTOVER_PENDING'; END IF;"""
 ABSENT = f"""IF EXISTS (SELECT 1 FROM vault.secrets WHERE name IN ({NAMES_SQL}))
  OR EXISTS (SELECT 1 FROM (VALUES {SIGNATURES}) s(sig)
