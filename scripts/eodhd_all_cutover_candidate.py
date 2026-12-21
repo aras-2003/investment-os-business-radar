@@ -28,7 +28,7 @@ def pinned(sql, name):
 def legacy_successor(definition):
     if digest(definition.encode()) != LEGACY_SHA:
         raise ValueError("Legacy production definition drift")
-    predicate = LEGACY_ANCHOR + f" and x->>'ticker' NOT IN ({TICKER_LIST})"
+    predicate = LEGACY_ANCHOR + f" and coalesce(x->>'ticker','') NOT IN ({TICKER_LIST})"
     return replace_unique(definition, LEGACY_ANCHOR, predicate)
 
 
