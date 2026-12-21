@@ -52,6 +52,13 @@ class AtomicCutoverTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "predecessor"):
             self.generate(previous_tick=TICK + "-- drift")
 
+    def test_quiet_guard_blocks_every_unexpired_ticket(self):
+        plan = self.generate()
+        self.assertIn("WHERE expires_at>clock_timestamp()", candidate.QUIET)
+        self.assertNotIn("claimed_at IS NULL", candidate.QUIET)
+        self.assertIn(candidate.QUIET, plan.forward)
+        self.assertIn(candidate.QUIET, plan.inverse)
+
     def test_unqualified_cron_rejected(self):
         with self.assertRaisesRegex(ValueError, "digests required"):
             self.generate(cron="invalid")
