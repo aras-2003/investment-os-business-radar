@@ -23,7 +23,11 @@ class AllCutoverCandidateTest(unittest.TestCase):
     def test_legacy_filter_exact(self):
         old = "SELECT x " + c.LEGACY_ANCHOR
         with patch.object(c, "LEGACY_SHA", c.digest(old.encode())):
-            self.assertTrue(c.legacy_successor(old).endswith(f"NOT IN ({c.TICKER_LIST})"))
+            self.assertTrue(
+                c.legacy_successor(old).endswith(
+                    f"coalesce(x->>'ticker','') NOT IN ({c.TICKER_LIST})"
+                )
+            )
             with self.assertRaises(ValueError):
                 c.legacy_successor(old + " ")
 
