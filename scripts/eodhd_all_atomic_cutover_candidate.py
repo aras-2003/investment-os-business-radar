@@ -83,39 +83,66 @@ def function_body(sql):
     return sql.split("$function$")[1]
 
 
-def route_config():
+def route_config(input_pin):
+    if len(input_pin) != 64 or any(c not in "0123456789abcdef" for c in input_pin):
+        raise ValueError("Exact staged input digest required")
     statements = [
-        """SELECT length(set_config('br.p01.project_url', :'p01_project_url', true));
-SELECT length(set_config('br.p01.anon_jwt', :'p01_anon_jwt', true));
-DO $gateway$
-DECLARE token text := current_setting('br.p01.anon_jwt');
- url text := current_setting('br.p01.project_url'); payload text; claims jsonb;
+        """DO $gateway$
+DECLARE token text; url text; payload text; claims jsonb; cfg jsonb; raw text;
+ ticker text; evidence text;
 BEGIN
+ BEGIN
+  SELECT CASE WHEN name='br_p01_eodhd_cutover_input_v1' THEN decrypted_secret ELSE NULL END
+  INTO STRICT raw FROM vault.decrypted_secrets WHERE name='br_p01_eodhd_cutover_input_v1';
+  IF encode(sha256(convert_to(raw,'UTF8')),'hex') IS DISTINCT FROM '__INPUT_DIGEST__'
+  THEN RAISE EXCEPTION 'P01_GATEWAY_INPUT_DRIFT'; END IF;
+  cfg:=raw::jsonb;
+ EXCEPTION WHEN no_data_found OR too_many_rows OR data_exception THEN
+  RAISE EXCEPTION 'P01_GATEWAY_INPUT';
+ END;
+ IF jsonb_typeof(cfg) IS DISTINCT FROM 'object'
+ OR cfg - ARRAY['project_url','anon_jwt','retention'] <> '{}'::jsonb
+ OR jsonb_typeof(cfg->'retention') IS DISTINCT FROM 'object'
+ OR (cfg->'retention') - ARRAY['iuit','xdwt','swda','smh','emim','wsml','cld','dig'] <> '{}'::jsonb
+ THEN RAISE EXCEPTION 'P01_GATEWAY_INPUT'; END IF;
+ FOREACH ticker IN ARRAY ARRAY['iuit','xdwt','swda','smh','emim','wsml','cld','dig'] LOOP
+  evidence:=cfg->'retention'->>ticker;
+  IF jsonb_typeof(cfg->'retention'->ticker) IS DISTINCT FROM 'string'
+  OR length(btrim(coalesce(evidence,''))) NOT BETWEEN 1 AND 256
+  THEN RAISE EXCEPTION 'P01_RETENTION_INPUT'; END IF;
+  PERFORM set_config('br.p01.retention_'||ticker,evidence,true);
+ END LOOP;
+ token:=cfg->>'anon_jwt'; url:=cfg->>'project_url';
  IF url IS DISTINCT FROM 'https://tywxkbbrgjpiqzgzqqoy.supabase.co'
- OR token !~ '^[A-Za-z0-9_-]+[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]+$'
+ OR coalesce(token,'') !~ '^[A-Za-z0-9_-]+[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]+$'
  OR length(token)>2048 THEN RAISE EXCEPTION 'P01_GATEWAY_FORMAT'; END IF;
- payload:=translate(split_part(token,'.',2),'-_','+/');
- payload:=payload||repeat('=',(4-length(payload)%4)%4);
- claims:=convert_from(decode(payload,'base64'),'UTF8')::jsonb;
+ BEGIN
+  payload:=translate(split_part(token,'.',2),'-_','+/');
+  payload:=payload||repeat('=',(4-length(payload)%4)%4);
+  claims:=convert_from(decode(payload,'base64'),'UTF8')::jsonb;
+ EXCEPTION WHEN data_exception THEN
+  RAISE EXCEPTION 'P01_GATEWAY_FORMAT';
+ END;
  IF claims->>'role' IS DISTINCT FROM 'anon'
  OR claims->>'ref' IS DISTINCT FROM substring(url FROM 9 FOR 20)
  OR jsonb_typeof(claims->'exp') IS DISTINCT FROM 'number'
  OR (claims->>'exp')::numeric<=extract(epoch FROM clock_timestamp())+120
  THEN RAISE EXCEPTION 'P01_GATEWAY_CLAIMS'; END IF;
-END $gateway$;""",
+ PERFORM set_config('br.p01.project_url',url,true);
+ PERFORM set_config('br.p01.anon_jwt',token,true);
+END $gateway$;""".replace("__INPUT_DIGEST__", input_pin),
     ]
     for ticker, symbol in zip(TICKERS, SYMBOLS, strict=True):
         tag = ticker.lower()
         process = f"B.EODHD.{ticker}.001"
         currency = "PLN" if symbol.endswith(".WAR") else "USD"
-        # psql binds a previously verified retention reference per instrument;
-        # the project anon JWT is a private runtime parameter, not stored in code.
+        # The protected input is read only from Vault, never interpolated into SQL.
         statements.append(
             f"""SELECT vault.create_secret(jsonb_build_object(
  'process_id','{process}','ticker','{ticker}','symbol','{symbol}','currency','{currency}',
  'source_profile','EODHD_CURRENT_EOD_V1','receipt_contract','BR_EODHD_CLAIMED_RECEIPT_V1',
  'approved',true,'raw_retention_approved',true,
- 'retention_evidence',:'p01_retention_{tag}')::text,'br_control_eodhd_route_{tag}_v1');
+ 'retention_evidence',current_setting('br.p01.retention_{tag}'))::text,'br_control_eodhd_route_{tag}_v1');
 SELECT vault.create_secret(jsonb_build_object(
  'process_id','{process}','approved',true,'enabled',true,
  'project_url',current_setting('br.p01.project_url'),'anon_jwt',current_setting('br.p01.anon_jwt'))::text,
@@ -125,7 +152,17 @@ SELECT vault.create_secret(jsonb_build_object(
 
 
 def make_candidate(
-    *, plan, dispatch, reconcile, tick, legacy_def, previous_tick, baseline, receipt, cron
+    *,
+    plan,
+    dispatch,
+    reconcile,
+    tick,
+    legacy_def,
+    previous_tick,
+    baseline,
+    receipt,
+    cron,
+    input_pin,
 ):
     if digest(previous_tick.encode()) != TICK_SHA:
         raise ValueError("Unqualified production tick predecessor")
@@ -198,7 +235,7 @@ def make_candidate(
         + "\n"
         + reconcile_successor(reconcile)
         + "\n"
-        + route_config()
+        + route_config(input_pin)
         + successor.rstrip()
         + ";\n"
         + tick_next
