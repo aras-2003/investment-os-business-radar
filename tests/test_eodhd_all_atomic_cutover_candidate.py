@@ -23,6 +23,7 @@ def inputs():
         baseline="a" * 64,
         receipt="b" * 64,
         cron="c" * 64,
+        input_pin="d" * 64,
     )
 
 
@@ -47,6 +48,23 @@ class AtomicCutoverTest(unittest.TestCase):
         self.assertIn("P01_CUTOVER_CRON_DRIFT", plan.inverse)
         self.assertIn("P01_CUTOVER_INVERSE_AFTER_CAPTURE", plan.inverse)
         self.assertIn("current_setting('br.p01.anon_jwt')", plan.forward)
+        self.assertIn("br_p01_eodhd_cutover_input_v1", plan.forward)
+        self.assertNotIn(":'p01_", plan.forward)
+
+    def test_gateway_inputs_are_vault_bound(self):
+        sql = candidate.route_config("d" * 64)
+        self.assertIn("FROM vault.decrypted_secrets", sql)
+        self.assertIn("P01_GATEWAY_INPUT", sql)
+        self.assertIn("P01_GATEWAY_INPUT_DRIFT", sql)
+        self.assertIn("P01_RETENTION_INPUT", sql)
+        for ticker in candidate.TICKERS:
+            self.assertIn(f"current_setting('br.p01.retention_{ticker.lower()}')", sql)
+        self.assertNotIn(":'p01_", sql)
+
+    def test_gateway_input_pin_is_mandatory(self):
+        for invalid in ("", "x" * 64, "a" * 63):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "digest"):
+                self.generate(input_pin=invalid)
 
     def test_unqualified_tick_predecessor_rejected(self):
         with self.assertRaisesRegex(ValueError, "predecessor"):
