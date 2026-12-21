@@ -24,19 +24,24 @@ def evidence():
         "post_capture_status": "HOSTED_HOLD_AND_LEGACY_RETURN_PASS",
         "gateway_status": "REAL_GATEWAY_VERIFIED",
         "retention_status": "EIGHT_APPROVED",
-        "other_clients_quiesced": True,
         "baseline": "c" * 64,
         "receipt": "d" * 64,
         "cron": "e" * 64,
         "input_pin": "f" * 64,
         "reviewed_at": NOW.isoformat(),
+        "reviews": dict.fromkeys(candidate.REVIEWS, "reviewed-reference"),
+    }
+
+
+def quota():
+    return {
         "quota_observed_at": NOW.isoformat(),
         "quota_counter_day": "2026-12-21",
         "quota_status": "ACCOUNT_QUOTA_OBSERVED",
         "quota_limit": 20,
         "quota_reported_used": 2,
         "local_reserved_today": 2,
-        "reviews": dict.fromkeys(candidate.REVIEWS, "reviewed-reference"),
+        "other_clients_quiesced": True,
     }
 
 
@@ -56,18 +61,12 @@ class CutoverReleaseCandidateTest(unittest.TestCase):
         identity = candidate.release_identity(evidence())
         candidate.validate_evidence(evidence(), COMMIT, CANDIDATE, identity, NOW)
         invalid = [
-            {"quota_reported_used": 3},
-            {"local_reserved_today": 3},
-            {"quota_limit": 15, "quota_reported_used": 0, "local_reserved_today": 0},
-            {"quota_reported_used": True},
-            {"quota_counter_day": "2026-12-22"},
-            {"other_clients_quiesced": False},
             {"test_status": "SYNTHETIC_PASS"},
             {"gateway_status": "SHAPE_ONLY"},
             {"post_capture_status": "NOT_TESTED"},
             {"test_project_ref": "a" * 20},
             {"input_pin": "not-a-hash"},
-            {"quota_observed_at": (NOW - timedelta(seconds=121)).isoformat()},
+            {"quota_reported_used": 1},
             {"reviews": {}},
         ]
         for change in invalid:
@@ -77,16 +76,33 @@ class CutoverReleaseCandidateTest(unittest.TestCase):
                     changed, COMMIT, CANDIDATE, candidate.release_identity(changed), NOW
                 )
 
+    def test_quota_fails_closed(self):
+        candidate.validate_live_quota(quota(), NOW)
+        invalid = [
+            {"quota_reported_used": 3},
+            {"local_reserved_today": 3},
+            {"quota_limit": 15, "quota_reported_used": 0, "local_reserved_today": 0},
+            {"quota_reported_used": True},
+            {"quota_counter_day": "2026-12-22"},
+            {"other_clients_quiesced": False},
+            {"quota_observed_at": (NOW - timedelta(seconds=121)).isoformat()},
+        ]
+        for change in invalid:
+            with self.subTest(change=change), self.assertRaises((ValueError, KeyError)):
+                candidate.validate_live_quota(quota() | change, NOW)
+
     def test_lazy_reset_never_overrides_local_reservations(self):
-        changed = evidence() | {"quota_counter_day": "2026-12-20", "quota_reported_used": 20}
-        candidate.validate_evidence(
-            changed, COMMIT, CANDIDATE, candidate.release_identity(changed), NOW
-        )
+        changed = quota() | {"quota_counter_day": "2026-12-20", "quota_reported_used": 20}
+        candidate.validate_live_quota(changed, NOW)
         changed["local_reserved_today"] = 5
         with self.assertRaisesRegex(ValueError, "quota"):
-            candidate.validate_evidence(
-                changed, COMMIT, CANDIDATE, candidate.release_identity(changed), NOW
-            )
+            candidate.validate_live_quota(changed, NOW)
+
+    def test_quota_observation_cannot_cross_utc_midnight(self):
+        midnight = datetime(2026, 12, 22, 0, 0, 30, tzinfo=timezone.utc)
+        changed = quota() | {"quota_observed_at": (midnight - timedelta(seconds=60)).isoformat()}
+        with self.assertRaisesRegex(ValueError, "quota"):
+            candidate.validate_live_quota(changed, midnight)
 
     def test_approval_is_bound_to_all_private_inputs(self):
         original = evidence()
@@ -105,7 +121,12 @@ class CutoverReleaseCandidateTest(unittest.TestCase):
             return RECEIPT
 
         result = candidate.execute_candidate(
-            PLAN, authorize=lambda: True, run=run, before_commit=lambda: markers.append("write")
+            PLAN,
+            authorize=lambda: True,
+            read_quota=quota,
+            clock=lambda: NOW,
+            run=run,
+            before_commit=lambda: markers.append("write"),
         )
         self.assertEqual(result, RECEIPT)
         self.assertEqual(markers, ["write"])
@@ -130,6 +151,8 @@ class CutoverReleaseCandidateTest(unittest.TestCase):
                 candidate.execute_candidate(
                     PLAN,
                     authorize=lambda: next(approvals),
+                    read_quota=quota,
+                    clock=lambda: NOW,
                     run=run,
                     before_commit=lambda: writes.append(True),
                 )
@@ -148,10 +171,43 @@ class CutoverReleaseCandidateTest(unittest.TestCase):
 
         with self.assertRaises(TimeoutError):
             candidate.execute_candidate(
-                PLAN, authorize=lambda: True, run=run, before_commit=lambda: writes.append(True)
+                PLAN,
+                authorize=lambda: True,
+                read_quota=quota,
+                clock=lambda: NOW,
+                run=run,
+                before_commit=lambda: writes.append(True),
             )
         self.assertEqual(writes, [True])
         self.assertEqual(sum("COMMIT;" in sql for sql in calls), 1)
+
+    def test_quota_is_checked_after_reauthorization_before_commit(self):
+        calls = []
+        sequence = []
+
+        def authorize():
+            sequence.append("authorize")
+            return True
+
+        def read_quota():
+            sequence.append("quota")
+            return quota() | {"local_reserved_today": 20}
+
+        def run(sql):
+            calls.append(sql)
+            return RECEIPT
+
+        with self.assertRaisesRegex(ValueError, "quota"):
+            candidate.execute_candidate(
+                PLAN,
+                authorize=authorize,
+                read_quota=read_quota,
+                clock=lambda: NOW,
+                run=run,
+                before_commit=lambda: sequence.append("commit"),
+            )
+        self.assertEqual(sequence, ["authorize", "authorize", "quota"])
+        self.assertFalse(any("COMMIT;" in sql for sql in calls))
 
 
 if __name__ == "__main__":
