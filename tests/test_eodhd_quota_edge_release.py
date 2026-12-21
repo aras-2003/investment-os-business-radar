@@ -82,6 +82,62 @@ class QuotaEdgeReleaseTest(unittest.TestCase):
                 3,
             )
 
+    def test_predecessor_optional_source_field(self):
+        omitted = {k: v for k, v in OLD.items() if k != "source_sha256"}
+        prior = release.metadata(OLD, 2)
+        self.assertTrue(release.same_predecessor(omitted, prior))
+        self.assertFalse(release.same_predecessor({**OLD, "source_sha256": "f" * 64}, prior))
+        self.assertFalse(release.same_predecessor({**OLD, "ezbr_sha256": "f" * 64}, prior))
+
+    def test_predecessor_http_failure_reports_only_status(self):
+        stages = []
+
+        def denied(*_args, **_kwargs):
+            raise HTTPError("https://example.invalid/private", 403, "sensitive", {}, None)
+
+        with patch.object(release, "SOURCE", PINS), self.assertRaises(HTTPError):
+            release.deploy(
+                "x" * 20,
+                FILES,
+                "synthetic",
+                OLD,
+                call=denied,
+                before_write=lambda: self.fail("write must not be reached"),
+                checkpoint=stages.append,
+            )
+        self.assertEqual(
+            stages,
+            ["PREDECESSOR_EXPECTED_METADATA", "PREDECESSOR_HTTP", "PREDECESSOR_HTTP_STATUS_403"],
+        )
+
+    def test_predecessor_response_validation_stage(self):
+        stages = []
+        with patch.object(release, "SOURCE", PINS), self.assertRaises(ValueError):
+            release.deploy(
+                "x" * 20,
+                FILES,
+                "synthetic",
+                OLD,
+                call=lambda *_a, **_kw: (200, NEW),
+                before_write=lambda: self.fail("write must not be reached"),
+                checkpoint=stages.append,
+            )
+        self.assertEqual(stages[-1], "PREDECESSOR_RESPONSE_METADATA")
+
+    def test_non_object_predecessor_fails_closed(self):
+        stages = []
+        with patch.object(release, "SOURCE", PINS), self.assertRaises(ValueError):
+            release.deploy(
+                "x" * 20,
+                FILES,
+                "synthetic",
+                OLD,
+                call=lambda *_a, **_kw: (200, None),
+                before_write=lambda: self.fail("write must not be reached"),
+                checkpoint=stages.append,
+            )
+        self.assertEqual(stages[-1], "PREDECESSOR_RESPONSE_METADATA")
+
     def test_metadata_rejects_jwt_disabled(self):
         with self.assertRaises(ValueError):
             release.metadata({**NEW, "verify_jwt": False}, 3)

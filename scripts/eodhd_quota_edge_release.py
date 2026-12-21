@@ -65,6 +65,8 @@ def source_files(evidence):
 
 
 def metadata(row, version):
+    if not isinstance(row, dict):
+        raise ValueError("Unexpected Edge metadata")
     if (
         row.get("slug") != SLUG
         or row.get("status") != "ACTIVE"
@@ -80,6 +82,19 @@ def metadata(row, version):
     if "source_sha256" in row:
         value["source_sha256"] = row["source_sha256"]
     return value
+
+
+def same_predecessor(row, expected):
+    observed = metadata(row, 2)
+    if any(observed[k] != expected[k] for k in ("id", "version", "ezbr_sha256")):
+        return False
+    # The bundle digest is the exact pinned predecessor. Some management
+    # responses omit the separate source checksum; reject any conflicting value.
+    return (
+        "source_sha256" not in observed
+        or "source_sha256" not in expected
+        or observed["source_sha256"] == expected["source_sha256"]
+    )
 
 
 def validate_evidence(e, commit, candidate, now):
@@ -141,19 +156,31 @@ def multipart(files):
     return b"".join(parts), f"multipart/form-data; boundary={boundary}"
 
 
-def deploy(project, files, token, previous, *, call, before_write):
+def deploy(project, files, token, previous, *, call, before_write, checkpoint=lambda _: None):
     if not re.fullmatch(r"[a-z0-9]{20}", project) or not token.strip():
         raise ValueError("Invalid Edge target")
+    checkpoint("PREDECESSOR_EXPECTED_METADATA")
     prior = metadata(previous, 2)
     endpoint = API + project + "/functions/"
-    status, actual = call(endpoint + SLUG, token=token)
-    if status != 200 or metadata(actual, 2) != prior:
+    checkpoint("PREDECESSOR_HTTP")
+    try:
+        status, actual = call(endpoint + SLUG, token=token)
+    except HTTPError as error:
+        code = error.code if type(error.code) is int and 100 <= error.code <= 599 else 0
+        checkpoint(f"PREDECESSOR_HTTP_STATUS_{code}")
+        raise
+    checkpoint("PREDECESSOR_RESPONSE_METADATA")
+    if status != 200 or not same_predecessor(actual, prior):
         raise ValueError("Predecessor drift")
+    checkpoint("MULTIPART")
     data, content_type = multipart(files)
+    checkpoint("REAUTHORIZE_AND_DB_GUARD")
     before_write()
+    checkpoint("PREDECESSOR_RECHECK")
     status, actual = call(endpoint + SLUG, token=token)
-    if status != 200 or metadata(actual, 2) != prior:
+    if status != 200 or not same_predecessor(actual, prior):
         raise ValueError("Predecessor changed before write")
+    checkpoint("EDGE_WRITE")
     status, row = call(
         endpoint + "deploy?slug=" + SLUG,
         method="POST",
@@ -170,12 +197,14 @@ def deploy(project, files, token, previous, *, call, before_write):
         or ("source_sha256" in prior and installed.get("source_sha256") == prior["source_sha256"])
     ):
         raise ValueError("Worker replacement not confirmed")
+    checkpoint("EDGE_READBACK")
     status, actual = call(endpoint + SLUG, token=token)
     observed = metadata(actual, 3)
     if status != 200 or any(observed.get(k) != v for k, v in installed.items()):
         raise ValueError("Edge readback drift")
     if "source_sha256" in prior and observed.get("source_sha256") == prior["source_sha256"]:
         raise ValueError("Edge readback predecessor source retained")
+    checkpoint("UNSIGNED_REJECTION")
     try:
         call(
             f"https://{project}.supabase.co/functions/v1/{SLUG}",
