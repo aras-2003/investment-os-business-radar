@@ -122,7 +122,7 @@ class CutoverReleaseCandidateTest(unittest.TestCase):
 
         result = candidate.execute_candidate(
             PLAN,
-            authorize=lambda: True,
+            authorize=lambda _identity: True,
             read_quota=quota,
             clock=lambda: NOW,
             run=run,
@@ -155,7 +155,7 @@ class CutoverReleaseCandidateTest(unittest.TestCase):
             with self.subTest(mode=mode), self.assertRaises(ValueError):
                 candidate.execute_candidate(
                     PLAN,
-                    authorize=lambda: next(approvals),
+                    authorize=lambda _identity: next(approvals),
                     read_quota=quota,
                     clock=lambda: NOW,
                     run=run,
@@ -177,7 +177,7 @@ class CutoverReleaseCandidateTest(unittest.TestCase):
         with self.assertRaises(TimeoutError):
             candidate.execute_candidate(
                 PLAN,
-                authorize=lambda: True,
+                authorize=lambda _identity: True,
                 read_quota=quota,
                 clock=lambda: NOW,
                 run=run,
@@ -190,7 +190,7 @@ class CutoverReleaseCandidateTest(unittest.TestCase):
         calls = []
         sequence = []
 
-        def authorize():
+        def authorize(_identity):
             sequence.append("authorize")
             return True
 
@@ -213,6 +213,33 @@ class CutoverReleaseCandidateTest(unittest.TestCase):
             )
         self.assertEqual(sequence, ["authorize", "authorize", "quota"])
         self.assertFalse(any("COMMIT;" in sql for sql in calls))
+
+    def test_authorization_binds_both_sql_statements_and_snapshots_plan(self):
+        plan = SimpleNamespace(forward=PLAN.forward, inverse=PLAN.inverse)
+        identities = []
+        calls = []
+
+        def authorize(identity):
+            identities.append(identity)
+            plan.forward = "BEGIN;\n-- MUTATED\n"
+            return True
+
+        def run(sql):
+            calls.append(sql)
+            return RECEIPT
+
+        candidate.execute_candidate(
+            plan,
+            authorize=authorize,
+            read_quota=quota,
+            clock=lambda: NOW,
+            run=run,
+            before_commit=lambda: None,
+        )
+        expected = candidate.plan_identity(PLAN.forward, PLAN.inverse)
+        self.assertEqual(identities, [expected, expected])
+        self.assertNotEqual(expected, candidate.plan_identity(PLAN.forward, PLAN.inverse + "x"))
+        self.assertFalse(any("-- MUTATED" in sql for sql in calls))
 
 
 if __name__ == "__main__":

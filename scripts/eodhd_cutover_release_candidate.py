@@ -151,27 +151,41 @@ def _quota_guard(quota):
     )
 
 
+def plan_identity(forward, inverse):
+    """Identify the exact SQL pair presented to the authorization boundary."""
+    if not isinstance(forward, str) or not isinstance(inverse, str) or not forward or not inverse:
+        raise ValueError("Invalid P01 plan")
+    value = {
+        "scope": SCOPE,
+        "forward": digest(forward.encode()),
+        "inverse": digest(inverse.encode()),
+    }
+    return digest(json.dumps(value, sort_keys=True, separators=(",", ":")).encode())
+
+
 def execute_candidate(plan, *, authorize, read_quota, clock, run, before_commit):
     """Rehearse both directions, reauthorize, commit once and verify readback.
 
     This callback interface alone is not a protected release boundary.
     """
-    if authorize() is not True:
+    forward, inverse = plan.forward, plan.inverse
+    identity = plan_identity(forward, inverse)
+    if authorize(identity) is not True:
         raise ValueError("P01 authorization")
     select = FINGERPRINT + ";\n"
-    first = _receipt(run(plan.forward + select + "ROLLBACK;\n"))
+    first = _receipt(run(forward + select + "ROLLBACK;\n"))
     guard = _block(
         f"IF ({FINGERPRINT}) IS DISTINCT FROM '{first}' "
         "THEN RAISE EXCEPTION 'P01_CUTOVER_RECEIPT_DRIFT'; END IF;"
     )
-    if _receipt(run(plan.forward + guard + select + plan.inverse + "ROLLBACK;\n")) != first:
+    if _receipt(run(forward + guard + select + inverse + "ROLLBACK;\n")) != first:
         raise ValueError("P01 inverse receipt drift")
-    if authorize() is not True:
+    if authorize(identity) is not True:
         raise ValueError("P01 authorization expired")
     quota = read_quota()
     validate_live_quota(quota, clock())
     before_commit()
-    if _receipt(run(plan.forward + _quota_guard(quota) + guard + select + "COMMIT;\n")) != first:
+    if _receipt(run(forward + _quota_guard(quota) + guard + select + "COMMIT;\n")) != first:
         raise ValueError("P01 committed receipt drift")
     if _receipt(run("BEGIN READ ONLY;\n" + guard + select + "ROLLBACK;\n")) != first:
         raise ValueError("P01 readback drift")
