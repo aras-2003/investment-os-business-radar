@@ -3,11 +3,27 @@
 import unittest
 from unittest.mock import patch
 
+from scripts import eodhd_all_atomic_cutover_candidate as candidate
 from scripts import eodhd_cutover_test_target as adapter
 from scripts.eodhd_all_atomic_cutover_candidate import Cutover
+from scripts.release_evidence import digest
+from tests.test_eodhd_all_atomic_cutover_candidate import LEGACY, TICK, inputs
 
 
 class TestCutoverTarget(unittest.TestCase):
+    def test_real_generator_changes_only_the_gateway_guard(self):
+        with (
+            patch.object(candidate, "TICK_SHA", digest(TICK.encode())),
+            patch.object(candidate, "legacy_successor", return_value=LEGACY.replace("1", "2")),
+        ):
+            prod = candidate.make_candidate(**inputs())
+            test = adapter.make_test_candidate(test_project_ref="t" * 20, **inputs())
+        prod_guard = f"https://{adapter.PRODUCTION_REF}.supabase.co"
+        test_guard = f"https://{'t' * 20}.supabase.co"
+        self.assertEqual(test.forward.replace(test_guard, prod_guard), prod.forward)
+        self.assertEqual(test.inverse, prod.inverse)
+        self.assertNotIn("COMMIT;", test.forward + test.inverse)
+
     def test_only_gateway_target_changes(self):
         ref = "t" * 20
         prod = f"IF url IS DISTINCT FROM 'https://{adapter.PRODUCTION_REF}.supabase.co'"
