@@ -190,3 +190,45 @@ def execute_candidate(plan, *, authorize, read_quota, clock, run, before_commit)
     if _receipt(run("BEGIN READ ONLY;\n" + guard + select + "ROLLBACK;\n")) != first:
         raise ValueError("P01 readback drift")
     return first
+
+
+def execute_evidence_bound_candidate(
+    plan,
+    *,
+    evidence,
+    commit,
+    authorize,
+    read_quota,
+    clock,
+    run,
+    before_commit,
+    read=read_commit_file,
+):
+    """Bind the candidate SQL pair to validated evidence for both approval checks.
+
+    The caller must enforce protected-environment approval, exact-main provenance,
+    and connection identity; callbacks alone are not a production boundary.
+    """
+    snapshot = json.loads(json.dumps(evidence, sort_keys=True, separators=(",", ":")))
+    evidence_id = release_identity(snapshot)
+    candidate = candidate_digest(commit, read=read)
+
+    def authorize_bound(sql_id):
+        validate_evidence(snapshot, commit, candidate, evidence_id, clock())
+        approval = digest(
+            json.dumps(
+                {"scope": SCOPE, "evidence": evidence_id, "plan": sql_id},
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode()
+        )
+        return authorize(approval)
+
+    return execute_candidate(
+        plan,
+        authorize=authorize_bound,
+        read_quota=read_quota,
+        clock=clock,
+        run=run,
+        before_commit=before_commit,
+    )

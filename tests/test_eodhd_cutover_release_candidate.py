@@ -241,6 +241,43 @@ class CutoverReleaseCandidateTest(unittest.TestCase):
         self.assertNotEqual(expected, candidate.plan_identity(PLAN.forward, PLAN.inverse + "x"))
         self.assertFalse(any("-- MUTATED" in sql for sql in calls))
 
+    def test_evidence_bound_execution_rejects_unqualified_evidence_before_sql(self):
+        sources = dict.fromkeys(candidate.SOURCES, b"synthetic-source")
+
+        def read(_commit, path):
+            return sources[path]
+
+        current = evidence() | {"candidate_sha256": candidate.candidate_digest(COMMIT, read=read)}
+        approvals = []
+        calls = []
+
+        def authorize(identity):
+            approvals.append(identity)
+            return True
+
+        def run(sql):
+            calls.append(sql)
+            return RECEIPT
+
+        kwargs = dict(
+            commit=COMMIT,
+            authorize=authorize,
+            read_quota=quota,
+            clock=lambda: NOW,
+            run=run,
+            before_commit=lambda: None,
+            read=read,
+        )
+        with self.assertRaises(ValueError):
+            candidate.execute_evidence_bound_candidate(
+                PLAN, evidence=current | {"gateway_status": "SHAPE_ONLY"}, **kwargs
+            )
+        self.assertEqual(calls, [])
+        candidate.execute_evidence_bound_candidate(PLAN, evidence=current, **kwargs)
+        self.assertEqual(len(approvals), 2)
+        self.assertEqual(approvals[0], approvals[1])
+        self.assertNotEqual(approvals[0], candidate.plan_identity(PLAN.forward, PLAN.inverse))
+
 
 if __name__ == "__main__":
     unittest.main()
