@@ -278,6 +278,35 @@ class CutoverReleaseCandidateTest(unittest.TestCase):
         self.assertEqual(approvals[0], approvals[1])
         self.assertNotEqual(approvals[0], candidate.plan_identity(PLAN.forward, PLAN.inverse))
 
+    def test_expired_evidence_after_rehearsals_never_commits(self):
+        sources = dict.fromkeys(candidate.SOURCES, b"synthetic-source")
+
+        def read(_commit, path):
+            return sources[path]
+
+        current = evidence() | {"candidate_sha256": candidate.candidate_digest(COMMIT, read=read)}
+        times = iter((NOW, NOW + timedelta(hours=25)))
+        calls = []
+
+        def run(sql):
+            calls.append(sql)
+            return RECEIPT
+
+        with self.assertRaisesRegex(ValueError, "freshness"):
+            candidate.execute_evidence_bound_candidate(
+                PLAN,
+                evidence=current,
+                commit=COMMIT,
+                authorize=lambda _identity: True,
+                read_quota=quota,
+                clock=lambda: next(times),
+                run=run,
+                before_commit=lambda: self.fail("must not commit"),
+                read=read,
+            )
+        self.assertEqual(len(calls), 2)
+        self.assertFalse(any("COMMIT;" in sql for sql in calls))
+
 
 if __name__ == "__main__":
     unittest.main()
