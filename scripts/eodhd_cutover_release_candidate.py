@@ -134,14 +134,15 @@ def _receipt(output):
 
 def _quota_guard(quota):
     """Lock the local ledger and reject changes since the trusted observation."""
-    observed_day = (
-        datetime.fromisoformat(quota["quota_observed_at"]).astimezone(timezone.utc).date()
-    )
+    observed_at = datetime.fromisoformat(quota["quota_observed_at"]).astimezone(timezone.utc)
+    observed_day = observed_at.date()
     reserved = quota["local_reserved_today"]
     return (
         "LOCK TABLE investment_os_internal.eodhd_quota_daily IN SHARE ROW EXCLUSIVE MODE;\n"
         + _block(
             f"IF (clock_timestamp() AT TIME ZONE 'UTC')::date IS DISTINCT FROM DATE '{observed_day}' "
+            f"OR clock_timestamp() < TIMESTAMPTZ '{observed_at.isoformat()}' "
+            f"OR clock_timestamp() > TIMESTAMPTZ '{observed_at.isoformat()}' + INTERVAL '120 seconds' "
             "OR (SELECT coalesce(max(reserved_calls),0) "
             "FROM investment_os_internal.eodhd_quota_daily "
             f"WHERE quota_date=DATE '{observed_day}') IS DISTINCT FROM {reserved} "

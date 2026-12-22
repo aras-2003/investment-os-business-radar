@@ -138,6 +138,8 @@ class CutoverReleaseCandidateTest(unittest.TestCase):
         self.assertIn("LOCK TABLE investment_os_internal.eodhd_quota_daily", calls[2])
         self.assertIn("P01_QUOTA_DRIFT", calls[2])
         self.assertIn("IS DISTINCT FROM 2", calls[2])
+        self.assertIn("INTERVAL '120 seconds'", calls[2])
+        self.assertIn(NOW.isoformat(), calls[2])
         self.assertIn("BEGIN READ ONLY;", calls[3])
 
     def test_inverse_drift_or_expired_approval_never_commits(self):
