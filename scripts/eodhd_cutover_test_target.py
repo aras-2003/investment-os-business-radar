@@ -24,3 +24,21 @@ def make_test_candidate(*, test_project_ref, **kwargs):
     if plan.forward.count(production_guard) != 1 or production_guard in plan.inverse:
         raise ValueError("Unexpected production target guard")
     return Cutover(plan.forward.replace(production_guard, test_guard, 1), plan.inverse)
+
+
+def rollback_rehearsal(*, test_project_ref, **kwargs):
+    """Build the two-direction TEST rehearsal with a mandatory final rollback.
+
+    The execution transport must independently bind to the TEST project and
+    stop on the first SQL error. This function is not a connection verifier.
+    """
+    plan = make_test_candidate(test_project_ref=test_project_ref, **kwargs)
+    sql = plan.forward + plan.inverse
+    if not sql.startswith("BEGIN;\n") or re.search(
+        r"\b(?:COMMIT|ROLLBACK|ABORT|END\s+TRANSACTION|START\s+TRANSACTION|"
+        r"PREPARE\s+TRANSACTION)\b",
+        sql,
+        re.IGNORECASE,
+    ):
+        raise ValueError("Unexpected TEST transaction boundary")
+    return sql + "ROLLBACK;\n"

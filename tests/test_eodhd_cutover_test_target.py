@@ -18,11 +18,13 @@ class TestCutoverTarget(unittest.TestCase):
         ):
             prod = candidate.make_candidate(**inputs())
             test = adapter.make_test_candidate(test_project_ref="t" * 20, **inputs())
+            rehearsal = adapter.rollback_rehearsal(test_project_ref="t" * 20, **inputs())
         prod_guard = f"https://{adapter.PRODUCTION_REF}.supabase.co"
         test_guard = f"https://{'t' * 20}.supabase.co"
         self.assertEqual(test.forward.replace(test_guard, prod_guard), prod.forward)
         self.assertEqual(test.inverse, prod.inverse)
         self.assertNotIn("COMMIT;", test.forward + test.inverse)
+        self.assertEqual(rehearsal, test.forward + test.inverse + "ROLLBACK;\n")
 
     def test_only_gateway_target_changes(self):
         ref = "t" * 20
@@ -50,6 +52,28 @@ class TestCutoverTarget(unittest.TestCase):
             ):
                 with self.assertRaisesRegex(ValueError, "target guard"):
                     adapter.make_test_candidate(test_project_ref="t" * 20)
+
+    def test_rehearsal_always_rolls_back_after_inverse(self):
+        plan = Cutover("BEGIN;\n-- forward\n", "-- inverse\n")
+        with patch.object(adapter, "make_test_candidate", return_value=plan):
+            sql = adapter.rollback_rehearsal(test_project_ref="t" * 20)
+        self.assertEqual(sql, plan.forward + plan.inverse + "ROLLBACK;\n")
+
+    def test_rehearsal_rejects_transaction_escape(self):
+        for plan in (
+            Cutover("-- missing transaction\n", ""),
+            Cutover("BEGIN;\nCOMMIT;\n", ""),
+            Cutover("BEGIN;\nROLLBACK;\n", ""),
+            Cutover("BEGIN;\n", "START TRANSACTION;\n"),
+            Cutover("BEGIN;\n", "END TRANSACTION;\n"),
+            Cutover("BEGIN;\n", "PREPARE TRANSACTION 'name';\n"),
+        ):
+            with (
+                self.subTest(plan=plan),
+                patch.object(adapter, "make_test_candidate", return_value=plan),
+            ):
+                with self.assertRaisesRegex(ValueError, "transaction boundary"):
+                    adapter.rollback_rehearsal(test_project_ref="t" * 20)
 
 
 if __name__ == "__main__":
