@@ -135,6 +135,9 @@ class CutoverReleaseCandidateTest(unittest.TestCase):
         self.assertIn("-- INVERSE", calls[1])
         self.assertIn("ROLLBACK;", calls[1])
         self.assertIn("COMMIT;", calls[2])
+        self.assertIn("LOCK TABLE investment_os_internal.eodhd_quota_daily", calls[2])
+        self.assertIn("P01_QUOTA_DRIFT", calls[2])
+        self.assertIn("IS DISTINCT FROM 2", calls[2])
         self.assertIn("BEGIN READ ONLY;", calls[3])
 
     def test_inverse_drift_or_expired_approval_never_commits(self):

@@ -132,6 +132,24 @@ def _receipt(output):
     return lines[-1]
 
 
+def _quota_guard(quota):
+    """Lock the local ledger and reject changes since the trusted observation."""
+    observed_day = (
+        datetime.fromisoformat(quota["quota_observed_at"]).astimezone(timezone.utc).date()
+    )
+    reserved = quota["local_reserved_today"]
+    return (
+        "LOCK TABLE investment_os_internal.eodhd_quota_daily IN SHARE ROW EXCLUSIVE MODE;\n"
+        + _block(
+            f"IF (clock_timestamp() AT TIME ZONE 'UTC')::date IS DISTINCT FROM DATE '{observed_day}' "
+            "OR (SELECT coalesce(max(reserved_calls),0) "
+            "FROM investment_os_internal.eodhd_quota_daily "
+            f"WHERE quota_date=DATE '{observed_day}') IS DISTINCT FROM {reserved} "
+            "THEN RAISE EXCEPTION 'P01_QUOTA_DRIFT'; END IF;"
+        )
+    )
+
+
 def execute_candidate(plan, *, authorize, read_quota, clock, run, before_commit):
     """Rehearse both directions, reauthorize, commit once and verify readback.
 
@@ -149,9 +167,10 @@ def execute_candidate(plan, *, authorize, read_quota, clock, run, before_commit)
         raise ValueError("P01 inverse receipt drift")
     if authorize() is not True:
         raise ValueError("P01 authorization expired")
-    validate_live_quota(read_quota(), clock())
+    quota = read_quota()
+    validate_live_quota(quota, clock())
     before_commit()
-    if _receipt(run(plan.forward + guard + select + "COMMIT;\n")) != first:
+    if _receipt(run(plan.forward + _quota_guard(quota) + guard + select + "COMMIT;\n")) != first:
         raise ValueError("P01 committed receipt drift")
     if _receipt(run("BEGIN READ ONLY;\n" + guard + select + "ROLLBACK;\n")) != first:
         raise ValueError("P01 readback drift")
