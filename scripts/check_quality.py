@@ -78,9 +78,9 @@ DOL_EDGE_DIAGNOSTIC = {
 }
 # Versioned Edge transport candidate; not an authorized runtime grant or release.
 EDGE_TRANSPORT_CANDIDATES = {
-    # Exact temporary TEST quota diagnostic template, not deployable to PROD.
+    # Exact temporary quota diagnostic template; protected CD only on PROD.
     "scripts/eodhd_cutover_quota_probe.ts": (
-        "4f5971921bea898683a5da353ee0751abb5e8f946736b751bcc0376ec995e0e4"
+        "518a0910ea675728c1f98b7f8f3be6a25cb13f579e677b4a1ccf206484cdf7db"
     ),
     "scripts/eodhd_provider_quota_guard.ts": (
         "7eb94cbe0d5b65cc22f4ab0ba9aa35ede56103690abede7a599a2ef307f41220"

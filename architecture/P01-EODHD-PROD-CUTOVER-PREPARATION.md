@@ -88,8 +88,8 @@ reported 16 of 20 used, four available, zero market-data requests. Exact source
 readback passed and the original TEST worker (both files and JWT verification)
 was restored exactly. TEST readback retained nine executions, zero pending,
 zero route/wake/staging secrets, and 16 local reservations. At this observation
-the ACTIVATE gate is closed. Re-render a fresh diagnostic and restore its predecessor
-after the future protected activation attempt; never deploy this probe on PROD.
+the ACTIVATE gate is closed. At that time the plan was to re-render a fresh TEST diagnostic and restore its
+predecessor. That plan is superseded by the dedicated-account section below.
 
 The private stage now accepts only the publishable anon JWT, fixed production
 gateway, and eight SHA-256 retention proof references; no EODHD key or private
@@ -104,3 +104,26 @@ in an isolated PostgreSQL CI database with a synthetic Vault interface.
 This component qualification does not claim an end-to-end hosted COPY before
 the protected execution. Both actual-DB rollback rehearsals still precede any
 commit. No production change or paid request was made.
+
+## Dedicated target account — protected diagnostic lifecycle
+
+The former shared-account attestation is no longer sufficient. Historical TEST
+quota evidence remains TEST-only. The protected activation candidate now requires
+a separate target-account window attestation and actual hosted lifecycle
+qualification before it may execute. The previously qualified diagnostic logic
+is reused: nonce, five-minute expiry, JWT gateway, fixed account endpoint,
+bounded response, no price requests and no credential export.
+
+The existing protected environment Edge access credential is scoped to the
+cutover executor in addition to the prior Edge packages. No new credential is
+created. After SQL forward/inverse rollback rehearsals and exact owner approval,
+the executor creates a single dedicated diagnostic slug, requires absence before
+creation, verifies identity and JWT, queries the target account, then removes
+only the exact newly created diagnostic and confirms absence. The main runtime
+worker is never replaced. Any uncertainty blocks activation; an expired
+diagnostic is inert and needs reconciliation before retry. The ordinary local
+cap of 20, admission budget of 16, 120-second freshness, same UTC day and local
+ledger guard remain unchanged. The old TEST probe cannot authorize PROD.
+
+Synthetic lifecycle tests do not constitute hosted lifecycle qualification.
+Until the latter and exact main CI are evidenced, this is a candidate only.

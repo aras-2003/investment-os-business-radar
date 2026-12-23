@@ -1,4 +1,4 @@
-// Temporary TEST-only replacement for a quiescent worker. Never fetch market data.
+// Short-lived account-only diagnostic. Never fetch market data.
 const nonce = "__P01_NONCE__";
 const expires = "__P01_EXPIRES__";
 const reply = (value: unknown, status: number) => new Response(JSON.stringify(value), {

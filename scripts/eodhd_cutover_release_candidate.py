@@ -13,6 +13,7 @@ SCOPE = "P01_EIGHT_ROUTE_CUTOVER_CANDIDATE_V1"
 SOURCES = (
     "scripts/deploy_eodhd_cutover.py",
     "scripts/eodhd_cutover_quota_probe.ts",
+    "scripts/eodhd_prod_quota_probe.py",
     "scripts/eodhd_emergency_stop_candidate.py",
     "scripts/eodhd_postcapture_hold_candidate.py",
     "scripts/eodhd_legacy_return_candidate.py",
@@ -83,7 +84,9 @@ def validate_evidence(evidence, commit, candidate, approved_identity, now):
             evidence.get("action") == "ACTIVATE"
             and (
                 evidence.get("private_stage_status") != "ISOLATED_COPY_HOSTED_VAULT_PASS"
-                or evidence.get("quota_probe_status") != "EXACT_HOSTED_QUOTA_PROBE_PASS"
+                or evidence.get("quota_probe_status")
+                != "EXACT_HOSTED_PROD_PROBE_LIFECYCLE_TEST_PASS"
+                or evidence.get("prod_account_window_attested") is not True
             )
         )
         or evidence.get("scope") != SCOPE

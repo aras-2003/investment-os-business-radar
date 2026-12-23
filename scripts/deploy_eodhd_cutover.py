@@ -5,9 +5,10 @@ import base64
 import json
 import os
 import re
+import secrets
 import subprocess
 import tempfile
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -22,6 +23,7 @@ from scripts.eodhd_all_atomic_cutover_candidate import (
 )
 from scripts.eodhd_emergency_stop_candidate import make_emergency_stop
 from scripts.eodhd_postcapture_hold_candidate import make_hold
+from scripts.eodhd_prod_quota_probe import SLUG, temporary_probe
 from scripts.eodhd_runtime_bridge import _block
 from scripts.release_evidence import api, digest, read_commit_file
 from scripts.release_packages import unwrap_evidence
@@ -70,7 +72,7 @@ def validate_stage_payload(raw):
 
 
 def render_probe(nonce, expires_at):
-    """Render the exact ephemeral TEST diagnostic without copying provider credentials."""
+    """Render the exact ephemeral account diagnostic without copying provider credentials."""
     if not re.fullmatch(r"[a-f0-9]{48}", nonce) or not re.fullmatch(
         r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?\+00:00", expires_at
     ):
@@ -167,37 +169,28 @@ def approval_id(evidence, plan):
     )
 
 
-def probe_request(evidence):
-    """Only a fixed TEST host and narrowly scoped temporary quota-only operation."""
-    project = evidence["test_project_ref"]
-    probe = evidence["quota_probe"]
-    jwt, nonce = probe["anon_jwt"], probe["nonce"]
+def probe_request(evidence, nonce):
+    """Use only the staged PROD gateway and a freshly generated private nonce."""
+    project = evidence["project_ref"]
+    raw = evidence["cutover_input"]
+    validate_stage_payload(raw)
+    jwt = json.loads(raw)["anon_jwt"]
     if (
-        not re.fullmatch(r"[a-z0-9]{20}", project)
-        or project == evidence["project_ref"]
+        evidence.get("prod_account_window_attested") is not True
+        or project != "tywxkbbrgjpiqzgzqqoy"
+        or project == evidence["test_project_ref"]
         or not re.fullmatch(r"[a-f0-9]{48}", nonce)
-        or not re.fullmatch(r"[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+", jwt)
-        or len(jwt) > 2048
-        or evidence.get("account_window_attested") is not True
     ):
-        raise ValueError("Invalid TEST quota probe inputs")
-    rendered = render_probe(nonce, probe["expires_at"])
-    expires = datetime.fromisoformat(probe["expires_at"])
-    if not 12 < (expires - datetime.now(timezone.utc)).total_seconds() <= 900 or digest(
-        rendered.encode()
-    ) != probe.get("source_sha256"):
-        raise ValueError("P01 probe source or lifetime drift")
+        raise ValueError("Invalid PROD quota probe inputs")
     payload = jwt.split(".")[1]
     claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
     if (
-        claims.get("ref") != project
-        or claims.get("role") != "anon"
-        or type(claims.get("exp")) is not int
+        type(claims.get("exp")) is not int
         or claims["exp"] <= datetime.now(timezone.utc).timestamp() + 120
     ):
-        raise ValueError("Incorrect TEST gateway identity")
+        raise ValueError("Expired PROD gateway identity")
     return Request(
-        f"https://{project}.supabase.co/functions/v1/br-eodhd-worker-v1",
+        f"https://{project}.supabase.co/functions/v1/{SLUG}",
         data=b"{}",
         method="POST",
         headers={
@@ -209,9 +202,9 @@ def probe_request(evidence):
     )
 
 
-def read_quota(evidence, env, open_request=None, run=psql):
+def read_quota(evidence, env, nonce, open_request=None, run=psql):
     open_request = open_request or build_opener(NoRedirect()).open
-    with open_request(probe_request(evidence), timeout=12) as result:
+    with open_request(probe_request(evidence, nonce), timeout=12) as result:
         if result.status != 200:
             raise ValueError("Quota probe unavailable")
         body = result.read(4097)
@@ -244,6 +237,23 @@ def read_quota(evidence, env, open_request=None, run=psql):
         local_reserved_today=int(run(env, LOCAL_QUOTA)),
         other_clients_quiesced=True,
     )
+
+
+def observe_prod_quota(evidence, env, authorize):
+    """Query PROD in a short-lived diagnostic, removed before the SQL commit."""
+    nonce = secrets.token_hex(24)
+    expires = (datetime.now(timezone.utc) + timedelta(minutes=5)).isoformat()
+    probe_request(evidence, nonce)  # Validate target/auth before any Edge mutation.
+    source = render_probe(nonce, expires)
+    print("P01 QUOTA DIAGNOSTIC: START; reconcile if cleanup is unconfirmed", flush=True)
+    with temporary_probe(
+        evidence["project_ref"], source, os.environ["BR_PROD_EDGE_ACCESS_TOKEN"], authorize
+    ):
+        quota = read_quota(evidence, env, nonce)
+    print("P01 QUOTA DIAGNOSTIC: REMOVED; target absence verified", flush=True)
+    if not authorize():
+        raise ValueError("P01 authorization changed after probe")
+    return quota
 
 
 def owner_approved(identity):
@@ -332,7 +342,7 @@ def main(approval_identity_only=False):
                     evidence=evidence,
                     commit=commit,
                     authorize=lambda bound: bound == identity and authorize(),
-                    read_quota=lambda: read_quota(evidence, env),
+                    read_quota=lambda: observe_prod_quota(evidence, env, authorize),
                     clock=clock,
                     run=lambda sql: psql(env, sql),
                     before_commit=before_commit,
