@@ -22,6 +22,8 @@ def evidence():
         "test_project_ref": "b" * 20,
         "test_status": "EXACT_HOSTED_FORWARD_INVERSE_PASS",
         "post_capture_status": "HOSTED_HOLD_AND_LEGACY_RETURN_PASS",
+        "real_capture_status": "EIGHT_CAPTURE_SILVER_HOLD_PASS",
+        "real_capture_receipt": "1" * 64,
         "gateway_status": "REAL_GATEWAY_VERIFIED",
         "retention_status": "EIGHT_APPROVED",
         "baseline": "c" * 64,
@@ -64,6 +66,8 @@ class CutoverReleaseCandidateTest(unittest.TestCase):
             {"test_status": "SYNTHETIC_PASS"},
             {"gateway_status": "SHAPE_ONLY"},
             {"post_capture_status": "NOT_TESTED"},
+            {"real_capture_status": "SYNTHETIC_PASS"},
+            {"real_capture_receipt": "not-a-hash"},
             {"test_project_ref": "a" * 20},
             {"input_pin": "not-a-hash"},
             {"quota_reported_used": 1},
@@ -75,6 +79,17 @@ class CutoverReleaseCandidateTest(unittest.TestCase):
                 candidate.validate_evidence(
                     changed, COMMIT, CANDIDATE, candidate.release_identity(changed), NOW
                 )
+
+    def test_public_executor_requires_evidence(self):
+        with self.assertRaises(TypeError):
+            candidate.execute_candidate(
+                PLAN,
+                authorize=lambda _identity: self.fail("must not authorize"),
+                read_quota=quota,
+                clock=lambda: NOW,
+                run=lambda _sql: self.fail("must not run SQL"),
+                before_commit=lambda: self.fail("must not commit"),
+            )
 
     def test_quota_fails_closed(self):
         candidate.validate_live_quota(quota(), NOW)
@@ -120,7 +135,7 @@ class CutoverReleaseCandidateTest(unittest.TestCase):
             calls.append(sql)
             return RECEIPT
 
-        result = candidate.execute_candidate(
+        result = candidate._execute_candidate(
             PLAN,
             authorize=lambda _identity: True,
             read_quota=quota,
@@ -153,7 +168,7 @@ class CutoverReleaseCandidateTest(unittest.TestCase):
                 return "d" * 64 if mode == "inverse" and len(calls) == 2 else RECEIPT
 
             with self.subTest(mode=mode), self.assertRaises(ValueError):
-                candidate.execute_candidate(
+                candidate._execute_candidate(
                     PLAN,
                     authorize=lambda _identity: next(approvals),
                     read_quota=quota,
@@ -175,7 +190,7 @@ class CutoverReleaseCandidateTest(unittest.TestCase):
             return RECEIPT
 
         with self.assertRaises(TimeoutError):
-            candidate.execute_candidate(
+            candidate._execute_candidate(
                 PLAN,
                 authorize=lambda _identity: True,
                 read_quota=quota,
@@ -203,7 +218,7 @@ class CutoverReleaseCandidateTest(unittest.TestCase):
             return RECEIPT
 
         with self.assertRaisesRegex(ValueError, "quota"):
-            candidate.execute_candidate(
+            candidate._execute_candidate(
                 PLAN,
                 authorize=authorize,
                 read_quota=read_quota,
@@ -228,7 +243,7 @@ class CutoverReleaseCandidateTest(unittest.TestCase):
             calls.append(sql)
             return RECEIPT
 
-        candidate.execute_candidate(
+        candidate._execute_candidate(
             plan,
             authorize=authorize,
             read_quota=quota,
@@ -269,11 +284,11 @@ class CutoverReleaseCandidateTest(unittest.TestCase):
             read=read,
         )
         with self.assertRaises(ValueError):
-            candidate.execute_evidence_bound_candidate(
+            candidate.execute_candidate(
                 PLAN, evidence=current | {"gateway_status": "SHAPE_ONLY"}, **kwargs
             )
         self.assertEqual(calls, [])
-        candidate.execute_evidence_bound_candidate(PLAN, evidence=current, **kwargs)
+        candidate.execute_candidate(PLAN, evidence=current, **kwargs)
         self.assertEqual(len(approvals), 2)
         self.assertEqual(approvals[0], approvals[1])
         self.assertNotEqual(approvals[0], candidate.plan_identity(PLAN.forward, PLAN.inverse))
@@ -293,7 +308,7 @@ class CutoverReleaseCandidateTest(unittest.TestCase):
             return RECEIPT
 
         with self.assertRaisesRegex(ValueError, "freshness"):
-            candidate.execute_evidence_bound_candidate(
+            candidate.execute_candidate(
                 PLAN,
                 evidence=current,
                 commit=COMMIT,

@@ -23,7 +23,15 @@ SOURCES = (
     "business-radar/control-plane/orchestration/eodhd_reconcile_iuit_v1.sql",
     "business-radar/control-plane/orchestration/tick_v6.sql",
 )
-REVIEWS = {"exact_hosted", "post_capture", "legacy_return", "gateway", "retention", "quota"}
+REVIEWS = {
+    "exact_hosted",
+    "post_capture",
+    "legacy_return",
+    "gateway",
+    "retention",
+    "quota",
+    "real_capture",
+}
 VOLATILE_QUOTA_FIELDS = {
     "quota_observed_at",
     "quota_counter_day",
@@ -75,12 +83,13 @@ def validate_evidence(evidence, commit, candidate, approved_identity, now):
         or evidence["project_ref"] == evidence["test_project_ref"]
         or evidence.get("test_status") != "EXACT_HOSTED_FORWARD_INVERSE_PASS"
         or evidence.get("post_capture_status") != "HOSTED_HOLD_AND_LEGACY_RETURN_PASS"
+        or evidence.get("real_capture_status") != "EIGHT_CAPTURE_SILVER_HOLD_PASS"
         or evidence.get("gateway_status") != "REAL_GATEWAY_VERIFIED"
         or evidence.get("retention_status") != "EIGHT_APPROVED"
         or bool(VOLATILE_QUOTA_FIELDS.intersection(evidence))
         or any(
             not HEX.fullmatch(evidence.get(k, ""))
-            for k in ("baseline", "receipt", "cron", "input_pin")
+            for k in ("baseline", "receipt", "cron", "input_pin", "real_capture_receipt")
         )
     ):
         raise ValueError("P01 evidence identity")
@@ -163,7 +172,7 @@ def plan_identity(forward, inverse):
     return digest(json.dumps(value, sort_keys=True, separators=(",", ":")).encode())
 
 
-def execute_candidate(plan, *, authorize, read_quota, clock, run, before_commit):
+def _execute_candidate(plan, *, authorize, read_quota, clock, run, before_commit):
     """Rehearse both directions, reauthorize, commit once and verify readback.
 
     This callback interface alone is not a protected release boundary.
@@ -192,7 +201,7 @@ def execute_candidate(plan, *, authorize, read_quota, clock, run, before_commit)
     return first
 
 
-def execute_evidence_bound_candidate(
+def execute_candidate(
     plan,
     *,
     evidence,
@@ -224,7 +233,7 @@ def execute_evidence_bound_candidate(
         )
         return authorize(approval)
 
-    return execute_candidate(
+    return _execute_candidate(
         plan,
         authorize=authorize_bound,
         read_quota=read_quota,
