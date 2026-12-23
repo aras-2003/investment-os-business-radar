@@ -15,21 +15,20 @@ from scripts.release_packages import PACKAGES
 
 
 def evidence():
-    ref = "b" * 20
+    ref = "tywxkbbrgjpiqzgzqqoy"
     claims = {"ref": ref, "role": "anon", "exp": int(datetime.now(timezone.utc).timestamp()) + 600}
     payload = base64.urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip("=")
-    expiry = (datetime.now(timezone.utc) + timedelta(minutes=10)).isoformat()
-    source = adapter.render_probe("c" * 48, expiry)
     return {
-        "project_ref": "a" * 20,
-        "test_project_ref": ref,
-        "quota_probe": {
-            "anon_jwt": f"header.{payload}.signature",
-            "nonce": "c" * 48,
-            "expires_at": expiry,
-            "source_sha256": adapter.digest(source.encode()),
-        },
-        "account_window_attested": True,
+        "project_ref": ref,
+        "test_project_ref": "b" * 20,
+        "cutover_input": json.dumps(
+            {
+                "project_url": f"https://{ref}.supabase.co",
+                "anon_jwt": f"header.{payload}.signature",
+                "retention": {ticker.lower(): "a" * 64 for ticker in adapter.TICKERS},
+            }
+        ),
+        "prod_account_window_attested": True,
     }
 
 
@@ -138,26 +137,27 @@ class AdapterTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             adapter.validate_stage_payload(json.dumps(value))
 
-    def test_test_probe_exact_host(self):
+    def test_prod_probe_exact_host(self):
         item = evidence()
-        req = adapter.probe_request(item)
+        nonce = "c" * 48
+        req = adapter.probe_request(item, nonce)
         self.assertEqual(
             req.full_url,
-            f"https://{item['test_project_ref']}.supabase.co/functions/v1/br-eodhd-worker-v1",
+            f"https://{item['project_ref']}.supabase.co/functions/v1/{adapter.SLUG}",
         )
         self.assertEqual(req.method, "POST")
         with self.assertRaises(ValueError):
-            adapter.probe_request(item | {"test_project_ref": item["project_ref"]})
+            adapter.probe_request(item | {"test_project_ref": item["project_ref"]}, nonce)
         with self.assertRaises(ValueError):
-            adapter.probe_request(item | {"account_window_attested": False})
+            adapter.probe_request(item | {"prod_account_window_attested": False}, nonce)
         with self.assertRaises(ValueError):
-            adapter.probe_request(
-                item | {"quota_probe": item["quota_probe"] | {"source_sha256": "0" * 64}}
-            )
+            adapter.probe_request(item | {"project_ref": item["test_project_ref"]}, nonce)
+        with self.assertRaises(ValueError):
+            adapter.probe_request(item, "invalid")
         with self.assertRaises(ValueError):
             adapter.NoRedirect().redirect_request(None, None, None, None, None, None)
 
-    def test_fresh_shared_quota_blocks_after_16_used(self):
+    def test_fresh_prod_quota_blocks_after_16_used(self):
         now = datetime.now(timezone.utc)
         data = {
             "status": "ACCOUNT_QUOTA_OBSERVED",
@@ -175,6 +175,7 @@ class AdapterTest(unittest.TestCase):
                 quota = adapter.read_quota(
                     evidence(),
                     {},
+                    "c" * 48,
                     open_request=lambda *_a, **_kw: Response(json.dumps(data).encode()),
                     run=lambda _env, _sql: "0",
                 )
@@ -188,6 +189,7 @@ class AdapterTest(unittest.TestCase):
             adapter.read_quota(
                 evidence(),
                 {},
+                "c" * 48,
                 open_request=lambda *_a, **_kw: Response(json.dumps(data).encode()),
                 run=lambda _env, _sql: "0",
             )
