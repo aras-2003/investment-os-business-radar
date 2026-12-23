@@ -14,6 +14,9 @@ from scripts.release_evidence import SHA, digest, read_commit_file
 HEX = re.compile(r"[0-9a-f]{64}")
 SCOPE = "P01_EIGHT_ROUTE_CUTOVER_CANDIDATE_V1"
 SOURCES = (
+    "scripts/deploy_eodhd_cutover.py",
+    "scripts/eodhd_postcapture_hold_candidate.py",
+    "scripts/eodhd_legacy_return_candidate.py",
     "scripts/eodhd_all_atomic_cutover_candidate.py",
     "scripts/eodhd_all_cutover_candidate.py",
     "scripts/eodhd_iuit_cutover_candidate.py",
@@ -172,6 +175,26 @@ def plan_identity(forward, inverse):
     return digest(json.dumps(value, sort_keys=True, separators=(",", ":")).encode())
 
 
+def approval_identity(evidence_id, sql_id):
+    """Bind the owner approval to evidence and the exact SQL pair."""
+    if not HEX.fullmatch(evidence_id) or not HEX.fullmatch(sql_id):
+        raise ValueError("Invalid P01 approval identity")
+    return digest(
+        json.dumps(
+            {"scope": SCOPE, "evidence": evidence_id, "plan": sql_id},
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode()
+    )
+
+
+def verify(repo, commit, run_id):
+    from scripts.release_evidence import verify_main
+
+    verify_main(repo, commit, run_id)
+    return candidate_digest(commit)
+
+
 def _execute_candidate(plan, *, authorize, read_quota, clock, run, before_commit):
     """Rehearse both directions, reauthorize, commit once and verify readback.
 
@@ -224,13 +247,7 @@ def execute_candidate(
 
     def authorize_bound(sql_id):
         validate_evidence(snapshot, commit, candidate, evidence_id, clock())
-        approval = digest(
-            json.dumps(
-                {"scope": SCOPE, "evidence": evidence_id, "plan": sql_id},
-                sort_keys=True,
-                separators=(",", ":"),
-            ).encode()
-        )
+        approval = approval_identity(evidence_id, sql_id)
         return authorize(approval)
 
     return _execute_candidate(

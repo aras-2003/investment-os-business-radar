@@ -1,0 +1,153 @@
+"""Adapter boundary checks; the P01 package is intentionally not admitted."""
+
+import base64
+import io
+import json
+import os
+import unittest
+from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
+
+from scripts import deploy_eodhd_cutover as adapter
+from scripts import eodhd_cutover_release_candidate as release
+from scripts.eodhd_all_atomic_cutover_candidate import Cutover
+from scripts.release_packages import PACKAGES
+
+
+def evidence():
+    ref = "b" * 20
+    claims = {"ref": ref, "role": "anon", "exp": int(datetime.now(timezone.utc).timestamp()) + 600}
+    payload = base64.urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip("=")
+    return {
+        "project_ref": "a" * 20,
+        "test_project_ref": ref,
+        "quota_probe": {"anon_jwt": f"header.{payload}.signature", "nonce": "c" * 48},
+        "account_window_attested": True,
+    }
+
+
+class Response(io.BytesIO):
+    status = 200
+
+
+class AdapterTest(unittest.TestCase):
+    def test_not_admitted(self):
+        self.assertNotIn(adapter.PACKAGE, PACKAGES)
+        env = {
+            "BR_RELEASE_PACKAGE": adapter.PACKAGE,
+            "GITHUB_SHA": "a" * 40,
+            "CANDIDATE_SHA256": "b" * 64,
+            "BR_RELEASE_EVIDENCE": "{}",
+        }
+        with patch.dict(os.environ, env), patch.object(adapter, "psql") as sql:
+            self.assertEqual(adapter.main(), 1)
+            sql.assert_not_called()
+
+    def test_approval_binds_evidence_and_sql(self):
+        plan = Cutover("BEGIN;", "SELECT 1;")
+        original = evidence()
+        identity = adapter.approval_id(original, plan)
+        self.assertNotEqual(identity, adapter.approval_id(original | {"action": "HOLD"}, plan))
+        self.assertNotEqual(identity, adapter.approval_id(original, Cutover("BEGIN;", "SELECT 2;")))
+
+    def test_private_stage_is_pinned_and_inside_transaction(self):
+        raw = '{"synthetic":"private-input"}'
+        pin = adapter.digest(raw.encode())
+        gateway = adapter.route_config(pin)
+        plan = Cutover("BEGIN;\n-- LOCKS\n" + gateway + "-- VERIFY\n", "-- INVERSE")
+        staged = adapter.stage_input(plan, raw, pin)
+        self.assertNotIn(raw, staged.forward)
+        self.assertIn(
+            "COPY pg_temp.p01_cutover_input(raw_hex) FROM STDIN;\n"
+            + raw.encode().hex()
+            + "\n\\.\n",
+            staged.forward,
+        )
+        self.assertLess(staged.forward.index("-- LOCKS"), staged.forward.index("COPY"))
+        self.assertLess(staged.forward.index("TRUNCATE"), staged.forward.index(gateway))
+        self.assertIn(
+            "DELETE FROM vault.secrets WHERE name='br_p01_eodhd_cutover_input_v1';", staged.forward
+        )
+        self.assertEqual(staged.inverse, plan.inverse)
+        with self.assertRaises(ValueError):
+            adapter.stage_input(plan, raw + " ", pin)
+
+    def test_test_probe_exact_host(self):
+        item = evidence()
+        req = adapter.probe_request(item)
+        self.assertEqual(
+            req.full_url,
+            f"https://{item['test_project_ref']}.supabase.co/functions/v1/br-eodhd-worker-v1",
+        )
+        self.assertEqual(req.method, "POST")
+        with self.assertRaises(ValueError):
+            adapter.probe_request(item | {"test_project_ref": item["project_ref"]})
+        with self.assertRaises(ValueError):
+            adapter.probe_request(item | {"account_window_attested": False})
+        with self.assertRaises(ValueError):
+            adapter.NoRedirect().redirect_request(None, None, None, None, None, None)
+
+    def test_fresh_shared_quota_blocks_after_16_used(self):
+        now = datetime.now(timezone.utc)
+        data = {
+            "status": "ACCOUNT_QUOTA_OBSERVED",
+            "observed_at": now.isoformat(),
+            "counter_day": now.date().isoformat(),
+            "used": 16,
+            "limit": 20,
+            "remaining": 4,
+            "provider_data_requests": 0,
+        }
+        for used in (16, 0):
+            with self.subTest(used=used):
+                data["used"] = used
+                data["remaining"] = 20 - used
+                quota = adapter.read_quota(
+                    evidence(),
+                    {},
+                    open_request=lambda *_a, **_kw: Response(json.dumps(data).encode()),
+                    run=lambda _env, _sql: "0",
+                )
+                if used:
+                    with self.assertRaises(ValueError):
+                        release.validate_live_quota(quota, now + timedelta(seconds=1))
+                else:
+                    release.validate_live_quota(quota, now + timedelta(seconds=1))
+        data["provider_data_requests"] = 1
+        with self.assertRaises(ValueError):
+            adapter.read_quota(
+                evidence(),
+                {},
+                open_request=lambda *_a, **_kw: Response(json.dumps(data).encode()),
+                run=lambda _env, _sql: "0",
+            )
+
+    def test_legacy_recovery_remains_blocked(self):
+        item = {
+            "action": "RETURN_LEGACY",
+            "legacy_def": "",
+            "cron": "",
+            "legacy_operational_status": "READY_FOR_LEGACY_RETURN",
+        }
+        with self.assertRaisesRegex(ValueError, "scheduler qualification"):
+            adapter.build_plan(item, "a" * 40, read=lambda *_a: b"mock")
+
+    def test_corrective_rehearsal_and_readback(self):
+        calls = []
+        markers = []
+
+        def run(sql):
+            calls.append(sql)
+            return "a" * 64
+
+        result = adapter.execute_corrective(
+            "BEGIN;\n",
+            authorize=lambda: True,
+            run=run,
+            before_commit=lambda: markers.append("commit"),
+        )
+        self.assertEqual(result, "a" * 64)
+        self.assertEqual(markers, ["commit"])
+        self.assertIn("ROLLBACK;", calls[0])
+        self.assertIn("COMMIT;", calls[1])
+        self.assertIn("READ ONLY", calls[2])
