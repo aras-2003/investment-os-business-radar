@@ -35,6 +35,19 @@ fi
 
 echo "PASS: synthetic PostgreSQL execution and transaction rollback"
 
+# Exact P01 psql COPY staging; disposable DB, no credential or network.
+docker exec "$name" createdb -U postgres p01_copy_stage
+python3 -m scripts.check_eodhd_copy_staging | \
+    docker exec -i "$name" psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d p01_copy_stage
+marker="$(python3 -c 'from scripts.check_eodhd_copy_staging import synthetic_input; print(synthetic_input().encode().hex())')"
+stage_logs="$(docker logs "$name" 2>&1)"
+if grep -Fq "$marker" <<< "$stage_logs"; then
+    echo "FAIL: synthetic COPY data appeared in server logs"
+    exit 1
+fi
+echo "PASS: P01 COPY rollback, commit, cleanup and log check"
+
+
 # Exercise the read-only export and comparator on a disposable database.
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"; cleanup' EXIT

@@ -236,6 +236,7 @@ def main(argv=None):
                     "EODHD_DIRECT_SQL",
                     "EODHD_DIRECT_EDGE",
                     "EODHD_QUOTA_EDGE",
+                    "EODHD_CUTOVER",
                     "NBP_HISTORY",
                     "NBP_DAILY_CORE",
                     "NBP_DAILY_ACTIVATION",

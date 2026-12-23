@@ -53,6 +53,8 @@ class QualityTests(unittest.TestCase):
 
     def test_exact_deno_diagnostic_scope(self):
         self.assertTrue(allowed_bootstrap_path("tests/fixtures/dol_edge_pdf_candidate.ts"))
+        self.assertTrue(allowed_bootstrap_path("scripts/eodhd_cutover_quota_probe.ts"))
+        self.assertFalse(allowed_bootstrap_path("scripts/eodhd_other_probe.ts"))
         self.assertFalse(allowed_bootstrap_path("tests/fixtures/other.ts"))
         self.assertFalse(allowed_bootstrap_path("business-radar/bronze/dol/worker.ts"))
 
