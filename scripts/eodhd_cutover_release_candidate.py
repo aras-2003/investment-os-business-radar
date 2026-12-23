@@ -1,20 +1,18 @@
-"""Non-admitted executor candidate; no workflow or production authority.
-
-Callers must enforce exact-main provenance and same-run owner approval. This
-module is not registered as a deployable package.
-"""
+"""Protected executor candidate; no authority outside exact-main owner-approved CD."""
 
 import json
 import re
 from datetime import date, datetime, timezone
 
 from scripts.eodhd_all_atomic_cutover_candidate import GENERIC, LEGACY, NAMES_SQL, TICK, _block
+from scripts.eodhd_emergency_stop_candidate import CLAIM
 from scripts.release_evidence import SHA, digest, read_commit_file
 
 HEX = re.compile(r"[0-9a-f]{64}")
 SCOPE = "P01_EIGHT_ROUTE_CUTOVER_CANDIDATE_V1"
 SOURCES = (
     "scripts/deploy_eodhd_cutover.py",
+    "scripts/eodhd_emergency_stop_candidate.py",
     "scripts/eodhd_postcapture_hold_candidate.py",
     "scripts/eodhd_legacy_return_candidate.py",
     "scripts/eodhd_all_atomic_cutover_candidate.py",
@@ -34,6 +32,7 @@ REVIEWS = {
     "retention",
     "quota",
     "real_capture",
+    "emergency_stop",
 }
 VOLATILE_QUOTA_FIELDS = {
     "quota_observed_at",
@@ -44,7 +43,7 @@ VOLATILE_QUOTA_FIELDS = {
     "local_reserved_today",
     "other_clients_quiesced",
 }
-SIGNATURES = ",".join(f"('{sig}')" for sig in (*GENERIC, TICK, LEGACY))
+SIGNATURES = ",".join(f"('{sig}')" for sig in (*GENERIC, TICK, LEGACY, CLAIM))
 FINGERPRINT = f"""SELECT encode(sha256(convert_to(jsonb_build_array(
  (SELECT jsonb_agg(jsonb_build_array(s.sig,pg_get_functiondef(p.oid),
  pg_get_userbyid(p.proowner),p.proacl::text,p.prosecdef,p.proconfig) ORDER BY s.sig)
@@ -78,6 +77,14 @@ def validate_evidence(evidence, commit, candidate, approved_identity, now):
         or not HEX.fullmatch(candidate)
         or not HEX.fullmatch(approved_identity)
         or release_identity(evidence) != approved_identity
+        or evidence.get("action") not in {"ACTIVATE", "HOLD", "EMERGENCY_STOP"}
+        or (
+            evidence.get("action") == "ACTIVATE"
+            and (
+                evidence.get("private_stage_status") != "HOSTED_COPY_AND_LOGGING_PASS"
+                or evidence.get("quota_probe_status") != "EXACT_HOSTED_QUOTA_PROBE_PASS"
+            )
+        )
         or evidence.get("scope") != SCOPE
         or evidence.get("commit") != commit
         or evidence.get("candidate_sha256") != candidate
@@ -87,6 +94,7 @@ def validate_evidence(evidence, commit, candidate, approved_identity, now):
         or evidence.get("test_status") != "EXACT_HOSTED_FORWARD_INVERSE_PASS"
         or evidence.get("post_capture_status") != "HOSTED_HOLD_AND_LEGACY_RETURN_PASS"
         or evidence.get("real_capture_status") != "EIGHT_CAPTURE_SILVER_HOLD_PASS"
+        or evidence.get("emergency_stop_status") != "HOSTED_EIGHT_REQUESTED_FAILED_STOP_PASS"
         or evidence.get("gateway_status") != "REAL_GATEWAY_VERIFIED"
         or evidence.get("retention_status") != "EIGHT_APPROVED"
         or bool(VOLATILE_QUOTA_FIELDS.intersection(evidence))

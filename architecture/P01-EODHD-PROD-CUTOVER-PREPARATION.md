@@ -54,3 +54,29 @@ is deliberately blocked in this candidate pending scheduler qualification.
 
 No activation, evidence staging or additional metered provider request was
 performed on PROD for this preparation.
+
+## Emergency containment qualification (2026-12-23)
+
+Hosted TEST: the exact emergency SQL completed with eight synthetic REQUESTED
+and eight legitimately transitioned FAILED executions alongside retained existing
+history. All eight dispatch calls returned BLOCKED_CONFIGURATION; all eight
+unclaimed ticket claims returned P01_EMERGENCY_STOP. HTTP queue count, execution
+and quota fingerprints, Bronze and Silver counts were unchanged within the
+transaction. ROLLBACK and independent readback restored the original claim
+fingerprint, zero wake/route secrets, no generic dispatch or legacy test table,
+nine retained EODHD executions and zero pending. No new provider data requests.
+
+This is emergency containment, not operational legacy recovery: the shared tick
+and route authorizations remain intact for already claimed work. A worker
+already outside the claim transaction may finish; no attempt is made to cancel
+an in-flight external HTTP request or erase evidence. A subsequent resume
+requires explicit corrective qualification. The existing normal HOLD remains
+the quiet-state rollback path.
+
+The draft adds EODHD_CUTOVER to the existing protected package registry,
+exact-main resolver, verifier and workflow. Same-run owner approval must carry
+the exact private evidence/SQL digest. The new activation evidence explicitly
+requires the successful emergency qualification. No production credential
+permission is added. The shared changes require full CI and protected merge;
+this PR is not deployment authority. Private COPY staging/logging and the
+temporary quota-only TEST probe still require qualification before acceptance.

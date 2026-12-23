@@ -15,6 +15,7 @@ from scripts import eodhd_cutover_release_candidate as release
 from scripts.check_package_cd_protection import main as protection_main
 from scripts.deploy_nbp_cutover import database_env, psql
 from scripts.eodhd_all_atomic_cutover_candidate import Cutover, make_candidate, route_config
+from scripts.eodhd_emergency_stop_candidate import make_emergency_stop
 from scripts.eodhd_postcapture_hold_candidate import make_hold
 from scripts.eodhd_runtime_bridge import _block
 from scripts.release_evidence import api, digest, read_commit_file
@@ -78,6 +79,10 @@ def build_plan(evidence, commit, read=read_commit_file):
             input_pin=evidence["input_pin"],
         )
         return stage_input(plan, evidence["cutover_input"], evidence["input_pin"])
+    if action == "EMERGENCY_STOP":
+        return make_emergency_stop(
+            **common, tick=tick, wake=evidence["wake"], route=evidence["route"]
+        )
     if action == "HOLD":
         return make_hold(
             **common, previous_tick=evidence["previous_tick"], tick=tick, wake=evidence["wake"]
@@ -231,7 +236,7 @@ def main(approval_identity_only=False):
         if os.environ["BR_RELEASE_PACKAGE"] != PACKAGE:
             return 1
         commit, candidate = os.environ["GITHUB_SHA"], os.environ["CANDIDATE_SHA256"]
-        # The registry is deliberately not changed until the adapter is qualified.
+        # Exact private evidence is required before any protected connection.
         evidence = unwrap_evidence(os.environ["BR_RELEASE_EVIDENCE"], PACKAGE, commit, candidate)
         if release.candidate_digest(commit) != candidate:
             raise ValueError("P01 exact source drift")

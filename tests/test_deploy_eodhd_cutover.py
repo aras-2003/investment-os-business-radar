@@ -1,4 +1,4 @@
-"""Adapter boundary checks; the P01 package is intentionally not admitted."""
+"""Adapter boundary checks for draft protected package admission."""
 
 import base64
 import io
@@ -31,8 +31,8 @@ class Response(io.BytesIO):
 
 
 class AdapterTest(unittest.TestCase):
-    def test_not_admitted(self):
-        self.assertNotIn(adapter.PACKAGE, PACKAGES)
+    def test_registered_package_still_requires_private_evidence(self):
+        self.assertEqual(PACKAGES[adapter.PACKAGE], release.SCOPE)
         env = {
             "BR_RELEASE_PACKAGE": adapter.PACKAGE,
             "GITHUB_SHA": "a" * 40,
@@ -42,6 +42,38 @@ class AdapterTest(unittest.TestCase):
         with patch.dict(os.environ, env), patch.object(adapter, "psql") as sql:
             self.assertEqual(adapter.main(), 1)
             sql.assert_not_called()
+
+    def test_protected_registration_and_exact_owner_comment(self):
+        from scripts.release_packages import execute_package, verify_artifact
+        from scripts.resolve_package_release import resolve
+
+        with patch.object(release, "verify", return_value="b" * 64):
+            self.assertEqual(
+                verify_artifact(adapter.PACKAGE, "owner/repo", "a" * 40, "1"), "b" * 64
+            )
+        with patch.object(adapter, "main", return_value=0):
+            self.assertEqual(execute_package(adapter.PACKAGE), 0)
+        with (
+            patch("scripts.resolve_package_release.resolve_ci_run", return_value="1"),
+            patch.object(release, "candidate_digest", return_value="b" * 64),
+        ):
+            self.assertEqual(
+                resolve("owner/repo", "a" * 40, adapter.PACKAGE), ("1", "", "b" * 64, "")
+            )
+        identity = "c" * 64
+        approval = {
+            "state": "approved",
+            "user": {"login": "owner"},
+            "environments": [{"name": "production"}],
+            "comment": f"{adapter.PACKAGE} {identity}",
+        }
+        env = {"GITHUB_REPOSITORY": "owner/repo", "GITHUB_RUN_ID": "1"}
+        with patch.dict(os.environ, env), patch.object(adapter, "protection_main", return_value=0):
+            for row, expected in ((approval, True), (approval | {"comment": ""}, False)):
+                with patch.object(adapter, "api", return_value=json.dumps([row]).encode()):
+                    self.assertEqual(adapter.owner_approved(identity), expected)
+        with patch.object(adapter, "protection_main", return_value=1):
+            self.assertFalse(adapter.owner_approved(identity))
 
     def test_approval_binds_evidence_and_sql(self):
         plan = Cutover("BEGIN;", "SELECT 1;")

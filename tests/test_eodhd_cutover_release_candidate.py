@@ -16,6 +16,9 @@ PLAN = SimpleNamespace(forward="BEGIN;\n-- FORWARD\n", inverse="-- INVERSE\n")
 def evidence():
     return {
         "scope": candidate.SCOPE,
+        "action": "ACTIVATE",
+        "private_stage_status": "HOSTED_COPY_AND_LOGGING_PASS",
+        "quota_probe_status": "EXACT_HOSTED_QUOTA_PROBE_PASS",
         "commit": COMMIT,
         "candidate_sha256": CANDIDATE,
         "project_ref": "a" * 20,
@@ -23,6 +26,7 @@ def evidence():
         "test_status": "EXACT_HOSTED_FORWARD_INVERSE_PASS",
         "post_capture_status": "HOSTED_HOLD_AND_LEGACY_RETURN_PASS",
         "real_capture_status": "EIGHT_CAPTURE_SILVER_HOLD_PASS",
+        "emergency_stop_status": "HOSTED_EIGHT_REQUESTED_FAILED_STOP_PASS",
         "real_capture_receipt": "1" * 64,
         "gateway_status": "REAL_GATEWAY_VERIFIED",
         "retention_status": "EIGHT_APPROVED",
@@ -64,9 +68,13 @@ class CutoverReleaseCandidateTest(unittest.TestCase):
         candidate.validate_evidence(evidence(), COMMIT, CANDIDATE, identity, NOW)
         invalid = [
             {"test_status": "SYNTHETIC_PASS"},
+            {"private_stage_status": "NOT_TESTED"},
+            {"quota_probe_status": "NOT_TESTED"},
+            {"action": "RETURN_LEGACY"},
             {"gateway_status": "SHAPE_ONLY"},
             {"post_capture_status": "NOT_TESTED"},
             {"real_capture_status": "SYNTHETIC_PASS"},
+            {"emergency_stop_status": "SYNTHETIC_PASS"},
             {"real_capture_receipt": "not-a-hash"},
             {"test_project_ref": "a" * 20},
             {"input_pin": "not-a-hash"},
