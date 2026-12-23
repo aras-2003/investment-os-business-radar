@@ -14,7 +14,12 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from scripts import eodhd_cutover_release_candidate as release
 from scripts.check_package_cd_protection import main as protection_main
 from scripts.deploy_nbp_cutover import database_env, psql
-from scripts.eodhd_all_atomic_cutover_candidate import Cutover, make_candidate, route_config
+from scripts.eodhd_all_atomic_cutover_candidate import (
+    TICKERS,
+    Cutover,
+    make_candidate,
+    route_config,
+)
 from scripts.eodhd_emergency_stop_candidate import make_emergency_stop
 from scripts.eodhd_postcapture_hold_candidate import make_hold
 from scripts.eodhd_runtime_bridge import _block
@@ -33,10 +38,55 @@ class NoRedirect(HTTPRedirectHandler):
         raise ValueError("Quota probe redirect")
 
 
+def validate_stage_payload(raw):
+    """Only public gateway anon JWT and opaque reviewed retention digests cross COPY."""
+    value = json.loads(raw)
+    if (
+        not isinstance(value, dict)
+        or set(value) != {"project_url", "anon_jwt", "retention"}
+        or value["project_url"] != "https://tywxkbbrgjpiqzgzqqoy.supabase.co"
+        or not isinstance(value["retention"], dict)
+        or set(value["retention"]) != {ticker.lower() for ticker in TICKERS}
+        or not all(
+            isinstance(v, str) and release.HEX.fullmatch(v) for v in value["retention"].values()
+        )
+    ):
+        raise ValueError("P01 staged input scope")
+    jwt = value["anon_jwt"]
+    if (
+        not isinstance(jwt, str)
+        or not re.fullmatch(r"[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+", jwt)
+        or len(jwt) > 2048
+    ):
+        raise ValueError("P01 staged input gateway format")
+    part = jwt.split(".")[1]
+    claims = json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))
+    if (
+        not isinstance(claims, dict)
+        or claims.get("role") != "anon"
+        or claims.get("ref") != "tywxkbbrgjpiqzgzqqoy"
+    ):
+        raise ValueError("P01 staged input must be publishable anon JWT")
+
+
+def render_probe(nonce, expires_at):
+    """Render the exact ephemeral TEST diagnostic without copying provider credentials."""
+    if not re.fullmatch(r"[a-f0-9]{48}", nonce) or not re.fullmatch(
+        r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?\+00:00", expires_at
+    ):
+        raise ValueError("P01 invalid probe identity")
+    datetime.fromisoformat(expires_at)
+    template = Path(__file__).with_name("eodhd_cutover_quota_probe.ts").read_text()
+    if template.count("__P01_NONCE__") != 1 or template.count("__P01_EXPIRES__") != 1:
+        raise ValueError("P01 probe template drift")
+    return template.replace("__P01_NONCE__", nonce).replace("__P01_EXPIRES__", expires_at)
+
+
 def stage_input(plan, raw, pin):
     """Use COPY data (not SQL literals) for private input, under the cutover lock."""
     if not isinstance(raw, str) or not 0 < len(raw.encode()) <= 8192:
         raise ValueError("Invalid private input")
+    validate_stage_payload(raw)
     if digest(raw.encode()) != pin:
         raise ValueError("Private input pin mismatch")
     gateway = route_config(pin)
@@ -44,6 +94,10 @@ def stage_input(plan, raw, pin):
         raise ValueError("Unexpected gateway location")
     stage = (
         _block(
+            "IF current_setting('log_statement') NOT IN ('none','ddl') "
+            "OR current_setting('log_parameter_max_length_on_error') <> '0' "
+            "OR current_setting('log_min_duration_statement') <> '-1' "
+            "THEN RAISE EXCEPTION 'P01_STAGE_LOGGING_DRIFT'; END IF; "
             "IF EXISTS (SELECT 1 FROM vault.secrets WHERE name='br_p01_eodhd_cutover_input_v1') "
             "THEN RAISE EXCEPTION 'P01_INPUT_ALREADY_STAGED'; END IF;"
         )
@@ -127,6 +181,12 @@ def probe_request(evidence):
         or evidence.get("account_window_attested") is not True
     ):
         raise ValueError("Invalid TEST quota probe inputs")
+    rendered = render_probe(nonce, probe["expires_at"])
+    expires = datetime.fromisoformat(probe["expires_at"])
+    if not 12 < (expires - datetime.now(timezone.utc)).total_seconds() <= 900 or digest(
+        rendered.encode()
+    ) != probe.get("source_sha256"):
+        raise ValueError("P01 probe source or lifetime drift")
     payload = jwt.split(".")[1]
     claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
     if (

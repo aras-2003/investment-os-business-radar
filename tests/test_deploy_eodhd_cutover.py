@@ -18,10 +18,17 @@ def evidence():
     ref = "b" * 20
     claims = {"ref": ref, "role": "anon", "exp": int(datetime.now(timezone.utc).timestamp()) + 600}
     payload = base64.urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip("=")
+    expiry = (datetime.now(timezone.utc) + timedelta(minutes=10)).isoformat()
+    source = adapter.render_probe("c" * 48, expiry)
     return {
         "project_ref": "a" * 20,
         "test_project_ref": ref,
-        "quota_probe": {"anon_jwt": f"header.{payload}.signature", "nonce": "c" * 48},
+        "quota_probe": {
+            "anon_jwt": f"header.{payload}.signature",
+            "nonce": "c" * 48,
+            "expires_at": expiry,
+            "source_sha256": adapter.digest(source.encode()),
+        },
         "account_window_attested": True,
     }
 
@@ -83,7 +90,22 @@ class AdapterTest(unittest.TestCase):
         self.assertNotEqual(identity, adapter.approval_id(original, Cutover("BEGIN;", "SELECT 2;")))
 
     def test_private_stage_is_pinned_and_inside_transaction(self):
-        raw = '{"synthetic":"private-input"}'
+        claims = (
+            base64.urlsafe_b64encode(
+                json.dumps(
+                    {"ref": "tywxkbbrgjpiqzgzqqoy", "role": "anon", "exp": 4102444800}
+                ).encode()
+            )
+            .decode()
+            .rstrip("=")
+        )
+        raw = json.dumps(
+            {
+                "project_url": "https://tywxkbbrgjpiqzgzqqoy.supabase.co",
+                "anon_jwt": f"synthetic.{claims}.synthetic",
+                "retention": {ticker.lower(): "a" * 64 for ticker in adapter.TICKERS},
+            }
+        )
         pin = adapter.digest(raw.encode())
         gateway = adapter.route_config(pin)
         plan = Cutover("BEGIN;\n-- LOCKS\n" + gateway + "-- VERIFY\n", "-- INVERSE")
@@ -104,6 +126,18 @@ class AdapterTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             adapter.stage_input(plan, raw + " ", pin)
 
+    def test_copy_payload_excludes_provider_token_and_private_retention_text(self):
+        from scripts.check_eodhd_copy_staging import synthetic_input
+
+        raw = synthetic_input()
+        adapter.validate_stage_payload(raw)
+        value = json.loads(raw)
+        with self.assertRaises(ValueError):
+            adapter.validate_stage_payload(json.dumps(value | {"EODHD_API_KEY": "synthetic"}))
+        value["retention"]["iuit"] = "private document text"
+        with self.assertRaises(ValueError):
+            adapter.validate_stage_payload(json.dumps(value))
+
     def test_test_probe_exact_host(self):
         item = evidence()
         req = adapter.probe_request(item)
@@ -116,6 +150,10 @@ class AdapterTest(unittest.TestCase):
             adapter.probe_request(item | {"test_project_ref": item["project_ref"]})
         with self.assertRaises(ValueError):
             adapter.probe_request(item | {"account_window_attested": False})
+        with self.assertRaises(ValueError):
+            adapter.probe_request(
+                item | {"quota_probe": item["quota_probe"] | {"source_sha256": "0" * 64}}
+            )
         with self.assertRaises(ValueError):
             adapter.NoRedirect().redirect_request(None, None, None, None, None, None)
 

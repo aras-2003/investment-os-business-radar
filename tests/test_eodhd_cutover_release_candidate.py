@@ -17,7 +17,7 @@ def evidence():
     return {
         "scope": candidate.SCOPE,
         "action": "ACTIVATE",
-        "private_stage_status": "HOSTED_COPY_AND_LOGGING_PASS",
+        "private_stage_status": "ISOLATED_COPY_HOSTED_VAULT_PASS",
         "quota_probe_status": "EXACT_HOSTED_QUOTA_PROBE_PASS",
         "commit": COMMIT,
         "candidate_sha256": CANDIDATE,

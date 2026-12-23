@@ -80,3 +80,27 @@ requires the successful emergency qualification. No production credential
 permission is added. The shared changes require full CI and protected merge;
 this PR is not deployment authority. Private COPY staging/logging and the
 temporary quota-only TEST probe still require qualification before acceptance.
+
+## Quota and private staging component qualification
+
+On 23 December 2026 at 10:53 UTC the nonce/expiry-bound quota-only TEST diagnostic
+reported 16 of 20 used, four available, zero market-data requests. Exact source
+readback passed and the original TEST worker (both files and JWT verification)
+was restored exactly. TEST readback retained nine executions, zero pending,
+zero route/wake/staging secrets, and 16 local reservations. At this observation
+the ACTIVATE gate is closed. Re-render a fresh diagnostic and restore its predecessor
+after the future protected activation attempt; never deploy this probe on PROD.
+
+The private stage now accepts only the publishable anon JWT, fixed production
+gateway, and eight SHA-256 retention proof references; no EODHD key or private
+document plaintext enters COPY. Both hosted environments reported DDL logging,
+no duration statement logging, and zero parameter-on-error logging. These settings
+are checked in the actual stage before transmitting COPY data. Hosted TEST
+verified the staging/gateway/Vault/cleanup SQL with synthetic digest references
+and explicit rollback, using INSERT only to transport the synthetic row because
+the SQL connector cannot stream psql COPY. The exact COPY protocol, rollback,
+commit, cleanup and absence of the synthetic row in server logs are exercised
+in an isolated PostgreSQL CI database with a synthetic Vault interface.
+This component qualification does not claim an end-to-end hosted COPY before
+the protected execution. Both actual-DB rollback rehearsals still precede any
+commit. No production change or paid request was made.
