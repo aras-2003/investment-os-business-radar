@@ -224,6 +224,7 @@ def main(argv=None):
                     "TREASURY_H15",
                     "SHARED_TICK_V3",
                     "ETFIQ_STAGE",
+                    "ETFIQ_RECOVERY_REHEARSAL",
                     "ETFIQ_ACTIVATION",
                     "ETFIQ_STOP",
                     "ETFIQ_TEST_TRANSFER",
