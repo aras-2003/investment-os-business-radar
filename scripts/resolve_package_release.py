@@ -206,6 +206,11 @@ def resolve(repo, commit, package):
         from scripts.dol_activation_release import CANDIDATE_SHA256
 
         return run_id, "", CANDIDATE_SHA256, ""
+    if package == "ETFIQ_DR04_PARSER":
+        from scripts.etfiq_dr04_parser_release import candidate_digest
+
+        return run_id, "", candidate_digest(commit), ""
+
     if package == "ETFIQ_RECOVERY_INSTALL":
         from scripts.etfiq_recovery_install import candidate_digest
 
