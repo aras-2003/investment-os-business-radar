@@ -226,6 +226,7 @@ def main(argv=None):
                     "ETFIQ_STAGE",
                     "ETFIQ_RECOVERY_REHEARSAL",
                     "ETFIQ_RECOVERY_INSTALL",
+                    "ETFIQ_DR04_PARSER",
                     "ETFIQ_ACTIVATION",
                     "ETFIQ_STOP",
                     "ETFIQ_TEST_TRANSFER",
