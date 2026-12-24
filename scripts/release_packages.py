@@ -35,6 +35,7 @@ PACKAGES = {
     "TREASURY_H15": "TREASURY_H15_PRODUCTION_RELEASE_V1",
     "SHARED_TICK_V3": "SHARED_TICK_V3_DISABLED_PRODUCTION_RELEASE_V1",
     "ETFIQ_STAGE": "ETFIQ_DISABLED_STAGE_PRODUCTION_RELEASE_V1",
+    "ETFIQ_RECOVERY_INSTALL": "ETFIQ_RECOVERY_ATOMIC_INSTALL_V1",
     "ETFIQ_RECOVERY_REHEARSAL": "ETFIQ_RECOVERY_ROLLBACK_ONLY_REHEARSAL_V1",
     "ETFIQ_ACTIVATION": "ETFIQ_ACTIVATION_PRODUCTION_RELEASE_V1",
     "ETFIQ_STOP": "ETFIQ_STOP_PRODUCTION_RELEASE_V1",
@@ -227,6 +228,10 @@ def verify_artifact(package, repo, commit, run_id):
         from scripts.dol_activation_release import verify
 
         return verify(repo, commit, run_id)
+    if package == "ETFIQ_RECOVERY_INSTALL":
+        from scripts.etfiq_recovery_install import verify
+
+        return verify(repo, commit, run_id)
     if package == "ETFIQ_RECOVERY_REHEARSAL":
         from scripts.etfiq_recovery_rehearsal import verify
 
@@ -390,6 +395,10 @@ def execute_package(package):
         return main()
     if package == "DOL":
         from scripts.deploy_dol_activation import main
+
+        return main()
+    if package == "ETFIQ_RECOVERY_INSTALL":
+        from scripts.deploy_etfiq_recovery_install import main
 
         return main()
     if package == "ETFIQ_RECOVERY_REHEARSAL":

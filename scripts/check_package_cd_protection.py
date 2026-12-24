@@ -225,6 +225,7 @@ def main(argv=None):
                     "SHARED_TICK_V3",
                     "ETFIQ_STAGE",
                     "ETFIQ_RECOVERY_REHEARSAL",
+                    "ETFIQ_RECOVERY_INSTALL",
                     "ETFIQ_ACTIVATION",
                     "ETFIQ_STOP",
                     "ETFIQ_TEST_TRANSFER",
