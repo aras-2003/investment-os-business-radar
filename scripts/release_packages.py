@@ -36,6 +36,7 @@ PACKAGES = {
     "SHARED_TICK_V3": "SHARED_TICK_V3_DISABLED_PRODUCTION_RELEASE_V1",
     "ETFIQ_STAGE": "ETFIQ_DISABLED_STAGE_PRODUCTION_RELEASE_V1",
     "ETFIQ_DR04_PARSER": "ETFIQ_DR04_PARSER_PRODUCTION_REPAIR_V1",
+    "P07_ARCHIVE_FAULT_ISOLATION": "P07_ARCHIVE_FAULT_ISOLATION_V1",
     "ETFIQ_RECOVERY_INSTALL": "ETFIQ_RECOVERY_ATOMIC_INSTALL_V1",
     "ETFIQ_RECOVERY_REHEARSAL": "ETFIQ_RECOVERY_ROLLBACK_ONLY_REHEARSAL_V1",
     "ETFIQ_ACTIVATION": "ETFIQ_ACTIVATION_PRODUCTION_RELEASE_V1",
@@ -234,6 +235,11 @@ def verify_artifact(package, repo, commit, run_id):
 
         return verify(repo, commit, run_id)
 
+    if package == "P07_ARCHIVE_FAULT_ISOLATION":
+        from scripts.p07_archive_fault_isolation_release import verify
+
+        return verify(repo, commit, run_id)
+
     if package == "ETFIQ_RECOVERY_INSTALL":
         from scripts.etfiq_recovery_install import verify
 
@@ -405,6 +411,11 @@ def execute_package(package):
         return main()
     if package == "ETFIQ_DR04_PARSER":
         from scripts.deploy_etfiq_dr04_parser import main
+
+        return main()
+
+    if package == "P07_ARCHIVE_FAULT_ISOLATION":
+        from scripts.deploy_p07_archive_fault_isolation import main
 
         return main()
 
