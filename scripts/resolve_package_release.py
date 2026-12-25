@@ -211,6 +211,11 @@ def resolve(repo, commit, package):
 
         return run_id, "", candidate_digest(commit), ""
 
+    if package == "P07_ARCHIVE_FAULT_ISOLATION":
+        from scripts.p07_archive_fault_isolation_release import candidate_digest
+
+        return run_id, "", candidate_digest(commit), ""
+
     if package == "ETFIQ_RECOVERY_INSTALL":
         from scripts.etfiq_recovery_install import candidate_digest
 
