@@ -216,6 +216,11 @@ def resolve(repo, commit, package):
 
         return run_id, "", candidate_digest(commit), ""
 
+    if package == "P07_BLS_P0_LINEAGE":
+        from scripts.p07_bls_p0_lineage_release import candidate_digest
+
+        return run_id, "", candidate_digest(commit), ""
+
     if package == "ETFIQ_RECOVERY_INSTALL":
         from scripts.etfiq_recovery_install import candidate_digest
 
