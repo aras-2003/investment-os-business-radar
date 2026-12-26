@@ -228,6 +228,7 @@ def main(argv=None):
                     "ETFIQ_RECOVERY_INSTALL",
                     "ETFIQ_DR04_PARSER",
                     "P07_ARCHIVE_FAULT_ISOLATION",
+                    "P07_BLS_P0_LINEAGE",
                     "ETFIQ_ACTIVATION",
                     "ETFIQ_STOP",
                     "ETFIQ_TEST_TRANSFER",
