@@ -1,4 +1,5 @@
 """Synthetic tests for fail-closed P07 global manifest release."""
+
 import json
 import unittest
 from datetime import datetime, timedelta, timezone
