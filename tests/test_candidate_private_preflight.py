@@ -116,7 +116,7 @@ class CandidatePreflightTests(unittest.TestCase):
     def test_p07_manifest_preflight_only(self):
         package = "P07_DISPATCH_GLOBAL_MANIFEST"
         self.manifest["package"] = package
-        self.manifest["scope"] = "MOCK_REHEARSED_CANDIDATE"
+        self.manifest["scope"] = "CATALOG_REHEARSED_CANDIDATE"
         self.assertRegex(verify_candidate(package, PRIVATE, self.read), r"^[a-f0-9]{64}$")
         self.manifest["scope"] = "TEST_REHEARSED_CANDIDATE"
         with self.assertRaises(ValueError):
