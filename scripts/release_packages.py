@@ -38,6 +38,7 @@ PACKAGES = {
     "ETFIQ_DR04_PARSER": "ETFIQ_DR04_PARSER_PRODUCTION_REPAIR_V1",
     "P07_ARCHIVE_FAULT_ISOLATION": "P07_ARCHIVE_FAULT_ISOLATION_V1",
     "P07_BLS_P0_LINEAGE": "P07_BLS_P0_LINEAGE_V1",
+    "P07_DISPATCH_GLOBAL_MANIFEST": "P07_DISPATCH_GLOBAL_MANIFEST_V1",
     "ETFIQ_RECOVERY_INSTALL": "ETFIQ_RECOVERY_ATOMIC_INSTALL_V1",
     "ETFIQ_RECOVERY_REHEARSAL": "ETFIQ_RECOVERY_ROLLBACK_ONLY_REHEARSAL_V1",
     "ETFIQ_ACTIVATION": "ETFIQ_ACTIVATION_PRODUCTION_RELEASE_V1",
@@ -246,6 +247,11 @@ def verify_artifact(package, repo, commit, run_id):
 
         return verify(repo, commit, run_id)
 
+    if package == "P07_DISPATCH_GLOBAL_MANIFEST":
+        from scripts.p07_dispatch_global_manifest_release import verify
+
+        return verify(repo, commit, run_id)
+
     if package == "ETFIQ_RECOVERY_INSTALL":
         from scripts.etfiq_recovery_install import verify
 
@@ -427,6 +433,11 @@ def execute_package(package):
 
     if package == "P07_BLS_P0_LINEAGE":
         from scripts.deploy_p07_bls_p0_lineage import main
+
+        return main()
+
+    if package == "P07_DISPATCH_GLOBAL_MANIFEST":
+        from scripts.deploy_p07_dispatch_global_manifest import main
 
         return main()
 
