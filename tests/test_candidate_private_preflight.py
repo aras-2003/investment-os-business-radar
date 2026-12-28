@@ -113,6 +113,32 @@ class CandidatePreflightTests(unittest.TestCase):
 
         self.assertEqual(read_file("SEC_STAGE", PRIVATE, "manifest.json", fetch), b"x")
 
+    def test_p07_manifest_preflight_only(self):
+        package = "P07_DISPATCH_GLOBAL_MANIFEST"
+        self.manifest["package"] = package
+        self.manifest["scope"] = "MOCK_REHEARSED_CANDIDATE"
+        self.assertRegex(verify_candidate(package, PRIVATE, self.read), r"^[a-f0-9]{64}$")
+        self.manifest["scope"] = "TEST_REHEARSED_CANDIDATE"
+        with self.assertRaises(ValueError):
+            verify_candidate(package, PRIVATE, self.read)
+        with self.assertRaises(ValueError):
+            require_package(package)
+        env = {
+            "GITHUB_SHA": PRIVATE,
+            "BR_RELEASE_PACKAGE": package,
+            "GITHUB_REPOSITORY": PUBLIC,
+            "GITHUB_REF": "refs/heads/main",
+            "GITHUB_EVENT_NAME": "workflow_dispatch",
+            "GITHUB_ACTOR": PUBLIC.split("/")[0],
+            "GITHUB_RUN_ATTEMPT": "1",
+            "BR_RELEASE_MODE": "preflight",
+        }
+        self.assertEqual(check_origin(env), (PRIVATE, package))
+        for mode in ("verify", "deploy"):
+            env["BR_RELEASE_MODE"] = mode
+            with self.assertRaises(ValueError):
+                check_origin(env)
+
     def test_fixed_private_path(self):
         path = "releases/packages/dol/candidate-v1/forward.sql"
         raw = b"test"
