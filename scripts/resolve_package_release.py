@@ -221,6 +221,11 @@ def resolve(repo, commit, package):
 
         return run_id, "", candidate_digest(commit), ""
 
+    if package == "P07_DISPATCH_GLOBAL_MANIFEST":
+        from scripts.p07_dispatch_global_manifest_release import candidate_digest
+
+        return run_id, "", candidate_digest(commit), ""
+
     if package == "ETFIQ_RECOVERY_INSTALL":
         from scripts.etfiq_recovery_install import candidate_digest
 

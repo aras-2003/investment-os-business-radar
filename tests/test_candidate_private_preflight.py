@@ -53,6 +53,7 @@ class CandidatePreflightTests(unittest.TestCase):
             "SEC_STAGE",
             "SEC_RUNTIME_STAGE",
             "EODHD_STAGE",
+            "P07_DISPATCH_GLOBAL_MANIFEST",
         }
         for package in CANDIDATES.keys() - admitted:
             with self.subTest(package=package):
@@ -112,6 +113,30 @@ class CandidatePreflightTests(unittest.TestCase):
             }
 
         self.assertEqual(read_file("SEC_STAGE", PRIVATE, "manifest.json", fetch), b"x")
+
+    def test_p07_manifest_protected_admission(self):
+        package = "P07_DISPATCH_GLOBAL_MANIFEST"
+        self.manifest["package"] = package
+        self.manifest["scope"] = "CATALOG_REHEARSED_CANDIDATE"
+        self.assertRegex(verify_candidate(package, PRIVATE, self.read), r"^[a-f0-9]{64}$")
+        self.manifest["scope"] = "TEST_REHEARSED_CANDIDATE"
+        with self.assertRaises(ValueError):
+            verify_candidate(package, PRIVATE, self.read)
+        self.assertEqual(require_package(package), package)
+        env = {
+            "GITHUB_SHA": PRIVATE,
+            "BR_RELEASE_PACKAGE": package,
+            "GITHUB_REPOSITORY": PUBLIC,
+            "GITHUB_REF": "refs/heads/main",
+            "GITHUB_EVENT_NAME": "workflow_dispatch",
+            "GITHUB_ACTOR": PUBLIC.split("/")[0],
+            "GITHUB_RUN_ATTEMPT": "1",
+            "BR_RELEASE_MODE": "preflight",
+        }
+        for mode in ("preflight", "verify", "deploy"):
+            env["BR_RELEASE_MODE"] = mode
+            with self.assertRaises(ValueError):
+                check_origin(env)
 
     def test_fixed_private_path(self):
         path = "releases/packages/dol/candidate-v1/forward.sql"
