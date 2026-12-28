@@ -71,7 +71,7 @@ def main():
     except ERRORS:
         print("BLOCKED: P07 dispatch global manifest failed; reconcile; no automatic retry")
         return 1
-    print("PASS: P07 dispatch global manifest forward/rollback rehearsal, scoped commit and readback")
+    print("PASS: P07 dispatch manifest forward/rollback, scoped commit and readback")
     print("No replay, source call or scheduler change; natural-cycle acceptance pending")
     return 0
 
