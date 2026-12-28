@@ -125,10 +125,7 @@ def prepare(private, read=read_file):
         raise ValueError("P07 manifest drift")
     files = {name: read(PACKAGE, private, name) for name in FILES}
     artifacts = dict(files, **{"manifest.json": raw})
-    if (
-        verify_candidate(PACKAGE, private, lambda _p, _s, name: artifacts[name])
-        != CANDIDATE_SHA256
-    ):
+    if verify_candidate(PACKAGE, private, lambda _p, _s, name: artifacts[name]) != CANDIDATE_SHA256:
         raise ValueError("P07 artifact drift")
     validate_qualification(files["test-evidence.json"])
     forward = transaction_body(files["forward.sql"])
