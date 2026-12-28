@@ -41,7 +41,7 @@ def check_origin(env):
         or env["GITHUB_RUN_ATTEMPT"] != "1"
         or env["BR_RELEASE_MODE"] != "preflight"
         or package not in CANDIDATES
-        or package in {"TREASURY", "DOL"}
+        or package in {"TREASURY", "DOL", "P07_DISPATCH_GLOBAL_MANIFEST"}
         or not SHA.fullmatch(commit)
     ):
         raise ValueError("invalid candidate preflight origin")
