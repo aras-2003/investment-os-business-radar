@@ -36,9 +36,7 @@ class DispatchManifestReleaseTests(unittest.TestCase):
         for key in ("scheduler_change_allowed", "sec_activation_allowed", "replay_allowed"):
             with self.subTest(key=key):
                 with self.assertRaises(ValueError):
-                    validate_evidence(
-                        dict(evidence, **{key: True}), commit, CANDIDATE_SHA256, now
-                    )
+                    validate_evidence(dict(evidence, **{key: True}), commit, CANDIDATE_SHA256, now)
         with self.assertRaises(ValueError):
             validate_evidence(evidence, commit, "0" * 64, now)
 
