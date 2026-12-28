@@ -20,7 +20,8 @@ class DispatchManifestReleaseTests(unittest.TestCase):
                 " IF NOT pg_try_advisory_xact_lock(1) THEN RAISE EXCEPTION 'BUSY'; END IF;",
                 " IF EXISTS(SELECT 1 FROM unnest(ARRAY[1]) k) THEN RAISE EXCEPTION 'BUSY'; END IF;",
                 " LOCK TABLE internal.control IN SHARE ROW EXCLUSIVE MODE;",
-                " IF EXISTS(SELECT 1 FROM internal.control) THEN RAISE EXCEPTION 'PENDING'; END IF;",
+                " IF EXISTS(SELECT 1 FROM internal.control) "
+                "THEN RAISE EXCEPTION 'PENDING'; END IF;",
                 "END $p07$;",
                 "CREATE TABLE internal.manifest (id integer);",
             )
