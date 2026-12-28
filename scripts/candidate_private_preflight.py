@@ -23,6 +23,7 @@ CANDIDATES = {
     "SEC_STAGE": "sec-stage",
     "SEC_RUNTIME_STAGE": "sec-runtime-stage",
     "EODHD_STAGE": "eodhd-stage",
+    "P07_DISPATCH_GLOBAL_MANIFEST": "p07-dispatch-global-manifest",
 }
 FILES = ("forward.sql", "rollback.sql", "verification.sql", "test-evidence.json")
 HEX = re.compile(r"[0-9a-f]{64}")
@@ -82,6 +83,7 @@ def verify_candidate(package, private, read=read_file):
         "SEC_STAGE": "SEC_DISABLED_SCHEMA_STAGE_CANDIDATE_V1",
         "SEC_RUNTIME_STAGE": "SEC_DISABLED_RUNTIME_STAGE_CANDIDATE_V1",
         "EODHD_STAGE": "EODHD_DISABLED_SCHEMA_STAGE_CANDIDATE_V1",
+        "P07_DISPATCH_GLOBAL_MANIFEST": "MOCK_REHEARSED_CANDIDATE",
     }.get(package, "TEST_REHEARSED_CANDIDATE")
     if (
         not isinstance(manifest, dict)
