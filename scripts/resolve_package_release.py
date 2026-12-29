@@ -226,6 +226,11 @@ def resolve(repo, commit, package):
 
         return run_id, "", candidate_digest(commit), ""
 
+    if package == "P07_SOURCE_LOCAL_BUSY":
+        from scripts.p07_source_local_busy_release import candidate_digest
+
+        return run_id, "", candidate_digest(commit), ""
+
     if package == "ETFIQ_RECOVERY_INSTALL":
         from scripts.etfiq_recovery_install import candidate_digest
 

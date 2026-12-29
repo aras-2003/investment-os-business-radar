@@ -54,6 +54,7 @@ class CandidatePreflightTests(unittest.TestCase):
             "SEC_RUNTIME_STAGE",
             "EODHD_STAGE",
             "P07_DISPATCH_GLOBAL_MANIFEST",
+            "P07_SOURCE_LOCAL_BUSY",
         }
         for package in CANDIDATES.keys() - admitted:
             with self.subTest(package=package):

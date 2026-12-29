@@ -230,6 +230,7 @@ def main(argv=None):
                     "P07_ARCHIVE_FAULT_ISOLATION",
                     "P07_BLS_P0_LINEAGE",
                     "P07_DISPATCH_GLOBAL_MANIFEST",
+                    "P07_SOURCE_LOCAL_BUSY",
                     "ETFIQ_ACTIVATION",
                     "ETFIQ_STOP",
                     "ETFIQ_TEST_TRANSFER",
