@@ -3113,19 +3113,19 @@
     },
     {
       "id": "C.ETFIQ.BATCHFINAL.001",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "layer": "control-plane",
       "type": "FINALIZE",
       "class": "orchestration",
       "purpose": "Settle one ETFIQ dispatch after all terminal page outcomes are accounted for.",
-      "algorithm": "Lock dispatch; verify original scope and bound terminal receipts; append exact failed occurrence attempts; classify all original targets; atomically update final batch marker; replay terminal marker without writes.",
+      "algorithm": "Lock dispatch; verify scope and terminal receipts; append exact failed attempts. Defer other due vintages only for the same indicator and page execution; settle all original targets atomically; replay terminal marker without writes.",
       "depends_on": [
         "C.SHARED.EXECUTION.001",
         "C.ETFIQ.BATCHSCOPE.001",
         "C.ETFIQ.RECEIPTSET.001",
         "C.ETFIQ.ATTEMPT.001"
       ],
-      "source": "business-radar/control-plane/orchestration/finalize_etfiq_batch_v1.sql",
+      "source": "business-radar/control-plane/orchestration/finalize_etfiq_batch_v2.sql",
       "implementation": "investment_os_internal.br_control_finalize_etfiq_batch_v1",
       "input_contract": {
         "run_key": "Exact existing DUE ETFIQ dispatch run key."
@@ -3148,13 +3148,13 @@
         "writes": 62,
         "network_calls": 0
       },
-      "test": "tests/fixtures/p02_batch_finalizer_parity.sql",
-      "test_sha256": "2ce2209b70ad2e980c216cd7bb560f5010de4c7d689f323cb76b2e8c26a4e353",
-      "dependency_fixture": "tests/fixtures/etfiq_failure_attempt_dependencies.sql",
-      "dependency_fixture_sha256": "39902833105c7687d7b3e34434ce30d42f15eb379d8369b5ed425c0e5d8cbe5f",
+      "test": "tests/fixtures/p02_batch_mixed_vintage_parity.sql",
+      "test_sha256": "3221787bb6a14d6da92894c961cbe4402a69ea293f2c23e633593063e009eea3",
+      "dependency_fixture": "tests/fixtures/p02_batch_route_dependencies.sql",
+      "dependency_fixture_sha256": "bee5e8bb3d9a659d541007605f8240d2e8e81d11b8770a3f778ba846d5f11c3d",
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "Caller transaction; lock dispatch, append at most 61 attempts and update one batch marker, rollback all effects on error.",
-      "test_profile": "bounded_etfiq_batch_finalizer_v1"
+      "test_profile": "bounded_etfiq_batch_finalizer_v2"
     },
     {
       "id": "C.ETFIQ.ROUTE.001",
