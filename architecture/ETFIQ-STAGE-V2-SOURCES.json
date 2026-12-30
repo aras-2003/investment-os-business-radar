@@ -1,0 +1,23 @@
+{
+  "schema_version": 2,
+  "package": "ETFIQ_STAGE",
+  "scope": "DISABLED_FINALIZER_UPGRADE_TEST_ONLY",
+  "predecessor_source_pin": {
+    "path": "architecture/ETFIQ-STAGE-V1-SOURCES.json",
+    "sha256": "0be1a4dd0bb4617f695b7690cd6f719756b62d25a9360ab431a094408552676e"
+  },
+  "delta": [
+    {
+      "id": "BR-C-ETFIQ-BATCHFINAL-01",
+      "path": "business-radar/control-plane/orchestration/finalize_etfiq_batch_v1.sql",
+      "sha256": "a16ca2e3cfa227b46b2fd36cb0403cb3bdf1d0951371c109a965f2f7fe9ec75a",
+      "version": "1.0.0"
+    },
+    {
+      "id": "BR-C-ETFIQ-BATCHFINAL-02",
+      "path": "business-radar/control-plane/orchestration/finalize_etfiq_batch_v2.sql",
+      "sha256": "156064c2f85d6a18a92c99429df23dccab901efec52811b64a439ea617ccb6c6",
+      "version": "2.0.0"
+    }
+  ]
+}
