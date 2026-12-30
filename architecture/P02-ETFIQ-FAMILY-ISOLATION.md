@@ -46,3 +46,13 @@ after independent static and CI qualification, add the reproducible
 full-family runtime fixture, verify queue eligibility semantics, and
 prepare a private forward/inverse package. Do not reinstall v1 or activate
 production. No change of release gate or methodology is authorized.
+
+## Repeatable CI qualification
+
+The supplemental route runner verifies the candidate manifest and both
+synthetic fixture digests; it executes fresh and stale scenarios in
+separate savepoints using the same admitted v2 route setup. Parser
+doubles deterministically emit fixed families and are not production
+parser evidence. The two synthetic scenarios passed the isolated hosted
+TEST rehearsal (success sentinel after both rollbacks). This retains
+the previous 214-target regression and does not register v3.
