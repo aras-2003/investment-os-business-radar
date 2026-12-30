@@ -25,6 +25,7 @@ CANDIDATES = {
     "EODHD_STAGE": "eodhd-stage",
     "P07_DISPATCH_GLOBAL_MANIFEST": "p07-dispatch-global-manifest",
     "P07_SOURCE_LOCAL_BUSY": "p07-source-local-busy",
+    "P05_TREASURY_HOLIDAY": "p05-treasury-holiday",
 }
 FILES = ("forward.sql", "rollback.sql", "verification.sql", "test-evidence.json")
 HEX = re.compile(r"[0-9a-f]{64}")
@@ -42,7 +43,14 @@ def check_origin(env):
         or env["GITHUB_RUN_ATTEMPT"] != "1"
         or env["BR_RELEASE_MODE"] != "preflight"
         or package not in CANDIDATES
-        or package in {"TREASURY", "DOL", "P07_DISPATCH_GLOBAL_MANIFEST", "P07_SOURCE_LOCAL_BUSY"}
+        or package
+        in {
+            "TREASURY",
+            "DOL",
+            "P07_DISPATCH_GLOBAL_MANIFEST",
+            "P07_SOURCE_LOCAL_BUSY",
+            "P05_TREASURY_HOLIDAY",
+        }
         or not SHA.fullmatch(commit)
     ):
         raise ValueError("invalid candidate preflight origin")
@@ -86,6 +94,7 @@ def verify_candidate(package, private, read=read_file):
         "EODHD_STAGE": "EODHD_DISABLED_SCHEMA_STAGE_CANDIDATE_V1",
         "P07_DISPATCH_GLOBAL_MANIFEST": "CATALOG_REHEARSED_CANDIDATE",
         "P07_SOURCE_LOCAL_BUSY": "CATALOG_REHEARSED_CANDIDATE",
+        "P05_TREASURY_HOLIDAY": "CATALOG_REHEARSED_CANDIDATE",
     }.get(package, "TEST_REHEARSED_CANDIDATE")
     if (
         not isinstance(manifest, dict)
