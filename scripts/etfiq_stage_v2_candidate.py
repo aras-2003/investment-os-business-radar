@@ -36,8 +36,7 @@ def candidate_digest(commit, read=read_commit_file):
         or pin["delta"]
         != [{k: entry[k] for k in ("id", "path", "sha256", "version")} for entry in (old, new)]
         or any(
-            entry["status"] != "TEST_ONLY" or entry["process_id"] != PROCESS
-            for entry in (old, new)
+            entry["status"] != "TEST_ONLY" or entry["process_id"] != PROCESS for entry in (old, new)
         )
         or new["depends_on"] != [*old["depends_on"], PREDECESSOR]
     ):
@@ -46,13 +45,9 @@ def candidate_digest(commit, read=read_commit_file):
     if digest(before) != old["sha256"] or digest(after) != new["sha256"]:
         raise ValueError("ETFIQ v2 artifact digest mismatch")
     anchor = b"::date>t.source_date"
-    if (
-        before.count(anchor) != 1
-        or after
-        != before.replace(b"CREATE FUNCTION", b"CREATE OR REPLACE FUNCTION", 1).replace(
-            anchor, b"::date<>t.source_date"
-        )
-    ):
+    if before.count(anchor) != 1 or after != before.replace(
+        b"CREATE FUNCTION", b"CREATE OR REPLACE FUNCTION", 1
+    ).replace(anchor, b"::date<>t.source_date"):
         raise ValueError("Unexpected ETFIQ v2 behavioral delta")
     return PIN_SHA256
 

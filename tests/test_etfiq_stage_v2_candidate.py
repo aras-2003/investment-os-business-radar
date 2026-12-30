@@ -22,8 +22,9 @@ class EtfiqStageV2CandidateTests(unittest.TestCase):
             with self.subTest(target=target), self.assertRaises(ValueError):
                 candidate.candidate_digest(
                     COMMIT,
-                    lambda commit, path: checkout_read(commit, path)
-                    + (b" " if path == target else b""),
+                    lambda commit, path: (
+                        checkout_read(commit, path) + (b" " if path == target else b"")
+                    ),
                 )
 
     def test_successor_sql_drift_fails_closed(self):
