@@ -69,7 +69,9 @@ def run(cmd, ledger, profile, successor=None):
             ("BR-C-ETFIQ-BATCHFINAL-02", "bounded_etfiq_batch_finalizer_v2"),
         ):
             dependency = PROFILES[name]
-            chunks.append(admitted(ledger, migration_id, dependency["source"], dependency["sha256"]))
+            chunks.append(
+                admitted(ledger, migration_id, dependency["source"], dependency["sha256"])
+            )
         chunks.append(verified_bytes(successor["test"], successor["test_sha256"]))
     chunks.append(
         b"ROLLBACK TO SAVEPOINT etfiq_route_fixture; RELEASE SAVEPOINT etfiq_route_fixture;"
