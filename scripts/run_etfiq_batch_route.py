@@ -34,7 +34,7 @@ def admitted(ledger, migration_id, path, digest):
     return remap(verified_bytes(path, digest))
 
 
-def run(cmd, ledger, profile):
+def run(cmd, ledger, profile, successor=None):
     page = PROFILES["bounded_etfiq_page_finalizer_v1"]
     attempt = PROFILES["bounded_etfiq_failure_attempt_v1"]
     slot = PROFILES["bounded_treasury_warsaw_plan_v1"]
@@ -51,13 +51,33 @@ def run(cmd, ledger, profile):
     for migration_id, name in EXTRA:
         dependency = PROFILES[name]
         chunks.append(admitted(ledger, migration_id, dependency["source"], dependency["sha256"]))
-    chunks.extend(
-        [
-            remap(verified_bytes(profile["source"], profile["sha256"])),
-            verified_bytes(profile["test"], profile["test_sha256"]),
-            (ROOT / "tests/fixtures/p02_receipt_route_namespace.sql").read_bytes(),
-            b"ROLLBACK TO SAVEPOINT etfiq_route_fixture; RELEASE SAVEPOINT etfiq_route_fixture;",
-        ]
+    chunks.append(remap(verified_bytes(profile["source"], profile["sha256"])))
+    if successor is None:
+        chunks.extend(
+            [
+                verified_bytes(profile["test"], profile["test_sha256"]),
+                (ROOT / "tests/fixtures/p02_receipt_route_namespace.sql").read_bytes(),
+            ]
+        )
+    else:
+        for migration_id, name in (
+            ("BR-C-ETFIQ-MANIFEST-01", "bounded_etfiq_manifest_v1"),
+            ("BR-C-ETFIQ-PREPARE-02", "bounded_etfiq_prepare_response_v2"),
+            ("BR-C-ETFIQ-PAGEFINAL-02", "bounded_etfiq_page_finalizer_v2"),
+            ("BR-C-ETFIQ-FAILFINAL-02", "bounded_etfiq_failure_finalizer_v2"),
+            ("BR-C-ETFIQ-ROUTE-02", "bounded_etfiq_batch_route_v2"),
+            ("BR-C-ETFIQ-BATCHFINAL-02", "bounded_etfiq_batch_finalizer_v2"),
+        ):
+            dependency = PROFILES[name]
+            chunks.append(
+                admitted(ledger, migration_id, dependency["source"], dependency["sha256"])
+            )
+        chunks.append(verified_bytes(successor["test"], successor["test_sha256"]))
+    chunks.append(
+        b"ROLLBACK TO SAVEPOINT etfiq_route_fixture; RELEASE SAVEPOINT etfiq_route_fixture;"
     )
     subprocess.run(cmd, input=b"\n".join(chunks), check=True, timeout=30)
-    print("PASS: ETFIQ exact route, page and batch composition, mixed failure and replay")
+    if successor is None:
+        print("PASS: ETFIQ exact route, page and batch composition, mixed failure and replay")
+    else:
+        print("PASS: ETFIQ 214 mixed-vintage targets, exact Silver, deferred queue and rollback")
