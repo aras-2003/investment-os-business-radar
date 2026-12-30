@@ -231,6 +231,7 @@ def main(argv=None):
                     "P07_BLS_P0_LINEAGE",
                     "P07_DISPATCH_GLOBAL_MANIFEST",
                     "P07_SOURCE_LOCAL_BUSY",
+                    "P05_TREASURY_HOLIDAY",
                     "ETFIQ_ACTIVATION",
                     "ETFIQ_STOP",
                     "ETFIQ_TEST_TRANSFER",

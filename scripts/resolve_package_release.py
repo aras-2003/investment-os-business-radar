@@ -231,6 +231,11 @@ def resolve(repo, commit, package):
 
         return run_id, "", candidate_digest(commit), ""
 
+    if package == "P05_TREASURY_HOLIDAY":
+        from scripts.p05_treasury_holiday_release import candidate_digest
+
+        return run_id, "", candidate_digest(commit), ""
+
     if package == "ETFIQ_RECOVERY_INSTALL":
         from scripts.etfiq_recovery_install import candidate_digest
 
