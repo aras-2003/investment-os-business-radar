@@ -42,3 +42,19 @@ class EtfiqFamilyIsolationCandidateTest(unittest.TestCase):
             [manifest["base_sha256"]],
         )
         self.assertNotIn(manifest["candidate_sha256"], {row["sha256"] for row in entries})
+
+    def test_both_runtime_cases_are_required(self):
+        from unittest.mock import patch
+
+        from scripts.run_etfiq_batch_route import run_family_candidate
+
+        ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
+        with patch("scripts.run_etfiq_batch_route.subprocess.run") as execute:
+            run_family_candidate(["synthetic-psql"], ledger, [b"SAVEPOINT etfiq_route_fixture;"])
+        self.assertEqual(execute.call_count, 2)
+        for call, case in zip(execute.call_args_list, (b"false", b"true"), strict=True):
+            sql = call.kwargs["input"]
+            self.assertIn(b"stale boolean:=" + case + b";", sql)
+            self.assertNotIn(b"__P02_STALE__", sql)
+            self.assertIn(b"ROLLBACK TO SAVEPOINT etfiq_route_fixture;", sql)
+            self.assertTrue(call.kwargs["check"])
