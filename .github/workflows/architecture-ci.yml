@@ -180,7 +180,7 @@ jobs:
         run: python3 -m scripts.write_ci_summary
       - name: Retain sanitized quality evidence
         if: always()
-        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: quality-evidence-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/quality-evidence/
@@ -193,7 +193,7 @@ jobs:
             --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/nbp-release/nbp-cutover.zip"
       - name: Retain immutable NBP cutover candidate
         if: success()
-        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: nbp-cutover-candidate-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/nbp-release/nbp-cutover.zip
@@ -206,7 +206,7 @@ jobs:
             --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/nbp-daily-activation/rehearsal.sql"
       - name: Retain immutable NBP daily activation rehearsal
         if: success()
-        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: nbp-daily-activation-rehearsal-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/nbp-daily-activation/rehearsal.sql
@@ -219,7 +219,7 @@ jobs:
             --commit "$GITHUB_SHA" --output "$RUNNER_TEMP/bls-current-activation/rehearsal.sql"
       - name: Retain immutable BLS current activation rehearsal
         if: success()
-        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: bls-current-activation-rehearsal-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/bls-current-activation/rehearsal.sql
