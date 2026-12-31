@@ -95,10 +95,9 @@ def validate_family_parser_fixture():
     return []
 
 
-def run_family_candidate(cmd, ledger, setup):
-    """Supplemental draft qualification; not a registered migration."""
-    manifest_raw, parsers, fixture = (verified_bytes(path, sha) for path, sha in FAMILY_INPUTS)
-    manifest = json.loads(manifest_raw)
+def render_family_candidate(ledger):
+    """Render only the pinned, reversible predecessor delta."""
+    manifest = json.loads(verified_bytes(*FAMILY_INPUTS[0]))
     entry = next(row for row in ledger["migrations"] if row["id"] == manifest["base_migration"])
     if (
         entry["path"] != manifest["path"]
@@ -114,6 +113,30 @@ def run_family_candidate(cmd, ledger, setup):
         candidate = candidate.replace(change["anchor"], change["replacement"])
     if hashlib.sha256(candidate.encode()).hexdigest() != manifest["candidate_sha256"]:
         raise ValueError("ETFIQ family candidate digest mismatch")
+    return candidate
+
+
+def validate_family_candidate(ledger):
+    """Use the same structural and formatted LOC bounds as the v2 runtime."""
+    from scripts.check_plpgsql import format_function, inspect_function
+
+    candidate = render_family_candidate(ledger)
+    before = inspect_function(candidate)
+    formatted = format_function(candidate)
+    if (
+        before != inspect_function(formatted)
+        or before["nesting"] > 3
+        or before["dynamic_statements"]
+        or sum(bool(line.strip()) for line in formatted.splitlines()) > 150
+    ):
+        raise ValueError("ETFIQ family candidate procedural budget")
+    return []
+
+
+def run_family_candidate(cmd, ledger, setup):
+    """Supplemental draft qualification; not a registered migration."""
+    candidate = render_family_candidate(ledger)
+    parsers, fixture = (verified_bytes(path, sha) for path, sha in FAMILY_INPUTS[1:])
     token = b"__P02_STALE__"
     if fixture.count(token) != 1:
         raise ValueError("ETFIQ family case token mismatch")
