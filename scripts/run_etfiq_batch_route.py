@@ -194,6 +194,86 @@ def run_family_candidate(cmd, ledger, setup):
     print("PASS: ETFIQ registered family v3 replay and rollback")
 
 
+NULL_PERCENT_INPUTS = (
+    (
+        "tests/fixtures/p02_null_percent_parser_double.sql",
+        "d6d8c4bd79177e677d85e6719319beeddc7a7c87ee115e5eb190e32495ac4330",
+    ),
+    (
+        "tests/fixtures/p02_null_percent_runtime.sql",
+        "cf1ea22e7c73841a9ad59a4eaf9364102f1c0c80d3ee265a99fa2d35958e6549",
+    ),
+)
+
+
+def render_null_percent_candidate(ledger):
+    """Reversible source delta only; not registered or authorized for deployment."""
+    original = admitted(
+        ledger,
+        "BR-C-ETFIQ-ATTEMPT-01",
+        "business-radar/control-plane/audit/record_etfiq_failure_attempt_v1.sql",
+        "5e48faab57742663e19de26e1e6f90697e5fd149772db4cf157f6891a2018e4b",
+    )
+    # admitted() remaps namespaces: verify the unmodified bytes before rendering.
+    raw = verified_bytes(
+        "business-radar/control-plane/audit/record_etfiq_failure_attempt_v1.sql",
+        "5e48faab57742663e19de26e1e6f90697e5fd149772db4cf157f6891a2018e4b",
+    )
+    if original != remap(raw):
+        raise ValueError("Null-percent predecessor remap mismatch")
+    changes = (
+        (
+            b"CREATE FUNCTION investment_os_internal.",
+            b"CREATE OR REPLACE FUNCTION investment_os_internal.",
+        ),
+        (
+            b"        OR coalesce(r.notes->>'reason','') NOT IN "
+            b"('INVALID_SCHEMA','STALE_VINTAGE','SOURCE_UNAVAILABLE')",
+            b"        OR coalesce(r.notes->>'reason','') NOT IN\n"
+            b"            ('INVALID_SCHEMA','STALE_VINTAGE','SOURCE_UNAVAILABLE','PERCENT_NOT_PUBLISHED')",
+        ),
+    )
+    candidate = raw
+    for anchor, replacement in changes:
+        if candidate.count(anchor) != 1 or replacement in candidate:
+            raise ValueError("Null-percent candidate anchor mismatch")
+        candidate = candidate.replace(anchor, replacement)
+    expected = "138f4aa08b7de33c2461b83e08865ee9f47ee9ffb077bbc9c62b440195617371"
+    if hashlib.sha256(candidate).hexdigest() != expected:
+        raise ValueError("Null-percent candidate digest mismatch")
+    inverse = candidate
+    for anchor, replacement in reversed(changes):
+        if inverse.count(replacement) != 1:
+            raise ValueError("Null-percent inverse mismatch")
+        inverse = inverse.replace(replacement, anchor)
+    if inverse != raw:
+        raise ValueError("Null-percent rollback bytes mismatch")
+    return candidate
+
+
+def run_null_percent_candidate(cmd, ledger, setup):
+    """Reproduce baseline rollback and qualify candidate using separate temp transactions."""
+    baseline = registered_family_candidate(ledger)
+    candidate = render_null_percent_candidate(ledger)
+    family_parsers = verified_bytes(*FAMILY_INPUTS[1])
+    parser, fixture = (verified_bytes(path, sha) for path, sha in NULL_PERCENT_INPUTS)
+    token = b"__P02_FIXED__"
+    if fixture.count(token) != 1:
+        raise ValueError("Null-percent fixture token mismatch")
+    for fixed in (False, True):
+        chunks = [*setup, remap(baseline), family_parsers, parser]
+        if fixed:
+            chunks.append(remap(candidate))
+        chunks.extend(
+            [
+                fixture.replace(token, b"true" if fixed else b"false"),
+                b"ROLLBACK TO SAVEPOINT etfiq_route_fixture; RELEASE SAVEPOINT etfiq_route_fixture;",
+            ]
+        )
+        subprocess.run(cmd, input=b"\n".join(chunks), check=True, timeout=30)
+    print("PASS: ETFIQ null-percent baseline rollback, candidate 60/1 settlement and replay")
+
+
 def run(cmd, ledger, profile, successor=None, *, family_only=False):
     if family_only and successor is None:
         raise ValueError("ETFIQ family qualification requires the v2 closure")
@@ -236,6 +316,7 @@ def run(cmd, ledger, profile, successor=None, *, family_only=False):
             )
         if family_only:
             run_family_candidate(cmd, ledger, chunks)
+            run_null_percent_candidate(cmd, ledger, chunks)
             return
         chunks.append(verified_bytes(successor["test"], successor["test_sha256"]))
     chunks.append(
