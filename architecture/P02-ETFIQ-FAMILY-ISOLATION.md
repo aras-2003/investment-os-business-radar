@@ -67,3 +67,18 @@ failed sector PRICE targets, four successful transport executions, no
 rejected PRICE facts, and terminal replay parity. The fixture asserts
 these bounds without weakening projection or changing the candidate digest.
 Actual PostgreSQL evidence is required before registration.
+
+## TEST-only registration
+
+BR-C-ETFIQ-PREPARE-03 registers the exact previously reviewed candidate
+as C.ETFIQ.PREPARE.001 v3.0.0, preserving all predecessor entries and
+the six-artifact deadline admission closure. The original patch manifest
+is immutable historical candidate evidence. The registered SQL bytes
+must match its rendered reversible delta with one exact line wrap
+for the 120-character source limit, and the new exact profile digest.
+The PostgreSQL runner explicitly executes the three family cases on
+that registered artifact, separately preserving the v2 214-target
+regression. The static gate applies the same 150 formatted LOC and
+nesting limit as the v2 preparation function. No production release
+authority, runtime activation, new permissions or schedule is admitted.
+Production requires actual parser/queue parity and protected CD.

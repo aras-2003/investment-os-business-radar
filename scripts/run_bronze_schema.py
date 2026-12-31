@@ -245,6 +245,15 @@ def run(container):
                 # The mandatory deadline admission runner executes the complete
                 # six-artifact closure in a separate disposable database.
                 continue
+            if contract["test_profile"] == "bounded_etfiq_family_prepare_v3":
+                run_etfiq_batch_route(
+                    cmd,
+                    ledger,
+                    PROFILES["bounded_etfiq_batch_route_v1"],
+                    PROFILES["bounded_etfiq_batch_finalizer_v2"],
+                    family_only=True,
+                )
+                continue
             if contract["test_profile"] == "bounded_etfiq_batch_finalizer_v2":
                 run_etfiq_batch_route(
                     cmd, ledger, PROFILES["bounded_etfiq_batch_route_v1"], contract

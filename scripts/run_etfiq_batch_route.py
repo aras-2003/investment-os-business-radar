@@ -5,7 +5,7 @@ import json
 import subprocess
 from pathlib import Path
 
-from scripts.check_control_runtime import PROFILES
+from scripts.check_control_runtime import PROFILES, runtime_profile_valid
 from scripts.run_etfiq_page_finalizer import DEPENDENCIES as PAGE_DEPENDENCIES
 from scripts.run_etfiq_prepare_response import remap
 from scripts.run_etfiq_receipt_verifier import verified_bytes
@@ -115,11 +115,53 @@ def render_family_candidate(ledger):
     return candidate
 
 
+def format_family_registration(candidate):
+    """Wrap exactly one overlong SQL line; preserve the historical candidate bytes."""
+    anchor = (
+        "            PERFORM investment_os_internal.br_silver_etfiq_project_v1("
+        "flow_rows,(stamp AT TIME ZONE 'America/New_York')::date);"
+    )
+    wrapped = (
+        "            PERFORM investment_os_internal.br_silver_etfiq_project_v1(\n"
+        "                flow_rows,(stamp AT TIME ZONE 'America/New_York')::date);"
+    )
+    if candidate.count(anchor) != 1 or wrapped in candidate:
+        raise ValueError("ETFIQ family registration format mismatch")
+    return candidate.replace(anchor, wrapped)
+
+
+def registered_family_candidate(ledger):
+    """Require the exact registered v3 bytes and the verified reversible delta."""
+    profile = PROFILES["bounded_etfiq_family_prepare_v3"]
+    entries = [row for row in ledger["migrations"] if row["id"] == "BR-C-ETFIQ-PREPARE-03"]
+    if len(entries) != 1:
+        raise ValueError("Missing or duplicate ETFIQ family migration")
+    entry = entries[0]
+    if (
+        not runtime_profile_valid(entry["contract"])
+        or entry["contract"]["test_profile"] != "bounded_etfiq_family_prepare_v3"
+        or entry["process_id"] != profile["id"]
+        or entry["version"] != profile["version"]
+        or entry["path"] != profile["source"]
+        or entry["sha256"] != profile["sha256"]
+        or entry["status"] != "TEST_ONLY"
+        or entry["test"] != profile["test"]
+        or "BR-C-ETFIQ-PREPARE-02" not in entry["depends_on"]
+        or (profile["dependency_fixture"], profile["dependency_fixture_sha256"]) != FAMILY_INPUTS[1]
+        or (profile["test"], profile["test_sha256"]) != FAMILY_INPUTS[2]
+    ):
+        raise ValueError("Unverified ETFIQ family migration contract")
+    raw = verified_bytes(entry["path"], entry["sha256"])
+    if raw != format_family_registration(render_family_candidate(ledger)).encode():
+        raise ValueError("Registered ETFIQ family bytes differ from reviewed candidate")
+    return raw
+
+
 def validate_family_candidate(ledger):
     """Use the same structural and formatted LOC bounds as the v2 runtime."""
     from scripts.check_plpgsql import format_function, inspect_function
 
-    candidate = render_family_candidate(ledger)
+    candidate = registered_family_candidate(ledger).decode()
     before = inspect_function(candidate)
     formatted = format_function(candidate)
     if (
@@ -133,8 +175,8 @@ def validate_family_candidate(ledger):
 
 
 def run_family_candidate(cmd, ledger, setup):
-    """Supplemental draft qualification; not a registered migration."""
-    candidate = render_family_candidate(ledger)
+    """Run the exact TEST-only registered v3 artifact in the full route."""
+    candidate = registered_family_candidate(ledger)
     parsers, fixture = (verified_bytes(path, sha) for path, sha in FAMILY_INPUTS[1:])
     token = b"__P02_CASE__"
     if fixture.count(token) != 1:
@@ -142,17 +184,19 @@ def run_family_candidate(cmd, ledger, setup):
     for case in (b"'fresh'", b"'stale_flow'", b"'invalid_price'"):
         chunks = [
             *setup,
-            remap(candidate.encode()),
+            remap(candidate),
             parsers,
             fixture.replace(token, case),
             b"ROLLBACK TO SAVEPOINT etfiq_route_fixture; RELEASE SAVEPOINT etfiq_route_fixture;",
         ]
         subprocess.run(cmd, input=b"\n".join(chunks), check=True, timeout=30)
-    print("PASS: ETFIQ family candidate: 61 valid, 39 valid + 22 failed, 28 valid + 33 failed")
-    print("PASS: ETFIQ family candidate replay and rollback")
+    print("PASS: ETFIQ registered family v3: 61 valid, 39 valid + 22 failed, 28 valid + 33 failed")
+    print("PASS: ETFIQ registered family v3 replay and rollback")
 
 
-def run(cmd, ledger, profile, successor=None):
+def run(cmd, ledger, profile, successor=None, *, family_only=False):
+    if family_only and successor is None:
+        raise ValueError("ETFIQ family qualification requires the v2 closure")
     page = PROFILES["bounded_etfiq_page_finalizer_v1"]
     attempt = PROFILES["bounded_etfiq_failure_attempt_v1"]
     slot = PROFILES["bounded_treasury_warsaw_plan_v1"]
@@ -190,7 +234,9 @@ def run(cmd, ledger, profile, successor=None):
             chunks.append(
                 admitted(ledger, migration_id, dependency["source"], dependency["sha256"])
             )
-        family_setup = list(chunks)
+        if family_only:
+            run_family_candidate(cmd, ledger, chunks)
+            return
         chunks.append(verified_bytes(successor["test"], successor["test_sha256"]))
     chunks.append(
         b"ROLLBACK TO SAVEPOINT etfiq_route_fixture; RELEASE SAVEPOINT etfiq_route_fixture;"
@@ -200,4 +246,3 @@ def run(cmd, ledger, profile, successor=None):
         print("PASS: ETFIQ exact route, page and batch composition, mixed failure and replay")
     else:
         print("PASS: ETFIQ 214 mixed-vintage targets, exact Silver, deferred queue and rollback")
-        run_family_candidate(cmd, ledger, family_setup)
