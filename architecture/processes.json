@@ -2735,7 +2735,7 @@
       "type": "VALIDATE",
       "class": "orchestration",
       "implementation": "investment_os_internal.br_bronze_etfiq_prepare_response_v1",
-      "source": "business-radar/control-plane/orchestration/prepare_etfiq_response_v2.sql",
+      "source": "business-radar/control-plane/orchestration/prepare_etfiq_response_v3.sql",
       "depends_on": [
         "B.ETFIQ.EVIDENCE.001",
         "B.ETFIQ.COMPUTED.002",
@@ -2749,13 +2749,13 @@
         "writes": 0,
         "network_calls": 0
       },
-      "test": "tests/fixtures/p02_deadline_successor_parity.sql",
-      "test_sha256": "be9b6d53aaa4aa2cb6235539a881d967208267a87e5124171c1d934e523dbe5f",
-      "dependency_fixture": "tests/fixtures/p02_deadline_concurrency_inputs.json",
-      "dependency_fixture_sha256": "17dcc0e5da478b14432a2922c931bdbd1691b70902e69453d03786f06a111e84",
-      "version": "2.0.0",
+      "test": "tests/fixtures/p02_family_isolation_runtime.sql",
+      "test_sha256": "76875b532377683642b4946a5451305304591250a9e75109ed517e3fbcf3cc66",
+      "dependency_fixture": "tests/fixtures/p02_family_isolation_parser_doubles.sql",
+      "dependency_fixture_sha256": "bb12fc7e9ae9b4139199658db2fb2050553c8614e526c8c8ab13c0842b590144",
+      "version": "3.0.0",
       "purpose": "Prepare one exact authorized ETFIQ response before the approved hard deadline.",
-      "algorithm": "Lock exact dispatch; validate manifest through the admitted pure request validator; enforce 240-second missing-response and 540-second response-admission cutoffs, read exact authorized response, invoke admitted parsers/evidence/projection helpers.",
+      "algorithm": "Lock exact dispatch; validate manifest through the admitted pure request validator; enforce 240-second missing-response and 540-second response-admission cutoffs, read exact authorized response, invoke admitted parsers/evidence/projection helpers. Qualify parsed PRICE and FLOW separately using the same projection; discard a rejected family, combine only valid rows and requalify final envelope.",
       "input_contract": {
         "run_key": "Existing DUE REQUESTED dispatch key.",
         "request_id": "Exact positive reserved transport request ID."
@@ -2770,7 +2770,7 @@
       "idempotency": "Preparation alone is not durable replay evidence; trusted caller records event once.",
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "Caller owns transaction and execution reservation; dispatch row lock, transient read and validation only.",
-      "test_profile": "bounded_etfiq_prepare_response_v2"
+      "test_profile": "bounded_etfiq_family_prepare_v3"
     },
     {
       "id": "B.SEC.DECODE.001",
