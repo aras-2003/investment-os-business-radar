@@ -1,4 +1,4 @@
-"""Pin the draft adapter delta; no registry or deployment authority."""
+"""Pin the registered TEST-only adapter delta; no deployment authority."""
 
 import hashlib
 import json
@@ -33,7 +33,7 @@ class EtfiqFamilyIsolationCandidateTest(unittest.TestCase):
             candidate = candidate.replace(change["replacement"], change["anchor"])
         self.assertEqual(candidate, original)
 
-    def test_no_registry_or_release_admission(self):
+    def test_exact_test_only_registry_and_predecessor(self):
         manifest = json.loads(MANIFEST.read_text())
         ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
         entries = ledger["migrations"]
@@ -41,21 +41,61 @@ class EtfiqFamilyIsolationCandidateTest(unittest.TestCase):
             [row["sha256"] for row in entries if row["id"] == manifest["base_migration"]],
             [manifest["base_sha256"]],
         )
-        self.assertNotIn(manifest["candidate_sha256"], {row["sha256"] for row in entries})
+        (entry,) = [row for row in entries if row["id"] == "BR-C-ETFIQ-PREPARE-03"]
+        self.assertEqual(entry["status"], "TEST_ONLY")
+        from scripts.run_etfiq_batch_route import (
+            format_family_registration,
+            registered_family_candidate,
+            render_family_candidate,
+        )
+
+        candidate = render_family_candidate(ledger)
+        self.assertEqual(digest(candidate), manifest["candidate_sha256"])
+        self.assertEqual(entry["sha256"], digest(format_family_registration(candidate)))
+        self.assertEqual(entry["contract"]["status"], "PILOT_NOT_CONNECTED")
+
+        self.assertEqual(registered_family_candidate(ledger), (ROOT / entry["path"]).read_bytes())
+        ledger["migrations"].remove(entry)
+        with self.assertRaisesRegex(ValueError, "Missing or duplicate"):
+            registered_family_candidate(ledger)
 
     def test_all_runtime_cases_are_required(self):
         from unittest.mock import patch
 
-        from scripts.run_etfiq_batch_route import run_family_candidate
+        from scripts.run_etfiq_batch_route import registered_family_candidate, run_family_candidate
+        from scripts.run_etfiq_prepare_response import remap
 
         ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
         with patch("scripts.run_etfiq_batch_route.subprocess.run") as execute:
             run_family_candidate(["synthetic-psql"], ledger, [b"SAVEPOINT etfiq_route_fixture;"])
         self.assertEqual(execute.call_count, 3)
+
+        exact = remap(registered_family_candidate(ledger))
         cases = (b"'fresh'", b"'stale_flow'", b"'invalid_price'")
         for call, case in zip(execute.call_args_list, cases, strict=True):
             sql = call.kwargs["input"]
+            self.assertIn(exact, sql)
             self.assertIn(b"case_kind text:=" + case + b";", sql)
             self.assertNotIn(b"__P02_CASE__", sql)
             self.assertIn(b"ROLLBACK TO SAVEPOINT etfiq_route_fixture;", sql)
             self.assertTrue(call.kwargs["check"])
+
+    def test_registered_runtime_and_v2_regression_have_separate_paths(self):
+        from unittest.mock import patch
+
+        from scripts.check_control_runtime import PROFILES
+        from scripts.run_etfiq_batch_route import registered_family_candidate, run
+        from scripts.run_etfiq_prepare_response import remap
+
+        ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
+        profile = PROFILES["bounded_etfiq_batch_route_v1"]
+        successor = PROFILES["bounded_etfiq_batch_finalizer_v2"]
+        exact = remap(registered_family_candidate(ledger))
+        with patch("scripts.run_etfiq_batch_route.subprocess.run") as execute:
+            run(["synthetic-psql"], ledger, profile, successor)
+            self.assertEqual(execute.call_count, 1)
+            self.assertNotIn(exact, execute.call_args.kwargs["input"])
+        with patch("scripts.run_etfiq_batch_route.subprocess.run") as execute:
+            run(["synthetic-psql"], ledger, profile, successor, family_only=True)
+            self.assertEqual(execute.call_count, 3)
+            self.assertTrue(all(exact in call.kwargs["input"] for call in execute.call_args_list))
