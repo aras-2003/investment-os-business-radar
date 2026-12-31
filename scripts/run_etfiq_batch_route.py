@@ -47,9 +47,52 @@ FAMILY_INPUTS = (
     ),
     (
         "tests/fixtures/p02_family_isolation_runtime.sql",
-        "3f5cafbc3d2f2e2bc4dc33c3ac1a18e98914c6aad47e7dd7237e4254008afcb9",
+        "cbd6cf5e219794c8678597513156635c04c71668f8fb4f11c28927edeb59f404",
     ),
 )
+
+
+def validate_family_parser_fixture():
+    """Exact TEST-only parser/formatter gate for the temporary doubles."""
+    from pglast.parser import parse_sql_json
+
+    from scripts.check_plpgsql import format_function, inspect_function
+
+    path, sha = FAMILY_INPUTS[1]
+    raw = verified_bytes(path, sha).decode()
+    statements = json.loads(parse_sql_json(raw))["stmts"]
+    names = []
+    for statement in statements:
+        node = statement["stmt"].get("CreateFunctionStmt")
+        if node is None:
+            raise ValueError("Unexpected family parser fixture statement")
+        names.append([part["String"]["sval"] for part in node["funcname"]])
+        for option in node["options"]:
+            item = option["DefElem"]
+            if (
+                item["defname"] == "security"
+                and item.get("arg", {}).get("Boolean", {}).get("boolval")
+            ):
+                raise ValueError("Family parser fixture cannot be SECURITY DEFINER")
+    if names != [
+        ["pg_temp", "parse_etfiq_returns_v1"],
+        ["pg_temp", "parse_etfiq_flows_v1"],
+    ]:
+        raise ValueError("Unexpected family parser fixture scope")
+    functions = [part + "$fixture$;" for part in raw.split("$fixture$;") if part.strip()]
+    if len(functions) != 2:
+        raise ValueError("Unexpected family parser fixture count")
+    for function in functions:
+        before = inspect_function(function)
+        formatted = format_function(function)
+        if (
+            before != inspect_function(formatted)
+            or before["nesting"] > 3
+            or before["dynamic_statements"]
+            or sum(bool(line.strip()) for line in formatted.splitlines()) > 100
+        ):
+            raise ValueError("Family parser fixture procedural budget")
+    return []
 
 
 def run_family_candidate(cmd, ledger, setup):
