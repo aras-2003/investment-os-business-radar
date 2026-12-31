@@ -56,3 +56,14 @@ doubles deterministically emit fixed families and are not production
 parser evidence. The two synthetic scenarios passed the isolated hosted
 TEST rehearsal (success sentinel after both rollbacks). This retains
 the previous 214-target regression and does not register v3.
+
+## Reverse family qualification
+
+The same exact candidate also has a third synthetic CI scenario. Sector
+PRICE rows have a fund count of two (below the existing minimum of three),
+while the original dates and FLOW rows are valid. Expected result:
+28 verified facts (22 FLOW and six non-sector PRICE), 33 explicitly
+failed sector PRICE targets, four successful transport executions, no
+rejected PRICE facts, and terminal replay parity. The fixture asserts
+these bounds without weakening projection or changing the candidate digest.
+Actual PostgreSQL evidence is required before registration.

@@ -17,7 +17,9 @@ BEGIN
         'capture_method','automated_etfiq_display_metric_v1') ||
         CASE WHEN p_kind='SPY' THEN jsonb_build_object('price_basis','DISTRIBUTION_ADJUSTED')
         ELSE jsonb_build_object('window_start',p_date-days) END ||
-        CASE WHEN p_kind='SECTOR' THEN jsonb_build_object('fund_count',4) ELSE '{}'::jsonb END
+        CASE WHEN p_kind='SECTOR' THEN jsonb_build_object('fund_count',
+            CASE WHEN position('P02_INVALID_PRICE' IN p_html)>0 THEN 2 ELSE 4 END)
+        ELSE '{}'::jsonb END
         ORDER BY code) INTO result
     FROM (
         SELECT 'DR_EQ_SECTOR_'||sector||'_'||period code,days

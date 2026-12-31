@@ -43,11 +43,11 @@ FAMILY_INPUTS = (
     ),
     (
         "tests/fixtures/p02_family_isolation_parser_doubles.sql",
-        "94e4ace72f22602b9572de385ef119b478946de2b7fc18afbec8845d3e3f3855",
+        "bb12fc7e9ae9b4139199658db2fb2050553c8614e526c8c8ab13c0842b590144",
     ),
     (
         "tests/fixtures/p02_family_isolation_runtime.sql",
-        "cbd6cf5e219794c8678597513156635c04c71668f8fb4f11c28927edeb59f404",
+        "76875b532377683642b4946a5451305304591250a9e75109ed517e3fbcf3cc66",
     ),
 )
 
@@ -136,10 +136,10 @@ def run_family_candidate(cmd, ledger, setup):
     """Supplemental draft qualification; not a registered migration."""
     candidate = render_family_candidate(ledger)
     parsers, fixture = (verified_bytes(path, sha) for path, sha in FAMILY_INPUTS[1:])
-    token = b"__P02_STALE__"
+    token = b"__P02_CASE__"
     if fixture.count(token) != 1:
         raise ValueError("ETFIQ family case token mismatch")
-    for case in (b"false", b"true"):
+    for case in (b"'fresh'", b"'stale_flow'", b"'invalid_price'"):
         chunks = [
             *setup,
             remap(candidate.encode()),
@@ -148,7 +148,8 @@ def run_family_candidate(cmd, ledger, setup):
             b"ROLLBACK TO SAVEPOINT etfiq_route_fixture; RELEASE SAVEPOINT etfiq_route_fixture;",
         ]
         subprocess.run(cmd, input=b"\n".join(chunks), check=True, timeout=30)
-    print("PASS: ETFIQ family candidate: 61 valid, 39 valid + 22 failed, replay and rollback")
+    print("PASS: ETFIQ family candidate: 61 valid, 39 valid + 22 failed, 28 valid + 33 failed")
+    print("PASS: ETFIQ family candidate replay and rollback")
 
 
 def run(cmd, ledger, profile, successor=None):
