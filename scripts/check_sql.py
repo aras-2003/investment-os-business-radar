@@ -21,6 +21,7 @@ ADAPTER_FIXTURES = {
     "tests/fixtures/nbp_finalize_candidate.sql",
     "tests/fixtures/nbp_smoke_candidate.sql",
     "tests/fixtures/nbp_worker_candidate.sql",
+    "tests/fixtures/p02_family_isolation_parser_doubles.sql",
 }
 CLOCKS = {
     "now",
@@ -116,6 +117,7 @@ def main():
     from scripts.check_worker_claim_bridge import PATH as bridge_path
     from scripts.check_worker_claim_bridge import validate as validate_bridge
     from scripts.process_profiles import append_paths, dependency_fixtures, plpgsql_paths
+    from scripts.run_etfiq_batch_route import validate_family_parser_fixture
 
     ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
     procedural = plpgsql_paths(ledger)
@@ -196,6 +198,10 @@ def main():
     errors.extend(validate_eodhd_bridge(paths))
     errors.extend(validate_silver())
     errors.extend(validate_gold())
+    try:
+        errors.extend(validate_family_parser_fixture())
+    except Exception:
+        errors.append("ETFIQ family parser fixture qualification failed (redacted)")
     for error in errors:
         print("FAIL:", error)
     print(f"SQL artifacts checked: {count}; production contract reconciliation UNVERIFIED")
