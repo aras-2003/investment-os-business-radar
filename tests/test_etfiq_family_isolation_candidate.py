@@ -97,13 +97,14 @@ class EtfiqFamilyIsolationCandidateTest(unittest.TestCase):
             self.assertNotIn(exact, execute.call_args.kwargs["input"])
         with patch("scripts.run_etfiq_batch_route.subprocess.run") as execute:
             run(["synthetic-psql"], ledger, profile, successor, family_only=True)
-            self.assertEqual(execute.call_count, 5)
+            self.assertEqual(execute.call_count, 6)
             self.assertTrue(all(exact in call.kwargs["input"] for call in execute.call_args_list))
 
     def test_null_percent_candidate_baseline_and_successor_are_isolated(self):
         from unittest.mock import patch
 
         from scripts.run_etfiq_batch_route import (
+            render_attempt_split,
             render_null_percent_candidate,
             run_null_percent_candidate,
         )
@@ -120,12 +121,18 @@ class EtfiqFamilyIsolationCandidateTest(unittest.TestCase):
             run_null_percent_candidate(
                 ["synthetic-psql"], ledger, [b"SAVEPOINT etfiq_route_fixture;"]
             )
-        self.assertEqual(execute.call_count, 2)
-        old, fixed = [call.kwargs["input"] for call in execute.call_args_list]
+        self.assertEqual(execute.call_count, 3)
+        old, fixed, split = [call.kwargs["input"] for call in execute.call_args_list]
         self.assertIn(b"fixed boolean:=false;", old)
         self.assertIn(b"fixed boolean:=true;", fixed)
         self.assertNotIn(remap(candidate), old)
         self.assertIn(remap(candidate), fixed)
-        for sql in (old, fixed):
+        guard, successor = render_attempt_split(ledger)
+        self.assertIn(b"fixed boolean:=true;", split)
+        self.assertIn(remap(guard), split)
+        self.assertIn(remap(successor), split)
+        self.assertNotIn(remap(guard), old + fixed)
+        self.assertNotIn(remap(candidate), split)
+        for sql in (old, fixed, split):
             self.assertIn(b"ROLLBACK TO SAVEPOINT etfiq_route_fixture;", sql)
             self.assertNotIn(b"__P02_FIXED__", sql)

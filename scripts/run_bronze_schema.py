@@ -28,6 +28,7 @@ from scripts.run_eodhd_finalizer import run_prepare as run_eodhd_prepare
 from scripts.run_eodhd_finalizer import run_publish as run_eodhd_publish
 from scripts.run_etfiq_atomic_writer import run as run_etfiq_atomic_writer
 from scripts.run_etfiq_batch_finalizer import run as run_etfiq_batch_finalizer
+from scripts.run_etfiq_batch_route import render_attempt_split
 from scripts.run_etfiq_batch_route import run as run_etfiq_batch_route
 from scripts.run_etfiq_failure_finalizer import run as run_etfiq_failure_finalizer
 from scripts.run_etfiq_page_finalizer import run as run_etfiq_page_finalizer
@@ -557,6 +558,22 @@ def run(container):
             )
             subprocess.run(cmd, input=b"\n".join(chunks), check=True, timeout=30)
             print("PASS: ETFIQ exact failure attempt, synthetic slot/queue, replay and rollback")
+            guard, split = render_attempt_split(ledger)
+            guard_parity = (ROOT / "tests/fixtures/p02_attempt_due_guard_parity.sql").read_bytes()
+            if (
+                hashlib.sha256(guard_parity).hexdigest()
+                != "a219f0489f812bc9f43bfc42e8384eb50ff312ce28423afa8da2a83a724c38d5"
+            ):
+                raise ValueError("Unverified ETFIQ due guard parity")
+            split_chunks = [*chunks[:-2], guard, split, chunks[-2], guard_parity, chunks[-1]]
+            split_chunks.append(
+                b"DO $ BEGIN IF to_regprocedure("
+                b"'investment_os_internal.br_etfiq_attempt_due_guard_v1("
+                b"bigint,timestamptz,timestamptz,timestamptz)') IS NOT NULL "
+                b"THEN RAISE EXCEPTION 'P02_GUARD_ROLLBACK'; END IF; END $;"
+            )
+            subprocess.run(cmd, input=b"\n".join(split_chunks), check=True, timeout=30)
+            print("PASS: ETFIQ split attempt parity, both queue cuts, conflicts, ACL and rollback")
         if etfiq_batch_finalizer_seen:
             if (
                 not etfiq_failure_attempt_seen

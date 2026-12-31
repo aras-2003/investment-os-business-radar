@@ -23,6 +23,8 @@ ADAPTER_FIXTURES = {
     "tests/fixtures/nbp_worker_candidate.sql",
     "tests/fixtures/p02_family_isolation_parser_doubles.sql",
     "tests/fixtures/p02_null_percent_parser_double.sql",
+    "tests/fixtures/p02_attempt_due_guard_candidate.sql",
+    "tests/fixtures/p02_attempt_split_candidate.sql",
 }
 CLOCKS = {
     "now",

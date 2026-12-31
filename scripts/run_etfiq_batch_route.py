@@ -256,29 +256,90 @@ def render_null_percent_candidate(ledger):
     return candidate
 
 
+SPLIT_INPUTS = (
+    (
+        "tests/fixtures/p02_attempt_due_guard_candidate.sql",
+        "ee9e04a0c51ef3476c424c655bc600d90ec918223f0e8efcd114f834381b494f",
+    ),
+    (
+        "tests/fixtures/p02_attempt_split_candidate.sql",
+        "40346c4e683b94ae99518ed87684ebb9abc5239ad2c0240b2465a10ec842de07",
+    ),
+)
+
+
+def render_attempt_split(ledger):
+    """Owner-approved scoped extraction; isolated TEST candidate, not admitted."""
+    original = render_null_percent_candidate(ledger)
+    guard, main = (verified_bytes(*item) for item in SPLIT_INPUTS)
+    start = b"    IF EXISTS(SELECT 1 FROM public.decision_radar_occurrence_attempts"
+    end = b"    THEN RAISE EXCEPTION 'ETFIQ_ATTEMPT_NOT_DUE'; END IF;"
+    if original.count(start) != 1 or original.count(end) != 1:
+        raise ValueError("Exact due predicate anchor mismatch")
+    a, b = original.index(start), original.index(end)
+    old = original[a:b]
+    call = (
+        b"    IF NOT investment_os_internal.br_etfiq_attempt_due_guard_v1"
+        b"(target,r.recorded_at,stamp,slot)\n"
+    )
+    if original[:a] + call + original[b:] != main:
+        raise ValueError("Main changed outside the single approved extraction")
+    extracted = old.removeprefix(b"    IF ").rstrip()
+    for source, target in (
+        (b"occurrence_id=target", b"occurrence_id=p_target"),
+        (b"slot_at>slot", b"slot_at>p_slot"),
+        (b"slot_at>=slot", b"slot_at>=p_slot"),
+        (b"(r.recorded_at)", b"(p_recorded_at)"),
+        (b"(stamp)", b"(p_stamp)"),
+        (b"next_check_at<=slot", b"next_check_at<=p_slot"),
+    ):
+        extracted = extracted.replace(source, target)
+    if guard.count(extracted) != 1 or main.replace(call, old) != original:
+        raise ValueError("Guard predicate or inverse mismatch")
+    return guard, main
+
+
 def validate_null_percent_candidate(ledger):
-    """Require the existing parser and failure-attempt procedural budgets."""
+    """Qualify the split at the unchanged 100 LOC limit; retain historical regression."""
+    from pglast.parser import parse_sql_json
+
     from scripts.check_plpgsql import format_function, inspect_function
 
     try:
         validate_parser_fixture(NULL_PERCENT_INPUTS[0], [["pg_temp", "parse_etfiq_flows_v1"]])
+        sources = render_attempt_split(ledger)
+        for raw, name in zip(
+            sources,
+            ("br_etfiq_attempt_due_guard_v1", "br_etfiq_record_page_failure_attempt_v1"),
+            strict=True,
+        ):
+            candidate = raw.decode()
+            statements = json.loads(parse_sql_json(candidate))["stmts"]
+            if len(statements) != 2:
+                raise ValueError("Unexpected split statement count")
+            node = statements[0]["stmt"]["CreateFunctionStmt"]
+            names = [part["String"]["sval"] for part in node["funcname"]]
+            if names != ["investment_os_internal", name] or "GrantStmt" not in statements[1]["stmt"]:
+                raise ValueError("Unexpected split function or ACL statement")
+            if node.get("replace", False) != (name == "br_etfiq_record_page_failure_attempt_v1"):
+                raise ValueError("Unexpected split replacement")
+            for option in node["options"]:
+                item = option["DefElem"]
+                if item["defname"] == "security" and item.get("arg", {}).get("Boolean", {}).get(
+                    "boolval"
+                ):
+                    raise ValueError("Unexpected SECURITY DEFINER")
+            before = inspect_function(candidate)
+            formatted = format_function(candidate)
+            after = inspect_function(formatted)
+            if before != after or before["nesting"] > 3 or before["dynamic_statements"]:
+                raise ValueError("Split procedural structural budget")
+            loc = sum(bool(line.strip()) for line in formatted.splitlines())
+            if loc > 100:
+                return [f"Null-percent split {name} formatted LOC {loc}/100"]
+            print(f"PASS: null-percent split {name} formatted LOC {loc}/100")
     except Exception:
-        return ["Null-percent parser fixture scope, digest or formatter gate"]
-    try:
-        candidate = render_null_percent_candidate(ledger).decode()
-    except Exception:
-        return ["Null-percent exact reversible source gate"]
-    try:
-        before = inspect_function(candidate)
-        formatted = format_function(candidate)
-        after = inspect_function(formatted)
-    except Exception:
-        return ["Null-percent candidate parser/formatter gate"]
-    if before != after or before["nesting"] > 3 or before["dynamic_statements"]:
-        return ["Null-percent candidate procedural structural budget"]
-    loc = sum(bool(line.strip()) for line in formatted.splitlines())
-    if loc > 100:
-        return [f"Null-percent candidate formatted LOC {loc}/100"]
+        return ["Null-percent split exact source/parser/formatter gate"]
     return []
 
 
@@ -291,10 +352,14 @@ def run_null_percent_candidate(cmd, ledger, setup):
     token = b"__P02_FIXED__"
     if fixture.count(token) != 1:
         raise ValueError("Null-percent fixture token mismatch")
-    for fixed in (False, True):
+    guard, split = render_attempt_split(ledger)
+    for variant in ("baseline", "historical", "split"):
+        fixed = variant != "baseline"
         chunks = [*setup, remap(baseline), family_parsers, parser]
-        if fixed:
+        if variant == "historical":
             chunks.append(remap(candidate))
+        elif variant == "split":
+            chunks.extend([remap(guard), remap(split)])
         chunks.extend(
             [
                 fixture.replace(token, b"true" if fixed else b"false"),
@@ -302,7 +367,7 @@ def run_null_percent_candidate(cmd, ledger, setup):
             ]
         )
         subprocess.run(cmd, input=b"\n".join(chunks), check=True, timeout=30)
-    print("PASS: ETFIQ null-percent baseline rollback, candidate 60/1 settlement and replay")
+    print("PASS: ETFIQ null-percent baseline rollback, historical/split 60/1 settlement, replay")
 
 
 def run(cmd, ledger, profile, successor=None, *, family_only=False):
