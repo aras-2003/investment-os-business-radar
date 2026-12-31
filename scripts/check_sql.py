@@ -117,7 +117,10 @@ def main():
     from scripts.check_worker_claim_bridge import PATH as bridge_path
     from scripts.check_worker_claim_bridge import validate as validate_bridge
     from scripts.process_profiles import append_paths, dependency_fixtures, plpgsql_paths
-    from scripts.run_etfiq_batch_route import validate_family_parser_fixture
+    from scripts.run_etfiq_batch_route import (
+        validate_family_candidate,
+        validate_family_parser_fixture,
+    )
 
     ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
     procedural = plpgsql_paths(ledger)
@@ -200,8 +203,9 @@ def main():
     errors.extend(validate_gold())
     try:
         errors.extend(validate_family_parser_fixture())
+        errors.extend(validate_family_candidate(ledger))
     except Exception:
-        errors.append("ETFIQ family parser fixture qualification failed (redacted)")
+        errors.append("ETFIQ family candidate or parser fixture qualification failed (redacted)")
     for error in errors:
         print("FAIL:", error)
     print(f"SQL artifacts checked: {count}; production contract reconciliation UNVERIFIED")
