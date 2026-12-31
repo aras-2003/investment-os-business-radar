@@ -567,10 +567,10 @@ def run(container):
                 raise ValueError("Unverified ETFIQ due guard parity")
             split_chunks = [*chunks[:-2], guard, split, chunks[-2], guard_parity, chunks[-1]]
             split_chunks.append(
-                b"DO $ BEGIN IF to_regprocedure("
+                b"DO $guard_rollback$ BEGIN IF to_regprocedure("
                 b"'investment_os_internal.br_etfiq_attempt_due_guard_v1("
                 b"bigint,timestamptz,timestamptz,timestamptz)') IS NOT NULL "
-                b"THEN RAISE EXCEPTION 'P02_GUARD_ROLLBACK'; END IF; END $;"
+                b"THEN RAISE EXCEPTION 'P02_GUARD_ROLLBACK'; END IF; END $guard_rollback$;"
             )
             subprocess.run(cmd, input=b"\n".join(split_chunks), check=True, timeout=30)
             print("PASS: ETFIQ split attempt parity, both queue cuts, conflicts, ACL and rollback")
