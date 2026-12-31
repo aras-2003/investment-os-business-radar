@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "status": "TEST_ONLY_CANDIDATE_NOT_ADMITTED",
+  "base_migration": "BR-C-ETFIQ-PREPARE-02",
+  "candidate_version": "3.0.0",
+  "path": "business-radar/control-plane/orchestration/prepare_etfiq_response_v2.sql",
+  "base_sha256": "6b4849c8077b8ab170915a1592b119945c819f1be8dda454b665cc8b6895a2b1",
+  "candidate_sha256": "e486314f2b8759cd7fb2e743e57d9219c1afd29d1fcf3e0b5fe9ffb93d932959",
+  "replacements": [
+    {
+      "anchor": "    targets jsonb;",
+      "replacement": "    flow_rows jsonb;\n    targets jsonb;",
+      "count": 1
+    },
+    {
+      "anchor": "        rows:=radar_runtime.parse_etfiq_returns_v1(page_kind,response.content,price_date);",
+      "replacement": "        rows:=radar_runtime.parse_etfiq_returns_v1(page_kind,response.content,price_date);\n        PERFORM investment_os_internal.br_silver_etfiq_project_v1(rows,(stamp AT TIME ZONE 'America/New_York')::date);",
+      "count": 1
+    },
+    {
+      "anchor": "        errors:=jsonb_build_object('PRICE','INVALID_SCHEMA');",
+      "replacement": "        rows:='[]'::jsonb;\n        errors:=jsonb_build_object('PRICE','INVALID_SCHEMA');",
+      "count": 1
+    },
+    {
+      "anchor": "            rows:=rows||radar_runtime.parse_etfiq_flows_v1(response.content,flow_date);",
+      "replacement": "            flow_rows:=radar_runtime.parse_etfiq_flows_v1(response.content,flow_date);\n            PERFORM investment_os_internal.br_silver_etfiq_project_v1(flow_rows,(stamp AT TIME ZONE 'America/New_York')::date);\n            rows:=rows||flow_rows;",
+      "count": 1
+    }
+  ]
+}
