@@ -3070,18 +3070,19 @@
     },
     {
       "id": "C.ETFIQ.ATTEMPT.001",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "layer": "control-plane",
       "type": "FINALIZE",
       "class": "atomic",
       "purpose": "Record one bound failed ETFIQ page receipt as an occurrence attempt without creating archive or source facts.",
-      "algorithm": "Lock shared ETFIQ and occurrence identity; validate terminal execution, receipt scope, transport proof, exact Warsaw slot and queue due state; replay exact receipt or append one attempt; reject conflict.",
+      "algorithm": "Preserve exact shared and occurrence locks, terminal execution/receipt scope and transport proof, slot and replay order; accept PERCENT_NOT_PUBLISHED and delegate the unchanged due/conflict predicates to the private guard before the single attempt write.",
       "depends_on": [
         "C.SHARED.EXECUTION.001",
         "C.ETFIQ.PROOF.001",
-        "C.ETFIQ.FAILURE.001"
+        "C.ETFIQ.FAILURE.001",
+        "C.ETFIQ.ATTEMPTGUARD.001"
       ],
-      "source": "business-radar/control-plane/audit/record_etfiq_failure_attempt_v1.sql",
+      "source": "business-radar/control-plane/audit/record_etfiq_failure_attempt_v2.sql",
       "implementation": "investment_os_internal.br_etfiq_record_page_failure_attempt_v1",
       "input_contract": {
         "receipt_id": "One bound FAILED ETFIQ page receipt UUID from a trusted caller."
@@ -3090,7 +3091,7 @@
         "type": "jsonb",
         "fields": "RECORDED or ALREADY_RECORDED, exact slot and binding kind for a new attempt."
       },
-      "scope": "Private existing occurrence-attempt ledger, source-bound failed page receipt; TEST only. Focused transport-failure path; actual queue and successful-transport failure composition remain separate.",
+      "scope": "Private existing occurrence-attempt ledger, bound failed page receipt including null-percent; TEST only. No acquisition, archive, source facts or activation.",
       "trigger": "Future trusted source-local page finalizer inside caller transaction; pilot not connected.",
       "side_effects": [
         "append_occurrence_attempt"
@@ -3109,7 +3110,7 @@
       "dependency_fixture_sha256": "39902833105c7687d7b3e34434ce30d42f15eb379d8369b5ed425c0e5d8cbe5f",
       "status": "PILOT_NOT_CONNECTED",
       "transaction_boundary": "Caller transaction; acquire shared ETFIQ and target occurrence locks, append at most one existing-ledger row; no independent commit.",
-      "test_profile": "bounded_etfiq_failure_attempt_v1"
+      "test_profile": "bounded_etfiq_failure_attempt_v2"
     },
     {
       "id": "C.ETFIQ.BATCHFINAL.001",
@@ -3966,6 +3967,43 @@
       "transaction_boundary": "Caller transaction; mock queue and publisher used only in isolated rollback fixture.",
       "status": "PILOT_NOT_CONNECTED",
       "test_profile": "bounded_eodhd_reconcile_iuit_v1"
+    },
+    {
+      "id": "C.ETFIQ.ATTEMPTGUARD.001",
+      "version": "1.0.0",
+      "layer": "control-plane",
+      "type": "VALIDATE",
+      "class": "atomic",
+      "purpose": "Evaluate the exact existing ETFIQ due and conflict predicates without writes.",
+      "algorithm": "Read later attempts, same-or-later manual failures, and the occurrence queue at both receipt and settlement cuts; reject unless both due states and slot bounds hold.",
+      "depends_on": [],
+      "source": "business-radar/control-plane/audit/etfiq_attempt_due_guard_v1.sql",
+      "implementation": "investment_os_internal.br_etfiq_attempt_due_guard_v1",
+      "input_contract": {
+        "target": "Bound occurrence ID; receipt recorded_at, settlement stamp, Warsaw slot."
+      },
+      "output_contract": {
+        "type": "boolean",
+        "fields": "True only when all four existing due and conflict checks pass."
+      },
+      "scope": "Private existing occurrence attempt ledger, manual failure ledger and queue; TEST only; no new tables, network or grants.",
+      "trigger": "Existing failure-attempt atom only, after its shared and occurrence locks; pilot not connected.",
+      "side_effects": [],
+      "lineage": "Existing occurrence ID, both supplied time cuts and exact slot; no facts or receipts created.",
+      "idempotency": "Read-only; the caller owns transaction and replay semantics.",
+      "resource_budget": {
+        "max_formatted_loc": 100,
+        "relation_reads": 30,
+        "writes": 0,
+        "network_calls": 0
+      },
+      "test": "tests/fixtures/p02_attempt_due_guard_parity.sql",
+      "test_sha256": "a219f0489f812bc9f43bfc42e8384eb50ff312ce28423afa8da2a83a724c38d5",
+      "dependency_fixture": "tests/fixtures/etfiq_failure_attempt_dependencies.sql",
+      "dependency_fixture_sha256": "39902833105c7687d7b3e34434ce30d42f15eb379d8369b5ed425c0e5d8cbe5f",
+      "status": "PILOT_NOT_CONNECTED",
+      "transaction_boundary": "Caller transaction under existing locks; no lock acquisition, write or independent commit.",
+      "test_profile": "bounded_etfiq_attempt_due_guard_v1"
     }
   ],
   "contract_schema_version": 1

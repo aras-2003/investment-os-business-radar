@@ -104,7 +104,7 @@ class EtfiqFamilyIsolationCandidateTest(unittest.TestCase):
         from unittest.mock import patch
 
         from scripts.run_etfiq_batch_route import (
-            render_attempt_split,
+            registered_attempt_split,
             render_null_percent_candidate,
             run_null_percent_candidate,
         )
@@ -127,7 +127,7 @@ class EtfiqFamilyIsolationCandidateTest(unittest.TestCase):
         self.assertIn(b"fixed boolean:=true;", fixed)
         self.assertNotIn(remap(candidate), old)
         self.assertIn(remap(candidate), fixed)
-        guard, successor = render_attempt_split(ledger)
+        guard, successor = registered_attempt_split(ledger)
         self.assertIn(b"fixed boolean:=true;", split)
         self.assertIn(remap(guard), split)
         self.assertIn(remap(successor), split)
@@ -136,3 +136,39 @@ class EtfiqFamilyIsolationCandidateTest(unittest.TestCase):
         for sql in (old, fixed, split):
             self.assertIn(b"ROLLBACK TO SAVEPOINT etfiq_route_fixture;", sql)
             self.assertNotIn(b"__P02_FIXED__", sql)
+
+    def test_registered_attempt_pair_requires_exact_append_only_closure(self):
+        from copy import deepcopy
+
+        from scripts.check_control_runtime import PROFILES, runtime_profile_valid
+        from scripts.run_etfiq_batch_route import registered_attempt_split, render_attempt_split
+
+        ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
+        candidate_guard, candidate_main = render_attempt_split(ledger)
+        guard, main = registered_attempt_split(ledger)
+        self.assertEqual(
+            guard,
+            candidate_guard.replace(b"PROPOSED unregistered TEST-only", b"Registered TEST-only", 1),
+        )
+        self.assertEqual(main, candidate_main)
+        for key, expected in (
+            ("BR-C-ETFIQ-ATTEMPT-GUARD-01", guard),
+            ("BR-C-ETFIQ-ATTEMPT-02", main),
+        ):
+            row = next(item for item in ledger["migrations"] if item["id"] == key)
+            self.assertTrue(runtime_profile_valid(row["contract"]))
+            self.assertEqual(row["status"], "TEST_ONLY")
+            self.assertEqual(row["sha256"], hashlib.sha256(expected).hexdigest())
+            self.assertEqual(row["sha256"], PROFILES[row["contract"]["test_profile"]]["sha256"])
+            missing = deepcopy(ledger)
+            missing["migrations"] = [item for item in missing["migrations"] if item["id"] != key]
+            with self.assertRaises(ValueError):
+                registered_attempt_split(missing)
+            drift = deepcopy(ledger)
+            next(item for item in drift["migrations"] if item["id"] == key)["depends_on"] = []
+            with self.assertRaises(ValueError):
+                registered_attempt_split(drift)
+            drift = deepcopy(ledger)
+            next(item for item in drift["migrations"] if item["id"] == key)["status"] = "PROD"
+            with self.assertRaises(ValueError):
+                registered_attempt_split(drift)

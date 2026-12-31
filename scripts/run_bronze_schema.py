@@ -28,7 +28,7 @@ from scripts.run_eodhd_finalizer import run_prepare as run_eodhd_prepare
 from scripts.run_eodhd_finalizer import run_publish as run_eodhd_publish
 from scripts.run_etfiq_atomic_writer import run as run_etfiq_atomic_writer
 from scripts.run_etfiq_batch_finalizer import run as run_etfiq_batch_finalizer
-from scripts.run_etfiq_batch_route import render_attempt_split
+from scripts.run_etfiq_batch_route import registered_attempt_split
 from scripts.run_etfiq_batch_route import run as run_etfiq_batch_route
 from scripts.run_etfiq_failure_finalizer import run as run_etfiq_failure_finalizer
 from scripts.run_etfiq_page_finalizer import run as run_etfiq_page_finalizer
@@ -297,6 +297,12 @@ def run(container):
             if contract["test_profile"] == "bounded_etfiq_batch_finalizer_v1":
                 etfiq_batch_finalizer_seen = True
                 continue
+            if contract["test_profile"] in {
+                "bounded_etfiq_attempt_due_guard_v1",
+                "bounded_etfiq_failure_attempt_v2",
+            }:
+                # Run the exact registered pair together below, after the historical v1.
+                continue
             if contract["test_profile"] == "bounded_etfiq_failure_attempt_v1":
                 etfiq_failure_attempt_seen = True
                 continue
@@ -558,7 +564,7 @@ def run(container):
             )
             subprocess.run(cmd, input=b"\n".join(chunks), check=True, timeout=30)
             print("PASS: ETFIQ exact failure attempt, synthetic slot/queue, replay and rollback")
-            guard, split = render_attempt_split(ledger)
+            guard, split = registered_attempt_split(ledger)
             guard_parity = (ROOT / "tests/fixtures/p02_attempt_due_guard_parity.sql").read_bytes()
             if (
                 hashlib.sha256(guard_parity).hexdigest()

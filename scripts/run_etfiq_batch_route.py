@@ -299,6 +299,53 @@ def render_attempt_split(ledger):
     return guard, main
 
 
+def registered_attempt_split(ledger):
+    """Read the append-only TEST closure and verify the exact qualified candidate."""
+    candidate_guard, candidate_main = render_attempt_split(ledger)
+    expected = (
+        (
+            "BR-C-ETFIQ-ATTEMPT-GUARD-01",
+            "bounded_etfiq_attempt_due_guard_v1",
+            ["BR-C-ETFIQ-ATTEMPT-01"],
+            candidate_guard.replace(b"PROPOSED unregistered TEST-only", b"Registered TEST-only", 1),
+        ),
+        (
+            "BR-C-ETFIQ-ATTEMPT-02",
+            "bounded_etfiq_failure_attempt_v2",
+            [
+                "BR-C-ETFIQ-ATTEMPT-01",
+                "BR-C-SHARED-14",
+                "BR-C-ETFIQ-PROOF-01",
+                "BR-C-ETFIQ-FAILURE-01",
+                "BR-C-ETFIQ-ATTEMPT-GUARD-01",
+            ],
+            candidate_main,
+        ),
+    )
+    sources = []
+    for migration_id, profile_name, dependencies, candidate in expected:
+        rows = [row for row in ledger["migrations"] if row["id"] == migration_id]
+        if len(rows) != 1:
+            raise ValueError("Missing or duplicate ETFIQ registered attempt dependency")
+        row = rows[0]
+        profile = PROFILES[profile_name]
+        if (
+            row["path"] != profile["source"]
+            or row["sha256"] != profile["sha256"]
+            or row["status"] != "TEST_ONLY"
+            or row["depends_on"] != dependencies
+            or row["process_id"] != profile["id"]
+            or row["contract"]["test_profile"] != profile_name
+            or not runtime_profile_valid(row["contract"])
+        ):
+            raise ValueError("Unverified ETFIQ registered attempt dependency")
+        raw = verified_bytes(row["path"], row["sha256"])
+        if raw != candidate:
+            raise ValueError("Registered attempt differs from the qualified candidate")
+        sources.append(raw)
+    return tuple(sources)
+
+
 def validate_null_percent_candidate(ledger):
     """Qualify the split at the unchanged 100 LOC limit; retain historical regression."""
     from pglast.parser import parse_sql_json
@@ -307,7 +354,7 @@ def validate_null_percent_candidate(ledger):
 
     try:
         validate_parser_fixture(NULL_PERCENT_INPUTS[0], [["pg_temp", "parse_etfiq_flows_v1"]])
-        sources = render_attempt_split(ledger)
+        sources = registered_attempt_split(ledger)
         for raw, name in zip(
             sources,
             ("br_etfiq_attempt_due_guard_v1", "br_etfiq_record_page_failure_attempt_v1"),
@@ -355,7 +402,7 @@ def run_null_percent_candidate(cmd, ledger, setup):
     token = b"__P02_FIXED__"
     if fixture.count(token) != 1:
         raise ValueError("Null-percent fixture token mismatch")
-    guard, split = render_attempt_split(ledger)
+    guard, split = registered_attempt_split(ledger)
     for variant in ("baseline", "historical", "split"):
         fixed = variant != "baseline"
         chunks = [*setup, remap(baseline), family_parsers, parser]

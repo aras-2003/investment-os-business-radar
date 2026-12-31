@@ -621,6 +621,53 @@ PROFILES = {
         "dependency_fixture_sha256": "5e056000ef13fb170fa8b055f5a04131a0b5d9121bd7d68d6512e154c3b4c914",
         "sha256": "723080c3ff715d97fe78d6dfbeaae89e190df83a37544381effe37e76710efa6",
     },
+    "bounded_etfiq_attempt_due_guard_v1": {
+        "id": "C.ETFIQ.ATTEMPTGUARD.001",
+        "layer": "control-plane",
+        "type": "VALIDATE",
+        "class": "atomic",
+        "implementation": "investment_os_internal.br_etfiq_attempt_due_guard_v1",
+        "source": "business-radar/control-plane/audit/etfiq_attempt_due_guard_v1.sql",
+        "depends_on": [],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 30,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/p02_attempt_due_guard_parity.sql",
+        "test_sha256": "a219f0489f812bc9f43bfc42e8384eb50ff312ce28423afa8da2a83a724c38d5",
+        "dependency_fixture": "tests/fixtures/etfiq_failure_attempt_dependencies.sql",
+        "dependency_fixture_sha256": "39902833105c7687d7b3e34434ce30d42f15eb379d8369b5ed425c0e5d8cbe5f",
+        "sha256": "fb88d061b767cae2fee9e4f73c9a33cdf0ebee7bfd53c5d602ec4c3c68b010a6",
+    },
+    "bounded_etfiq_failure_attempt_v2": {
+        "id": "C.ETFIQ.ATTEMPT.001",
+        "layer": "control-plane",
+        "type": "FINALIZE",
+        "class": "atomic",
+        "implementation": "investment_os_internal.br_etfiq_record_page_failure_attempt_v1",
+        "source": "business-radar/control-plane/audit/record_etfiq_failure_attempt_v2.sql",
+        "depends_on": [
+            "C.SHARED.EXECUTION.001",
+            "C.ETFIQ.PROOF.001",
+            "C.ETFIQ.FAILURE.001",
+            "C.ETFIQ.ATTEMPTGUARD.001",
+        ],
+        "side_effects": ["append_occurrence_attempt"],
+        "resource_budget": {
+            "max_formatted_loc": 100,
+            "relation_reads": 30,
+            "writes": 1,
+            "network_calls": 0,
+        },
+        "test": "tests/fixtures/etfiq_failure_attempt_parity.sql",
+        "test_sha256": "346a190956a3283dee97326d6b1bf8d95016bee8589601bc9c1886d797402d08",
+        "dependency_fixture": "tests/fixtures/etfiq_failure_attempt_dependencies.sql",
+        "dependency_fixture_sha256": "39902833105c7687d7b3e34434ce30d42f15eb379d8369b5ed425c0e5d8cbe5f",
+        "sha256": "40346c4e683b94ae99518ed87684ebb9abc5239ad2c0240b2465a10ec842de07",
+    },
     "bounded_etfiq_failure_attempt_v1": {
         "id": "C.ETFIQ.ATTEMPT.001",
         "layer": "control-plane",
@@ -1703,7 +1750,12 @@ def check_runtime(sql, contract):
             return ["Bounded runtime procedural budget"]
     if (
         contract["test_profile"] in DEADLINE_PROFILES
-        or contract["test_profile"] == "bounded_etfiq_family_prepare_v3"
+        or contract["test_profile"]
+        in {
+            "bounded_etfiq_family_prepare_v3",
+            "bounded_etfiq_attempt_due_guard_v1",
+            "bounded_etfiq_failure_attempt_v2",
+        }
     ):
         from scripts.check_plpgsql import format_function
 
