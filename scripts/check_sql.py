@@ -206,9 +206,9 @@ def main():
     try:
         errors.extend(validate_family_parser_fixture())
         errors.extend(validate_family_candidate(ledger))
-        errors.extend(validate_null_percent_candidate(ledger))
     except Exception:
         errors.append("ETFIQ family candidate or parser fixture qualification failed (redacted)")
+    errors.extend(validate_null_percent_candidate(ledger))
     for error in errors:
         print("FAIL:", error)
     print(f"SQL artifacts checked: {count}; production contract reconciliation UNVERIFIED")

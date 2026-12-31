@@ -260,17 +260,25 @@ def validate_null_percent_candidate(ledger):
     """Require the existing parser and failure-attempt procedural budgets."""
     from scripts.check_plpgsql import format_function, inspect_function
 
-    validate_parser_fixture(NULL_PERCENT_INPUTS[0], [["pg_temp", "parse_etfiq_flows_v1"]])
-    candidate = render_null_percent_candidate(ledger).decode()
-    before = inspect_function(candidate)
-    formatted = format_function(candidate)
-    if (
-        before != inspect_function(formatted)
-        or before["nesting"] > 3
-        or before["dynamic_statements"]
-        or sum(bool(line.strip()) for line in formatted.splitlines()) > 100
-    ):
-        raise ValueError("Null-percent candidate procedural budget")
+    try:
+        validate_parser_fixture(NULL_PERCENT_INPUTS[0], [["pg_temp", "parse_etfiq_flows_v1"]])
+    except Exception:
+        return ["Null-percent parser fixture scope, digest or formatter gate"]
+    try:
+        candidate = render_null_percent_candidate(ledger).decode()
+    except Exception:
+        return ["Null-percent exact reversible source gate"]
+    try:
+        before = inspect_function(candidate)
+        formatted = format_function(candidate)
+        after = inspect_function(formatted)
+    except Exception:
+        return ["Null-percent candidate parser/formatter gate"]
+    if before != after or before["nesting"] > 3 or before["dynamic_statements"]:
+        return ["Null-percent candidate procedural structural budget"]
+    loc = sum(bool(line.strip()) for line in formatted.splitlines())
+    if loc > 100:
+        return [f"Null-percent candidate formatted LOC {loc}/100"]
     return []
 
 
