@@ -13,6 +13,33 @@ else:
 
 # Exact reviewed artifact and effect contracts; no generic network/SQL admission.
 PROFILES = {
+    "bounded_etfiq_family_prepare_v3": {
+        "id": "C.ETFIQ.PREPARE.001",
+        "layer": "control-plane",
+        "type": "VALIDATE",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_bronze_etfiq_prepare_response_v1",
+        "source": "business-radar/control-plane/orchestration/prepare_etfiq_response_v3.sql",
+        "depends_on": [
+            "B.ETFIQ.EVIDENCE.001",
+            "B.ETFIQ.COMPUTED.002",
+            "S.ETFIQ.PROJECT.001",
+            "C.ETFIQ.MANIFEST.001",
+        ],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 150,
+            "relation_reads": 16,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "version": "3.0.0",
+        "test": "tests/fixtures/p02_family_isolation_runtime.sql",
+        "test_sha256": "76875b532377683642b4946a5451305304591250a9e75109ed517e3fbcf3cc66",
+        "dependency_fixture": "tests/fixtures/p02_family_isolation_parser_doubles.sql",
+        "dependency_fixture_sha256": "bb12fc7e9ae9b4139199658db2fb2050553c8614e526c8c8ab13c0842b590144",
+        "sha256": "8686fce5c52828b0f20b0ac9436292d1a10f108f8c21bd37302a6ca2294ce89d",
+    },
     "bounded_eodhd_result_schema_v1": {
         "id": "C.EODHD.RESULT.001",
         "layer": "control-plane",
@@ -1674,7 +1701,10 @@ def check_runtime(sql, contract):
         measures = inspect_function(sql)
         if measures["nesting"] > 3 or measures["dynamic_statements"]:
             return ["Bounded runtime procedural budget"]
-    if contract["test_profile"] in DEADLINE_PROFILES:
+    if (
+        contract["test_profile"] in DEADLINE_PROFILES
+        or contract["test_profile"] == "bounded_etfiq_family_prepare_v3"
+    ):
         from scripts.check_plpgsql import format_function
 
         formatted = format_function(sql)
