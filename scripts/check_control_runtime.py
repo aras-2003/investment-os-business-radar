@@ -1748,15 +1748,11 @@ def check_runtime(sql, contract):
         measures = inspect_function(sql)
         if measures["nesting"] > 3 or measures["dynamic_statements"]:
             return ["Bounded runtime procedural budget"]
-    if (
-        contract["test_profile"] in DEADLINE_PROFILES
-        or contract["test_profile"]
-        in {
-            "bounded_etfiq_family_prepare_v3",
-            "bounded_etfiq_attempt_due_guard_v1",
-            "bounded_etfiq_failure_attempt_v2",
-        }
-    ):
+    if contract["test_profile"] in DEADLINE_PROFILES or contract["test_profile"] in {
+        "bounded_etfiq_family_prepare_v3",
+        "bounded_etfiq_attempt_due_guard_v1",
+        "bounded_etfiq_failure_attempt_v2",
+    }:
         from scripts.check_plpgsql import format_function
 
         formatted = format_function(sql)

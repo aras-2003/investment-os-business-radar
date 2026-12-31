@@ -27,6 +27,7 @@ from scripts.run_eodhd_finalizer import run as run_eodhd_finalizer
 from scripts.run_eodhd_finalizer import run_prepare as run_eodhd_prepare
 from scripts.run_eodhd_finalizer import run_publish as run_eodhd_publish
 from scripts.run_etfiq_atomic_writer import run as run_etfiq_atomic_writer
+from scripts.run_etfiq_attempt_contention import run as run_etfiq_attempt_contention
 from scripts.run_etfiq_batch_finalizer import run as run_etfiq_batch_finalizer
 from scripts.run_etfiq_batch_route import registered_attempt_split
 from scripts.run_etfiq_batch_route import run as run_etfiq_batch_route
@@ -580,6 +581,7 @@ def run(container):
             )
             subprocess.run(cmd, input=b"\n".join(split_chunks), check=True, timeout=30)
             print("PASS: ETFIQ split attempt parity, both queue cuts, conflicts, ACL and rollback")
+            run_etfiq_attempt_contention(container, cmd, chunks, guard, split)
         if etfiq_batch_finalizer_seen:
             if (
                 not etfiq_failure_attempt_seen
