@@ -319,7 +319,10 @@ def validate_null_percent_candidate(ledger):
                 raise ValueError("Unexpected split statement count")
             node = statements[0]["stmt"]["CreateFunctionStmt"]
             names = [part["String"]["sval"] for part in node["funcname"]]
-            if names != ["investment_os_internal", name] or "GrantStmt" not in statements[1]["stmt"]:
+            if (
+                names != ["investment_os_internal", name]
+                or "GrantStmt" not in statements[1]["stmt"]
+            ):
                 raise ValueError("Unexpected split function or ACL statement")
             if node.get("replace", False) != (name == "br_etfiq_record_page_failure_attempt_v1"):
                 raise ValueError("Unexpected split replacement")
