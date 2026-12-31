@@ -129,4 +129,3 @@ class EtfiqFamilyIsolationCandidateTest(unittest.TestCase):
         for sql in (old, fixed):
             self.assertIn(b"ROLLBACK TO SAVEPOINT etfiq_route_fixture;", sql)
             self.assertNotIn(b"__P02_FIXED__", sql)
-

@@ -54,11 +54,19 @@ FAMILY_INPUTS = (
 
 def validate_family_parser_fixture():
     """Exact TEST-only parser/formatter gate for the temporary doubles."""
+    return validate_parser_fixture(
+        FAMILY_INPUTS[1],
+        [["pg_temp", "parse_etfiq_returns_v1"], ["pg_temp", "parse_etfiq_flows_v1"]],
+    )
+
+
+def validate_parser_fixture(source, expected_names):
+    """Qualify only the explicitly named temporary parser fixtures."""
     from pglast.parser import parse_sql_json
 
     from scripts.check_plpgsql import format_function, inspect_function
 
-    path, sha = FAMILY_INPUTS[1]
+    path, sha = source
     raw = verified_bytes(path, sha).decode()
     statements = json.loads(parse_sql_json(raw))["stmts"]
     names = []
@@ -73,13 +81,10 @@ def validate_family_parser_fixture():
                 "boolval"
             ):
                 raise ValueError("Family parser fixture cannot be SECURITY DEFINER")
-    if names != [
-        ["pg_temp", "parse_etfiq_returns_v1"],
-        ["pg_temp", "parse_etfiq_flows_v1"],
-    ]:
+    if names != expected_names:
         raise ValueError("Unexpected family parser fixture scope")
     functions = [part + "$fixture$;" for part in raw.split("$fixture$;") if part.strip()]
-    if len(functions) != 2:
+    if len(functions) != len(expected_names):
         raise ValueError("Unexpected family parser fixture count")
     for function in functions:
         before = inspect_function(function)
@@ -249,6 +254,24 @@ def render_null_percent_candidate(ledger):
     if inverse != raw:
         raise ValueError("Null-percent rollback bytes mismatch")
     return candidate
+
+
+def validate_null_percent_candidate(ledger):
+    """Require the existing parser and failure-attempt procedural budgets."""
+    from scripts.check_plpgsql import format_function, inspect_function
+
+    validate_parser_fixture(NULL_PERCENT_INPUTS[0], [["pg_temp", "parse_etfiq_flows_v1"]])
+    candidate = render_null_percent_candidate(ledger).decode()
+    before = inspect_function(candidate)
+    formatted = format_function(candidate)
+    if (
+        before != inspect_function(formatted)
+        or before["nesting"] > 3
+        or before["dynamic_statements"]
+        or sum(bool(line.strip()) for line in formatted.splitlines()) > 100
+    ):
+        raise ValueError("Null-percent candidate procedural budget")
+    return []
 
 
 def run_null_percent_candidate(cmd, ledger, setup):

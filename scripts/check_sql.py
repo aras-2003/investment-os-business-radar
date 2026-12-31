@@ -22,6 +22,7 @@ ADAPTER_FIXTURES = {
     "tests/fixtures/nbp_smoke_candidate.sql",
     "tests/fixtures/nbp_worker_candidate.sql",
     "tests/fixtures/p02_family_isolation_parser_doubles.sql",
+    "tests/fixtures/p02_null_percent_parser_double.sql",
 }
 CLOCKS = {
     "now",
@@ -120,6 +121,7 @@ def main():
     from scripts.run_etfiq_batch_route import (
         validate_family_candidate,
         validate_family_parser_fixture,
+        validate_null_percent_candidate,
     )
 
     ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
@@ -204,6 +206,7 @@ def main():
     try:
         errors.extend(validate_family_parser_fixture())
         errors.extend(validate_family_candidate(ledger))
+        errors.extend(validate_null_percent_candidate(ledger))
     except Exception:
         errors.append("ETFIQ family candidate or parser fixture qualification failed (redacted)")
     for error in errors:
