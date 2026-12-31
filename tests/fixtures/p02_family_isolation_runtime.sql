@@ -1,4 +1,4 @@
--- Four-page synthetic route; substitute the one boolean case token.
+-- Four-page synthetic route; substitute the one case token.
 -- Real admitted route functions; synthetic parser outputs, HTTP and queue.
 CREATE TRIGGER p02_route_success_bind BEFORE INSERT ON pg_temp.decision_radar_ingestion_receipts
 FOR EACH ROW WHEN (NOT (NEW.notes ? 'transport_failure_target'))
@@ -13,10 +13,14 @@ DO $test$
 DECLARE
     t timestamptz:=clock_timestamp()-interval '1 minute';
     d date:=(t AT TIME ZONE 'America/New_York')::date-5;
-    stale boolean:=__P02_STALE__;
+    case_kind text:=__P02_CASE__;
+    stale boolean:=case_kind='stale_flow';
+    invalid_price boolean:=case_kind='invalid_price';
     fd date:=d-CASE WHEN stale THEN 6 ELSE 1 END;
-    saved_count int:=CASE WHEN stale THEN 39 ELSE 61 END;
-    fail_count int:=CASE WHEN stale THEN 22 ELSE 0 END;
+    fail_count int:=CASE WHEN stale THEN 22 WHEN invalid_price THEN 33 ELSE 0 END;
+    saved_count int:=61-fail_count;
+    family_error jsonb:=CASE WHEN stale THEN '{"FLOW":"INVALID_SCHEMA"}'::jsonb
+        WHEN invalid_price THEN '{"PRICE":"INVALID_SCHEMA"}'::jsonb ELSE '{}'::jsonb END;
     k text:='AUTO-ETFIQ-'||to_char(t AT TIME ZONE 'Europe/Warsaw','YYYYMMDD-HH24MI');
     pages jsonb;
     html text;
@@ -30,6 +34,9 @@ DECLARE
     started timestamptz;
     elapsed_ms numeric;
 BEGIN
+    IF case_kind NOT IN ('fresh','stale_flow','invalid_price') THEN
+        RAISE EXCEPTION 'UNKNOWN_FAMILY_CASE';
+    END IF;
     pages:=jsonb_build_array(
         jsonb_build_object('kind','SECTOR','url','https://etfiq.com/markets/sectors/','request_id',101,
             'html','<div data-markets-asof="'||d||'" data-flows-asof-date="'||fd||'">'),
@@ -71,22 +78,25 @@ BEGIN
         req:=(page.j->>'request_id')::bigint;
         url:=page.j->>'url';
         html:='<link rel="canonical" href="'||url||'">'||(page.j->>'html')||'P02_SYNTHETIC_FAMILY'||repeat(' ',10000);
+        IF invalid_price AND page.j->>'kind'='SECTOR' THEN
+            html:=html||'P02_INVALID_PRICE';
+        END IF;
         INSERT INTO _http_response VALUES(req,200,false,NULL,t,html);
 
     END LOOP;
     FOR page IN SELECT j FROM jsonb_array_elements(pages) t(j) LOOP
         response:=pg_temp.br_bronze_etfiq_prepare_response_v1(k,(page.j->>'request_id')::bigint);
         IF response->>'status' IS DISTINCT FROM 'PREPARED'
-            OR response->'errors' IS DISTINCT FROM (CASE WHEN stale AND page.j->>'kind'='SECTOR'
-                THEN '{"FLOW":"INVALID_SCHEMA"}'::jsonb ELSE '{}'::jsonb END)
+            OR response->'errors' IS DISTINCT FROM (CASE WHEN page.j->>'kind'='SECTOR'
+                THEN family_error ELSE '{}'::jsonb END)
             OR jsonb_array_length(response#>'{envelope,rows}')<>jsonb_array_length(response->'targets')
-                -(CASE WHEN stale AND page.j->>'kind'='SECTOR' THEN 22 ELSE 0 END)
+                -(CASE WHEN page.j->>'kind'='SECTOR' THEN fail_count ELSE 0 END)
         THEN RAISE EXCEPTION 'FULL_ROUTE_PREPARE % % %',page.j->>'kind',response->>'status',response->'errors'; END IF;
     END LOOP;
     started:=clock_timestamp();
     outcome:=pg_temp.br_control_process_etfiq_batch_v1(k);
     elapsed_ms:=round(extract(epoch from clock_timestamp()-started)*1000,3);
-    IF outcome->>'status' IS DISTINCT FROM (CASE WHEN stale THEN 'PARTIAL' ELSE 'VERIFIED' END)
+    IF outcome->>'status' IS DISTINCT FROM (CASE WHEN fail_count>0 THEN 'PARTIAL' ELSE 'VERIFIED' END)
         OR outcome->>'receipts' IS DISTINCT FROM '61'
         OR outcome->>'processed_pages' IS DISTINCT FROM '4'
         OR (SELECT count(*) FROM pg_temp.market_observations)<>saved_count
@@ -103,6 +113,10 @@ BEGIN
             OR m.observed_value<>CASE WHEN m.indicator_code LIKE '%FLOW%' THEN 1.2 ELSE 2.5 END)
         OR (SELECT count(*) FROM pg_temp.decision_radar_occurrence_attempts)<>fail_count
         OR (stale AND EXISTS(SELECT 1 FROM pg_temp.market_observations WHERE indicator_code LIKE '%FLOW%'))
+        OR (invalid_price AND EXISTS(SELECT 1 FROM pg_temp.market_observations
+            WHERE indicator_code LIKE 'DR_EQ_SECTOR_%' AND indicator_code NOT LIKE '%FLOW%'))
+        OR (invalid_price AND (SELECT count(*) FROM pg_temp.market_observations
+            WHERE indicator_code LIKE '%FLOW%')<>22)
         OR EXISTS(SELECT 1 FROM pg_temp.decision_radar_global_runs)
         OR elapsed_ms>=600000
     THEN RAISE EXCEPTION 'FULL_ROUTE_PARITY %',outcome; END IF;
