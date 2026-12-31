@@ -69,9 +69,8 @@ def validate_family_parser_fixture():
         names.append([part["String"]["sval"] for part in node["funcname"]])
         for option in node["options"]:
             item = option["DefElem"]
-            if (
-                item["defname"] == "security"
-                and item.get("arg", {}).get("Boolean", {}).get("boolval")
+            if item["defname"] == "security" and item.get("arg", {}).get("Boolean", {}).get(
+                "boolval"
             ):
                 raise ValueError("Family parser fixture cannot be SECURITY DEFINER")
     if names != [
