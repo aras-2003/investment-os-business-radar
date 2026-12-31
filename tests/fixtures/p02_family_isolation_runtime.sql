@@ -95,7 +95,8 @@ BEGIN
         OR (SELECT count(*) FROM pg_temp.br_bronze_capture_v1)<>4
         OR (SELECT count(*) FROM pg_temp.br_bronze_retrieval_event_v1)<>4
         OR (SELECT count(*) FROM pg_temp.br_control_execution_v1 WHERE state='SUCCEEDED')<>4
-        OR (SELECT count(*) FROM pg_temp.decision_radar_occurrence_queue_v1(clock_timestamp()) WHERE status='RESOLVED')<>saved_count
+        OR (SELECT count(*) FROM pg_temp.decision_radar_occurrence_queue_v1(clock_timestamp())
+            WHERE status='RESOLVED')<>saved_count
         OR EXISTS(SELECT 1 FROM pg_temp.market_observations m WHERE NOT EXISTS(
             SELECT 1 FROM pg_temp.decision_radar_source_occurrences o
             WHERE o.indicator_code=m.indicator_code AND o.source_date=m.observation_date)
