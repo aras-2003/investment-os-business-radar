@@ -7162,6 +7162,66 @@
         "dependency_fixture": "tests/fixtures/p02_family_isolation_parser_doubles.sql",
         "dependency_fixture_sha256": "bb12fc7e9ae9b4139199658db2fb2050553c8614e526c8c8ab13c0842b590144"
       }
+    },
+    {
+      "id": "BR-C-ETFIQ-PREPARE-05",
+      "process_id": "C.ETFIQ.PREPARE.001",
+      "version": "5.0.0",
+      "path": "business-radar/control-plane/orchestration/prepare_etfiq_response_v5.sql",
+      "sha256": "1b4b57ec90686d56643acb808e54908fce0dab5ff9b21691d02d72388e1bf72f",
+      "depends_on": [
+        "BR-C-ETFIQ-PREPARE-04",
+        "BR-B-ETFIQ-01",
+        "BR-B-ETFIQ-02",
+        "BR-S-ETFIQ-01",
+        "BR-C-ETFIQ-MANIFEST-01"
+      ],
+      "status": "TEST_ONLY",
+      "rollback": "Transactional rollback before commit; later reviewed corrective migration through protected main.",
+      "test": "tests/fixtures/p02_prepare_ambiguity_runtime.sql",
+      "contract": {
+        "id": "C.ETFIQ.PREPARE.001",
+        "layer": "control-plane",
+        "type": "VALIDATE",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_bronze_etfiq_prepare_response_v1",
+        "source": "business-radar/control-plane/orchestration/prepare_etfiq_response_v5.sql",
+        "depends_on": [
+          "B.ETFIQ.EVIDENCE.001",
+          "B.ETFIQ.COMPUTED.002",
+          "S.ETFIQ.PROJECT.001",
+          "C.ETFIQ.MANIFEST.001"
+        ],
+        "side_effects": [],
+        "resource_budget": {
+          "max_formatted_loc": 150,
+          "relation_reads": 16,
+          "writes": 0,
+          "network_calls": 0
+        },
+        "test": "tests/fixtures/p02_prepare_ambiguity_runtime.sql",
+        "test_sha256": "c990341657c6995d5b959efd470870514695b93182752da7ad63627e8fd2b5cb",
+        "dependency_fixture": "tests/fixtures/p02_family_isolation_parser_doubles.sql",
+        "dependency_fixture_sha256": "bb12fc7e9ae9b4139199658db2fb2050553c8614e526c8c8ab13c0842b590144",
+        "version": "5.0.0",
+        "purpose": "Prepare one exact authorized ETFIQ response before the approved hard deadline.",
+        "algorithm": "Lock exact dispatch; validate manifest through the admitted pure request validator; enforce 240-second missing-response and 540-second response-admission cutoffs, read exact authorized response, invoke admitted parsers/evidence/projection helpers. Qualify parsed PRICE and FLOW separately using the same projection; discard a rejected family, combine only valid rows and requalify final envelope. Reject explicit PRICE or FLOW dates more than ten calendar days old as STALE_VINTAGE before parser invocation; missing or future dates remain INVALID_SCHEMA. Require exactly one distinct syntactically valid vintage marker per family before age classification; identical repetitions allowed; conflicting dates fail INVALID_SCHEMA.",
+        "input_contract": {
+          "run_key": "Existing DUE REQUESTED dispatch key.",
+          "request_id": "Exact positive reserved transport request ID."
+        },
+        "output_contract": {
+          "type": "jsonb",
+          "fields": "Status including pending, expired, prepared, invalid or rejected response; request identity, bounded computed envelope, eligible targets and family errors."
+        },
+        "scope": "Private Control Plane orchestration, TEST only. No acquisition, persistence, route, new grants or Gold change.",
+        "trigger": "Future trusted source-local capture finalizer only.",
+        "lineage": "Bound dispatch/request, observed timestamp, decoded response SHA-256 and computed projection.",
+        "idempotency": "Preparation alone is not durable replay evidence; trusted caller records event once.",
+        "status": "PILOT_NOT_CONNECTED",
+        "transaction_boundary": "Caller owns transaction and execution reservation; dispatch row lock, transient read and validation only.",
+        "test_profile": "bounded_etfiq_vintage_prepare_v5"
+      }
     }
   ]
 }

@@ -258,6 +258,9 @@ def run(container):
             if contract["test_profile"] == "bounded_etfiq_family_prepare_v3":
                 # The registered v4 suite also exercises the historical v3 route.
                 continue
+            if contract["test_profile"] == "bounded_etfiq_vintage_prepare_v5":
+                # The v4 suite runs both exact versions and all diagnostics.
+                continue
             if contract["test_profile"] == "bounded_etfiq_vintage_prepare_v4":
                 run_etfiq_batch_route(
                     cmd,

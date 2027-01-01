@@ -242,6 +242,36 @@ def registered_vintage_candidate(ledger):
     return raw
 
 
+def registered_ambiguity_candidate(ledger):
+    """Require exact TEST-only v5 registration following immutable v4."""
+    registered_vintage_candidate(ledger)
+    profile = PROFILES["bounded_etfiq_vintage_prepare_v5"]
+    entries = [row for row in ledger["migrations"] if row["id"] == "BR-C-ETFIQ-PREPARE-05"]
+    if len(entries) != 1:
+        raise ValueError("Missing or duplicate ETFIQ ambiguity migration")
+    entry = entries[0]
+    if (
+        not runtime_profile_valid(entry["contract"])
+        or entry["contract"]["test_profile"] != "bounded_etfiq_vintage_prepare_v5"
+        or entry["process_id"] != profile["id"]
+        or entry["version"] != profile["version"]
+        or entry["path"] != profile["source"]
+        or entry["sha256"] != profile["sha256"]
+        or entry["status"] != "TEST_ONLY"
+        or entry["test"] != profile["test"]
+        or entry["depends_on"]
+        != [
+            "BR-C-ETFIQ-PREPARE-04",
+            "BR-B-ETFIQ-01",
+            "BR-B-ETFIQ-02",
+            "BR-S-ETFIQ-01",
+            "BR-C-ETFIQ-MANIFEST-01",
+        ]
+    ):
+        raise ValueError("Unverified ETFIQ ambiguity migration contract")
+    return verified_bytes(entry["path"], entry["sha256"])
+
+
 def run_vintage_candidate(cmd, ledger, setup):
     """Exercise the exact drift correction alongside the registered attempt pair."""
     baseline = registered_family_candidate(ledger)
@@ -426,13 +456,19 @@ def validate_diagnostic_candidate(ledger):
         print(f"PASS: ETFIQ family diagnostic {migration_id} formatted LOC {loc}/{limit}")
 
 
-def run_family_diagnostics(cmd, ledger, setup):
+def run_family_diagnostics(cmd, ledger, setup, ambiguity=False):
     """Run full route with immutable diagnostics and legacy-capture read parity."""
     baseline = registered_family_candidate(ledger)
-    vintage = registered_vintage_candidate(ledger)
+    vintage = (
+        registered_ambiguity_candidate(ledger) if ambiguity else registered_vintage_candidate(ledger)
+    )
     guard, attempt = registered_attempt_split(ledger)
     parsers = verified_bytes(*FAMILY_INPUTS[1])
-    fixture = verified_bytes(*DIAGNOSTIC_INPUTS[1])
+    if ambiguity:
+        profile = PROFILES["bounded_etfiq_vintage_prepare_v5"]
+        fixture = verified_bytes(profile["test"], profile["test_sha256"])
+    else:
+        fixture = verified_bytes(*DIAGNOSTIC_INPUTS[1])
     case_token, flag_token = b"__P02_CASE__", b"__P02_DIAGNOSTIC__"
     if fixture.count(case_token) != 1 or fixture.count(flag_token) != 1:
         raise ValueError("Diagnostic fixture token mismatch")
@@ -450,6 +486,15 @@ def run_family_diagnostics(cmd, ledger, setup):
         (b"'missing_flow'", True),
         (b"'stale_flow'", False),
     )
+    if ambiguity:
+        cases += (
+            (b"'repeat_stale'", True),
+            (b"'repeat_fresh'", True),
+            (b"'conflict_stale_first'", True),
+            (b"'conflict_fresh_first'", True),
+            (b"'bad_flow_date'", True),
+            (b"'price_conflict'", True),
+        )
     for case, enabled in cases:
         chunks = [*base]
         chunks.extend(
@@ -478,7 +523,11 @@ def validate_family_candidate(ledger):
     """Use the same structural and formatted LOC bounds as the v2 runtime."""
     from scripts.check_plpgsql import format_function, inspect_function
 
-    for source in (registered_family_candidate(ledger), registered_vintage_candidate(ledger)):
+    for source in (
+        registered_family_candidate(ledger),
+        registered_vintage_candidate(ledger),
+        registered_ambiguity_candidate(ledger),
+    ):
         candidate = source.decode()
         before = inspect_function(candidate)
         formatted = format_function(candidate)
@@ -781,6 +830,7 @@ def run(cmd, ledger, profile, successor=None, *, family_only=False):
             run_null_percent_candidate(cmd, ledger, chunks)
             run_vintage_candidate(cmd, ledger, chunks)
             run_family_diagnostics(cmd, ledger, chunks)
+            run_family_diagnostics(cmd, ledger, chunks, ambiguity=True)
             return
         chunks.append(verified_bytes(successor["test"], successor["test_sha256"]))
     chunks.append(

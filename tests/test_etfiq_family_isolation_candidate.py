@@ -213,6 +213,44 @@ class EtfiqFamilyIsolationCandidateTest(unittest.TestCase):
             self.assertNotIn(b"__P02_CASE__", call.kwargs["input"])
             self.assertNotIn(b"__P02_FIXED__", call.kwargs["input"])
 
+    def test_ambiguity_candidate_requires_exact_registration_and_cases(self):
+        from copy import deepcopy
+        from unittest.mock import patch
+
+        from scripts.run_etfiq_batch_route import (
+            registered_ambiguity_candidate,
+            run_family_diagnostics,
+        )
+        from scripts.run_etfiq_prepare_response import remap
+
+        ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
+        candidate = registered_ambiguity_candidate(ledger)
+        self.assertEqual(
+            hashlib.sha256(candidate).hexdigest(),
+            "1b4b57ec90686d56643acb808e54908fce0dab5ff9b21691d02d72388e1bf72f",
+        )
+        for field, value in (("status", "PROD"), ("depends_on", [])):
+            drift = deepcopy(ledger)
+            row = next(
+                item for item in drift["migrations"] if item["id"] == "BR-C-ETFIQ-PREPARE-05"
+            )
+            row[field] = value
+            with self.assertRaises(ValueError):
+                registered_ambiguity_candidate(drift)
+        with patch("scripts.run_etfiq_batch_route.subprocess.run") as execute:
+            run_family_diagnostics(["synthetic-psql"], ledger, [], ambiguity=True)
+        self.assertEqual(execute.call_count, 16)
+        for call in execute.call_args_list:
+            self.assertIn(remap(candidate), call.kwargs["input"])
+            self.assertNotIn(b"__P02_CASE__", call.kwargs["input"])
+        for case in (
+            b"conflict_stale_first",
+            b"conflict_fresh_first",
+            b"repeat_stale",
+            b"price_conflict",
+        ):
+            self.assertTrue(any(case in call.kwargs["input"] for call in execute.call_args_list))
+
     def test_diagnostic_candidate_exact_reversible_and_legacy_case(self):
         from copy import deepcopy
         from unittest.mock import patch
