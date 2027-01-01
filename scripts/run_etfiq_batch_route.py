@@ -164,7 +164,7 @@ def registered_family_candidate(ledger):
 
 VINTAGE_INPUT = (
     "tests/fixtures/p02_prepare_vintage_runtime.sql",
-    "3b13b4c6f9032fbc163229f7d35356ab5c48538e9115f62e2a55b2b06df1a145",
+    "a4b56693f69f1dfa5389d48c8c8e9fc94901a24f6159896c95343386287817fd",
 )
 
 

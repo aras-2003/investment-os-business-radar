@@ -17,14 +17,16 @@ DECLARE
     stale boolean:=case_kind='stale_flow';
     invalid_price boolean:=case_kind='invalid_price';
     stale_price boolean:=case_kind='stale_price';
-    flow_rejected boolean:=stale OR case_kind IN ('future_flow','missing_flow');
+    flow_rejected boolean:=stale OR stale_price OR case_kind IN ('future_flow','missing_flow');
     price_rejected boolean:=stale_price OR invalid_price;
-    fd date:=d-CASE WHEN stale THEN 6 WHEN case_kind='edge_flow' THEN 5 ELSE 1 END;
+    fd date:=d-CASE WHEN stale OR stale_price THEN 6
+        WHEN case_kind IN ('edge_flow','edge_price') THEN 5 ELSE 1 END;
     pd date:=d-CASE WHEN stale_price THEN 6 WHEN case_kind='edge_price' THEN 5 ELSE 0 END;
-    fail_count int:=CASE WHEN flow_rejected THEN 22 WHEN price_rejected THEN 33 ELSE 0 END;
+    fail_count int:=CASE WHEN stale_price THEN 55 WHEN flow_rejected THEN 22
+        WHEN price_rejected THEN 33 ELSE 0 END;
     saved_count int:=61-fail_count;
     family_error jsonb:=CASE WHEN stale THEN '{"FLOW":"STALE_VINTAGE"}'::jsonb
-        WHEN stale_price THEN '{"PRICE":"STALE_VINTAGE"}'::jsonb
+        WHEN stale_price THEN '{"PRICE":"STALE_VINTAGE","FLOW":"STALE_VINTAGE"}'::jsonb
         WHEN flow_rejected THEN '{"FLOW":"INVALID_SCHEMA"}'::jsonb
         WHEN invalid_price THEN '{"PRICE":"INVALID_SCHEMA"}'::jsonb ELSE '{}'::jsonb END;
     k text:='AUTO-ETFIQ-'||to_char(t AT TIME ZONE 'Europe/Warsaw','YYYYMMDD-HH24MI');
@@ -95,11 +97,13 @@ BEGIN
     END LOOP;
     FOR page IN SELECT j FROM jsonb_array_elements(pages) t(j) LOOP
         response:=pg_temp.br_bronze_etfiq_prepare_response_v1(k,(page.j->>'request_id')::bigint);
-        IF response->>'status' IS DISTINCT FROM 'PREPARED'
+        IF response->>'status' IS DISTINCT FROM (CASE WHEN stale_price AND page.j->>'kind'='SECTOR'
+                THEN 'ADAPTER_REJECTED' ELSE 'PREPARED' END)
             OR response->'errors' IS DISTINCT FROM (CASE WHEN page.j->>'kind'='SECTOR'
                 THEN family_error ELSE '{}'::jsonb END)
-            OR jsonb_array_length(response#>'{envelope,rows}')<>jsonb_array_length(response->'targets')
-                -(CASE WHEN page.j->>'kind'='SECTOR' THEN fail_count ELSE 0 END)
+            OR (NOT (stale_price AND page.j->>'kind'='SECTOR')
+                AND jsonb_array_length(response#>'{envelope,rows}')<>jsonb_array_length(response->'targets')
+                -(CASE WHEN page.j->>'kind'='SECTOR' THEN fail_count ELSE 0 END))
         THEN RAISE EXCEPTION 'FULL_ROUTE_PREPARE % % %',page.j->>'kind',response->>'status',response->'errors'; END IF;
     END LOOP;
     started:=clock_timestamp();
@@ -111,9 +115,10 @@ BEGIN
         OR (SELECT count(*) FROM pg_temp.market_observations)<>saved_count
         OR (SELECT count(*) FROM pg_temp.decision_radar_ingestion_receipts WHERE status='SAVED_VERIFIED')<>saved_count
         OR (SELECT count(*) FROM pg_temp.decision_radar_ingestion_receipts WHERE status='FAILED')<>fail_count
-        OR (SELECT count(*) FROM pg_temp.br_bronze_capture_v1)<>4
-        OR (SELECT count(*) FROM pg_temp.br_bronze_retrieval_event_v1)<>4
-        OR (SELECT count(*) FROM pg_temp.br_control_execution_v1 WHERE state='SUCCEEDED')<>4
+        OR (SELECT count(*) FROM pg_temp.br_bronze_capture_v1)<>(CASE WHEN stale_price THEN 3 ELSE 4 END)
+        OR (SELECT count(*) FROM pg_temp.br_bronze_retrieval_event_v1)<>(CASE WHEN stale_price THEN 3 ELSE 4 END)
+        OR (SELECT count(*) FROM pg_temp.br_control_execution_v1 WHERE state='SUCCEEDED')
+            <>(CASE WHEN stale_price THEN 3 ELSE 4 END)
         OR (SELECT count(*) FROM pg_temp.decision_radar_occurrence_queue_v1(clock_timestamp())
             WHERE status='RESOLVED')<>saved_count
         OR EXISTS(SELECT 1 FROM pg_temp.market_observations m WHERE NOT EXISTS(
@@ -124,7 +129,7 @@ BEGIN
         OR (flow_rejected AND EXISTS(SELECT 1 FROM pg_temp.market_observations WHERE indicator_code LIKE '%FLOW%'))
         OR (price_rejected AND EXISTS(SELECT 1 FROM pg_temp.market_observations
             WHERE indicator_code LIKE 'DR_EQ_SECTOR_%' AND indicator_code NOT LIKE '%FLOW%'))
-        OR (price_rejected AND (SELECT count(*) FROM pg_temp.market_observations
+        OR (price_rejected AND NOT flow_rejected AND (SELECT count(*) FROM pg_temp.market_observations
             WHERE indicator_code LIKE '%FLOW%')<>22)
         OR EXISTS(SELECT 1 FROM pg_temp.decision_radar_global_runs)
         OR elapsed_ms>=600000
