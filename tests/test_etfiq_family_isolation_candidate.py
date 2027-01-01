@@ -176,7 +176,13 @@ class EtfiqFamilyIsolationCandidateTest(unittest.TestCase):
     def test_vintage_candidate_exact_and_all_cases_required(self):
         from unittest.mock import patch
 
-        from scripts.run_etfiq_batch_route import render_vintage_candidate, run_vintage_candidate
+        from copy import deepcopy
+
+        from scripts.run_etfiq_batch_route import (
+            registered_vintage_candidate,
+            render_vintage_candidate,
+            run_vintage_candidate,
+        )
         from scripts.run_etfiq_prepare_response import remap
 
         ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
@@ -185,6 +191,19 @@ class EtfiqFamilyIsolationCandidateTest(unittest.TestCase):
             hashlib.sha256(candidate).hexdigest(),
             "e200ecb598dbf9974a99e95c6fce4b0fbd8b1713adb997d313d840d887be0499",
         )
+        self.assertEqual(candidate, registered_vintage_candidate(ledger))
+        for field, value in (("status", "PROD"), ("depends_on", [])):
+            drift = deepcopy(ledger)
+            row = next(item for item in drift["migrations"] if item["id"] == "BR-C-ETFIQ-PREPARE-04")
+            row[field] = value
+            with self.assertRaises(ValueError):
+                registered_vintage_candidate(drift)
+        missing = deepcopy(ledger)
+        missing["migrations"] = [
+            row for row in missing["migrations"] if row["id"] != "BR-C-ETFIQ-PREPARE-04"
+        ]
+        with self.assertRaises(ValueError):
+            registered_vintage_candidate(missing)
         with patch("scripts.run_etfiq_batch_route.subprocess.run") as execute:
             run_vintage_candidate(["synthetic-psql"], ledger, [])
         self.assertEqual(execute.call_count, 9)

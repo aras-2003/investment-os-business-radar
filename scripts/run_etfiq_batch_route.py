@@ -208,10 +208,44 @@ def render_vintage_candidate(ledger):
     return candidate
 
 
+def registered_vintage_candidate(ledger):
+    """Require exact TEST-only v4 registration and a reversible v3 delta."""
+    profile = PROFILES["bounded_etfiq_vintage_prepare_v4"]
+    entries = [row for row in ledger["migrations"] if row["id"] == "BR-C-ETFIQ-PREPARE-04"]
+    if len(entries) != 1:
+        raise ValueError("Missing or duplicate ETFIQ vintage migration")
+    entry = entries[0]
+    if (
+        not runtime_profile_valid(entry["contract"])
+        or entry["contract"]["test_profile"] != "bounded_etfiq_vintage_prepare_v4"
+        or entry["process_id"] != profile["id"]
+        or entry["version"] != profile["version"]
+        or entry["path"] != profile["source"]
+        or entry["sha256"] != profile["sha256"]
+        or entry["status"] != "TEST_ONLY"
+        or entry["test"] != profile["test"]
+        or entry["depends_on"]
+        != [
+            "BR-C-ETFIQ-PREPARE-03",
+            "BR-B-ETFIQ-01",
+            "BR-B-ETFIQ-02",
+            "BR-S-ETFIQ-01",
+            "BR-C-ETFIQ-MANIFEST-01",
+        ]
+        or (profile["dependency_fixture"], profile["dependency_fixture_sha256"]) != FAMILY_INPUTS[1]
+        or (profile["test"], profile["test_sha256"]) != VINTAGE_INPUT
+    ):
+        raise ValueError("Unverified ETFIQ vintage migration contract")
+    raw = verified_bytes(entry["path"], entry["sha256"])
+    if raw != render_vintage_candidate(ledger):
+        raise ValueError("Registered ETFIQ vintage bytes differ from reviewed candidate")
+    return raw
+
+
 def run_vintage_candidate(cmd, ledger, setup):
     """Exercise the exact drift correction alongside the registered attempt pair."""
     baseline = registered_family_candidate(ledger)
-    candidate = render_vintage_candidate(ledger)
+    candidate = registered_vintage_candidate(ledger)
     guard, attempt = registered_attempt_split(ledger)
     parsers = verified_bytes(*FAMILY_INPUTS[1])
     fixture = verified_bytes(*VINTAGE_INPUT)
@@ -254,7 +288,7 @@ def validate_family_candidate(ledger):
     """Use the same structural and formatted LOC bounds as the v2 runtime."""
     from scripts.check_plpgsql import format_function, inspect_function
 
-    for source in (registered_family_candidate(ledger), render_vintage_candidate(ledger)):
+    for source in (registered_family_candidate(ledger), registered_vintage_candidate(ledger)):
         candidate = source.decode()
         before = inspect_function(candidate)
         formatted = format_function(candidate)

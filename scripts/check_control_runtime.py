@@ -40,6 +40,33 @@ PROFILES = {
         "dependency_fixture_sha256": "bb12fc7e9ae9b4139199658db2fb2050553c8614e526c8c8ab13c0842b590144",
         "sha256": "8686fce5c52828b0f20b0ac9436292d1a10f108f8c21bd37302a6ca2294ce89d",
     },
+    "bounded_etfiq_vintage_prepare_v4": {
+        "id": "C.ETFIQ.PREPARE.001",
+        "layer": "control-plane",
+        "type": "VALIDATE",
+        "class": "orchestration",
+        "implementation": "investment_os_internal.br_bronze_etfiq_prepare_response_v1",
+        "source": "business-radar/control-plane/orchestration/prepare_etfiq_response_v4.sql",
+        "depends_on": [
+            "B.ETFIQ.EVIDENCE.001",
+            "B.ETFIQ.COMPUTED.002",
+            "S.ETFIQ.PROJECT.001",
+            "C.ETFIQ.MANIFEST.001",
+        ],
+        "side_effects": [],
+        "resource_budget": {
+            "max_formatted_loc": 150,
+            "relation_reads": 16,
+            "writes": 0,
+            "network_calls": 0,
+        },
+        "version": "4.0.0",
+        "test": "tests/fixtures/p02_prepare_vintage_runtime.sql",
+        "test_sha256": "a4b56693f69f1dfa5389d48c8c8e9fc94901a24f6159896c95343386287817fd",
+        "dependency_fixture": "tests/fixtures/p02_family_isolation_parser_doubles.sql",
+        "dependency_fixture_sha256": "bb12fc7e9ae9b4139199658db2fb2050553c8614e526c8c8ab13c0842b590144",
+        "sha256": "e200ecb598dbf9974a99e95c6fce4b0fbd8b1713adb997d313d840d887be0499",
+    },
     "bounded_eodhd_result_schema_v1": {
         "id": "C.EODHD.RESULT.001",
         "layer": "control-plane",
@@ -1750,6 +1777,7 @@ def check_runtime(sql, contract):
             return ["Bounded runtime procedural budget"]
     if contract["test_profile"] in DEADLINE_PROFILES or contract["test_profile"] in {
         "bounded_etfiq_family_prepare_v3",
+        "bounded_etfiq_vintage_prepare_v4",
         "bounded_etfiq_attempt_due_guard_v1",
         "bounded_etfiq_failure_attempt_v2",
     }:
