@@ -241,9 +241,7 @@ class EtfiqFamilyIsolationCandidateTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     registered_family_diagnostics(drift)
             missing = deepcopy(ledger)
-            missing["migrations"] = [
-                row for row in missing["migrations"] if row["id"] != successor
-            ]
+            missing["migrations"] = [row for row in missing["migrations"] if row["id"] != successor]
             with self.assertRaises(ValueError):
                 registered_family_diagnostics(missing)
         for key in candidates:
