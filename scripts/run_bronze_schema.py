@@ -27,7 +27,9 @@ from scripts.run_eodhd_finalizer import run as run_eodhd_finalizer
 from scripts.run_eodhd_finalizer import run_prepare as run_eodhd_prepare
 from scripts.run_eodhd_finalizer import run_publish as run_eodhd_publish
 from scripts.run_etfiq_atomic_writer import run as run_etfiq_atomic_writer
+from scripts.run_etfiq_attempt_contention import run as run_etfiq_attempt_contention
 from scripts.run_etfiq_batch_finalizer import run as run_etfiq_batch_finalizer
+from scripts.run_etfiq_batch_route import registered_attempt_split
 from scripts.run_etfiq_batch_route import run as run_etfiq_batch_route
 from scripts.run_etfiq_failure_finalizer import run as run_etfiq_failure_finalizer
 from scripts.run_etfiq_page_finalizer import run as run_etfiq_page_finalizer
@@ -245,7 +247,21 @@ def run(container):
                 # The mandatory deadline admission runner executes the complete
                 # six-artifact closure in a separate disposable database.
                 continue
+            if contract["test_profile"] in {
+                "bounded_etfiq_diagnostic_store_v2",
+                "bounded_etfiq_diagnostic_read_v2",
+                "bounded_etfiq_diagnostic_capture_v2",
+                "bounded_etfiq_diagnostic_bind_v2",
+            }:
+                # The registered v4 composition runs all four exact diagnostic successors.
+                continue
             if contract["test_profile"] == "bounded_etfiq_family_prepare_v3":
+                # The registered v4 suite also exercises the historical v3 route.
+                continue
+            if contract["test_profile"] == "bounded_etfiq_vintage_prepare_v5":
+                # The v4 suite runs both exact versions and all diagnostics.
+                continue
+            if contract["test_profile"] == "bounded_etfiq_vintage_prepare_v4":
                 run_etfiq_batch_route(
                     cmd,
                     ledger,
@@ -295,6 +311,12 @@ def run(container):
                 continue
             if contract["test_profile"] == "bounded_etfiq_batch_finalizer_v1":
                 etfiq_batch_finalizer_seen = True
+                continue
+            if contract["test_profile"] in {
+                "bounded_etfiq_attempt_due_guard_v1",
+                "bounded_etfiq_failure_attempt_v2",
+            }:
+                # Run the exact registered pair together below, after the historical v1.
                 continue
             if contract["test_profile"] == "bounded_etfiq_failure_attempt_v1":
                 etfiq_failure_attempt_seen = True
@@ -557,6 +579,23 @@ def run(container):
             )
             subprocess.run(cmd, input=b"\n".join(chunks), check=True, timeout=30)
             print("PASS: ETFIQ exact failure attempt, synthetic slot/queue, replay and rollback")
+            guard, split = registered_attempt_split(ledger)
+            guard_parity = (ROOT / "tests/fixtures/p02_attempt_due_guard_parity.sql").read_bytes()
+            if (
+                hashlib.sha256(guard_parity).hexdigest()
+                != "a219f0489f812bc9f43bfc42e8384eb50ff312ce28423afa8da2a83a724c38d5"
+            ):
+                raise ValueError("Unverified ETFIQ due guard parity")
+            split_chunks = [*chunks[:-2], guard, split, chunks[-2], guard_parity, chunks[-1]]
+            split_chunks.append(
+                b"DO $guard_rollback$ BEGIN IF to_regprocedure("
+                b"'investment_os_internal.br_etfiq_attempt_due_guard_v1("
+                b"bigint,timestamptz,timestamptz,timestamptz)') IS NOT NULL "
+                b"THEN RAISE EXCEPTION 'P02_GUARD_ROLLBACK'; END IF; END $guard_rollback$;"
+            )
+            subprocess.run(cmd, input=b"\n".join(split_chunks), check=True, timeout=30)
+            print("PASS: ETFIQ split attempt parity, both queue cuts, conflicts, ACL and rollback")
+            run_etfiq_attempt_contention(container, cmd, chunks, guard, split)
         if etfiq_batch_finalizer_seen:
             if (
                 not etfiq_failure_attempt_seen

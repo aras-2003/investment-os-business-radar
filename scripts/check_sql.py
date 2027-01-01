@@ -22,6 +22,9 @@ ADAPTER_FIXTURES = {
     "tests/fixtures/nbp_smoke_candidate.sql",
     "tests/fixtures/nbp_worker_candidate.sql",
     "tests/fixtures/p02_family_isolation_parser_doubles.sql",
+    "tests/fixtures/p02_null_percent_parser_double.sql",
+    "tests/fixtures/p02_attempt_due_guard_candidate.sql",
+    "tests/fixtures/p02_attempt_split_candidate.sql",
 }
 CLOCKS = {
     "now",
@@ -120,6 +123,7 @@ def main():
     from scripts.run_etfiq_batch_route import (
         validate_family_candidate,
         validate_family_parser_fixture,
+        validate_null_percent_candidate,
     )
 
     ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
@@ -206,6 +210,7 @@ def main():
         errors.extend(validate_family_candidate(ledger))
     except Exception:
         errors.append("ETFIQ family candidate or parser fixture qualification failed (redacted)")
+    errors.extend(validate_null_percent_candidate(ledger))
     for error in errors:
         print("FAIL:", error)
     print(f"SQL artifacts checked: {count}; production contract reconciliation UNVERIFIED")
