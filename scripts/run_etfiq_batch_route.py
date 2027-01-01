@@ -162,20 +162,111 @@ def registered_family_candidate(ledger):
     return raw
 
 
+VINTAGE_INPUT = (
+    "tests/fixtures/p02_prepare_vintage_runtime.sql",
+    "3b13b4c6f9032fbc163229f7d35356ab5c48538e9115f62e2a55b2b06df1a145",
+)
+
+
+def render_vintage_candidate(ledger):
+    """Preserve the admitted v3 composition and the TEST stale-vintage diagnostic."""
+    original = registered_family_candidate(ledger)
+    candidate = original
+    changes = []
+    for family, indent in ((b"PRICE", b"            "), (b"FLOW", b"                ")):
+        date = family.lower() + b"_date"
+        cutoff = date + b"<(stamp AT TIME ZONE 'America/New_York')::date-10"
+        anchor = b"IF " + date + b" IS NULL OR " + date
+        anchor += b">(stamp AT TIME ZONE 'America/New_York')::date"
+        changes.append((anchor, anchor + b"\n" + indent + b"OR " + cutoff))
+        anchor = b"jsonb_build_object('" + family + b"','INVALID_SCHEMA');"
+        # Boolean index: false/NULL -> INVALID_SCHEMA, true -> STALE_VINTAGE.
+        replacement = (
+            b"jsonb_build_object('"
+            + family
+            + b"',(ARRAY['INVALID_SCHEMA','STALE_VINTAGE'])\n"
+            + indent
+            + b"[1+coalesce(("
+            + cutoff
+            + b")::int,0)]);"
+        )
+        changes.append((anchor, replacement))
+    for anchor, replacement in changes:
+        if candidate.count(anchor) != 1:
+            raise ValueError("Vintage candidate exact anchor drift")
+        candidate = candidate.replace(anchor, replacement)
+    expected = "e200ecb598dbf9974a99e95c6fce4b0fbd8b1713adb997d313d840d887be0499"
+    if hashlib.sha256(candidate).hexdigest() != expected:
+        raise ValueError("Vintage candidate digest drift")
+    inverse = candidate
+    for anchor, replacement in reversed(changes):
+        if inverse.count(replacement) != 1:
+            raise ValueError("Vintage candidate inverse drift")
+        inverse = inverse.replace(replacement, anchor)
+    if inverse != original:
+        raise ValueError("Vintage candidate inverse mismatch")
+    return candidate
+
+
+def run_vintage_candidate(cmd, ledger, setup):
+    """Exercise the exact drift correction alongside the registered attempt pair."""
+    baseline = registered_family_candidate(ledger)
+    candidate = render_vintage_candidate(ledger)
+    guard, attempt = registered_attempt_split(ledger)
+    parsers = verified_bytes(*FAMILY_INPUTS[1])
+    fixture = verified_bytes(*VINTAGE_INPUT)
+    token = b"__P02_CASE__"
+    if fixture.count(token) != 1:
+        raise ValueError("Vintage fixture token mismatch")
+    chunks = [*setup, remap(baseline), remap(candidate), remap(guard), remap(attempt), parsers]
+    rollback = b"ROLLBACK TO SAVEPOINT etfiq_route_fixture; RELEASE SAVEPOINT etfiq_route_fixture;"
+    for case in (
+        b"'fresh'",
+        b"'stale_flow'",
+        b"'stale_price'",
+        b"'invalid_price'",
+        b"'edge_flow'",
+        b"'edge_price'",
+        b"'future_flow'",
+        b"'missing_flow'",
+    ):
+        subprocess.run(
+            cmd,
+            input=b"\n".join([*chunks, fixture.replace(token, case), rollback]),
+            check=True,
+            timeout=30,
+        )
+    parser, null_fixture = (verified_bytes(path, sha) for path, sha in NULL_PERCENT_INPUTS)
+    if null_fixture.count(b"__P02_FIXED__") != 1:
+        raise ValueError("Vintage null-percent fixture token mismatch")
+    subprocess.run(
+        cmd,
+        input=b"\n".join(
+            [*chunks, parser, null_fixture.replace(b"__P02_FIXED__", b"true"), rollback]
+        ),
+        check=True,
+        timeout=30,
+    )
+    print("PASS: ETFIQ vintage age 10/11, future/missing, family isolation and null percent")
+
+
 def validate_family_candidate(ledger):
     """Use the same structural and formatted LOC bounds as the v2 runtime."""
     from scripts.check_plpgsql import format_function, inspect_function
 
-    candidate = registered_family_candidate(ledger).decode()
-    before = inspect_function(candidate)
-    formatted = format_function(candidate)
-    if (
-        before != inspect_function(formatted)
-        or before["nesting"] > 3
-        or before["dynamic_statements"]
-        or sum(bool(line.strip()) for line in formatted.splitlines()) > 150
-    ):
-        raise ValueError("ETFIQ family candidate procedural budget")
+    for source in (registered_family_candidate(ledger), render_vintage_candidate(ledger)):
+        candidate = source.decode()
+        before = inspect_function(candidate)
+        formatted = format_function(candidate)
+        loc = sum(bool(line.strip()) for line in formatted.splitlines())
+        if (
+            before != inspect_function(formatted)
+            or before["nesting"] > 3
+            or before["dynamic_statements"]
+            or loc > 150
+        ):
+            raise ValueError("ETFIQ family candidate procedural budget")
+        print(f"PASS: ETFIQ family/vintage candidate formatted LOC {loc}/150")
     return []
 
 
@@ -463,6 +554,7 @@ def run(cmd, ledger, profile, successor=None, *, family_only=False):
         if family_only:
             run_family_candidate(cmd, ledger, chunks)
             run_null_percent_candidate(cmd, ledger, chunks)
+            run_vintage_candidate(cmd, ledger, chunks)
             return
         chunks.append(verified_bytes(successor["test"], successor["test_sha256"]))
     chunks.append(

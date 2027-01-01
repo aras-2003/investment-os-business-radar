@@ -97,7 +97,7 @@ class EtfiqFamilyIsolationCandidateTest(unittest.TestCase):
             self.assertNotIn(exact, execute.call_args.kwargs["input"])
         with patch("scripts.run_etfiq_batch_route.subprocess.run") as execute:
             run(["synthetic-psql"], ledger, profile, successor, family_only=True)
-            self.assertEqual(execute.call_count, 6)
+            self.assertEqual(execute.call_count, 15)
             self.assertTrue(all(exact in call.kwargs["input"] for call in execute.call_args_list))
 
     def test_null_percent_candidate_baseline_and_successor_are_isolated(self):
@@ -172,3 +172,23 @@ class EtfiqFamilyIsolationCandidateTest(unittest.TestCase):
             next(item for item in drift["migrations"] if item["id"] == key)["status"] = "PROD"
             with self.assertRaises(ValueError):
                 registered_attempt_split(drift)
+
+    def test_vintage_candidate_exact_and_all_cases_required(self):
+        from unittest.mock import patch
+
+        from scripts.run_etfiq_batch_route import render_vintage_candidate, run_vintage_candidate
+        from scripts.run_etfiq_prepare_response import remap
+
+        ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
+        candidate = render_vintage_candidate(ledger)
+        self.assertEqual(
+            hashlib.sha256(candidate).hexdigest(),
+            "e200ecb598dbf9974a99e95c6fce4b0fbd8b1713adb997d313d840d887be0499",
+        )
+        with patch("scripts.run_etfiq_batch_route.subprocess.run") as execute:
+            run_vintage_candidate(["synthetic-psql"], ledger, [])
+        self.assertEqual(execute.call_count, 9)
+        for call in execute.call_args_list:
+            self.assertIn(remap(candidate), call.kwargs["input"])
+            self.assertNotIn(b"__P02_CASE__", call.kwargs["input"])
+            self.assertNotIn(b"__P02_FIXED__", call.kwargs["input"])
