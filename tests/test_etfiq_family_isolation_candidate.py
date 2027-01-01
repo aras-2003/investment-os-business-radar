@@ -174,9 +174,8 @@ class EtfiqFamilyIsolationCandidateTest(unittest.TestCase):
                 registered_attempt_split(drift)
 
     def test_vintage_candidate_exact_and_all_cases_required(self):
-        from unittest.mock import patch
-
         from copy import deepcopy
+        from unittest.mock import patch
 
         from scripts.run_etfiq_batch_route import (
             registered_vintage_candidate,
