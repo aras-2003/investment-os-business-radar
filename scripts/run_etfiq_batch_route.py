@@ -291,7 +291,7 @@ DIAGNOSTIC_INPUTS = (
     ),
     (
         "tests/fixtures/p02_family_diagnostic_runtime.sql",
-        "0805a6e711f57640dc950ac25d5099ea0d0ce8a8f6c2c3903bf7b2c139d395c1",
+        "9b8a8aa69573db45c0486a135b8d14bc21ce650df6ac0ab5fa68ee21b9316f7d",
     ),
 )
 
@@ -389,9 +389,7 @@ def run_family_diagnostics(cmd, ledger, setup):
         sql = fixture.replace(case_token, case).replace(
             flag_token, b"true" if enabled else b"false"
         )
-        subprocess.run(
-            cmd, input=b"\n".join([*chunks, sql, rollback]), check=True, timeout=30
-        )
+        subprocess.run(cmd, input=b"\n".join([*chunks, sql, rollback]), check=True, timeout=30)
     parser, null_fixture = (verified_bytes(*item) for item in NULL_PERCENT_INPUTS)
     chunks = [*base, *(remap(raw) for raw, _ in candidates.values())]
     subprocess.run(

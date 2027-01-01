@@ -151,12 +151,12 @@ BEGIN
         OR elapsed_ms>=600000
     THEN RAISE EXCEPTION 'FULL_ROUTE_PARITY %',outcome; END IF;
     IF EXISTS(SELECT 1 FROM pg_temp.decision_radar_ingestion_receipts WHERE status='FAILED'
-        AND notes->>'reason' IS DISTINCT FROM CASE WHEN stale AND diagnostic_enabled
-            THEN 'STALE_VINTAGE' ELSE 'INVALID_SCHEMA' END)
+        AND notes->>'reason' IS DISTINCT FROM (CASE WHEN stale AND diagnostic_enabled
+            THEN 'STALE_VINTAGE' ELSE 'INVALID_SCHEMA' END))
     THEN RAISE EXCEPTION 'DIAGNOSTIC_RECEIPT_REASON'; END IF;
     IF (SELECT count(*) FROM pg_temp.br_bronze_capture_v1
         WHERE convert_from(body,'UTF8')::jsonb ? 'family_errors')
-        <>CASE WHEN diagnostic_enabled AND fail_count IN (22,33) THEN 1 ELSE 0 END
+        <>(CASE WHEN diagnostic_enabled AND fail_count IN (22,33) THEN 1 ELSE 0 END)
         OR EXISTS(SELECT 1 FROM pg_temp.br_bronze_capture_v1
             WHERE convert_from(body,'UTF8')::jsonb ? 'family_errors'
             AND (source_url<>'https://etfiq.com/markets/sectors/'
