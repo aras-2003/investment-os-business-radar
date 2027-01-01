@@ -284,6 +284,127 @@ def run_vintage_candidate(cmd, ledger, setup):
     print("PASS: ETFIQ vintage age 10/11, future/missing, family isolation and null percent")
 
 
+DIAGNOSTIC_INPUTS = (
+    (
+        "tests/fixtures/p02_family_diagnostic_candidate.json",
+        "fb0bf9a6d3c1c1004038e608bc6a42ce35a3b44b30e2c8893eec9ac9958b3047",
+    ),
+    (
+        "tests/fixtures/p02_family_diagnostic_runtime.sql",
+        "0805a6e711f57640dc950ac25d5099ea0d0ce8a8f6c2c3903bf7b2c139d395c1",
+    ),
+)
+
+
+def render_family_diagnostics(ledger):
+    """Pinned reversible deltas; no admission or deployment authority."""
+    manifest = json.loads(verified_bytes(*DIAGNOSTIC_INPUTS[0]))
+    expected = {
+        "BR-B-ETFIQ-03": 100,
+        "BR-B-ETFIQ-04": 100,
+        "BR-C-ETFIQ-CAPTURE-01": 150,
+        "BR-C-ETFIQ-EVENTBIND-01": 100,
+    }
+    changes = manifest["changes"]
+    if (
+        manifest["status"] != "TEST_ONLY_CANDIDATE_NOT_ADMITTED"
+        or len(changes) != len(expected)
+        or {item["id"]: item["loc_limit"] for item in changes} != expected
+    ):
+        raise ValueError("Unexpected family diagnostic scope")
+    result = {}
+    for item in changes:
+        path, digest = item["path"], item["base_sha256"]
+        raw = verified_bytes(path, digest)
+        if admitted(ledger, item["id"], path, digest) != remap(raw):
+            raise ValueError("Diagnostic predecessor remap mismatch")
+        candidate = raw.decode()
+        for change in item["replacements"]:
+            anchor, replacement = change["anchor"], change["replacement"]
+            if candidate.count(anchor) != 1:
+                raise ValueError("Diagnostic candidate anchor mismatch")
+            candidate = candidate.replace(anchor, replacement)
+        if hashlib.sha256(candidate.encode()).hexdigest() != item["candidate_sha256"]:
+            raise ValueError("Diagnostic candidate digest mismatch")
+        inverse = candidate
+        for change in reversed(item["replacements"]):
+            if inverse.count(change["replacement"]) != 1:
+                raise ValueError("Diagnostic inverse anchor mismatch")
+            inverse = inverse.replace(change["replacement"], change["anchor"])
+        if inverse.encode() != raw:
+            raise ValueError("Diagnostic inverse bytes mismatch")
+        result[item["id"]] = (candidate.encode(), expected[item["id"]])
+    return result
+
+
+def validate_diagnostic_candidate(ledger):
+    from scripts.check_plpgsql import format_function, inspect_function
+
+    for migration_id, (raw, limit) in render_family_diagnostics(ledger).items():
+        source = raw.decode()
+        before = inspect_function(source)
+        formatted = format_function(source)
+        loc = sum(bool(line.strip()) for line in formatted.splitlines())
+        if (
+            before != inspect_function(formatted)
+            or before["nesting"] > 3
+            or before["dynamic_statements"]
+            or loc > limit
+        ):
+            raise ValueError("ETFIQ diagnostic procedural budget")
+        print(f"PASS: ETFIQ family diagnostic {migration_id} formatted LOC {loc}/{limit}")
+
+
+def run_family_diagnostics(cmd, ledger, setup):
+    """Run full route with immutable diagnostics and legacy-capture read parity."""
+    baseline = registered_family_candidate(ledger)
+    vintage = registered_vintage_candidate(ledger)
+    guard, attempt = registered_attempt_split(ledger)
+    parsers = verified_bytes(*FAMILY_INPUTS[1])
+    fixture = verified_bytes(*DIAGNOSTIC_INPUTS[1])
+    case_token, flag_token = b"__P02_CASE__", b"__P02_DIAGNOSTIC__"
+    if fixture.count(case_token) != 1 or fixture.count(flag_token) != 1:
+        raise ValueError("Diagnostic fixture token mismatch")
+    candidates = render_family_diagnostics(ledger)
+    base = [*setup, remap(baseline), remap(vintage), remap(guard), remap(attempt), parsers]
+    rollback = b"ROLLBACK TO SAVEPOINT etfiq_route_fixture; RELEASE SAVEPOINT etfiq_route_fixture;"
+    cases = (
+        (b"'fresh'", True),
+        (b"'stale_flow'", True),
+        (b"'stale_price'", True),
+        (b"'invalid_price'", True),
+        (b"'edge_flow'", True),
+        (b"'edge_price'", True),
+        (b"'future_flow'", True),
+        (b"'missing_flow'", True),
+        (b"'stale_flow'", False),
+    )
+    for case, enabled in cases:
+        chunks = [*base]
+        chunks.extend(
+            remap(raw)
+            for migration_id, (raw, _) in candidates.items()
+            if enabled or migration_id != "BR-C-ETFIQ-CAPTURE-01"
+        )
+        sql = fixture.replace(case_token, case).replace(
+            flag_token, b"true" if enabled else b"false"
+        )
+        subprocess.run(
+            cmd, input=b"\n".join([*chunks, sql, rollback]), check=True, timeout=30
+        )
+    parser, null_fixture = (verified_bytes(*item) for item in NULL_PERCENT_INPUTS)
+    chunks = [*base, *(remap(raw) for raw, _ in candidates.values())]
+    subprocess.run(
+        cmd,
+        input=b"\n".join(
+            [*chunks, parser, null_fixture.replace(b"__P02_FIXED__", b"true"), rollback]
+        ),
+        check=True,
+        timeout=30,
+    )
+    print("PASS: ETFIQ immutable family reason, old captures, negative markers and replay")
+
+
 def validate_family_candidate(ledger):
     """Use the same structural and formatted LOC bounds as the v2 runtime."""
     from scripts.check_plpgsql import format_function, inspect_function
@@ -301,6 +422,7 @@ def validate_family_candidate(ledger):
         ):
             raise ValueError("ETFIQ family candidate procedural budget")
         print(f"PASS: ETFIQ family/vintage candidate formatted LOC {loc}/150")
+    validate_diagnostic_candidate(ledger)
     return []
 
 
@@ -589,6 +711,7 @@ def run(cmd, ledger, profile, successor=None, *, family_only=False):
             run_family_candidate(cmd, ledger, chunks)
             run_null_percent_candidate(cmd, ledger, chunks)
             run_vintage_candidate(cmd, ledger, chunks)
+            run_family_diagnostics(cmd, ledger, chunks)
             return
         chunks.append(verified_bytes(successor["test"], successor["test_sha256"]))
     chunks.append(

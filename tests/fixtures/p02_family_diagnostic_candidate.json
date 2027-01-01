@@ -1,0 +1,77 @@
+{
+  "status": "TEST_ONLY_CANDIDATE_NOT_ADMITTED",
+  "changes": [
+    {
+      "id": "BR-B-ETFIQ-03",
+      "path": "business-radar/bronze/etfiq/store_computed_v1.sql",
+      "base_sha256": "cd85f24034c25233ddd067260761d325f544a42a370bf37c5af8d26c1e102fbb",
+      "candidate_sha256": "fa2c5b97fded0c00dc7af8a9a5f064e632ae0a97be3a128f8528a2d813d73f3f",
+      "loc_limit": 100,
+      "replacements": [
+        {
+          "anchor": "CREATE FUNCTION ",
+          "replacement": "CREATE OR REPLACE FUNCTION "
+        },
+        {
+          "anchor": "    IF verified IS DISTINCT FROM p_envelope",
+          "replacement": "    IF p_envelope ? 'family_errors' THEN\n        IF (CASE WHEN verified->>'source_url'='https://etfiq.com/markets/sectors/'\n            AND jsonb_array_length(verified->'rows') IN (22,33) THEN p_envelope->'family_errors' IN (\n                jsonb_build_object(CASE jsonb_array_length(verified->'rows') WHEN 33 THEN 'FLOW'\n                    WHEN 22 THEN 'PRICE' END,'STALE_VINTAGE'),\n                jsonb_build_object(CASE jsonb_array_length(verified->'rows') WHEN 33 THEN 'FLOW'\n                    WHEN 22 THEN 'PRICE' END,'INVALID_SCHEMA')) ELSE false END) IS NOT TRUE\n        THEN RAISE EXCEPTION 'ETFIQ_FAMILY_DIAGNOSTIC'; END IF;\n        verified:=verified||jsonb_build_object('family_errors',p_envelope->'family_errors');\n    END IF;\n    IF verified IS DISTINCT FROM p_envelope"
+        }
+      ]
+    },
+    {
+      "id": "BR-B-ETFIQ-04",
+      "path": "business-radar/bronze/etfiq/read_computed_v1.sql",
+      "base_sha256": "b82be32b8721fb180c5902a5336f1b5e3a1c001c4fa87b72c5ee7513befbb507",
+      "candidate_sha256": "b434eaa40fe48f54b8a463e5a69cd7df98705f848e0d5eca8fdaceb1e8e50722",
+      "loc_limit": 100,
+      "replacements": [
+        {
+          "anchor": "CREATE FUNCTION ",
+          "replacement": "CREATE OR REPLACE FUNCTION "
+        },
+        {
+          "anchor": "    IF convert_to((envelope - ARRAY['response_sha256','response_hash_basis'])::text,'UTF8')",
+          "replacement": "    IF content ? 'family_errors' THEN\n        IF (CASE WHEN envelope->>'source_url'='https://etfiq.com/markets/sectors/'\n            AND jsonb_array_length(envelope->'rows') IN (22,33) THEN content->'family_errors' IN (\n                jsonb_build_object(CASE jsonb_array_length(envelope->'rows') WHEN 33 THEN 'FLOW'\n                    WHEN 22 THEN 'PRICE' END,'STALE_VINTAGE'),\n                jsonb_build_object(CASE jsonb_array_length(envelope->'rows') WHEN 33 THEN 'FLOW'\n                    WHEN 22 THEN 'PRICE' END,'INVALID_SCHEMA')) ELSE false END) IS NOT TRUE\n        THEN RAISE EXCEPTION 'ETFIQ_FAMILY_DIAGNOSTIC'; END IF;\n        envelope:=envelope||jsonb_build_object('family_errors',content->'family_errors');\n    END IF;\n    IF convert_to((envelope - ARRAY['response_sha256','response_hash_basis'])::text,'UTF8')"
+        }
+      ]
+    },
+    {
+      "id": "BR-C-ETFIQ-CAPTURE-01",
+      "path": "business-radar/control-plane/orchestration/capture_etfiq_reserved_v1.sql",
+      "base_sha256": "b7dfbbbe5a20b3b0ac444dc480d85c916be07ec37a1f091ca186c524f2579d6b",
+      "candidate_sha256": "84fb286393d2b41f6023809a54e9dbcdb0a7d282b4ca3a6cab12d0243b0c6294",
+      "loc_limit": 150,
+      "replacements": [
+        {
+          "anchor": "CREATE FUNCTION ",
+          "replacement": "CREATE OR REPLACE FUNCTION "
+        },
+        {
+          "anchor": "    saved:=investment_os_internal.br_bronze_etfiq_store_computed_v1(prepared->'envelope',seen);",
+          "replacement": "    IF prepared->'errors'<>'{}'::jsonb THEN\n        prepared:=jsonb_set(prepared,'{envelope,family_errors}',prepared->'errors');\n    END IF;\n    saved:=investment_os_internal.br_bronze_etfiq_store_computed_v1(prepared->'envelope',seen);"
+        }
+      ]
+    },
+    {
+      "id": "BR-C-ETFIQ-EVENTBIND-01",
+      "path": "business-radar/control-plane/audit/bind_etfiq_event_v1.sql",
+      "base_sha256": "ee9e2344bafe0ad8162c652b059ec8feba18f6a656c0e643d304885038d709c6",
+      "candidate_sha256": "2f9964680f3ea6543932c640e0ad958215b9c8ac8af785518ff3c5f90e8ae43d",
+      "loc_limit": 100,
+      "replacements": [
+        {
+          "anchor": "CREATE FUNCTION ",
+          "replacement": "CREATE OR REPLACE FUNCTION "
+        },
+        {
+          "anchor": "'expected_date',t->>'source_date','observed_date',NULL,'status','INVALID_SCHEMA',",
+          "replacement": "'expected_date',t->>'source_date','observed_date',NULL,'status',coalesce(\n                envelope#>>ARRAY['family_errors',CASE WHEN jsonb_array_length(envelope->'rows')=33\n                    THEN 'FLOW' ELSE 'PRICE' END],'INVALID_SCHEMA'),"
+        },
+        {
+          "anchor": "e.capture_id,e.control_request_id,e.retrieved_at,p_as_of,envelope,p_targets",
+          "replacement": "e.capture_id,e.control_request_id,e.retrieved_at,p_as_of,envelope-'family_errors',p_targets"
+        }
+      ]
+    }
+  ]
+}

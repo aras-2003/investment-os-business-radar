@@ -97,7 +97,7 @@ class EtfiqFamilyIsolationCandidateTest(unittest.TestCase):
             self.assertNotIn(exact, execute.call_args.kwargs["input"])
         with patch("scripts.run_etfiq_batch_route.subprocess.run") as execute:
             run(["synthetic-psql"], ledger, profile, successor, family_only=True)
-            self.assertEqual(execute.call_count, 15)
+            self.assertEqual(execute.call_count, 25)
             self.assertTrue(all(exact in call.kwargs["input"] for call in execute.call_args_list))
 
     def test_null_percent_candidate_baseline_and_successor_are_isolated(self):
@@ -212,3 +212,33 @@ class EtfiqFamilyIsolationCandidateTest(unittest.TestCase):
             self.assertIn(remap(candidate), call.kwargs["input"])
             self.assertNotIn(b"__P02_CASE__", call.kwargs["input"])
             self.assertNotIn(b"__P02_FIXED__", call.kwargs["input"])
+
+    def test_diagnostic_candidate_exact_reversible_and_legacy_case(self):
+        from copy import deepcopy
+        from unittest.mock import patch
+
+        from scripts.run_etfiq_batch_route import (
+            render_family_diagnostics,
+            run_family_diagnostics,
+        )
+        from scripts.run_etfiq_prepare_response import remap
+
+        ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
+        candidates = render_family_diagnostics(ledger)
+        self.assertEqual(len(candidates), 4)
+        for key in candidates:
+            drift = deepcopy(ledger)
+            next(row for row in drift["migrations"] if row["id"] == key)["status"] = "PROD"
+            with self.assertRaises(ValueError):
+                render_family_diagnostics(drift)
+        with patch("scripts.run_etfiq_batch_route.subprocess.run") as execute:
+            run_family_diagnostics(["synthetic-psql"], ledger, [])
+        self.assertEqual(execute.call_count, 10)
+        legacy = execute.call_args_list[8].kwargs["input"]
+        self.assertIn(b"diagnostic_enabled boolean:=false;", legacy)
+        for key, (raw, _) in candidates.items():
+            if key == "BR-C-ETFIQ-CAPTURE-01":
+                self.assertNotIn(remap(raw), legacy)
+            else:
+                self.assertIn(remap(raw), legacy)
+            self.assertIn(remap(raw), execute.call_args_list[0].kwargs["input"])
