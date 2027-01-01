@@ -193,7 +193,9 @@ class EtfiqFamilyIsolationCandidateTest(unittest.TestCase):
         self.assertEqual(candidate, registered_vintage_candidate(ledger))
         for field, value in (("status", "PROD"), ("depends_on", [])):
             drift = deepcopy(ledger)
-            row = next(item for item in drift["migrations"] if item["id"] == "BR-C-ETFIQ-PREPARE-04")
+            row = next(
+                item for item in drift["migrations"] if item["id"] == "BR-C-ETFIQ-PREPARE-04"
+            )
             row[field] = value
             with self.assertRaises(ValueError):
                 registered_vintage_candidate(drift)
