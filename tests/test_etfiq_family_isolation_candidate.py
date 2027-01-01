@@ -97,7 +97,7 @@ class EtfiqFamilyIsolationCandidateTest(unittest.TestCase):
             self.assertNotIn(exact, execute.call_args.kwargs["input"])
         with patch("scripts.run_etfiq_batch_route.subprocess.run") as execute:
             run(["synthetic-psql"], ledger, profile, successor, family_only=True)
-            self.assertEqual(execute.call_count, 25)
+            self.assertEqual(execute.call_count, 41)
             self.assertTrue(all(exact in call.kwargs["input"] for call in execute.call_args_list))
 
     def test_null_percent_candidate_baseline_and_successor_are_isolated(self):

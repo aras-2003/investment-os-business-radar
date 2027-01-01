@@ -460,7 +460,9 @@ def run_family_diagnostics(cmd, ledger, setup, ambiguity=False):
     """Run full route with immutable diagnostics and legacy-capture read parity."""
     baseline = registered_family_candidate(ledger)
     vintage = (
-        registered_ambiguity_candidate(ledger) if ambiguity else registered_vintage_candidate(ledger)
+        registered_ambiguity_candidate(ledger)
+        if ambiguity
+        else registered_vintage_candidate(ledger)
     )
     guard, attempt = registered_attempt_split(ledger)
     parsers = verified_bytes(*FAMILY_INPUTS[1])
