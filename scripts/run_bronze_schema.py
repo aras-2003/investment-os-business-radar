@@ -247,6 +247,14 @@ def run(container):
                 # The mandatory deadline admission runner executes the complete
                 # six-artifact closure in a separate disposable database.
                 continue
+            if contract["test_profile"] in {
+                "bounded_etfiq_diagnostic_store_v2",
+                "bounded_etfiq_diagnostic_read_v2",
+                "bounded_etfiq_diagnostic_capture_v2",
+                "bounded_etfiq_diagnostic_bind_v2",
+            }:
+                # The registered v4 composition runs all four exact diagnostic successors.
+                continue
             if contract["test_profile"] == "bounded_etfiq_family_prepare_v3":
                 # The registered v4 suite also exercises the historical v3 route.
                 continue

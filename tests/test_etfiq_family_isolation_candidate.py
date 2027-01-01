@@ -218,6 +218,7 @@ class EtfiqFamilyIsolationCandidateTest(unittest.TestCase):
         from unittest.mock import patch
 
         from scripts.run_etfiq_batch_route import (
+            registered_family_diagnostics,
             render_family_diagnostics,
             run_family_diagnostics,
         )
@@ -226,6 +227,25 @@ class EtfiqFamilyIsolationCandidateTest(unittest.TestCase):
         ledger = json.loads((ROOT / "architecture/migrations.json").read_text())
         candidates = render_family_diagnostics(ledger)
         self.assertEqual(len(candidates), 4)
+        self.assertEqual(candidates, registered_family_diagnostics(ledger))
+        for successor in (
+            "BR-B-ETFIQ-05",
+            "BR-B-ETFIQ-06",
+            "BR-C-ETFIQ-CAPTURE-02",
+            "BR-C-ETFIQ-EVENTBIND-02",
+        ):
+            for field, value in (("status", "PROD"), ("depends_on", [])):
+                drift = deepcopy(ledger)
+                row = next(item for item in drift["migrations"] if item["id"] == successor)
+                row[field] = value
+                with self.assertRaises(ValueError):
+                    registered_family_diagnostics(drift)
+            missing = deepcopy(ledger)
+            missing["migrations"] = [
+                row for row in missing["migrations"] if row["id"] != successor
+            ]
+            with self.assertRaises(ValueError):
+                registered_family_diagnostics(missing)
         for key in candidates:
             drift = deepcopy(ledger)
             next(row for row in drift["migrations"] if row["id"] == key)["status"] = "PROD"

@@ -337,10 +337,81 @@ def render_family_diagnostics(ledger):
     return result
 
 
+def registered_family_diagnostics(ledger):
+    """Require the complete append-only successor closure and qualified bytes."""
+    candidates = render_family_diagnostics(ledger)
+    expected = (
+        (
+            "BR-B-ETFIQ-03",
+            "BR-B-ETFIQ-05",
+            "bounded_etfiq_diagnostic_store_v2",
+            ["BR-B-ETFIQ-03", "BR-B-ETFIQ-02", "BR-B-SHARED-06"],
+        ),
+        (
+            "BR-B-ETFIQ-04",
+            "BR-B-ETFIQ-06",
+            "bounded_etfiq_diagnostic_read_v2",
+            ["BR-B-ETFIQ-04", "BR-B-ETFIQ-02", "BR-B-SHARED-06"],
+        ),
+        (
+            "BR-C-ETFIQ-CAPTURE-01",
+            "BR-C-ETFIQ-CAPTURE-02",
+            "bounded_etfiq_diagnostic_capture_v2",
+            [
+                "BR-C-ETFIQ-CAPTURE-01",
+                "BR-C-SHARED-14",
+                "BR-C-RETRIEVAL-01",
+                "BR-C-ETFIQ-BATCHSCOPE-01",
+                "BR-C-ETFIQ-PREPARE-04",
+                "BR-B-ETFIQ-05",
+                "BR-B-ETFIQ-06",
+                "BR-C-ETFIQ-RESERVE-01",
+            ],
+        ),
+        (
+            "BR-C-ETFIQ-EVENTBIND-01",
+            "BR-C-ETFIQ-EVENTBIND-02",
+            "bounded_etfiq_diagnostic_bind_v2",
+            [
+                "BR-C-ETFIQ-EVENTBIND-01",
+                "BR-C-SHARED-14",
+                "BR-C-ETFIQ-GUARD-01",
+                "BR-C-RETRIEVAL-01",
+                "BR-B-SHARED-07",
+                "BR-B-ETFIQ-06",
+                "BR-S-ETFIQ-02",
+            ],
+        ),
+    )
+    result = {}
+    for predecessor, successor, name, dependencies in expected:
+        raw, limit = candidates[predecessor]
+        rows = [row for row in ledger["migrations"] if row["id"] == successor]
+        if len(rows) != 1:
+            raise ValueError("Missing or duplicate diagnostic successor")
+        row = rows[0]
+        profile = PROFILES[name]
+        if (
+            row["path"] != profile["source"]
+            or row["sha256"] != profile["sha256"]
+            or row["status"] != "TEST_ONLY"
+            or row["depends_on"] != dependencies
+            or row["process_id"] != profile["id"]
+            or row["contract"]["test_profile"] != name
+            or not runtime_profile_valid(row["contract"])
+        ):
+            raise ValueError("Unverified diagnostic successor")
+        exact = verified_bytes(row["path"], row["sha256"])
+        if exact != raw:
+            raise ValueError("Registered diagnostic differs from qualified bytes")
+        result[predecessor] = (exact, limit)
+    return result
+
+
 def validate_diagnostic_candidate(ledger):
     from scripts.check_plpgsql import format_function, inspect_function
 
-    for migration_id, (raw, limit) in render_family_diagnostics(ledger).items():
+    for migration_id, (raw, limit) in registered_family_diagnostics(ledger).items():
         source = raw.decode()
         before = inspect_function(source)
         formatted = format_function(source)
@@ -365,7 +436,7 @@ def run_family_diagnostics(cmd, ledger, setup):
     case_token, flag_token = b"__P02_CASE__", b"__P02_DIAGNOSTIC__"
     if fixture.count(case_token) != 1 or fixture.count(flag_token) != 1:
         raise ValueError("Diagnostic fixture token mismatch")
-    candidates = render_family_diagnostics(ledger)
+    candidates = registered_family_diagnostics(ledger)
     base = [*setup, remap(baseline), remap(vintage), remap(guard), remap(attempt), parsers]
     rollback = b"ROLLBACK TO SAVEPOINT etfiq_route_fixture; RELEASE SAVEPOINT etfiq_route_fixture;"
     cases = (
